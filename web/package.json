@@ -1,0 +1,43 @@
+{
+  "name": "pull-over-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Pull Over: the public site (site/) and the in-car dash (dash/). Prototype, not for real-world use.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev:site": "vite --config site/vite.config.ts",
+    "dev:dash": "vite --config dash/vite.config.ts",
+    "build:site": "vite build --config site/vite.config.ts",
+    "build:dash": "vite build --config dash/vite.config.ts",
+    "build": "npm run typecheck && npm run build:site && npm run build:dash && node scripts/copy-dash.mjs",
+    "preview:site": "vite preview --config site/vite.config.ts --port 4173 --strictPort",
+    "preview:dash": "vite preview --config dash/vite.config.ts --port 4174 --strictPort",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "mock": "node scripts/mock-bridge.mjs",
+    "shots": "node scripts/shots.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30",
+    "uqr": "^0.1.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "happy-dom": "^21.0.4",
+    "playwright": "^1.66.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
