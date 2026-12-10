@@ -38,32 +38,33 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
     current.started = true;
     current.start_ns = now_ns;
   }
-  const std::int64_t last_input = current.seen == 0 ? current.start_ns : current.last_input_ns;
-  const bool repeated = block && current.seen != 0 && block->seq == current.last_seq;
+  const std::int64_t last_input = current.has_input ? current.last_input_ns : current.start_ns;
+  const bool repeated = block && current.has_input && block->seq == current.last_seq;
   const bool new_input = block && !repeated;
   const auto age = elapsed_ns(now_ns, new_input ? block->stamp_ns : last_input);
   current.age_ms = age / kNanosecondsPerMillisecond;
   constexpr auto timeout = tuning::kNoBlockPeriods * kBlockPeriodNs;
-  if (age >= timeout) {
-    return unavailable(current, AlertState::NO_SOUND);
-  }
-  if (repeated) {
-    return unavailable(current, AlertState::HELD);
-  }
   if (!new_input) {
-    return current;
+    if (age >= timeout) {
+      return unavailable(current, AlertState::NO_SOUND);
+    }
+    return repeated ? unavailable(current, AlertState::HELD) : current;
   }
 
-  if (current.seen != 0 && elapsed_ns(block->stamp_ns, last_input) >= timeout) {
+  if (current.has_input && elapsed_ns(block->stamp_ns, last_input) >= timeout) {
     current = unavailable(current, AlertState::NO_SOUND);
   }
-  if (current.seen != 0 && block->seq != current.last_seq + 1) {
+  if (current.has_input && block->seq != current.last_seq + 1) {
     current.candidates = 0;
     current.negatives = 0;
     current.silent = 0;
   }
+  current.has_input = true;
   current.last_seq = block->seq;
   current.last_input_ns = block->stamp_ns;
+  if (age >= timeout) {
+    return unavailable(current, AlertState::NO_SOUND);
+  }
   current.seen = increment_to(current.seen, tuning::kWarmupBlocks);
 
   const bool silent = std::all_of(std::begin(block->samples), std::end(block->samples),

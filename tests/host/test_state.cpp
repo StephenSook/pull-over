@@ -52,6 +52,14 @@ void availability() {
   CHECK(cold.age_ms == 192);
   CHECK(frame(cold, 4).state == AlertState::INCONCLUSIVE);
 
+  const auto late = new_block(2);
+  auto delayed = step({}, &late, 6 * period, {true, true, true});
+  CHECK(delayed.state == AlertState::NO_SOUND);
+  CHECK(delayed.age_ms == 256);
+  delayed = step(delayed, nullptr, 7 * period);
+  CHECK(delayed.state == AlertState::NO_SOUND);
+  CHECK(delayed.age_ms == 320);
+
   AlertMemory alert;
   for (std::size_t seq = 0; seq <= 7; ++seq) {
     alert = frame(alert, seq);

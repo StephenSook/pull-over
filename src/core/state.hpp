@@ -23,6 +23,7 @@ struct AlertMemory {
   AlertState state = AlertState::INCONCLUSIVE;
   std::uint64_t age_ms = 0;
   bool started = false;
+  bool has_input = false;
   std::int64_t start_ns = 0;
   std::int64_t last_input_ns = 0;
   std::uint64_t last_seq = 0;
