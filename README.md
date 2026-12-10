@@ -1,0 +1,9 @@
+# Pull Over
+
+Deaf and hard-of-hearing drivers see when an ambulance is coming, even with the music loud or the car stereo crashed.
+
+Built on QNX 8.0. Prototype, not for real-world use: it runs on QNX in QEMU on a Mac and has never been fitted to a vehicle.
+
+Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run.
+
+Licence: Apache-2.0. QNX is a trademark of BlackBerry Limited.
