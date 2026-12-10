@@ -12,10 +12,17 @@ using namespace po::test;
 
 namespace {
 
-using File = std::unique_ptr<std::FILE, decltype(&std::fclose)>;
+// A deleter struct, not decltype(&std::fclose): GCC rejects glibc's nonnull
+// attribute on a template argument under -Werror=ignored-attributes.
+struct FileCloser {
+  void operator()(std::FILE* f) const noexcept {
+    if (f) std::fclose(f);
+  }
+};
+using File = std::unique_ptr<std::FILE, FileCloser>;
 
 File temp_file() {
-  File file(std::tmpfile(), std::fclose);
+  File file(std::tmpfile());
   REQUIRE(file);
   return file;
 }
