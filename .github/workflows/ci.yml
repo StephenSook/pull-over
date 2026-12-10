@@ -25,3 +25,24 @@ jobs:
           print(f"commits with AI trailers: {len(bad)} {bad[:5]}")
           sys.exit(1 if bad else 0)
           PY
+  host:
+    name: Host (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: GCC
+            cxx: g++
+          - compiler: Clang
+            cxx: clang++
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure host build
+        run: cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build host targets
+        run: cmake --build build-host
+      - name: Run host tests
+        run: ctest --test-dir build-host --output-on-failure --no-tests=error
