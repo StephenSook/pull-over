@@ -20,7 +20,9 @@ void compare_with_dft(const double* input, const std::array<std::complex<double>
       const double phase = -angle * k / sample_count;
       expected += input[i] * window * std::complex<double>(std::cos(phase), std::sin(phase));
     }
-    largest_error = std::max(largest_error, std::abs(actual[k] - expected));
+    const double error = std::abs(actual[k] - expected);
+    REQUIRE(std::isfinite(error));
+    largest_error = std::max(largest_error, error);
   }
   CHECK(largest_error < 1e-9);
 }
