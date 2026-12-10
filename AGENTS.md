@@ -3,7 +3,7 @@
 Guidance for anyone (human or coding agent) building in this repo.
 
 ## What this is
-Pull Over warns Deaf and hard-of-hearing drivers that an emergency vehicle is coming, even with the music loud or the car stereo crashed. It runs on QNX 8.0 (x86_64, in QEMU). It is a prototype, not for real-world use, and has never been fitted to a vehicle.
+Pull Over warns Deaf and hard-of-hearing drivers that an emergency vehicle is coming, even with the music loud or the car stereo crashed. It runs on QNX 8.0 (x86_64, in QEMU). It is a prototype, not for real-world use, and has never been fitted to a vehicle. It is advisory, not a safety system.
 
 ## Layout
 - `src/core/`: portable C++20 (no QNX headers): DSP, int8 inference, state machine, replay. Built and tested on the host too.
