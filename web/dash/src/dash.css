@@ -1,0 +1,217 @@
+/* The page around the dash view: one screen, one small control bar. */
+:root {
+  color-scheme: dark;
+  --bar-bg: #0b111d;
+  --bar-fg: #f6f2e4;
+  --bar-line: #2a3347;
+  --focus: #ffd400;
+  font-family: 'Inter Tight Variable', 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+:root[data-theme='day'] {
+  color-scheme: light;
+  --bar-bg: #e9e4d2;
+  --bar-fg: #0a1020;
+  --bar-line: #b9b29a;
+  --focus: #0a3fd6;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bar-bg);
+  color: var(--bar-fg);
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  height: 100dvh;
+}
+.app__screen {
+  min-height: 0;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 2px solid currentColor;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn--solid {
+  background: var(--bar-fg);
+  border-color: var(--bar-fg);
+  color: var(--bar-bg);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bar,
+.replaybar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem max(0.75rem, env(safe-area-inset-left)) calc(0.5rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--bar-line);
+}
+.replaybar {
+  padding-bottom: 0.5rem;
+}
+.bar__note {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.replaybar__pos {
+  margin: 0 0 0 0.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.sheet {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 2px solid var(--bar-fg);
+  border-radius: 1rem;
+  background: var(--bar-bg);
+  color: var(--bar-fg);
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+.sheet h2,
+.sheet h3 {
+  margin: 0 0 0.75rem;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.sheet h2 {
+  font-size: 2rem;
+}
+.sheet h3 {
+  margin-top: 1.5rem;
+  font-size: 1.5rem;
+}
+.sheet__warn {
+  padding: 0.75rem 1rem;
+  border: 2px dashed currentColor;
+  border-radius: 0.6rem;
+}
+.sheet__hint,
+.sheet__answer {
+  margin: 0.5rem 0;
+}
+.sheet__answer {
+  min-height: 1.5em;
+  font-weight: 700;
+}
+.kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 0 0 1.25rem;
+}
+.kv dt {
+  font-weight: 600;
+  opacity: 0.85;
+}
+.kv dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.qr {
+  width: min(16rem, 70vw);
+  margin: 1rem 0;
+  padding: 0.5rem;
+  border-radius: 0.6rem;
+  background: #ffffff;
+}
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+.setup fieldset {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bar-line);
+  border-radius: 0.6rem;
+}
+.setup legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
+}
+.setup label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+.setup .field {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.setup input[type='url'],
+.setup select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 2px solid currentColor;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.setup input[type='radio'] {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--focus);
+}
+.setup__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.noscript {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 1rem;
+  background: #f6f2e4;
+  color: #0a1020;
+  font-weight: 700;
+}
