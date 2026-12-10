@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.22)
+project(PullOverHost LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(PO_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+if(PO_SANITIZERS)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+add_library(po_core STATIC src/core/fft.cpp)
+target_include_directories(po_core PUBLIC src)
+target_compile_options(po_core PRIVATE -fno-exceptions -fno-rtti)
+
+include(CTest)
+if(BUILD_TESTING)
+  function(po_test name)
+    add_executable(test_${name} tests/host/test_${name}.cpp)
+    target_link_libraries(test_${name} PRIVATE po_core)
+    add_test(NAME ${name} COMMAND test_${name})
+  endfunction()
+  po_test(fft)
+endif()
