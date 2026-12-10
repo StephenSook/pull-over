@@ -1,17 +1,15 @@
 #pragma once
 
-#include "core/audio.hpp"
+#include "core/tuning.hpp"
 
 #include <complex>
 #include <span>
 
 namespace po::core {
 
-inline constexpr std::size_t kSweepSlices = 4; // Four 16 ms views of a fast sweep.
-
 class RealFft {
  public:
-  static constexpr std::size_t kSliceSamples = kBlockSamples / kSweepSlices;
+  static constexpr std::size_t kSliceSamples = kBlockSamples / tuning::kSweepSlices;
   using Spectrum = std::array<std::complex<double>, kBlockSamples / 2 + 1>;
   using SliceSpectrum = std::array<std::complex<double>, kSliceSamples / 2 + 1>;
 

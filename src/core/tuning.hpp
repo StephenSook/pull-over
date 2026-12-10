@@ -1,0 +1,54 @@
+#pragma once
+
+#include "core/audio.hpp"
+
+namespace po::core::tuning {
+
+inline constexpr double kBandLowHz = 500;        // Leave room below the lowest expected tone.
+inline constexpr double kBandHighHz = 1800;      // Leave room above the highest expected tone.
+inline constexpr double kMinLevelDbfs = -42;     // Reject very quiet tones and cancellation residue.
+inline constexpr double kLevelFloorDbfs = -120;  // Keep zero-input readings finite for logs.
+inline constexpr double kMinBandFraction = 0.10; // Reject tones buried under out-of-band energy.
+inline constexpr double kMinPeakFraction = 0.60; // Favor one tone over chords and noise.
+inline constexpr std::size_t kPeakRadiusBins = 2; // Include Hann lobes and small sweep drift.
+inline constexpr double kHarmonicRadiusHz = 90;  // Allow twice the fundamental's sweep drift.
+inline constexpr double kMinHarmonicRatio = 0.03; // Count a weak second harmonic as a bonus.
+inline constexpr double kHarmonicBonus = 0.08;    // Add confidence without deciding candidacy.
+
+inline constexpr std::size_t kSweepSlices = 4;   // Four 16 ms views within one 64 ms block.
+inline constexpr double kMinSliceFraction = 0.64; // Support a wider chirp in the shorter FFT.
+inline constexpr double kYelpBroadBins = 4;       // A stationary Hann peak occupies about two bins.
+inline constexpr double kSliceStepHz = 65;       // Ignore slice drift near one 62.5 Hz FFT bin.
+inline constexpr double kYelpSpanHz = 145;       // Require material movement within one block.
+inline constexpr std::size_t kYelpSteps = 2;      // Separate a sweep from one abrupt tone switch.
+inline constexpr std::size_t kYelpRecentBlocks = 3; // Bridge the narrow part at a yelp turn.
+
+// Keep six seconds so a slow sweep can finish a full cycle in fixed storage.
+inline constexpr std::size_t kHistoryBlocks = (6 * kSampleRate + kBlockSamples - 1) / kBlockSamples;
+inline constexpr std::size_t kWailTrendBlocks = 4; // Decide provisionally before a full cycle.
+inline constexpr double kWailTrendHz = 24;        // Require more than a bin of movement.
+inline constexpr double kWailStepHz = 95;         // Allow slow sweeps and reject large jumps.
+inline constexpr double kWailTurnHz = 125;        // Confirm a turn after enough reverse motion.
+inline constexpr std::size_t kWailHalfMinBlocks = 22; // About 1.5 s, with block tolerance.
+inline constexpr std::size_t kWailHalfMaxBlocks = 49; // About 3 s, with block tolerance.
+inline constexpr double kHiLoToleranceHz = 55;    // Measure dwell despite FFT peak drift.
+inline constexpr double kHiLoSeparationHz = 145;  // Require two distinct plateaus.
+inline constexpr std::size_t kHiLoMinDwell = 7;   // About 0.5 s, allowing a mixed block.
+inline constexpr std::size_t kHiLoMaxDwell = 17;  // About 1 s, with block tolerance.
+inline constexpr std::size_t kHiLoConfirm = 3;    // Establish the new tone after a jump.
+
+inline constexpr std::size_t kDefaultTaps = 256; // 16 ms of reference history covers short delay.
+inline constexpr std::size_t kMaxTaps = 1024;     // Bound work and storage to one block of taps.
+inline constexpr double kDefaultStep = 0.60;     // Adapt quickly to a new stereo signal.
+inline constexpr double kMaxStep = 1.0;          // Bound adaptation for normalized PCM.
+inline constexpr double kNlmsFloor = 1e-8;       // Avoid division by zero on a quiet reference.
+inline constexpr std::uint64_t kRefGraceBlocks = 2; // Tolerate two misses before reporting LOST.
+
+inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
+inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
+inline constexpr std::size_t kFastRaiseBlocks = 3; // Reduce delay when the hint and residual agree.
+inline constexpr std::size_t kClearBlocks = 10;   // Ride through brief dropouts in a siren.
+inline constexpr std::size_t kSilentBlocks = 16;  // About one second of exact digital silence.
+inline constexpr std::uint64_t kNoBlockPeriods = 3; // Treat a 192 ms gap as unavailable input.
+
+} // namespace po::core::tuning

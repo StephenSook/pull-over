@@ -1,0 +1,116 @@
+#include "check.hpp"
+#include "signals.hpp"
+#include "core/nlms.hpp"
+#include "core/state.hpp"
+
+using namespace po::core;
+using namespace po::test;
+
+void song_case(std::size_t delay, double gain, bool cabin_siren) {
+  constexpr std::size_t onset = 30;
+  constexpr std::size_t cut = 75;
+  std::array<std::int16_t, 101> delayed{};
+  Siren song{Shape::Sweep, 4.0, 925, 1500, 0.29};
+  Siren outside{Shape::HiLo, 1.4, 570, 780, 0.09};
+  ResidualGate gated;
+  ResidualGate bypassed(false);
+  AlertMemory alert_gated;
+  AlertMemory alert_bypassed;
+  bool saw_raw_alert = false;
+  bool saw_cut_alert = false;
+  std::size_t first_cabin = 0;
+  Block last_reference{};
+  for (std::size_t seq = 0; seq < 100; ++seq) {
+    auto reference = new_block(seq);
+    auto mic = new_block(seq);
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      const auto tick = seq * kBlockSamples + i;
+      reference.samples[i] = pcm(song.next() + 0.13 * chord(tick));
+      delayed[tick % delayed.size()] = reference.samples[i];
+      const double song_sample = tick < delay ? 0 : delayed[(tick - delay) % delayed.size()] / kPcmFullScale;
+      const double outside_sample = cabin_siren && seq >= onset ? outside.next() : 0;
+      mic.samples[i] = pcm(gain * song_sample + outside_sample);
+    }
+    const bool connected = cabin_siren || seq < cut;
+    const Block* supplied = connected ? &reference : (delay == 0 ? nullptr : &last_reference);
+    const auto filtered = gated.process(mic, supplied);
+    const auto raw = bypassed.process(mic, nullptr);
+    if (connected) {
+      last_reference = reference;
+      CHECK(filtered.ref == RefStatus::OK);
+      CHECK(filtered.candidate_from_cabin == filtered.residual.candidate);
+      CHECK(filtered.features.candidate == filtered.residual.candidate);
+    } else {
+      CHECK(filtered.ref == (seq < cut + 2 ? RefStatus::OK : RefStatus::LOST));
+      CHECK(filtered.raw.candidate == filtered.features.candidate);
+      CHECK(!filtered.candidate_from_cabin);
+    }
+    CHECK(raw.ref == RefStatus::NONE);
+    alert_gated = step(alert_gated, &mic, mic.stamp_ns,
+                       {filtered.features.candidate, filtered.candidate_from_cabin});
+    alert_bypassed = step(alert_bypassed, &mic, mic.stamp_ns, {raw.features.candidate});
+    saw_raw_alert = saw_raw_alert || alert_bypassed.state == AlertState::SIREN;
+    if (alert_gated.state == AlertState::SIREN) {
+      if (connected && (!cabin_siren || seq < onset)) {
+        std::fprintf(stderr, "False alert: delay=%zu gain=%.2f seq=%zu residual=%.2f pitch=%.1f pattern=%s\n",
+                     delay, gain, seq, filtered.residual.level_dbfs, filtered.residual.peak_hz,
+                     name(filtered.residual.pattern));
+        CHECK(false);
+      }
+      if (!connected) {
+        saw_cut_alert = true;
+      } else if (first_cabin == 0) {
+        first_cabin = seq;
+      }
+    }
+  }
+  CHECK(saw_raw_alert);
+  if (cabin_siren) {
+    if (first_cabin < onset || first_cabin >= onset + 8) {
+      std::fprintf(stderr, "Cabin onset: delay=%zu gain=%.2f first=%zu\n", delay, gain, first_cabin);
+      CHECK(false);
+    }
+  } else {
+    CHECK(saw_cut_alert);
+    auto mic = new_block(100);
+    const auto recovered = gated.process(mic, &mic);
+    CHECK(recovered.ref == RefStatus::OK);
+    CHECK(!recovered.features.candidate);
+  }
+}
+
+void configured_filter() {
+  Nlms filter({17, 0.35});
+  std::mt19937 rng(55);
+  std::array<double, 17> delayed{};
+  Samples input;
+  Samples residual;
+  for (std::size_t seq = 0; seq < 5; ++seq) {
+    auto reference = new_block(seq);
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      const auto tick = seq * kBlockSamples + i;
+      reference.samples[i] = pcm(0.4 * uniform(rng));
+      delayed[tick % delayed.size()] = reference.samples[i] / kPcmFullScale;
+      input[i] = tick < 16 ? 0 : 0.75 * delayed[(tick - 16) % delayed.size()];
+    }
+    filter.subtract(input, reference, residual);
+  }
+  for (const double sample : residual) {
+    CHECK(std::abs(sample) < 1e-6);
+  }
+  Nlms bypass({17, 0});
+  const auto reference = new_block(0);
+  bypass.subtract(input, reference, residual);
+  CHECK(input == residual);
+}
+
+int main() {
+  configured_filter();
+  for (const std::size_t delay : {0, 17, 50, 75, 100}) {
+    for (const double gain : {0.5, 0.75, 1.0}) {
+      song_case(delay, gain, false);
+      song_case(delay, gain, true);
+    }
+  }
+  return result();
+}

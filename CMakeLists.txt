@@ -12,7 +12,12 @@ if(PO_SANITIZERS)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-add_library(po_core STATIC src/core/fft.cpp)
+add_library(po_core STATIC
+  src/core/fft.cpp
+  src/core/nlms.cpp
+  src/core/siren.cpp
+  src/core/state.cpp
+)
 target_include_directories(po_core PUBLIC src)
 target_compile_options(po_core PRIVATE -fno-exceptions -fno-rtti)
 
@@ -24,4 +29,9 @@ if(BUILD_TESTING)
     add_test(NAME ${name} COMMAND test_${name})
   endfunction()
   po_test(fft)
+  po_test(siren)
+  po_test(gate)
+  po_test(state)
+  po_test(fusion)
+  po_test(allocations)
 endif()
