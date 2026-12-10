@@ -45,13 +45,19 @@ int main(int argc, char** argv) {
     usage(stderr);
     return 1;
   }
-  const std::unique_ptr<std::FILE, decltype(&std::fclose)> mic(std::fopen(mic_path, "rb"), std::fclose);
+  // A deleter struct, not decltype(&std::fclose): glibc marks fclose nonnull, and GCC
+  // rejects that attribute on a template argument under -Werror=ignored-attributes.
+  struct FileCloser {
+    void operator()(std::FILE* f) const noexcept {
+      if (f) std::fclose(f);
+    }
+  };
+  const std::unique_ptr<std::FILE, FileCloser> mic(std::fopen(mic_path, "rb"));
   if (!mic) {
     std::fprintf(stderr, "Could not open microphone WAV '%s'.\n", mic_path);
     return 1;
   }
-  const std::unique_ptr<std::FILE, decltype(&std::fclose)> ref(ref_path ? std::fopen(ref_path, "rb") : nullptr,
-                                                              std::fclose);
+  const std::unique_ptr<std::FILE, FileCloser> ref(ref_path ? std::fopen(ref_path, "rb") : nullptr);
   if (ref_path && !ref) {
     std::fprintf(stderr, "Could not open reference WAV '%s'.\n", ref_path);
     return 1;
