@@ -67,3 +67,8 @@ local.properties
 .idea/
 *.swp
 *.log
+
+# ML data, venv and training runs stay local (licences tracked in ml/DATA-CARD.md)
+ml/data/
+ml/runs/
+ml/cache/
