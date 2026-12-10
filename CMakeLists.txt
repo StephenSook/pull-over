@@ -15,11 +15,15 @@ endif()
 add_library(po_core STATIC
   src/core/fft.cpp
   src/core/nlms.cpp
+  src/core/replay.cpp
   src/core/siren.cpp
   src/core/state.cpp
 )
 target_include_directories(po_core PUBLIC src)
 target_compile_options(po_core PRIVATE -fno-exceptions -fno-rtti)
+
+add_executable(po_replay tools/po_replay.cpp)
+target_link_libraries(po_replay PRIVATE po_core)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -34,4 +38,5 @@ if(BUILD_TESTING)
   po_test(state)
   po_test(fusion)
   po_test(allocations)
+  po_test(replay)
 endif()
