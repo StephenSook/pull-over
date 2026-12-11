@@ -20,6 +20,7 @@ import {
   timePerState,
   type ManifestLog,
 } from '../evidence/compute';
+import { repoBlob } from '../links';
 import type { Chrome } from '../motion/chrome';
 import { loadReplay, loadReplayIndex, REPLAY_DIR } from '../replays';
 
@@ -155,12 +156,30 @@ async function showLogs(): Promise<void> {
   for (const log of manifest.logs) list.append(await logCard(log));
 }
 
+function sourceLine(entry: ReplayEntry): HTMLElement | null {
+  const rec = entry.recorded;
+  if (!rec) return null;
+  const file = repoBlob(rec.commit, rec.path);
+  const log = repoBlob(rec.commit, rec.log);
+  if (!file || !log) return null;
+  const p = h('p', '');
+  const a = h('a', 'link', rec.path);
+  a.href = file;
+  a.rel = 'noopener';
+  const b = h('a', 'link', rec.log);
+  b.href = log;
+  b.rel = 'noopener';
+  p.append('The same bytes as ', a, ' at commit ', h('span', 'mono', rec.commit.slice(0, 7)), '. Run log: ', b, '.');
+  return p;
+}
+
 async function replayCard(entry: ReplayEntry): Promise<HTMLElement> {
   const card = h('li', 'card');
   const row = h('div', 'card__row');
   const chips = h('ul', 'chips');
   chips.append(h('li', 'chip', 'REPLAY'));
   if (isPlaceholder(entry)) chips.append(h('li', 'chip chip--placeholder', PLACEHOLDER_LABEL));
+  else if (entry.origin) chips.append(h('li', 'chip', entry.origin));
   row.append(h('h3', 'card__h', entry.title), chips);
   card.append(row);
   const loaded = await loadReplay(entry);
@@ -170,8 +189,20 @@ async function replayCard(entry: ReplayEntry): Promise<HTMLElement> {
   }
   if (isPlaceholder(entry)) {
     card.append(h('p', '', 'This file was made by hand to show how the screen behaves. The counts below describe the file. They are not results.'));
+  } else {
+    card.append(
+      h('p', '', 'The dash stream the Mac received from the QNX bridge in one run, as it arrived. The counts below describe this one recording. They are not a pass rate.'),
+    );
+    const src = sourceLine(entry);
+    if (src) card.append(src);
   }
-  card.append(fileLine(`${REPLAY_DIR}${entry.file}`, entry.file, await sha256Of(loaded.text)));
+  const sha = await sha256Of(loaded.text);
+  card.append(fileLine(`${REPLAY_DIR}${entry.file}`, entry.file, sha));
+  if (entry.sha256 && sha && entry.sha256 !== sha) {
+    card.append(h('p', '', 'HASH DOES NOT MATCH. This file is not the one the list names, so no count is shown.'));
+    return card;
+  }
+  if (entry.sha256 && sha) card.append(h('p', '', 'The file matches the hash in the list.'));
   const rows: Row[] = [
     ['Lines in the file', String(loaded.frames.length)],
     ['Length', fmtAge(loaded.durationMs)],
