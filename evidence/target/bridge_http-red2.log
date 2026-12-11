@@ -1,0 +1,25 @@
+# test: tests/target/bridge_http.sh  tag: red2
+# started: 2026-12-11 02:03:18 EST
+# commit: 24b41bd (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=1b8aae634a2b691775a660313df7ae62a000827706e4fa95fdb5a0575c58aa3c
+# guest command: sh /tmp/po/tests/bridge_http.sh
+# rc: 1
+
+bridge binary: 75925436b5b73007bd47ba9ecc23db5f06488f52bf62ca5db521dfaed6a08327
+ok   OPTIONS, long allowed origin: HTTP/1.1 204 No Content, 631 bytes, clean=True, origin echoed=True
+ok   POST from the long allowed origin: HTTP/1.1 202 Accepted, 650 bytes, clean=True, origin echoed=True
+ok   POST, empty Content-Length, body starts with digits: HTTP/1.1 400 Bad Request
+ok   POST, "v":1.5: HTTP/1.1 400 Bad Request
+BAD  POST, a JSON object without its closing brace: HTTP/1.1 202 Accepted
+ok   control: GET /health: HTTP/1.1 200 OK
+ok   control: well-formed request for the right side: HTTP/1.1 202 Accepted
+BRIDGE_HTTP probe bad=1
+test bridge pid=12193830
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
+bridge pid=12193830 prio=35 set_fifo=0 uid=1000 port=8099 settings_origins=http://ok.test,http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+pairing code set from /tmp/po-secret/pair-code: settings need it
+settings request side=right -> {"accepted":false,"reason":"the state service did not answer (errno 1)"}
+settings request side=left -> {"accepted":false,"reason":"the state service did not answer (errno 1)"}
+settings request side=right -> {"accepted":false,"reason":"the state service did not answer (errno 1)"}
+BRIDGE_HTTP verdict rc=1

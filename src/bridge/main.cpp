@@ -287,30 +287,50 @@ void refresh(std::int64_t now) {
   }
 }
 
-// Finds "name" : <value> in a small JSON body. Returns the value's first character or null.
-const char* json_value(std::string_view body, const char* name) {
-  char pat[32];
-  std::snprintf(pat, sizeof pat, "\"%s\"", name);
-  const std::size_t at = body.find(pat);
-  if (at == std::string_view::npos) return nullptr;
-  std::size_t i = at + std::strlen(pat);
-  while (i < body.size() && (body[i] == ' ' || body[i] == '\t' || body[i] == '\n' || body[i] == '\r')) ++i;
-  if (i >= body.size() || body[i] != ':') return nullptr;
-  ++i;
-  while (i < body.size() && (body[i] == ' ' || body[i] == '\t' || body[i] == '\n' || body[i] == '\r')) ++i;
-  return i < body.size() ? body.data() + i : nullptr;
+// The whole body must be exactly one object with two members, "v":1 and "side":"right" or
+// "left", in either order, with optional whitespace between tokens and nothing after it.
+// Returns 0 (right), 1 (left), or -1 for anything else.
+int parse_settings(std::string_view b) noexcept {
+  std::size_t i = 0;
+  const auto ws = [&] {
+    while (i < b.size() && (b[i] == ' ' || b[i] == '\t' || b[i] == '\r' || b[i] == '\n')) ++i;
+  };
+  const auto lit = [&](std::string_view t) {
+    ws();
+    if (b.substr(i, t.size()) != t) return false;
+    i += t.size();
+    return true;
+  };
+  int side = -1;
+  bool have_v = false;
+  if (!lit("{")) return -1;
+  for (int member = 0; member < 2; ++member) {
+    if (member == 1 && !lit(",")) return -1;
+    if (lit("\"v\"")) {
+      if (have_v || !lit(":") || !lit("1")) return -1;
+      if (i < b.size() && b[i] >= '0' && b[i] <= '9') return -1;  // 12, not 1
+      have_v = true;
+    } else if (lit("\"side\"")) {
+      if (side != -1 || !lit(":")) return -1;
+      if (lit("\"right\"")) {
+        side = 0;
+      } else if (lit("\"left\"")) {
+        side = 1;
+      } else {
+        return -1;
+      }
+    } else {
+      return -1;
+    }
+  }
+  if (!lit("}")) return -1;
+  ws();
+  return have_v && i == b.size() ? side : -1;
 }
 
 void settings(Client& c, std::string_view body, std::string_view acao) {
-  const char* v = json_value(body, "v");
-  const char* s = json_value(body, "side");
-  const char* end = body.data() + body.size();
-  int side = -1;
-  if (s && end - s >= 7 && std::strncmp(s, "\"right\"", 7) == 0) side = 0;
-  if (s && end - s >= 6 && std::strncmp(s, "\"left\"", 6) == 0) side = 1;
-  // Version 1 is the integer 1 and nothing longer: 1.5, 1e0 and 12 are not.
-  const bool v1 = v && end - v >= 2 && *v == '1' && std::strchr(" \t\r\n,}", v[1]) != nullptr;
-  if (!v1 || side < 0) {
+  const int side = parse_settings(body);
+  if (side < 0) {
     reply(c, "400 Bad Request", "application/json",
           "{\"accepted\":false,\"reason\":\"expected {\\\"v\\\":1,\\\"side\\\":\\\"right\\\"|\\\"left\\\"}\"}");
     return;
