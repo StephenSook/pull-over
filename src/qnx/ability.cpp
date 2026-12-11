@@ -42,6 +42,11 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
   } else if (!dropped()) {
     log.error("drop: not root and not uid %u (start this process as root)", uid);
     return EPERM;
+  } else if (getgroups(0, nullptr) != 0 && setgroups(0, nullptr) == -1) {
+    // Started as uid in every id, but with supplementary groups (Codex round 3): their file
+    // access must not stay, and without root they cannot be cleared, so refuse to run.
+    log.error("drop: started as uid %u with supplementary groups, which only root can clear", uid);
+    return EPERM;
   }
   if (!dropped()) {
     log.error("drop: uid=%d euid=%d gid=%d egid=%d after setuid, want %u", static_cast<int>(getuid()),
