@@ -38,7 +38,7 @@ void song_case(std::size_t delay, double gain, bool cabin_siren) {
     if (connected) {
       last_reference = reference;
       CHECK(filtered.ref == RefStatus::OK);
-      CHECK(filtered.candidate_from_cabin == filtered.residual.candidate);
+      CHECK(filtered.candidate_from_cabin == (filtered.residual.candidate && !filtered.explained));
       CHECK(filtered.features.candidate == filtered.residual.candidate);
     } else {
       CHECK(filtered.ref == (seq < cut + 2 ? RefStatus::OK : RefStatus::LOST));

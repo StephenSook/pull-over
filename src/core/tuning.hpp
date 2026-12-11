@@ -44,6 +44,14 @@ inline constexpr double kMaxStep = 1.0;          // Bound adaptation for normali
 inline constexpr double kNlmsFloor = 1e-8;       // Avoid division by zero on a quiet reference.
 inline constexpr std::uint64_t kRefGraceBlocks = 2; // Tolerate two misses before reporting LOST.
 
+// Taps held while a siren plays: a fast filter fed a song fits part of a siren with the
+// song's own samples and puts song back into the residual (ml/DATA-CARD.md amendment 3).
+inline constexpr double kHeldStep = 0.05;         // Step while held: slow enough not to fit a siren.
+inline constexpr std::size_t kTapHoldBlocks = 8;  // Keep holding through a siren's dropouts.
+inline constexpr double kExplainedHz = 90;        // A residual peak this close to a siren-like
+                                                  // reference peak is the song leaking through.
+
+
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
 inline constexpr std::size_t kFastRaiseBlocks = 3; // Reduce delay when the hint and residual agree.
