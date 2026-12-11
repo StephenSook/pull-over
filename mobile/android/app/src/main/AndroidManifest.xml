@@ -30,8 +30,19 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- A pairing link, pullover://pair?url=...&code=..., opens the pairing screen with the
-                 same question as a scan. The person still presses Use this address. -->
+        </activity>
+        <!-- A pairing link, pullover://pair?url=...&code=..., opens the pairing screen with the
+             same question as a scan. The person still presses Use this address.
+             The link holds the pairing code, and Android keeps a task's first intent in the Recents
+             data on disk. So the link goes to this screen and never to MainActivity: it has a task of
+             its own, is in no Recents entry, is never saved, shows no window and closes at once. -->
+        <activity android:name=".PairLinkActivity" android:exported="true"
+            android:autoRemoveFromRecents="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:persistableMode="persistNever"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

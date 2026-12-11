@@ -9,6 +9,36 @@ package com.stephensookra.pullover
  * The draft has no saved form on purpose. The code is a secret, so the draft lives in memory
  * (PairingModel) and is never put in saved state, which outlives the app's process.
  */
+/**
+ * A pairing link after it was read: the car it asks for, or the reason it was refused. It is
+ * the only form in which a link goes from the link screen to the pairing screen.
+ */
+class ReadLink private constructor(val asks: PairingQr?, val refused: String?) {
+    companion object {
+        /** Reads the intent that opened the link screen. Null: not a pairing link (see PairingQr.opened). */
+        fun read(action: String?, data: String?, flags: Int = 0): ReadLink? = try {
+            PairingQr.opened(action, data, flags)?.let { ReadLink(it, null) }
+        } catch (error: IllegalArgumentException) {
+            ReadLink(null, error.message)
+        }
+    }
+}
+
+/**
+ * Where a read link waits for the pairing screen: in the app's memory and nowhere else. The link
+ * carries the pairing code, so it is never put in an intent, which Android can keep on disk with
+ * the Recents entry. The pairing screen takes the link once.
+ */
+class LinkHandOff {
+    private var waiting: ReadLink? = null
+
+    @Synchronized fun put(link: ReadLink) {
+        waiting = link
+    }
+
+    @Synchronized fun take(): ReadLink? = waiting.also { waiting = null }
+}
+
 /** What a link that opened the app did to the draft, and the reason to show when it was refused. */
 data class OpenedLink(val draft: PairingDraft, val refused: String? = null)
 
@@ -72,15 +102,16 @@ data class PairingDraft(
     }
 
     /**
-     * A link opened the app (see PairingQr.opened). A pairing link is treated as a scan: its
+     * A link opened the app (see ReadLink.read). A pairing link is treated as a scan: its
      * address waits as a proposal until the person presses Use this address. A link the app
-     * can not read changes nothing and comes back with the reason. Null: not a pairing link.
+     * can not read changes nothing and comes back with the reason.
      */
-    fun opened(action: String?, data: String?, flags: Int = 0): OpenedLink? = try {
-        PairingQr.opened(action, data, flags)?.let { OpenedLink(scanned(it).copy(proposedByLink = true)) }
-    } catch (error: IllegalArgumentException) {
-        OpenedLink(this, error.message)
-    }
+    fun opened(link: ReadLink): OpenedLink =
+        link.asks?.let { OpenedLink(scanned(it).copy(proposedByLink = true)) } ?: OpenedLink(this, link.refused)
+
+    /** Reads the intent of a link and applies it in one step. Null: not a pairing link. */
+    fun opened(action: String?, data: String?, flags: Int = 0): OpenedLink? =
+        ReadLink.read(action, data, flags)?.let(::opened)
 
     /** Start drive checked the field. Show the address the way the car link will use it. */
     fun checked(car: CarAddress) = copy(address = car.url)

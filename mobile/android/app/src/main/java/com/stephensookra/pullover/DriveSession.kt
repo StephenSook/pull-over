@@ -23,6 +23,9 @@ import java.util.UUID
 class PullOverApp : Application() {
     val drive by lazy { DriveSession(this) }
 
+    /** A pairing link that was just read, on its way to the pairing screen. Memory only. */
+    val links = LinkHandOff()
+
     override fun onCreate() {
         super.onCreate()
         // The session knows when one of the app's own screens is showing the state.

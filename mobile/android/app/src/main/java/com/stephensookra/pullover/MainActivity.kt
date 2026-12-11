@@ -63,7 +63,7 @@ class PairingModel : ViewModel() {
     /** False until the first screen has put the saved car address in the draft. */
     var started = false
 
-    /** A pairing link opened the app. Set until the screen has shown its question or its refusal. */
+    /** A pairing link was read. Set until the screen has shown its question or its refusal. */
     var opened by mutableStateOf<OpenedLink?>(null)
 
     // What Start drive asked for while Android's notification permission question is up.
@@ -81,11 +81,11 @@ class PairingModel : ViewModel() {
      */
     fun takeStart(): StartRequest? = heldStart.also { heldStart = null }
 
-    /** An intent started or reached the screen. A pairing link becomes a proposal, as a scan does. */
-    fun open(action: String?, data: String?, flags: Int) {
-        val link = draft.opened(action, data, flags) ?: return
-        draft = link.draft
-        opened = link
+    /** The link screen read a pairing link. It becomes a proposal, as a scan does. */
+    fun open(link: ReadLink) {
+        val result = draft.opened(link)
+        draft = result.draft
+        opened = result
     }
 }
 
@@ -103,8 +103,6 @@ class MainActivity : ComponentActivity() {
             // A scanned address waits in the draft as a proposal. Only the person's press puts it in use.
             pairing.draft = debugScan()?.let(saved::scanned) ?: saved
         }
-        // A screen made again after a turn keeps its intent. Read the link only on a fresh start.
-        if (savedInstanceState == null) intent?.let { pairing.open(it.action, it.dataString, it.flags) }
         setContent {
             PullOverTheme {
                 AppScreen(
@@ -123,11 +121,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The app was already open when a pairing link was tapped or scanned outside it. */
+    /**
+     * A pairing link tapped or scanned outside the app goes to PairLinkActivity, which leaves what
+     * it read in memory and brings this screen up. This screen takes it here, once. No intent of
+     * this screen ever carries a link.
+     */
+    override fun onResume() {
+        super.onResume()
+        takeLink()
+    }
+
+    /** The app was already on screen when the link came. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pairing.open(intent.action, intent.dataString, intent.flags)
+        takeLink()
+    }
+
+    private fun takeLink() {
+        (application as PullOverApp).links.take()?.let(pairing::open)
     }
 
     override fun onStop() {
