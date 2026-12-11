@@ -19,8 +19,9 @@ function https(url: string): URL | null {
   }
 }
 
-const RELEASE_ASSET_PATH = /^\/StephenSook\/pull-over\/releases\/download\/v?\d[\w.-]*\/[\w][\w.-]*\.apk$/;
-const RELEASE_PAGE_PATH = /^\/StephenSook\/pull-over\/releases\/tag\/v?\d[\w.-]*$/;
+// A tag is any plain name (v0.1.0, android-v0.1.0): letters, digits, dot, dash, underscore, and it starts with a letter or a digit.
+const RELEASE_ASSET_PATH = /^\/StephenSook\/pull-over\/releases\/download\/[A-Za-z0-9][\w.-]*\/[\w][\w.-]*\.apk$/;
+const RELEASE_PAGE_PATH = /^\/StephenSook\/pull-over\/releases\/tag\/[A-Za-z0-9][\w.-]*$/;
 /** An app's own page: /us/app/pull-over/id1234567890, with or without the country and the name. */
 const APP_STORE_PATH = /^\/(?:[a-z]{2}\/)?app\/(?:[\w%-]+\/)?id\d+$/;
 

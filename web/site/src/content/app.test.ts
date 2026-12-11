@@ -26,6 +26,9 @@ describe('the downloads on /app/', () => {
     expect(apkReady({ ...good, url: 'https://github.com/StephenSook/pull-over/releases/download/v0.1.0/pull-over-0.1.0.apk?x=1' })).toBe(false);
     expect(apkReady({ ...good, url: 'https://github.com.evil.example/StephenSook/pull-over/releases/download/v0.1.0/pull-over-0.1.0.apk' })).toBe(false);
     expect(releasePage(good.release)).toBe(true);
+    // A tag with a name in front is a valid tag.
+    expect(apkReady({ ...good, url: 'https://github.com/StephenSook/pull-over/releases/download/android-v0.1.0/pull-over-0.1.0.apk' })).toBe(true);
+    expect(releasePage('https://github.com/StephenSook/pull-over/releases/tag/android-v0.1.0')).toBe(true);
     expect(releasePage('https://github.com/StephenSook/pull-over/releases/tag/../../other')).toBe(false);
   });
 
