@@ -18,7 +18,7 @@ MIN_FILES = 5
 
 BANNED_SUFFIX = (".ifs", ".qcow2", ".img", ".iso", ".raw", ".so", ".a", ".o", ".elf", ".pem", ".key", ".apk", ".aab", ".ipa")
 BANNED_NAME = re.compile(r"(^|/)(ifs[^/]*\.bin|qnxsdp-env\.sh|license\.qlic|vm_key(\.pub)?|id_rsa[^/]*|\.env)$")
-BANNED_DIR = re.compile(r"(^|/)(qnx800|\.qnx|qnxinstall)/")
+BANNED_DIR = re.compile(r"(^|/)(qnx800|\.qnx|qnxinstall)/|^gate/target/")
 SECRET_TEXT = re.compile(
     r"(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16})"
 )
