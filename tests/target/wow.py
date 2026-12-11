@@ -174,11 +174,14 @@ def main() -> int:
     check("the dash stream leaves SIREN and CLEARING", calm is not None, calm["state"] if calm else "still up")
 
     print("\n== 4. the stereo crashes: kill -9 tunes")
-    out = guest(f"echo killing tunes pid={tpid or 'none'}; [ -n \"{tpid}\" ] && sudo -n kill -9 {tpid}; sleep 5; "
-                f"sudo -n kill -0 {tpid or 0} 2>/dev/null && echo tunes_alive=1 || echo tunes_alive=0; "
-                "n=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | wc -l | tr -d ' '); echo tunes_procs=$n; $P status")
+    count = "n=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | wc -l | tr -d ' '); echo tunes_procs=$n; $P status"
+    if tpid:
+        out = guest(f"echo killing tunes pid={tpid}; sudo -n kill -9 {tpid}; sleep 5; "
+                    f"sudo -n kill -0 {tpid} 2>/dev/null && echo tunes_alive=1 || echo tunes_alive=0; " + count)
+    else:
+        out = guest("echo no tunes pid: nothing to kill; " + count)
     print(out)
-    gone = field(out, "tunes_alive") == "0" and field(out, "tunes_procs") == "0"
+    gone = bool(tpid) and field(out, "tunes_alive") == "0" and field(out, "tunes_procs") == "0"
     check("tunes is gone and nothing restarted it (kill -0 fails, no tunes process)", gone,
           f"tunes_alive={field(out, 'tunes_alive')} tunes_procs={field(out, 'tunes_procs')}")
     lost = s.wait_for(lambda x: x.get("ref") == "LOST", calm["seq"] if calm else seq0, 20)
