@@ -93,4 +93,6 @@ jobs:
       - name: Install pytest
         run: python3 -m pip install pytest
       - name: Python fixture and TCP tests
-        run: python3 -m pytest -q tests/host/test_framed_send.py tests/host/test_gate_e2e.py
+        run: >-
+          python3 -m pytest -q tests/host/test_framed_send.py
+          tests/host/test_gate_e2e.py tests/host/test_gate_connect_e2e.py

@@ -390,6 +390,61 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
+    #[test]
+    fn input_modes_are_exclusive_and_default_to_listen() {
+        let parse = |args: &[&str]| Config::parse(args.iter().map(|arg| (*arg).to_owned()));
+        let default = parse(&[]).unwrap().unwrap();
+        assert_eq!(
+            default.input,
+            InputMode::Listen((Ipv4Addr::LOCALHOST, 7071).into())
+        );
+        assert_eq!(default.forward_port, 7072);
+
+        let listen = parse(&["--listen", "127.0.0.1:9000"]).unwrap().unwrap();
+        assert_eq!(
+            listen.input,
+            InputMode::Listen((Ipv4Addr::LOCALHOST, 9000).into())
+        );
+
+        let connect = parse(&["--connect", "host.example:7071", "--forward-port", "9001"])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            connect.input,
+            InputMode::Connect("host.example:7071".into())
+        );
+        assert_eq!(connect.forward_port, 9001);
+
+        assert!(
+            parse(&[
+                "--listen",
+                "127.0.0.1:9000",
+                "--connect",
+                "host.example:7071"
+            ])
+            .is_err()
+        );
+        assert!(
+            parse(&[
+                "--connect",
+                "host.example:7071",
+                "--listen",
+                "127.0.0.1:9000"
+            ])
+            .is_err()
+        );
+        assert!(parse(&["--connect", "host.example"]).is_err());
+    }
+
+    #[test]
+    fn retry_delay_doubles_and_stays_at_two_seconds() {
+        let mut delay = INITIAL_BACKOFF;
+        for expected_ms in [100, 200, 400, 800, 1600, 2000, 2000] {
+            assert_eq!(delay, Duration::from_millis(expected_ms));
+            delay = next_backoff(delay);
+        }
+    }
+
     struct FixedWrite(io::Result<usize>);
 
     impl Write for FixedWrite {

@@ -52,7 +52,7 @@ def read_counter_snapshot(lines, log, expected_frames):
     pytest.fail(f"pogate did not report the expected number of accepted frames: {log}")
 
 
-def test_framed_sender_delivers_only_valid_pcm(tmp_path):
+def build_gate():
     cargo = shutil.which("cargo")
     if cargo is None:
         if os.environ.get("CI"):
@@ -66,16 +66,25 @@ def test_framed_sender_delivers_only_valid_pcm(tmp_path):
         check=True,
         timeout=120,
     )
+    return target / "release" / "pogate"
+
+
+def write_wav(path, pcm):
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, 16_000, 0, "NONE", ""))
+        wav.writeframes(pcm)
+
+
+def test_framed_sender_delivers_only_valid_pcm(tmp_path):
+    gate_binary = build_gate()
     blocks = [struct.pack("<h", i) * 320 for i in range(1, 7)]
     blocks.append(struct.pack("<hh", 7, -7))
     wav_path = tmp_path / "replay.wav"
-    with wave.open(str(wav_path), "wb") as wav:
-        wav.setparams((1, 2, 16_000, 0, "NONE", ""))
-        wav.writeframes(b"".join(blocks))
+    write_wav(wav_path, b"".join(blocks))
     expected_pcm = b"".join(blocks[i] for i in (0, 1, 3, 4, 6))
 
     with subprocess.Popen(
-        [str(target / "release" / "pogate"), "--listen", "127.0.0.1:0", "--forward-port", "0"],
+        [str(gate_binary), "--listen", "127.0.0.1:0", "--forward-port", "0"],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
