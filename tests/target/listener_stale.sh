@@ -1,8 +1,9 @@
 # The listener does not judge blocks that were already old when it reached them (Codex
-# review 4.1, listener side). mic plays the recorded clip (a siren 6 dB under music, REPLAY)
-# while the listener is stopped with SIGSTOP for the whole clip, then continued. Every block
-# of the clip is then more than 256 ms old. Pass (exit 0) when no SIREN is raised from that
-# backlog: the old listener judged the whole backlog and raised SIREN from old audio.
+# review 4.1, listener side). mic plays the recorded clip (3 s: a siren 6 dB under music,
+# REPLAY) while the listener is stopped with SIGSTOP for its first 2.5 s, which hold the
+# whole siren, then continued. Those blocks are then more than 256 ms old, and fewer than the
+# ring's 60 (a longer stop makes the listener skip to the newest blocks, which hides this).
+# Pass (exit 0) when no SIREN is raised from that backlog: the old listener judged it all.
 # Controls: the same clip with the listener running raises SIREN.
 . /tmp/po/tests/lib.sh
 
@@ -21,7 +22,7 @@ echo "== the clip while the listener is stopped, then continued"
 sudo -n kill -STOP $lp
 sudo -n $P replay /tmp/po/clips/under-music.wav > $L/ls-stopped.log 2>&1 &
 rp=$!
-sleep 4
+sleep 2.5
 sudo -n kill -CONT $lp
 wait $rp
 grep -E "^event seq=[0-9]+ state=" $L/ls-stopped.log | sed "s/age_ms=[0-9]*//"
