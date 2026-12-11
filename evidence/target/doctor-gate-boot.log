@@ -1,0 +1,62 @@
+# test: tests/target/doctor.sh  tag: gate-boot
+# started: 2026-12-11 00:03:19 EST
+# commit: b0d26f2 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b76171ef564a461efcf6b9f187584a9f69b438a49b335dcdd79da87111c10044
+# guest command: sh /tmp/po/tests/doctor.sh
+# rc: 0
+
+== pullctl: /proc/boot/pullctl
+== our files in the boot image
+bridge
+classifier
+listener
+mic
+po_shm_init
+pogate
+pullctl
+pullover
+pullover.xml
+tunes
+== SLM instances
+     pid Arguments
+   16386 slm -Vvv /proc/boot/slm.cfg -n /dev/slm-init 
+   81934 slm -v -n /dev/slm-po /proc/boot/pullover.xml 
+== the stack (pid, priority, name, uid)
+     pid tid name                      uid prio
+   94226   1 pullover                 1002  35f
+     pid tid name                      uid prio
+   94227   1 listener                 1001  60f
+     pid tid name                      uid prio
+   94228   1 mic                      1001  61f
+   94228   2 mic                      1001  40f
+     pid tid name                      uid prio
+   94231   1 bridge                   1000  35f
+     pid tid name                      uid prio
+   94229   1 classifier               1000  20f
+     pid tid name                      uid prio
+   94230   1 tunes                    1000  12f
+     pid tid name                      uid prio
+   94232   1 pogate                   1000  40r
+== the gate's abilities (sample: fork, spawn, setuid, priority, network/jailroot)
+                 setuid  --L-
+                  spawn  --L-
+                   fork  --L-
+               priority  --L-
+       network/jailroot  -NL-
+== doctor
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=94227 mic=94228 pullover=94226
+INFO the AI check (optional): running pid=94229
+INFO the stereo (optional): running ring_writer=94230 ref=NONE
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+DOCTOR verdict rc=0
