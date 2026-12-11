@@ -49,6 +49,9 @@ namespace proto = po::proto;
 constexpr std::int64_t kRefDelayNs = 2 * kBlockPeriodNs;
 constexpr std::int64_t kHintHoldNs = 1'100'000'000;  // a hint covers about two classifier windows
 constexpr std::int64_t kHintMinGapNs = 250'000'000;  // rate cap: at most four hints a second
+// A hint describes one classifier window (32 frames, about 16 blocks). Once its newest block
+// is more than that far behind the newest block we judged, it no longer describes now.
+constexpr std::uint64_t kHintMaxLagBlocks = 16;
 constexpr std::int64_t kLateNs = 2 * kBlockPeriodNs;
 constexpr std::int64_t kCallBoundNs = 20'000'000;       // one update to pullover
 constexpr std::int64_t kRetryAfterNs = 250'000'000;     // pause after pullover did not answer
@@ -257,14 +260,27 @@ void on_tick() noexcept {
   publish(false, now);
 }
 
+// One classifier at a time: the first connection that says hello is the classifier until it
+// disconnects; a second gets EBUSY. Hints count only from that connection, only when fresh,
+// and at most four a second. A hint only lets core::step() raise sooner while our own DSP
+// already sees a candidate on the residual.
 void on_message(int rcvid, const proto::HintMsg& m, const _msg_info& info) noexcept {
   const std::int64_t now = po::qnx::now_ns();
   if (m.type == proto::kMsgHello) {
+    if (g.ai_scoid != -1 && g.ai_scoid != info.scoid) {
+      g.log.info("second classifier pid=%d refused: pid=%d is connected", info.pid, g.ai_pid);
+      MsgError(rcvid, EBUSY);
+      return;
+    }
     g.ai_scoid = info.scoid;
     g.ai_pid = info.pid;
     g.ai_seen = true;
     g.log.info("classifier connected pid=%d", info.pid);
-  } else if (m.siren && g.ai_enabled && now - g.last_hint >= kHintMinGapNs) {
+  } else if (info.scoid != g.ai_scoid) {
+    MsgError(rcvid, EPERM);  // not the connection that said hello
+    return;
+  } else if (m.siren && g.ai_enabled && m.mic_seq + kHintMaxLagBlocks >= g.last_seq &&
+             now - g.last_hint >= kHintMinGapNs) {
     g.last_hint = now;
     g.hint_until = now + kHintHoldNs;
     ++g.hints;
