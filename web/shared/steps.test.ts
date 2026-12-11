@@ -147,6 +147,8 @@ describe('the shipped step files', () => {
       const entry = index!.replays.find((e) => e.file === src.out);
       expect(entry?.sha256).toBe(createHash('sha256').update(shipped).digest('hex'));
       expect(entry?.recorded?.path).toBe(src.source);
+      // The page shows the recorded file's own hash next to its link.
+      expect(entry?.recorded?.sha256).toBe(src.sourceSha256);
     });
   }
 });

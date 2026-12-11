@@ -1,0 +1,557 @@
+{
+  "v": 1,
+  "steps": [
+    {
+      "seq": 230942,
+      "boot_id": "dec64c4b",
+      "state": "NO_SOUND",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "NONE",
+      "ai": "ON",
+      "side": "right",
+      "source": "NONE",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "late",
+      "cue": "No input yet: nothing plays into the mic."
+    },
+    {
+      "seq": 230946,
+      "boot_id": "dec64c4b",
+      "state": "INCONCLUSIVE",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "MIXED",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "The stereo plays songs we generated. They reach the mic as a software mix (MIXED)."
+    },
+    {
+      "seq": 230947,
+      "boot_id": "dec64c4b",
+      "state": "LISTENING",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "MIXED",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230956,
+      "boot_id": "dec64c4b",
+      "state": "INCONCLUSIVE",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "A recorded clip plays into the mic: a siren 6 dB under one of those songs (REPLAY)."
+    },
+    {
+      "seq": 230957,
+      "boot_id": "dec64c4b",
+      "state": "INCONCLUSIVE",
+      "pattern": "wail",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230958,
+      "boot_id": "dec64c4b",
+      "state": "LISTENING",
+      "pattern": "wail",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230959,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "SIREN. The dash shows the side to pull over to."
+    },
+    {
+      "seq": 230960,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "wail",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230961,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230962,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "wail",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230963,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230964,
+      "boot_id": "dec64c4b",
+      "state": "CLEARING",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "The warning clears."
+    },
+    {
+      "seq": 230965,
+      "boot_id": "dec64c4b",
+      "state": "LISTENING",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230966,
+      "boot_id": "dec64c4b",
+      "state": "HELD",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "late"
+    },
+    {
+      "seq": 230967,
+      "boot_id": "dec64c4b",
+      "state": "NO_SOUND",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "NONE",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "late",
+      "cue": "The clip ends."
+    },
+    {
+      "seq": 230968,
+      "boot_id": "dec64c4b",
+      "state": "INCONCLUSIVE",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "MIXED",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "Only the stereo's mix again."
+    },
+    {
+      "seq": 230969,
+      "boot_id": "dec64c4b",
+      "state": "LISTENING",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "OK",
+      "ai": "ON",
+      "side": "right",
+      "source": "MIXED",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 94230
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230973,
+      "boot_id": "dec64c4b",
+      "state": "LISTENING",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "MIXED",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "The test kills the stereo (kill -9). Nothing restarts it. The stereo reference is lost."
+    },
+    {
+      "seq": 230974,
+      "boot_id": "dec64c4b",
+      "state": "NO_SOUND",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "NONE",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "late",
+      "cue": "The stereo's mix was the mic's only input, so the mic gets no sound now."
+    },
+    {
+      "seq": 230984,
+      "boot_id": "dec64c4b",
+      "state": "INCONCLUSIVE",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "The same siren clip again, with the stereo gone."
+    },
+    {
+      "seq": 230985,
+      "boot_id": "dec64c4b",
+      "state": "LISTENING",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230986,
+      "boot_id": "dec64c4b",
+      "state": "LISTENING",
+      "pattern": "wail",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230987,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "wail",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh",
+      "cue": "SIREN again, with the stereo dead."
+    },
+    {
+      "seq": 230988,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230989,
+      "boot_id": "dec64c4b",
+      "state": "CLEARING",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230990,
+      "boot_id": "dec64c4b",
+      "state": "SIREN",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "REPLAY",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "fresh"
+    },
+    {
+      "seq": 230991,
+      "boot_id": "dec64c4b",
+      "state": "NO_SOUND",
+      "pattern": "none",
+      "trend": "unknown",
+      "ref": "LOST",
+      "ai": "ON",
+      "side": "right",
+      "source": "NONE",
+      "procs": {
+        "mic": 94228,
+        "listener": 94227,
+        "pullover": 94226,
+        "classifier": 94229,
+        "tunes": 0
+      },
+      "qnx": "QNX qnxqemu 8.0.0 x86pc",
+      "sound": "late",
+      "cue": "The clip ends. The mic gets no sound again."
+    }
+  ]
+}

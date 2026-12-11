@@ -50,7 +50,7 @@ describe('a replay shows no time readings, only words', () => {
   });
 
   it('has no time reading on any step of the shipped real run', () => {
-    const raw = JSON.parse(readFileSync(new URL('../site/public/evidence/replays/wow-siren-under-music.steps.json', import.meta.url), 'utf8')) as unknown;
+    const raw = JSON.parse(readFileSync(new URL('../site/public/evidence/replays/wow-final.steps.json', import.meta.url), 'utf8')) as unknown;
     const parsed = parseSteps(raw);
     if (!parsed.ok) throw new Error(parsed.error);
     for (const s of parsed.steps) {
