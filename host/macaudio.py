@@ -47,9 +47,14 @@ def parse_audiotoolbox_devices(text: str) -> list[tuple[int, str]]:
     return out
 
 
-def audiotoolbox_index(text: str, name: str) -> int:
-    """The index of the device whose name is exactly `name` (the listing is "name, uid")."""
-    hits = [i for i, entry in parse_audiotoolbox_devices(text) if entry.startswith(name + ", ")]
+def audiotoolbox_index(text: str, name: str, uid: str | None = None) -> int:
+    """The index of the device listed as exactly "name, uid" (or, with no uid, whose entry starts
+    with "name, "; a name with a comma in it can then match another device)."""
+    entries = parse_audiotoolbox_devices(text)
+    if uid is not None:
+        hits = [i for i, entry in entries if entry == f"{name}, {uid}"]
+    else:
+        hits = [i for i, entry in entries if entry.startswith(name + ", ")]
     if len(hits) != 1:
         raise LookupError(f"{len(hits)} CoreAudio devices named {name!r}")
     return hits[0]
@@ -78,7 +83,8 @@ def input_spec(name: str) -> str:
 
 
 def output_index(name: str) -> int:
-    return audiotoolbox_index(list_outputs_text(), name)
+    """ffmpeg's audiotoolbox index of the output named exactly `name`, matched by its CoreAudio UID."""
+    return audiotoolbox_index(list_outputs_text(), name, device_uid(coreaudio_device(name)))
 
 
 # CoreAudio through ctypes (no extra packages): the mute flag and volume of one output
@@ -104,6 +110,7 @@ def _ca():
     ca.AudioObjectSetPropertyData.argtypes = [ctypes.c_uint32, ctypes.POINTER(_Addr), ctypes.c_uint32,
                                               ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
     cf.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+    cf.CFStringGetCString.restype = ctypes.c_bool
     cf.CFRelease.argtypes = [ctypes.c_void_p]
     return ca, cf
 
@@ -134,6 +141,23 @@ def coreaudio_device(name: str) -> int:
     if len(hits) != 1:
         raise LookupError(f"{len(hits)} CoreAudio devices named {name!r}")
     return hits[0]
+
+
+def device_uid(dev: int) -> str:
+    """A CoreAudio device's UID string (stable across reconnects, unlike ffmpeg's index)."""
+    ca, cf = _ca()
+    addr = _Addr(_fourcc("uid "), _GLOBAL, 0)
+    ref = ctypes.c_void_p()
+    size = ctypes.c_uint32(ctypes.sizeof(ref))
+    if ca.AudioObjectGetPropertyData(dev, ctypes.byref(addr), 0, None, ctypes.byref(size), ctypes.byref(ref)) != 0 \
+            or not ref.value:
+        raise OSError("CoreAudio: cannot read the device UID")
+    buf = ctypes.create_string_buffer(512)
+    ok = cf.CFStringGetCString(ref, buf, 512, 0x08000100)
+    cf.CFRelease(ref)
+    if not ok:
+        raise OSError("CoreAudio: device UID is not a C string")
+    return buf.value.decode("utf-8")
 
 
 def output_mute(dev: int, value: bool | None = None) -> bool:
