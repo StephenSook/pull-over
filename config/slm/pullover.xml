@@ -54,7 +54,7 @@
   </SLM:component>
 
   <!-- The stereo (priority 12, uid 1000): plays our own songs from /tmp/po/tunes on the
-       data disk. Not repaired: a crashed stereo stays down until someone starts it again,
+       guest's one disk (/data; there is no separate media disk). Not repaired: a crashed stereo stays down until someone starts it again,
        and the warning path never needs it (evidence/target/wow-green.log). -->
   <SLM:component name="po-tunes">
     <SLM:command>/proc/boot/tunes</SLM:command>
