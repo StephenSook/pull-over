@@ -6,7 +6,12 @@
 //       error, 2 INCONCLUSIVE/HELD/RESTARTING, 3 no audio or NO SOUND.
 //   pullctl source none|wav <clip>|tcp <host:port> [--mix] [--loop]
 //   pullctl status [--json]       exit 0 live judgment, 2 not judging, 3 NO SOUND, 4 no state
-//   pullctl watch <seconds>       print each state change; last line counts SIREN raises
+//   pullctl watch <seconds>       print each state change, and every 500 ms while the state
+//                                 is stale; last line counts SIREN raises
+//
+// Every read of /dev/pullover is bounded. When pullover does not answer (for example it
+// is stopped), pullctl shows HELD: the last state it read, with an age that keeps growing
+// ("watch-held" lines). It never shows an old state as if it were live.
 //   pullctl side left|right       a settings request; prints QNX's answer
 #include "common/proto.h"
 #include "common/statejson.h"
@@ -33,13 +38,40 @@ int usage() {
   return 1;
 }
 
-// Reads the state. Returns 0, or an errno value.
-int get_state(proto::StateView& v) {
-  const int fd = open("/dev/pullover", O_RDONLY);
-  if (fd == -1) return errno;
+constexpr std::int64_t kReadBoundNs = 250'000'000;
+constexpr std::int64_t kStalePrintNs = 500'000'000;
+
+// Reads the state over `fd`, opening it first when it is -1. Returns 0, ETIMEDOUT when
+// pullover did not answer in time (the connection is kept), or another errno value (the
+// connection is dropped and reopened next time).
+int read_state(int& fd, proto::StateView& v) {
+  if (fd == -1) {
+    fd = po::qnx::open_bounded("/dev/pullover", O_RDONLY, kReadBoundNs);
+    if (fd == -1) return errno;
+  }
+  po::qnx::bound_next_call(kReadBoundNs);
   const int e = devctl(fd, DCMD_PO_GET, &v, sizeof v, nullptr);
-  close(fd);
+  if (e != EOK && e != ETIMEDOUT) {
+    po::qnx::close_bounded(fd, kReadBoundNs);
+    fd = -1;
+  }
   return e;
+}
+
+// One read on a fresh connection.
+int get_state(proto::StateView& v) {
+  int fd = -1;
+  const int e = read_state(fd, v);
+  if (fd != -1 && e == EOK) po::qnx::close_bounded(fd, kReadBoundNs);
+  return e;
+}
+
+// The protocol has only LIVE, REPLAY and MIXED; pullctl's own text says NONE when no block
+// has been judged, so it never calls missing input live.
+const char* source_text(unsigned s) { return s == proto::kSrcNone ? "NONE" : proto::source_name(s); }
+
+bool stale_state(unsigned s) {
+  return s == proto::kHeld || s == proto::kNoSound || s == proto::kRestarting || s == proto::kStateDown;
 }
 
 int set_source(proto::MicSource& s) {
@@ -54,10 +86,8 @@ int set_source(proto::MicSource& s) {
 // RESTARTING, STATE DOWN). During normal judging the age is a pipeline-latency figure, and
 // QNX licence 4.6(i) keeps those out of public logs.
 void print_view(const proto::StateView& v, const char* tag) {
-  const bool stale = v.state == proto::kHeld || v.state == proto::kNoSound || v.state == proto::kRestarting ||
-                     v.state == proto::kStateDown;
   char age[64] = "";
-  if (stale) {
+  if (stale_state(v.state)) {
     std::snprintf(age, sizeof age, " age_ms=%llu", static_cast<unsigned long long>(v.age_ms));
   }
   std::printf("%s state=%s block_state=%s%s mic_seq=%llu pattern=%s ref=%s ai=%s source=%s "
@@ -65,7 +95,7 @@ void print_view(const proto::StateView& v, const char* tag) {
               tag, proto::pub_name(v.state), proto::pub_name(v.block_state), age,
               static_cast<unsigned long long>(v.mic_seq),
               proto::pattern_name(v.pattern), proto::ref_name(v.ref), proto::ai_name(v.ai),
-              proto::source_name(v.source), v.pid_listener, v.pid_mic, v.pid_pullover, v.pid_classifier, v.pid_tunes);
+              source_text(v.source), v.pid_listener, v.pid_mic, v.pid_pullover, v.pid_classifier, v.pid_tunes);
 }
 
 int status_code(unsigned state) {
@@ -86,6 +116,10 @@ int status_code(unsigned state) {
 int cmd_status(bool json) {
   proto::StateView v{};
   const int e = get_state(v);
+  if (e == ETIMEDOUT) {
+    std::printf("status state=HELD error=pullover is not answering\n");
+    return 2;
+  }
   if (e != EOK) {
     std::printf("status state=STATE_DOWN error=%s\n", std::strerror(e));
     return 4;
@@ -173,6 +207,7 @@ int cmd_replay(int argc, char** argv) {
   bool done = false;
   while (po::qnx::now_ns() < deadline) {
     const int ge = get_state(v);
+    if (ge == ETIMEDOUT) continue;  // pullover not answering: keep trying until the deadline
     if (ge != EOK) {
       std::printf("replay: cannot read /dev/pullover (%s)\n", std::strerror(ge));
       return 1;
@@ -181,7 +216,7 @@ int cmd_replay(int argc, char** argv) {
       shown = v.block_state;
       std::printf("event seq=%llu state=%s pattern=%s ref=%s source=%s\n", static_cast<unsigned long long>(v.mic_seq),
                   proto::pub_name(v.block_state), proto::pattern_name(v.pattern), proto::ref_name(v.ref),
-                  proto::source_name(v.source));
+                  source_text(v.source));
     }
     if (v.mic_seq >= last) {
       done = true;
@@ -214,23 +249,52 @@ int cmd_replay(int argc, char** argv) {
 int cmd_watch(int argc, char** argv) {
   if (argc < 3) return usage();
   const double seconds = std::atof(argv[2]);
-  const std::int64_t end = po::qnx::now_ns() + static_cast<std::int64_t>(seconds * 1e9);
+  const std::int64_t start = po::qnx::now_ns();
+  const std::int64_t end = start + static_cast<std::int64_t>(seconds * 1e9);
   unsigned prev = 0xff;
-  int raises = 0, samples = 0, failures = 0;
+  int raises = 0, samples = 0, failures = 0, fd = -1;
+  proto::StateView last{};
+  bool have = false;
+  std::int64_t last_ok = start, last_print = 0;
   while (po::qnx::now_ns() < end) {
     proto::StateView v{};
-    if (get_state(v) == EOK) {
+    const int e = read_state(fd, v);
+    const std::int64_t now = po::qnx::now_ns();
+    const char* tag = "watch";
+    if (e == EOK) {
       ++samples;
-      if (v.state != prev) {
-        if (v.state == proto::kSiren && prev != proto::kClearing) ++raises;
-        print_view(v, "watch");
-        prev = v.state;
-      }
+      last = v;
+      have = true;
+      last_ok = now;
+    } else if (e == ETIMEDOUT) {
+      // pullover is not answering: the last state we read, held, its age still growing
+      ++failures;
+      v = have ? last : proto::StateView{};
+      v.state = proto::kHeld;
+      v.age_ms = (have ? last.age_ms : 0) + static_cast<std::uint64_t>(now - last_ok) / 1'000'000;
+      tag = "watch-held";
     } else {
       ++failures;
+      v = proto::StateView{};
+      v.state = proto::kStateDown;
+      v.age_ms = static_cast<std::uint64_t>(now - last_ok) / 1'000'000;
+    }
+    if (v.state != prev || (stale_state(v.state) && now - last_print >= kStalePrintNs)) {
+      if (v.state == proto::kSiren && prev != proto::kClearing) ++raises;
+      if (e != EOK && !have) {
+        // Nothing read yet: there are no last-known fields to show, only the wait.
+        std::printf("%s state=%s age_ms=%llu (pullover %s; no state read yet)\n", tag, proto::pub_name(v.state),
+                    static_cast<unsigned long long>(v.age_ms),
+                    e == ETIMEDOUT ? "is not answering" : "is not there");
+      } else {
+        print_view(v, tag);
+      }
+      last_print = now;
+      prev = v.state;
     }
     usleep(50'000);
   }
+  if (fd != -1) po::qnx::close_bounded(fd, kReadBoundNs);
   std::printf("watch done samples=%d read_failures=%d siren_raises=%d\n", samples, failures, raises);
   return 0;
 }

@@ -63,7 +63,7 @@ po_pid() {
 po_start_supervised() {
     if [ -f /tmp/po/cfg/pullover.xml ]; then
         sed "s#/proc/boot/#$B/#g" /tmp/po/cfg/pullover.xml > /tmp/po/slm.xml
-        nohup sudo -n python3 -c "$DETACH" /proc/boot/slm -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
+        nohup sudo -n python3 -c "$DETACH" /proc/boot/slm -v -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
         wait_dev /dev/mic || echo "FAIL /dev/mic did not appear under SLM"
         sleep 2
         echo "started under our SLM instance /dev/slm-po"

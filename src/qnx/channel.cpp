@@ -20,9 +20,12 @@ int make_channel(Channel& ch, unsigned flags, const char* name) noexcept {
   return 0;
 }
 
-int open_name_bounded(const char* name, std::int64_t ns) noexcept {
-  bound_next_call(ns);
-  return name_open(name, 0);
+dispatch_t* make_dispatch() noexcept {
+  const int chid = ChannelCreate(_NTO_CHF_DISCONNECT);
+  if (chid == -1) return nullptr;
+  dispatch_t* dpp = dispatch_create_channel(chid, 0);
+  if (dpp == nullptr) ChannelDestroy(chid);
+  return dpp;
 }
 
 } // namespace po::qnx

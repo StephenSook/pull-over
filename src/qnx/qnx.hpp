@@ -1,7 +1,7 @@
 // Thin wrappers over the QNX 8.0 calls the Pull Over processes share. Each wrapper keeps
 // the QNX call visible at the call site's level of detail and returns errno values instead
-// of throwing. Implementations: channel.cpp, pulse_timer.cpp, sched.cpp, shm.cpp,
-// slog2.cpp, ability.cpp, death.cpp.
+// of throwing. Implementations: channel.cpp, deadline.cpp, pulse_timer.cpp, sched.cpp,
+// shm.cpp, slog2.cpp, ability.cpp, death.cpp.
 #pragma once
 
 #include "common/proto.h"
@@ -54,8 +54,18 @@ struct Channel {
 };
 // ChannelCreate(flags), a side-channel coid to it, and name_attach(name) when name is set.
 int make_channel(Channel& ch, unsigned flags, const char* name) noexcept;
-// name_open with a bounded wait, so a stopped server cannot block the caller.
+// A dispatch handle for a resource manager, on a channel without _NTO_CHF_UNBLOCK. When a
+// client's deadline passes while we hold its message (for example we were stopped), the
+// kernel releases the client at once instead of asking us first.
+dispatch_t* make_dispatch() noexcept;
+
+// ---- deadline.cpp ----------------------------------------------------------------------
+// open(), name_open() and close() each send several kernel messages, so TimerTimeout (one
+// call) cannot bound them. These run them under a one-shot timer signal: a server that
+// does not answer within `ns` gives -1 with errno ETIMEDOUT.
+int open_bounded(const char* path, int flags, std::int64_t ns) noexcept;
 int open_name_bounded(const char* name, std::int64_t ns) noexcept;
+int close_bounded(int fd, std::int64_t ns) noexcept;
 
 // ---- pulse_timer.cpp -------------------------------------------------------------------
 // A CLOCK_MONOTONIC timer that delivers pulse `code` to `coid` every `period_ns`.

@@ -15,9 +15,17 @@
 // names writes. Anything else gets EPERM, the state does not change, and slog2 names the
 // refused pid.
 //
+// Never blank, and never a stale value shown as live:
+//   INCONCLUSIVE  before the first update
+//   HELD          the bound listener has sent nothing for 3 block periods (stopped or hung);
+//                 the last judgment's fields stay, and the age keeps growing
+//   RESTARTING    the bound listener died; held until a new listener has judged a block
+// A 64 ms tick re-evaluates the state, so these changes are logged even with no reader.
+//
 // Starts as root only to attach /dev/pullover and register for death notices, then
-// becomes its own uid (1002) and locks its abilities. The state is never blank: before
-// the first update it is INCONCLUSIVE.
+// becomes its own uid (1002) and locks its abilities. Its channel has no
+// _NTO_CHF_UNBLOCK, so a client whose deadline passes is released by the kernel even if
+// pullover is stopped while holding the message.
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/statejson.h"
@@ -34,6 +42,8 @@
 
 namespace {
 
+constexpr std::int64_t kLeaseNs = 3 * po::core::kBlockPeriodNs;
+
 using po::proto::StateUpdate;
 using po::proto::StateView;
 
@@ -45,6 +55,7 @@ struct Pullover {
   std::int64_t start_ns = 0;
   std::int64_t since_ns = 0;
   std::int64_t last_update_ns = 0;
+  std::int64_t last_audio_ns = 0;  // stamp of the newest block any listener has judged
   // The writer binding (see the header comment).
   int bound_pid = 0;
   bool restarting = false;
@@ -66,9 +77,9 @@ iofunc_attr_t g_attr;
 
 // Which state to publish now.
 unsigned decide(std::int64_t now) noexcept {
-  (void)now;
   if (g.restarting) return po::proto::kRestarting;
   if (!g.have_update) return po::proto::kInconclusive;
+  if (now - g.last_update_ns >= kLeaseNs) return po::proto::kHeld;
   return g.last.state;
 }
 
@@ -98,7 +109,6 @@ bool accept_writer(int pid, std::int64_t now) noexcept {
     listed = published_listener();
     if (listed > 0 && pid == listed) {
       g.bound_pid = pid;
-      g.restarting = false;
       g.log.info("writer bound: listener pid=%d (matches /po_dir)", pid);
       return true;
     }
@@ -134,7 +144,7 @@ void refresh(std::int64_t now) noexcept {
   }
   v.state = static_cast<std::uint8_t>(state);
   v.since_ms = static_cast<std::uint64_t>(now - g.since_ns) / 1'000'000;
-  const std::int64_t last_audio = g.have_update && g.last.last_block_ns ? g.last.last_block_ns : g.start_ns;
+  const std::int64_t last_audio = g.last_audio_ns ? g.last_audio_ns : g.start_ns;
   v.age_ms = static_cast<std::uint64_t>(std::max<std::int64_t>(0, now - last_audio)) / 1'000'000;
   if (g.have_update) {
     v.pattern = g.last.pattern;
@@ -193,10 +203,19 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
     if (!accept_writer(ctp->info.pid, now)) return EPERM;
-    g.last = u;
-    g.have_update = true;
-    g.last_update_ns = now;
-    if (u.from_block) g.view.block_state = u.state;
+    g.last_update_ns = now;  // the bound listener is alive (the lease)
+    if (u.last_block_ns > g.last_audio_ns) g.last_audio_ns = u.last_block_ns;
+    // A new listener still in warm-up keeps the last judged fields on show under RESTARTING.
+    const bool warming_up_after_restart = g.restarting && u.state == po::proto::kInconclusive;
+    if (!warming_up_after_restart) {
+      g.last = u;
+      g.have_update = true;
+      if (g.restarting) {
+        g.restarting = false;  // the new listener has judged: its state is live again
+        g.log.info("listener pid=%d judging again", g.bound_pid);
+      }
+      if (u.from_block) g.view.block_state = u.state;
+    }
     refresh(now);
   } else if (dcmd == static_cast<unsigned>(DCMD_PO_GET)) {
     refresh(now);
@@ -231,7 +250,7 @@ int on_death(message_context_t* ctp, int, unsigned, void*) {
   const int pid = ctp->msg->pulse.value.sival_int;
   if (pid != 0 && pid == g.bound_pid) {
     const std::int64_t now = po::qnx::now_ns();
-    g.log.info("listener pid=%d died: RESTARTING until a new listener writes", pid);
+    g.log.info("listener pid=%d died: RESTARTING until a new listener has judged", pid);
     g.dead_listener = pid;
     g.bound_pid = 0;
     g.restarting = true;
@@ -239,6 +258,13 @@ int on_death(message_context_t* ctp, int, unsigned, void*) {
   }
   return 0;
 }
+
+int on_tick(message_context_t*, int, unsigned, void*) {
+  refresh(po::qnx::now_ns());
+  return 0;
+}
+
+po::qnx::PulseTimer g_tick;
 
 } // namespace
 
@@ -258,9 +284,9 @@ int main() {
   utsname u{};
   if (uname(&u) == 0) std::snprintf(g.qnx, sizeof g.qnx, "%.31s %.31s %.31s %.31s", u.sysname, u.nodename, u.release, u.machine);
 
-  dispatch_t* dpp = dispatch_create();
+  dispatch_t* dpp = po::qnx::make_dispatch();
   if (!dpp) {
-    g.log.error("dispatch_create errno=%d", errno);
+    g.log.error("make_dispatch errno=%d", errno);
     return 1;
   }
   resmgr_attr_t ra{};
@@ -284,6 +310,11 @@ int main() {
   const int we = po::qnx::watch_deaths(self, po::proto::kPulseDeath, prio);
   if (we != 0) {
     g.log.error("procmgr death watch errno=%d", we);
+    return 1;
+  }
+  if (pulse_attach(dpp, 0, po::proto::kPulseTick, on_tick, nullptr) == -1 ||
+      g_tick.arm(self, po::proto::kPulseTick, prio, po::core::kBlockPeriodNs) != 0) {
+    g.log.error("tick timer errno=%d", errno);
     return 1;
   }
   const int dr = po::qnx::drop_privileges(po::proto::kStateUid, dpp, "/dev/pullover_probe", g.log);

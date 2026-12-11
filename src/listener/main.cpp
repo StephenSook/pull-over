@@ -10,6 +10,15 @@
 // stereo's reference ring is present, on the NLMS residual (the music's own sound removed).
 // Then core::step() moves the alert state, and the result goes to pullover.
 //
+// Its own 64 ms tick: picks up any block whose pulse was missed, runs the core's no-input
+// timeout (NO_SOUND after 3 periods with no block), and, when no block was judged in the
+// last period, sends pullover the current state as a heartbeat (pullover shows HELD when
+// these stop).
+//
+// Every call into pullover (priority 59) is bounded: the update, the open and the close.
+// If pullover does not answer, the listener keeps judging and retries after a short pause,
+// so a stopped pullover can never hold the warning path.
+//
 // REFGATE=0 turns the residual gate off (detection on the raw microphone only).
 //
 // Starts as root: opens the root-owned /po_dir for writing, then drops to the warning-path uid.
@@ -41,6 +50,8 @@ constexpr std::int64_t kRefDelayNs = 2 * kBlockPeriodNs;
 constexpr std::int64_t kHintHoldNs = 1'100'000'000;  // a hint covers about two classifier windows
 constexpr std::int64_t kHintMinGapNs = 250'000'000;  // rate cap: at most four hints a second
 constexpr std::int64_t kLateNs = 2 * kBlockPeriodNs;
+constexpr std::int64_t kCallBoundNs = 20'000'000;       // one update to pullover
+constexpr std::int64_t kRetryAfterNs = 250'000'000;     // pause after pullover did not answer
 
 struct Listener {
   po::qnx::Log log;
@@ -61,6 +72,11 @@ struct Listener {
   po::core::GateResult last;
   std::int64_t last_block_ns = 0;
   int pullover_fd = -1;
+  std::int64_t publish_after = 0;  // back-off after pullover did not answer
+  bool pullover_silent = false;
+  std::uint64_t publish_timeouts = 0;
+  std::int64_t last_judged_ns = 0;
+  po::qnx::PulseTimer tick;
   // classifier
   int ai_scoid = -1;
   int ai_pid = 0;
@@ -72,11 +88,24 @@ struct Listener {
 };
 Listener g;
 
+void pullover_not_answering(std::int64_t now) noexcept {
+  ++g.publish_timeouts;
+  g.publish_after = now + kRetryAfterNs;
+  if (!g.pullover_silent) {
+    g.pullover_silent = true;
+    g.log.error("pullover is not answering: still judging every block, retrying every %lld ms",
+                static_cast<long long>(kRetryAfterNs / 1'000'000));
+  }
+}
+
 void publish(bool from_block, std::int64_t now) noexcept {
-  (void)now;
+  if (now < g.publish_after) return;
   if (g.pullover_fd == -1) {
-    g.pullover_fd = open("/dev/pullover", O_WRONLY);
-    if (g.pullover_fd == -1) return;
+    g.pullover_fd = po::qnx::open_bounded("/dev/pullover", O_WRONLY, kCallBoundNs);
+    if (g.pullover_fd == -1) {
+      if (errno == ETIMEDOUT) pullover_not_answering(now);
+      return;
+    }
     g.log.info("connected to /dev/pullover");
   }
   proto::StateUpdate u{};
@@ -100,11 +129,22 @@ void publish(bool from_block, std::int64_t now) noexcept {
   u.dropped = g.dropped;
   u.hints = g.hints;
   u.score = static_cast<float>(g.last.features.score);
+  po::qnx::bound_next_call(kCallBoundNs);
   const int e = devctl(g.pullover_fd, DCMD_PO_UPDATE, &u, sizeof u, nullptr);
+  if (e == ETIMEDOUT) {
+    pullover_not_answering(now);  // keep the connection: pullover may only be stopped
+    return;
+  }
+  if (g.pullover_silent && e == EOK) {
+    g.pullover_silent = false;
+    g.log.info("pullover answering again after %llu unanswered updates",
+               static_cast<unsigned long long>(g.publish_timeouts));
+  }
   if (e != EOK) {
     g.log.error("update to pullover failed rc=%d", e);
-    close(g.pullover_fd);
+    po::qnx::close_bounded(g.pullover_fd, kCallBoundNs);
     g.pullover_fd = -1;
+    g.publish_after = now + kRetryAfterNs;
   }
 }
 
@@ -154,6 +194,7 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   g.alert = po::core::step(g.alert, &b, now, {g.last.features.candidate, g.last.candidate_from_cabin, hint});
   g.source = source;
   g.last_block_ns = b.stamp_ns;
+  g.last_judged_ns = now;
   ++g.blocks;
   if (now - b.stamp_ns > kLateNs) ++g.late;
   if (g.alert.state != prior) {
@@ -170,7 +211,13 @@ void drain() noexcept {
   if (!g.mic) return;
   const std::uint64_t next = g.mic->h.next.load(std::memory_order_acquire);
   if (next == 0) return;
-  std::uint64_t seq = g.last_seq ? g.last_seq + 1 : next - 1;
+  if (g.last_seq == 0) {
+    // First look at the ring (a fresh start or a restart): start with the next new block.
+    // Judging the newest block already there would judge audio from before we started.
+    g.last_seq = next - 1;
+    return;
+  }
+  std::uint64_t seq = g.last_seq + 1;
   if (next - seq > proto::kRingSlots - 4) {  // fell too far behind: the ring has moved on
     g.dropped += next - 4 - seq;
     seq = next - 4;
@@ -191,6 +238,21 @@ void drain() noexcept {
     g.last_seq = seq;
     judge(b, source);
   }
+}
+
+// Every block period: catch up on the ring, then, if no block was judged in the last
+// period, run the no-input timeout and send the state as a heartbeat.
+void on_tick() noexcept {
+  drain();
+  const std::int64_t now = po::qnx::now_ns();
+  if (now - g.last_judged_ns < kBlockPeriodNs) return;
+  const auto prior = g.alert.state;
+  g.alert = po::core::step(g.alert, nullptr, now);
+  if (g.alert.state != prior) {
+    g.log.info("no block for %llu ms: %s -> %s", static_cast<unsigned long long>(g.alert.age_ms),
+               po::core::name(prior), po::core::name(g.alert.state));
+  }
+  publish(false, now);
 }
 
 void on_message(int rcvid, const proto::HintMsg& m, const _msg_info& info) noexcept {
@@ -244,6 +306,11 @@ int main() {
   g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d fixed_priority=%d refgate=%d ai=%d", getpid(), prio,
              pe, getuid(), g.ch.chid, fixed, g.refgate, g.ai_enabled);
   publish(false, po::qnx::now_ns());
+  const int te = g.tick.arm(g.ch.self_coid, proto::kPulseTick, prio, kBlockPeriodNs);
+  if (te != 0) {
+    g.log.error("tick timer errno=%d", te);
+    return 1;
+  }
   union {
     _pulse pulse;
     std::uint16_t type;
@@ -258,6 +325,9 @@ int main() {
       switch (buf.pulse.code) {
         case proto::kPulseBlock:
           drain();
+          break;
+        case proto::kPulseTick:
+          on_tick();
           break;
         case _PULSE_CODE_DISCONNECT:
           if (buf.pulse.scoid == g.ai_scoid) {

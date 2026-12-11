@@ -1,0 +1,44 @@
+<!--
+  Pull Over on QNX: the alert stack under SLM. Prototype, not for real-world use.
+
+  Our boot image's SLM reads this from /proc/boot. The on-target tests run it under our
+  own SLM instance (slm -n /dev/slm-po), with /proc/boot/ rewritten to the test's bin
+  directory; the system SLM is never changed.
+
+  SLM starts children round-robin (spike S0), so each process sets SCHED_FIFO itself.
+  Each starts as root, takes what needs root, then drops to its own uid
+  (docs/PRIORITIES.md). SLM restarts a component that dies.
+
+  Each component depends only on po-shm-init. They find each other at run time and
+  handle a peer's restart themselves, so a restart of one (for example the listener)
+  must not restart the others: a restarted mic would lose its source.
+-->
+<SLM:system>
+  <!-- Root makes the shared-memory objects before anything else runs. -->
+  <SLM:component name="po-shm-init">
+    <SLM:command>/proc/boot/po_shm_init</SLM:command>
+    <SLM:waitfor wait="exits"></SLM:waitfor>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
+
+  <!-- Holds the state the screens read (priority 59, uid 1002). -->
+  <SLM:component name="po-pullover">
+    <SLM:command>/proc/boot/pullover</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:waitfor wait="pathname">/dev/pullover</SLM:waitfor>
+  </SLM:component>
+
+  <!-- Decides the warning from every block (priority 60, uid 1001). -->
+  <SLM:component name="po-listener">
+    <SLM:command>/proc/boot/listener</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:waitfor wait="pathname">/dev/name/local/po_listener</SLM:waitfor>
+  </SLM:component>
+
+  <!-- Takes a block every 64 ms (priority 61, uid 1001). -->
+  <SLM:component name="po-mic">
+    <SLM:command>/proc/boot/mic</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:waitfor wait="pathname">/dev/mic</SLM:waitfor>
+  </SLM:component>
+</SLM:system>
