@@ -37,6 +37,11 @@ const ERROR_HOLD_MS = 1000;
 
 const DEFAULT_BRIDGE = defaultBridgeFor(location.hostname);
 
+// Fetch the two fonts now, before the first state arrives, so the words do
+// not change shape after they are on screen. Nothing waits for this.
+void document.fonts.load('800 1em "Barlow Condensed"');
+void document.fonts.load('600 1em "Inter Tight Variable"');
+
 function readStored(): string | null {
   try {
     return localStorage.getItem(STORE_KEY);
