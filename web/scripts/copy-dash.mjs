@@ -14,9 +14,7 @@ if (!existsSync(new URL('../site/dist/', import.meta.url))) {
   process.exit(1);
 }
 rmSync(to, { recursive: true, force: true });
-// The site already serves art and evidence: the copy keeps only the dash's own files.
-cpSync(from, to, {
-  recursive: true,
-  filter: (src) => !/\/dash\/dist\/(art|evidence)(\/|$)/.test(src),
-});
+// The dash uses relative paths, so it keeps its own copy of the art and the
+// replay files. Both copies come from site/public in the same build.
+cpSync(from, to, { recursive: true });
 console.log('copy-dash: site/dist/dash/ written');

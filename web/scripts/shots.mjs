@@ -178,9 +178,12 @@ async function shootSite(browser, bname, vp, dir) {
   }
 }
 
-for (const b of BROWSERS) {
+// Narrow a run while fixing one thing: ONLY_BROWSER=webkit ONLY_VP=390
+const onlyBrowser = process.env.ONLY_BROWSER;
+const onlyVp = process.env.ONLY_VP;
+for (const b of BROWSERS.filter((x) => !onlyBrowser || x.name === onlyBrowser)) {
   const browser = await b.type.launch();
-  for (const vp of VIEWPORTS) {
+  for (const vp of VIEWPORTS.filter((x) => !onlyVp || x.name === onlyVp)) {
     mkdirSync(OUT, { recursive: true });
     if (only === 'all' || only === 'dash') await shootDash(browser, b.name, vp, OUT);
     if (only === 'all' || only === 'site') await shootSite(browser, b.name, vp, OUT);
