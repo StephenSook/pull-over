@@ -122,9 +122,15 @@ def send_mic(args: argparse.Namespace) -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print(f"framed_send: LIVE input device={args.mic!r} (avfoundation {spec!r}); frames carry source 1 (LIVE)",
           file=sys.stderr, flush=True)
+    host = "127.0.0.1" if args.host is None else args.host
+    port = 7071 if args.port is None else args.port
+    if args.serve is not None:
+        receiver = f"one client on 127.0.0.1:{args.serve} whose socket pid {args.peer_pid} holds; others are closed"
+    else:
+        receiver = f"the gate this process dials at {host}:{port}"
+    print(f"framed_send: the microphone goes only to {receiver}; capture starts after that connection",
+          file=sys.stderr, flush=True)
     try:
-        host = "127.0.0.1" if args.host is None else args.host
-        port = 7071 if args.port is None else args.port
         with open_upstream(host, port, args.serve, args.peer_pid) as upstream:
             upstream.settimeout(10)
             print("framed_send: gate connected; capture starts now", file=sys.stderr, flush=True)
@@ -226,6 +232,9 @@ def main() -> int:
         parser.error("--serve must be at most 65535")
     if args.peer_pid is not None and args.serve is None:
         parser.error("--peer-pid needs --serve")
+    if args.mic is not None and args.serve is not None and args.peer_pid is None:
+        # Any local process could connect first and hear the room: name the one allowed to.
+        parser.error("--mic with --serve needs --peer-pid PID: only that process may receive the microphone")
     if (args.wav is None) == (args.mic is None):
         parser.error("give a WAV or --mic DEVICE, not both")
     if args.mic is not None:

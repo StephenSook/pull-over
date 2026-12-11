@@ -95,3 +95,45 @@ def test_parse_owners_keeps_only_the_peer_socket_holder():
     ])
     assert framed_send.parse_owners(fields, 50000, me=111) == {222}
     assert framed_send.parse_owners(fields, 50000, me=999) == {222}
+
+
+def test_serve_with_peer_pid_closes_another_pids_connection_before_any_audio(monkeypatch):
+    """A client whose socket another pid holds is closed with no byte sent; only the named pid's is kept."""
+    import socket
+    import threading
+    import time
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    owners = iter([{4242}, {7}])
+    monkeypatch.setattr(framed_send, "socket_owners", lambda peer_port: next(owners))
+    result = {}
+    server = threading.Thread(target=lambda: result.setdefault(
+        "upstream", framed_send.open_upstream("127.0.0.1", 0, port, peer_pid=7)), daemon=True)
+    server.start()
+    for _ in range(100):
+        try:
+            other = socket.create_connection(("127.0.0.1", port), timeout=5)
+            break
+        except ConnectionRefusedError:
+            time.sleep(0.05)
+    other.settimeout(5)
+    assert other.recv(16) == b""  # closed by the sender, nothing received
+    other.close()
+    allowed = socket.create_connection(("127.0.0.1", port), timeout=5)
+    server.join(5)
+    upstream = result["upstream"]
+    upstream.sendall(b"pcm")
+    allowed.settimeout(5)
+    assert allowed.recv(16) == b"pcm"
+    upstream.close()
+    allowed.close()
+
+
+def test_mic_with_serve_refuses_to_start_without_peer_pid(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["framed_send.py", "--mic", "Any Microphone", "--serve", "7071"])
+    with pytest.raises(SystemExit) as stop:
+        framed_send.main()
+    assert stop.value.code == 2
+    assert "--peer-pid" in capsys.readouterr().err
