@@ -91,6 +91,22 @@ describe('honesty lines', () => {
     expect(index.replays.length).toBeGreaterThan(0);
   });
 
+  it('the home page says in its own HTML what the first replay is, before any script runs', () => {
+    const index = JSON.parse(readFileSync(join(WEB, 'site', 'public', 'evidence', 'replays', 'index.json'), 'utf8')) as {
+      replays: { file: string; placeholder: boolean; origin?: string }[];
+    };
+    const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
+    const first = index.replays[0]!;
+    const placeholder = first.placeholder || /placeholder/i.test(first.file);
+    expect(home).toContain('<li class="chip">REPLAY</li>');
+    if (placeholder) {
+      expect(home).toContain('PLACEHOLDER, not a QNX run');
+    } else {
+      expect(home).not.toContain('PLACEHOLDER, not a QNX run');
+      expect(home).toContain(`id="drive-origin">${first.origin}</li>`);
+    }
+  });
+
   it('no evidence log is listed without a committed file', () => {
     const manifest = JSON.parse(readFileSync(join(WEB, 'site', 'public', 'evidence', 'manifest.json'), 'utf8')) as {
       logs: { file: string }[];

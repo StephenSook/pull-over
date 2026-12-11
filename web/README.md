@@ -25,8 +25,8 @@ npm run lint          # ESLint, then TypeScript strict
 
 ## What is real and what is not
 
-- **No QNX run is in this folder yet.** The one replay file is hand-made. Its name starts with `PLACEHOLDER` and every screen that plays it says "PLACEHOLDER, not a QNX run".
-- **The evidence page shows no numbers.** `site/public/evidence/manifest.json` lists no logs, so the page shows an empty state.
+- **The drive is one real QNX run.** `site/public/evidence/replays/wow-siren-under-music.jsonl` is the dash stream the Mac received from the bridge on the QNX 8.0 guest in QEMU, byte for byte: `evidence/target/wow-stream.jsonl` at commit `7395026` (run log `evidence/target/wow-green.log`). The sound in that run is recorded (our own songs and a held-out siren clip played into the guest), never a live microphone, and every replayed frame says so. A test pins the file to the SHA-256 in `index.json`.
+- **The evidence page shows no counted numbers.** `site/public/evidence/manifest.json` lists no logs, so the page shows an empty state.
 - **The hero and phone pictures are placeholders.** They are `site/public/art/PLACEHOLDER-*.svg` and each one says what the final picture should show.
 - **The app store links are empty.** `site/src/content/app.json` has an empty `url` for each store, and the page says "not published yet".
 - **Every QNX piece on `/how/` says PLANNED.** That matches `docs/QNX-MAP.md` today.
@@ -35,14 +35,18 @@ npm run lint          # ESLint, then TypeScript strict
 ## Swap in a real replay (a file change, not a code change)
 
 1. Put the run in `site/public/evidence/replays/`, for example `drive-01.jsonl`. One state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
-2. Add it as the first entry in `site/public/evidence/replays/index.json`:
+2. Add it as the first entry in `site/public/evidence/replays/index.json`. A real run must say where it was recorded (`origin`, shown on every frame), and should give its hash and where it lives in the repo:
 
    ```json
    { "file": "drive-01.jsonl", "title": "Drive 1", "placeholder": false,
+     "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
+     "sha256": "<lower-case hex of the file>",
+     "recorded": { "commit": "<40-character commit>", "path": "evidence/target/drive-01.jsonl", "log": "evidence/target/drive-01.log" },
      "notes": [{ "t_ms": 0, "text": "Music loud. Nothing to warn about." }] }
    ```
 
-3. Remove the placeholder entry and its file when it is no longer needed.
+3. Copy the file byte for byte (`git show <commit>:<path> > site/public/evidence/replays/<file>`). Never edit a frame. A test checks the hash, and checks the bytes and notes against `recorded.path` whenever that file is in the tree.
+4. Put the same origin text in the `drive-origin` chip in `site/index.html`, so the page says it before any script runs. A test checks this too.
 
 The home page plays the first entry. Captions come from `notes`. A file with a bad line is refused whole and the screen says which line.
 

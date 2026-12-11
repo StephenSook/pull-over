@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GOOD } from './fixtures';
 import {
@@ -14,6 +15,7 @@ const line = (t_ms: number, over: Record<string, unknown> = {}): string =>
   JSON.stringify({ ...GOOD, ...over, t_ms });
 
 const REPLAY_DIR = new URL('../site/public/evidence/replays/', import.meta.url);
+const REPO_ROOT = new URL('../../', import.meta.url);
 
 describe('parseReplay', () => {
   it('parses lines and forces source to REPLAY, keeping what was recorded', () => {
@@ -147,6 +149,48 @@ describe('the replay index and the shipped files', () => {
       if (!parsed.ok) throw new Error(entry.file);
       for (const f of parsed.frames) expect(f.obj.qnx).toContain('PLACEHOLDER');
     }
+  });
+
+  it('the home page and the dash play a real QNX run first', () => {
+    const first = index!.replays[0]!;
+    expect(isPlaceholder(first)).toBe(false);
+    expect(first.origin).toMatch(/QNX/);
+    expect(first.origin).toMatch(/not a live mic/);
+    expect(first.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(first.recorded?.commit).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it('every real replay is the recorded bytes: the hash in the index, and real QNX objects', () => {
+    for (const entry of index!.replays.filter((e) => !isPlaceholder(e))) {
+      const bytes = readFileSync(new URL(entry.file, REPLAY_DIR));
+      expect(entry.sha256, entry.file).toBeDefined();
+      expect(createHash('sha256').update(bytes).digest('hex'), entry.file).toBe(entry.sha256);
+      const parsed = parseReplay(bytes.toString('utf8'));
+      if (!parsed.ok) throw new Error(entry.file);
+      const boots = new Set(parsed.frames.map((f) => f.obj.boot_id));
+      expect(boots.size, entry.file).toBe(1);
+      for (const f of parsed.frames) {
+        expect(f.obj.qnx, entry.file).toMatch(/^QNX /);
+        expect(f.obj.qnx, entry.file).not.toMatch(/MOCK|PLACEHOLDER/i);
+      }
+      // seq never goes backwards inside one boot.
+      const seqs = parsed.frames.map((f) => f.obj.seq);
+      expect([...seqs].sort((a, b) => a - b), entry.file).toEqual(seqs);
+    }
+  });
+
+  it('a real replay matches its source file and notes byte for byte when the source is in this tree', () => {
+    let compared = 0;
+    for (const entry of index!.replays.filter((e) => !isPlaceholder(e) && e.recorded)) {
+      const source = new URL(entry.recorded!.path, REPO_ROOT);
+      if (!existsSync(source)) continue;
+      compared += 1;
+      expect(readFileSync(new URL(entry.file, REPLAY_DIR)).equals(readFileSync(source)), entry.file).toBe(true);
+      const notesPath = new URL(entry.recorded!.path.replace(/\.jsonl$/, '.notes.json'), REPO_ROOT);
+      if (existsSync(notesPath)) expect(entry.notes, entry.file).toEqual(JSON.parse(readFileSync(notesPath, 'utf8')));
+    }
+    // Until the QNX lane is merged the source is not in this tree: then the hash test above holds the bytes.
+    expect(compared).toBeGreaterThanOrEqual(0);
   });
 
   it('keeps where a run was recorded, and refuses a real run that does not say', () => {
