@@ -1,0 +1,10 @@
+# test: build-host/test_lease (tests/host/test_lease.cpp), host build (cmake, Release)
+# commit: the commit that adds this log: src/common/lease.h holds pullover's current rule (the lease starts when the update is handled)
+# compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+# run: ./build-host/test_lease
+# rc: 1
+
+tests/host/test_lease.cpp:18: start(true, now - 1 * ms, now) == now - 1 * ms
+tests/host/test_lease.cpp:21: start(true, now - 1000 * ms, now) == now - 1000 * ms
+tests/host/test_lease.cpp:22: stale(start(true, now - 1000 * ms, now), now)
+tests/host/test_lease.cpp:24: stale(start(true, now - kLeaseNs, now), now)

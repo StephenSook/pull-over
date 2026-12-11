@@ -29,6 +29,7 @@
 // one dispatch context on one thread and every handler replies before the next receive
 // (see make_dispatch in qnx.hpp); keep it that way.
 #include "common/priorities.h"
+#include "common/lease.h"
 #include "common/proto.h"
 #include "common/statejson.h"
 #include "qnx/devctl.hpp"
@@ -44,8 +45,6 @@
 #include <unistd.h>
 
 namespace {
-
-constexpr std::int64_t kLeaseNs = 3 * po::core::kBlockPeriodNs;
 
 using po::proto::StateUpdate;
 using po::proto::StateView;
@@ -82,7 +81,7 @@ iofunc_attr_t g_attr;
 unsigned decide(std::int64_t now) noexcept {
   if (g.restarting) return po::proto::kRestarting;
   if (!g.have_update) return po::proto::kInconclusive;
-  if (now - g.last_update_ns >= kLeaseNs) return po::proto::kHeld;
+  if (po::lease::stale(g.last_update_ns, now)) return po::proto::kHeld;
   return g.last.state;
 }
 
@@ -206,7 +205,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
     if (!accept_writer(ctp->info.pid, now)) return EPERM;
-    g.last_update_ns = now;  // the bound listener is alive (the lease)
+    g.last_update_ns = po::lease::start(u.from_block, u.last_block_ns, now);  // the lease
     if (u.last_block_ns > g.last_audio_ns) g.last_audio_ns = u.last_block_ns;
     // A new listener still in warm-up keeps the last judged fields on show under RESTARTING.
     const bool warming_up_after_restart = g.restarting && u.state == po::proto::kInconclusive;
