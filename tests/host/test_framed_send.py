@@ -86,3 +86,12 @@ def test_encode_frame_refuses_an_unknown_source():
     with pytest.raises(ValueError, match="source"):
         framed_send.encode_frame(b"\x00\x00", 0, source=3)
 
+
+def test_parse_owners_keeps_only_the_peer_socket_holder():
+    fields = "\n".join([
+        "p111", "f9", "n127.0.0.1:7071->127.0.0.1:50000",  # our accepted socket (remote end)
+        "p222", "f12", "n127.0.0.1:50000->127.0.0.1:7071",  # the dialer: local end is the peer port
+        "p333", "f5", "n127.0.0.1:50001->127.0.0.1:7071",   # another dialer, another port
+    ])
+    assert framed_send.parse_owners(fields, 50000, me=111) == {222}
+    assert framed_send.parse_owners(fields, 50000, me=999) == {222}

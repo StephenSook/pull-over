@@ -13,6 +13,7 @@ device name and, at the end, how many frames it sent.
 from __future__ import annotations
 
 import argparse
+import os
 import signal
 import socket
 import struct
@@ -124,7 +125,7 @@ def send_mic(args: argparse.Namespace) -> int:
     try:
         host = "127.0.0.1" if args.host is None else args.host
         port = 7071 if args.port is None else args.port
-        with open_upstream(host, port, args.serve) as upstream:
+        with open_upstream(host, port, args.serve, args.peer_pid) as upstream:
             upstream.settimeout(10)
             print("framed_send: gate connected; capture starts now", file=sys.stderr, flush=True)
             proc = subprocess.Popen(mic_command(spec), stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
@@ -159,12 +160,46 @@ def positive(text: str) -> int:
     return value
 
 
-def open_upstream(host: str, port: int, serve: int | None) -> socket.socket:
+def parse_owners(lsof_fields: str, peer_port: int, me: int) -> set[int]:
+    """Pids in `lsof -F pn` output, other than `me`, whose socket's local end is 127.0.0.1:peer_port."""
+    owners, pid = set(), None
+    for line in lsof_fields.splitlines():
+        if line.startswith("p"):
+            pid = int(line[1:])
+        elif line.startswith("n") and pid is not None and pid != me:
+            if line[1:].split("->", 1)[0] == f"127.0.0.1:{peer_port}":
+                owners.add(pid)
+    return owners
+
+
+def socket_owners(peer_port: int) -> set[int]:
+    """Pids (other than ours) holding a TCP socket whose local end is 127.0.0.1:peer_port (macOS lsof)."""
+    out = subprocess.run(["lsof", "-nP", "-a", f"-iTCP@127.0.0.1:{peer_port}", "-sTCP:ESTABLISHED", "-F", "pn"],
+                         capture_output=True, text=True, timeout=20).stdout
+    return parse_owners(out, peer_port, os.getpid())
+
+
+def open_upstream(host: str, port: int, serve: int | None, peer_pid: int | None = None) -> socket.socket:
+    """Dial the gate, or serve one client on loopback.
+
+    Every Pull Over guest's gate dials the same host port (10.0.2.2:7071 under QEMU), so with
+    several guests running, --peer-pid keeps only a connection whose other end is held by that
+    process (the guest's QEMU) and closes any other.
+    """
     if serve is None:
         return socket.create_connection((host, port), timeout=10)
-    with socket.create_server(("127.0.0.1", serve), backlog=1) as listener:
-        upstream, _ = listener.accept()
-    return upstream
+    with socket.create_server(("127.0.0.1", serve), backlog=4) as listener:
+        while True:
+            upstream, addr = listener.accept()
+            if peer_pid is None:
+                return upstream
+            owners = socket_owners(addr[1])
+            if owners == {peer_pid}:
+                print(f"framed_send: connection from pid {peer_pid} accepted", file=sys.stderr, flush=True)
+                return upstream
+            print(f"framed_send: refused a connection from pids {sorted(owners)} (want {peer_pid})",
+                  file=sys.stderr, flush=True)
+            upstream.close()
 
 
 def main() -> int:
@@ -173,6 +208,8 @@ def main() -> int:
     parser.add_argument("--mic", metavar="DEVICE", help="send this macOS microphone live (LIVE) instead of a WAV")
     parser.add_argument("--seconds", type=positive, help="with --mic: stop after this many seconds of audio")
     parser.add_argument("--tee", metavar="WAV", help="with --mic: also write what was sent to a local WAV")
+    parser.add_argument("--peer-pid", type=positive, metavar="PID",
+                        help="with --serve: accept only a client whose socket that process holds (lsof)")
     parser.add_argument("--host", help="gate host to dial (default: 127.0.0.1)")
     parser.add_argument("--port", type=positive, help="gate port to dial (default: 7071)")
     parser.add_argument("--serve", type=positive, metavar="PORT", help="wait for one client on IPv4 loopback")
@@ -187,6 +224,8 @@ def main() -> int:
         parser.error("--port must be at most 65535")
     if args.serve is not None and args.serve > 65535:
         parser.error("--serve must be at most 65535")
+    if args.peer_pid is not None and args.serve is None:
+        parser.error("--peer-pid needs --serve")
     if (args.wav is None) == (args.mic is None):
         parser.error("give a WAV or --mic DEVICE, not both")
     if args.mic is not None:
@@ -209,7 +248,7 @@ def main() -> int:
                 return 0
             host = "127.0.0.1" if args.host is None else args.host
             port = 7071 if args.port is None else args.port
-            with open_upstream(host, port, args.serve) as upstream:
+            with open_upstream(host, port, args.serve, args.peer_pid) as upstream:
                 upstream.settimeout(10)
                 started = time.monotonic()
                 samples_sent = first[1]
