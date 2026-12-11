@@ -145,6 +145,8 @@ struct HintMsg {
   std::int32_t margin;    // logit[1] - logit[0]
   std::uint64_t mic_seq;  // hint: newest mic block inside the judged window;
                           // hello: the generation published in /po_dir (common/slot.h)
+  std::uint32_t epoch;    // hint: the mic stream (ring epoch) that window came from
+  std::uint32_t pad;
 };
 
 // ---- /dev/pullover ---------------------------------------------------------------------

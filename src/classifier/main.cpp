@@ -108,7 +108,7 @@ void connect(std::int64_t now) noexcept {
     g.retry_at = now + kRetryNs;
     return;
   }
-  const proto::HintMsg hello{proto::kMsgHello, 0, 0, g.gen};
+  const proto::HintMsg hello{proto::kMsgHello, 0, 0, g.gen, 0, 0};
   const int e = send(hello);
   if (e != 0) {
     g.log.info("listener refused hello errno=%d", e);
@@ -121,7 +121,7 @@ void connect(std::int64_t now) noexcept {
 
 void hint(std::uint64_t seq, int margin, std::int64_t now) noexcept {
   if (g.coid == -1 || now - g.last_hint < kHintMinGapNs) return;
-  const proto::HintMsg m{proto::kMsgHint, 1, margin, seq};
+  const proto::HintMsg m{proto::kMsgHint, 1, margin, seq, g.epoch, 0};
   const int e = send(m);
   if (e == 0) {
     g.last_hint = now;

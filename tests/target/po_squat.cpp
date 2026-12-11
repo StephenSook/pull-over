@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
     int e = 0;
     if (const proto::Dir* d = po::qnx::open_dir(false, e)) gen = d->classifier.gen.load();
   }
-  const proto::HintMsg hello{proto::kMsgHello, 0, 0, gen};
+  const proto::HintMsg hello{proto::kMsgHello, 0, 0, gen, 0, 0};
   const int hr = MsgSend(coid, &hello, sizeof hello, nullptr, 0);
   const int he = hr == -1 ? errno : 0;
   std::printf("SQUAT uid=%d pid=%d hello (gen=%u read from /po_dir) -> %s errno=%d (%s)\n", (int)getuid(),
@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
     int e = 0;
     if (const proto::Dir* d = po::qnx::open_dir(false, e)) gen2 = d->classifier.gen.load();
   }
-  const proto::HintMsg hello2{proto::kMsgHello, 0, 0, gen2};
+  const proto::HintMsg hello2{proto::kMsgHello, 0, 0, gen2, 0, 0};
   const int hr2 = MsgSend(coid, &hello2, sizeof hello2, nullptr, 0);
   std::printf("SQUAT second hello (gen=%u, the published one) -> %s errno=%d\n", gen2,
               hr2 == -1 ? "refused" : "ACCEPTED", hr2 == -1 ? errno : 0);
@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
   for (int r = 0; r < rounds; ++r) {
     proto::StateView v{};
     if (rfd != -1) devctl(rfd, DCMD_PO_GET, &v, sizeof v, nullptr);
-    const proto::HintMsg h{proto::kMsgHint, 1, 99, v.mic_seq};
+    const proto::HintMsg h{proto::kMsgHint, 1, 99, v.mic_seq, 0, 0};
     if (MsgSend(coid, &h, sizeof h, nullptr, 0) == -1) {
       ++refused;
       if (r == 0) std::printf("SQUAT hint refused errno=%d (%s)\n", errno, std::strerror(errno));

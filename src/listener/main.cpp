@@ -381,8 +381,9 @@ void on_message(int rcvid, const proto::HintMsg& m, const _msg_info& info) noexc
   } else if (info.scoid != g.ai_scoid) {
     MsgError(rcvid, EPERM);  // not the connection that said hello
     return;
-  } else if (m.siren && g.ai_enabled && m.mic_seq + kHintMaxLagBlocks >= g.last_seq &&
+  } else if (m.siren && g.ai_enabled && m.epoch == g.epoch && m.mic_seq + kHintMaxLagBlocks >= g.last_seq &&
              now - g.last_hint >= kHintMinGapNs) {
+    // m.epoch: a hint about the stream before a source change never counts on the new one.
     g.last_hint = now;
     g.hint_until = now + kHintHoldNs;
     ++g.hints;
