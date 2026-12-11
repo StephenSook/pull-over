@@ -43,7 +43,7 @@ Each line names the code and a log of it running on the QNX 8.0 guest. `docs/QNX
   - Rust gate (`gate/`): Rust `nightly-2026-12-11`, target `x86_64-pc-qnx`, built with `-Zbuild-std` and linked with `qcc`, driven by `tools/build_gate_qnx.sh` (it pins the toolchain by its rustc commit).
   - Host: Python 3 for the guest driver and the tests, CMake, Ninja and a C++20 compiler for the host tests, and Node 22.13 or later for `web/`.
 
-QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev`. Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
+QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev` (the version `docs/spikes/R2.md` records for the build box). Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
 
 1. Host tests (no QNX needed):
 
