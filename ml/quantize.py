@@ -3,9 +3,9 @@
 
 - Weights: symmetric per tensor, s_w = max|w| / 127, q = round_half_away(w / s_w).
 - Activations: symmetric per tensor. Scales come from CALIBRATION windows made
-  from TRAIN clips only (same mixing as training, fixed seed): s = P / 127 where
-  P is the 99.99th percentile of |value| for the input and of the post-ReLU
-  output of each conv layer, and of |logit| for the head.
+  from TRAIN clips only (same mixing as training, fixed seed). The scale is the
+  calibration maximum divided by 127. Use the absolute input or logit value,
+  and the post-ReLU output for a conv layer.
 - Bias: q_b = round_half_away(b / (s_in * s_w)), int32. For the head the average
   pool's 1/32 is folded in: q_b = round_half_away(b * 32 / (s_a3 * s_w)).
 - Requantisation multiplier M = s_in * s_w / s_out (head: s_a3 * s_w / (32 * s_logit)),

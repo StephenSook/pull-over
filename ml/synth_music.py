@@ -1,7 +1,7 @@
 """SYNTHETIC music-like placeholder signals (not real music, not measured evidence).
 
-Chords with decaying harmonics, a bass line, and drum-like noise bursts. Used only
-until our own licensed music tracks arrive (music is OPEN in ml/DATA-CARD.md).
+Chords with decaying harmonics, a bass line, and drum-like noise bursts.
+The own-music tracks and these placeholders are listed separately in ml/DATA-CARD.md.
 Every file made here is labelled synthetic in the split and mix manifests.
 No pitch glides apart from a short low kick sweep, so nothing here imitates a siren.
 """
