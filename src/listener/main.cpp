@@ -232,8 +232,12 @@ void judge(const Block& b, std::uint32_t source) noexcept {
     g.log.info("reference offset now %zu samples (%zu blocks + %zu samples) beyond the default", g.logged_offset,
                g.logged_offset / po::core::kBlockSamples, g.logged_offset % po::core::kBlockSamples);
   }
-  // The gate allows two missed reference blocks before LOST; a writer known dead gets no grace.
-  if (want_ref && ref_writer == g.ref_dead_pid) g.last.ref = po::core::RefStatus::LOST;
+  // The gate allows two missed reference blocks before LOST; a writer known dead gets no grace,
+  // and its blocks are judged at once on the raw microphone (never skipped as late).
+  if (want_ref && ref_writer == g.ref_dead_pid) {
+    g.last.ref = po::core::RefStatus::LOST;
+    g.last.judged = true;
+  }
   const std::int64_t now = po::qnx::now_ns();
   const bool hint = g.ai_enabled && g.hint_until > now;
   const auto prior = g.alert.state;
