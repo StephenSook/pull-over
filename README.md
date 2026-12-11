@@ -4,7 +4,7 @@ Deaf and hard-of-hearing drivers see when an ambulance is coming, even with the 
 
 Prototype, not for real-world use. It has never been fitted to a vehicle. It is advisory, not a safety system: it adds a visual and haptic warning and never replaces the driver's own attention to the road.
 
-What runs today, each with a log in `evidence/target/`: the warning path (`mic`, `listener`, `pullover`), the AI check (`classifier`), the stereo (`tunes`) and the state stream for the dash and phones (`bridge`) run as separate processes on QNX 8.0, in a QNX guest under QEMU on a Mac. All seven, with the Rust audio gate (`pogate`), start by themselves from our own boot image, under their own SLM instance, and `pullctl doctor` checks them after a cold boot (`evidence/boot/cold-boot-stack.log`); the image is the QNX quickstart image plus our files, built by `tools/build_ifs_po.py`. From a cold boot, the stereo can be killed and the warning still comes up (`evidence/target/wow-green.log`, with the dash stream as received in `evidence/target/wow-stream.jsonl`). Sound reaches the guest as recorded clips played inside it, or over io-sock through the gate, labelled REPLAY or MIXED. We have not installed QNX's sound packages (they need a myQNX login; `docs/spikes/S1.md`), so QNX's own sound stack is not used. `docs/QNX-MAP.md` lists each QNX feature with its status and log.
+What runs today, each with a log in `evidence/target/`: the warning path (`mic`, `listener`, `pullover`), the AI check (`classifier`), the stereo (`tunes`) and the state stream for the dash and phones (`bridge`) run as separate processes on QNX 8.0, in a QNX guest under QEMU on a Mac. All seven, with the Rust audio gate (`pogate`), start by themselves from our own boot image, under their own SLM instance, and `pullctl doctor` checks them after a cold boot (`evidence/target/doctor-green.log`, which lists all seven with their priorities); the image is the QNX quickstart image plus our files, built by `tools/build_ifs_po.py`. From a cold boot, the stereo can be killed and the warning still comes up (`evidence/target/wow-green.log`, with the dash stream as received in `evidence/target/wow-stream.jsonl`). Sound reaches the guest as recorded clips played inside it, or over io-sock through the gate, labelled REPLAY or MIXED. We have not installed QNX's sound packages (they need a myQNX login; `docs/spikes/S1.md`), so QNX's own sound stack is not used. `docs/QNX-MAP.md` lists each QNX feature with its status and log.
 
 Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run.
 
@@ -19,13 +19,13 @@ Each line names the code and a log of it running on the QNX 8.0 guest. `docs/QNX
 - **Timer pulses and death notices:** `src/qnx/pulse_timer.cpp` `PulseTimer::arm()` (`timer_create` with `SIGEV_PULSE_INIT`) and `src/qnx/death.cpp` `watch_deaths()` (`procmgr_event_notify_add`). Log: `evidence/target/c3-green.log`.
 - **Priorities:** `src/common/priorities.h` and `src/qnx/sched.cpp` `set_fifo()`. The warning path runs at 70, 69 and 68, above 63, the highest priority an ordinary user may take. Log, with `pidin`: `evidence/target/prio_busy-green.log`.
 - **Ability drop:** `src/qnx/ability.cpp` `drop_privileges()` and, in the Rust gate, `gate/src/qnx_flags.c` `pogate_drop_abilities()`, both with `procmgr_ability`. Logs: `evidence/target/drop-green.log`, `evidence/target/gate-green.log`.
-- **Boot image and SLM:** `tools/build_ifs_po.py` (`mkifs`), `config/ifs/po-files.txt`, `config/ifs/slm-po.xml` and `config/slm/pullover.xml`. Logs: `evidence/boot/cold-boot-stack.log`, `evidence/target/doctor-gate-boot.log`.
+- **Boot image and SLM:** `tools/build_ifs_po.py` (`mkifs`), `config/ifs/po-files.txt`, `config/ifs/slm-po.xml` and `config/slm/pullover.xml`. Logs: `evidence/target/doctor-green.log` (all seven processes after a cold boot), `evidence/target/doctor-gate-boot.log`.
 - **State stream over io-sock:** `src/bridge/main.cpp` `main()`, `refresh()` and `handle()`. Log: `evidence/target/c5-green.log`.
 - **The stereo-kill run:** `tests/target/wow.py`. Log: `evidence/target/wow-green.log`, with the dash stream in `evidence/target/wow-stream.jsonl`.
 
 ## Build and run
 
-- **QNX version:** QNX 8.0. We build with QNX SDP 8.0 (free with a QNX Everywhere licence). In the guest, `uname` reports `QNX localhost 8.0.0 x86pc`.
+- **QNX version:** QNX 8.0. We build with QNX SDP 8.0 (free with a QNX Everywhere licence). In the guest, `uname -a` reports QNX 8.0.0, `x86pc x86_64`.
 - **Target:** QEMU, x86_64. The QNX 8.0 x86_64 QEMU quickstart image from the SDP, with our own boot image (`ifs-po.bin`), booted by `qemu-system-x86_64` under TCG with 4 vCPUs and 4 GB on a Mac. It has not been run on hardware.
 - **Toolchain:**
   - C++ processes and on-target tests: `q++ -Vgcc_ntox86_64_cxx -std=c++20 -D_QNX_SOURCE` (GCC 12.2, from the SDP), driven by `Makefile.qnx`.
