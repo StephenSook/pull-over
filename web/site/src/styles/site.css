@@ -415,6 +415,10 @@ main > :nth-child(7) {
   font-size: 0.95rem;
   overflow-wrap: anywhere;
 }
+/* The two links in a row are separated by words, not by a gap. */
+.proof .link + .link {
+  margin-left: 0;
+}
 .legend {
   display: grid;
   gap: 0.5rem;
