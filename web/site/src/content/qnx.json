@@ -15,7 +15,7 @@
     },
     {
       "name": "Resource manager /dev/mic",
-      "sentence": "Our own resource manager gives the listener one known place to read sound from.",
+      "sentence": "Our own resource manager /dev/mic is where the sound source is chosen and checked (no sound, a recorded clip, or the gate's feed, with or without the stereo's mix) and where its status is read. The sound itself reaches the listener through the shared-memory ring.",
       "status": "WIRED",
       "evidence": [
         { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c2_replay.log" }
