@@ -227,7 +227,7 @@ Motion lives on the website and on app screens that are not the warning screen. 
 | Ease in-out | quart in-out, `cubic-bezier(0.77, 0, 0.175, 1)` | Curtain layers |
 | Pop | back out with overshoot 1.9 (a spring with one small bounce) | Menu sheet, sticker, badges |
 | Press | 160 ms ease | Buttons |
-| Entrance | 800 ms, ease out, from 48 px lower and transparent, 80 ms between siblings | Content entering the screen, once |
+| Entrance | 800 ms, ease out, from 48 px lower and transparent, 80 ms between siblings | Content entering the screen, once. Nothing is hidden ahead of time: the from-state is set only as a section enters the window |
 | Heading letters | 750 ms per letter, back out 1.6, 28 ms between letters | Page headings, once |
 | Menu sheet drop | 700 ms, pop | Menu |
 | Loader hold | 1,350 ms | First visit only |
@@ -272,14 +272,17 @@ Website and app screens that are not the warning screen:
 | Button | Barlow Condensed 800 uppercase, 3 px border, hard shadow. Kinds: Ink (on Signal and Paper), Signal (on dark), Paper (second choice). One primary button per screen |
 | Chip | Small uppercase label on Paper. Source chips: REPLAY, MIXED |
 | PLACEHOLDER chip | Amber with a dashed inner outline. Text is always "PLACEHOLDER, not a QNX run" |
-| Status pill | PLANNED: dashed outline, hollow round dot. WIRED: solid Ink, square dot. Word plus shape, not colour alone |
+| Status pill | PLANNED: dashed outline, hollow round dot. WIRED: solid Ink, square dot. CUT: dashed outline, struck through, a cross. Word plus shape, not colour alone |
 | Card | White, 3 px Ink border, hard shadow |
 | Notice | Dashed outline, heading in display type. For empty states and warnings such as "Pairing code needed" |
 | Number badge | Circle, Red, Amber or Sky with Ink text, tilted |
 | Numbered step | Card with a Signal number badge. Used for the judge path and for pairing steps |
 | Menu | A Paper sheet that drops from the top. Closes on Escape or back, returns focus |
 | Curtain | Loader and page change (section 4) |
-| Replay player | The real warning screen in a bezel, Play or Pause, a timeline with a word and a pattern per state, one caption line |
+| Replay player | The real warning screen in a bezel, Play or Pause, a timeline with a word and a pattern per state, one caption line. It opens on a poster step (a SIREN step) and never starts by itself. Chapter buttons (a numbered pill each) jump to named steps; the chapter in force is a filled pill with a square badge |
+| Result mark | A counted run's result: a small shape and a word on a chip. HIT (check, solid Ink), MISS (cross, Red), FALSE ALARM (triangle, Amber), QUIET (ring, dashed), REF LOST (broken line, Sky), N/A (dots, dashed). Word plus shape; the tint is extra |
+| Header | Brand, the judges pill and the menu tag sit on one Ink deep bar with a Paper outline, so the header never runs into the page under it |
+| Wire | On the system picture, a kind of link is a line pattern as well as a colour: solid (pulse or message), long dash (devctl), short dash (network), dots (shared memory), dash and dot (file copy) |
 | Store button | Signal button when the link exists. Dashed "not published yet" when it does not |
 | Pairing code | QR of the car address. When Setup has a pairing code, include it in the QR. |
 
@@ -307,10 +310,11 @@ Warning screen (the dash, and the phone alert screen):
 - The same word for the same thing, everywhere: siren, warning, dash, phone, stereo, mic, AI check, replay.
 - State words are fixed. Do not reword them per platform.
 - No em dashes, no en dashes, no curly quotes. A test in `web/tests/text.test.ts` enforces this for the web.
-- Every public surface carries both lines: "Prototype, not for real-world use." and an advisory line. The site says "Advisory, not a safety system."; the dash, where space is short, says "Advisory only."
+- Every public surface carries both lines: "Prototype, not for real-world use." and an advisory line. The site says "Advisory, not a safety system."; the dash, where space is short, says "Advisory only." On the site they sit together in the footer, once, and the hero says where the tests were run. They are not repeated in the page body.
 - Any replayed, recorded, mixed or simulated input is labelled where it is shown: REPLAY, "REPLAY, song mixed in software", "MIXED, song mixed in software", "PLACEHOLDER, not a QNX run".
 - Numbers come from data. Never type a result into copy.
 - Ages use one format (`fmtAge`): under 1 s as "590 ms", under 10 s as "8.4 s", under 60 s as "42 s", then "2 min 5 s".
+- A count next to a number of runs is written in full when the run counts differ: "1 false alarm across 20 runs" and "10 false alarms across 5 runs", never "10 in 5".
 - A replay shows no time readings. Times in a recording were taken on QNX under QEMU and would read as QNX timing on a public page, so the replay says "Sound: fresh" or "Sound: late", Details says "In this state: shown live only", and HELD says "Sound is late." Live mode, on the screen owner's own machine, keeps the readings. A test in `web/shared/view.test.ts` checks every frame of the shipped run.
 
 Fixed strings (source: `web/shared/view.ts`):
