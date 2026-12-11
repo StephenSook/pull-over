@@ -4,7 +4,15 @@ L=/tmp/po/log
 C=/tmp/po/clips
 mkdir -p $L
 
+# The pid of our own SLM instance (/dev/slm-po), if one runs.
+po_slm_pid() {
+    sudo -n pidin -p slm arguments 2>/dev/null | grep "slm-po" | awk '{print $1}'
+}
+
 po_stop() {
+    # Our SLM first, or it restarts what we stop.
+    p=$(po_slm_pid)
+    if [ -n "$p" ]; then sudo -n kill $p; sleep 1; fi
     for n in bridge classifier tunes mic listener pullover; do
         sudo -n slay -f -Q $n > /dev/null 2>&1
     done
@@ -36,4 +44,25 @@ show_prio() {
     for n in mic listener pullover; do
         sudo -n pidin -p $n -F "%a %b %N %U %p"
     done
+}
+
+# The pid of a running process by name, or nothing.
+po_pid() {
+    sudo -n pidin -p $1 -F "%a" 2>/dev/null | grep -v pid | head -1 | tr -d ' '
+}
+
+# Starts the stack under our own SLM instance when the config was pushed
+# (config/slm/pullover.xml, with /proc/boot/ paths rewritten to $B/). Without it, the
+# unsupervised C2 start: nothing restarts a process that dies.
+po_start_supervised() {
+    if [ -f /tmp/po/cfg/pullover.xml ]; then
+        sed "s#/proc/boot/#$B/#g" /tmp/po/cfg/pullover.xml > /tmp/po/slm.xml
+        nohup sudo -n /proc/boot/slm -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
+        wait_dev /dev/mic || echo "FAIL /dev/mic did not appear under SLM"
+        sleep 2
+        echo "started under our SLM instance /dev/slm-po"
+    else
+        echo "no SLM config pushed: unsupervised start (the C2 start)"
+        po_start
+    fi
 }

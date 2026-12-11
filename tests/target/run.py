@@ -39,12 +39,13 @@ def guest(*args: str, timeout: int = 600) -> tuple[int, str]:
 
 
 def push() -> int:
-    rc, out = guest("run", "mkdir -p /tmp/po/bin /tmp/po/tests /tmp/po/clips /tmp/po/tunes /tmp/po/log; echo")
+    rc, out = guest("run", "mkdir -p /tmp/po/bin /tmp/po/tests /tmp/po/clips /tmp/po/tunes /tmp/po/log /tmp/po/cfg; echo")
     if rc != 0:
         print(out)
         return rc
     items = [(p, f"/tmp/po/bin/{p.name}", True) for p in sorted(BIN.iterdir()) if p.is_file()]
     items += [(p, f"/tmp/po/tests/{p.name}", False) for p in sorted((ROOT / "tests" / "target").glob("*.sh"))]
+    items += [(p, f"/tmp/po/cfg/{p.name}", False) for p in sorted((ROOT / "config" / "slm").glob("*.xml"))]
     items += [(src, f"/tmp/po/clips/{name}", False) for name, src in CLIPS.items() if src.exists()]
     items += [(src, f"/tmp/po/tunes/{name}", False) for name, src in TUNES.items() if src.exists()]
     bad = 0
@@ -70,7 +71,7 @@ def run(test: str, tag: str | None, timeout: int) -> int:
     started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     rc, out = guest("run", "--timeout", str(timeout), cmd, timeout=timeout)
     head = git("rev-parse", "--short", "HEAD")
-    dirty = "dirty" if git("status", "--porcelain", "--", "src", "Makefile.qnx", "ml/export") else "clean"
+    dirty = "dirty" if git("status", "--porcelain", "--", "src", "Makefile.qnx", "ml/export", "config") else "clean"
     log = ROOT / "evidence" / "target" / f"{test}{'-' + tag if tag else ''}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
