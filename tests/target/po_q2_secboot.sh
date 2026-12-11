@@ -38,8 +38,9 @@ ls -la /proc/boot/secpol-boot 2>&1
 sudo -n /system/bin/secpol -Q > $Q/secboot-q.out 2>&1
 qrc=$?
 cat $Q/secboot-q.out
-[ $qrc -eq 0 ] && grep -q -E "(0x)?[0-9a-fA-F]*[1-9a-fA-F]" $Q/secboot-q.out && pass "a policy is in force (secpol -Q rc=0)" || \
-    fail "no policy in force (secpol -Q rc=$qrc)"
+# With no policy secpol -Q prints "policy id:0" and exits 0, so the id itself must be non-zero.
+[ $qrc -eq 0 ] && grep -q -E "^policy id:(0x)?0*[1-9a-fA-F][0-9a-fA-F]*( |\$)" $Q/secboot-q.out && \
+    pass "a policy is in force (secpol -Q: a non-zero id)" || fail "no policy in force (secpol -Q rc=$qrc)"
 sudo -n pidin -f a_n > $Q/secboot-types.txt
 grep -E " po_[a-z]+_t " $Q/secboot-types.txt
 for pair in po_listener_t:listener po_mic_t:mic po_classifier_t:classifier po_tunes_t:tunes; do
