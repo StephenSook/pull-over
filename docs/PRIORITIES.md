@@ -18,7 +18,7 @@ The warning path runs above 63. In the tested guest, an ordinary-user probe coul
 | `classifier` | 20 | FIFO | The AI helper. It can lower the raise threshold. It can't raise a warning by itself. |
 | `tunes` | 12 | FIFO | The stereo. Allowed to starve, stall or die. |
 | `tunes` (PCM sender) | 11 | FIFO | Sends the stereo's output to the Mac (S1 fail path). |
-| `pogate` | 40 | round-robin, set by SLM | The Rust audio gate. Off the warning path. Not part of the PREREG stack. |
+| `pogate` | 40 | round-robin, set by SLM | The Rust audio gate. Off the warning path while the source is a recorded clip. When gate input is selected, the gate supplies the audio: if it stops, `mic` runs dry and the screens show NO SOUND. Not part of the PREREG stack. |
 
 `PULLOVER_FLAT=1` (PREREG condition FLAT) sets the PREREG harness processes, `floodgen` included, to priority 10, and turns off the fixed-priority flag on the listener's and the state service's channels. `PULLOVER_NOFIXED=1` (PREREG flag-only) keeps the designed priorities and removes only the flag.
 
