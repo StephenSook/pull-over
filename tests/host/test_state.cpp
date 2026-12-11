@@ -177,6 +177,21 @@ void unjudged_blocks() {
   for (int i = 0; i < 2; ++i) alert = frame(alert, seq++, late);
   CHECK(alert.state == AlertState::SIREN);
   CHECK(alert.negatives == 0);
+
+  // A late block whose raw mic shows the siren still counts as a siren block (never a cabin
+  // one): two cabin blocks and two late ones, repeated, raise on 6 in a row as before.
+  AlertMemory mixed;
+  for (std::size_t s = 0; s < 8; ++s) mixed = frame(mixed, s);
+  std::size_t s = 8;
+  AlertInput late_siren{};
+  late_siren.candidate = true;
+  late_siren.judged = false;
+  for (int i = 0; i < 2; ++i) mixed = frame(mixed, s++, {true, true});
+  for (int i = 0; i < 2; ++i) mixed = frame(mixed, s++, late_siren);
+  mixed = frame(mixed, s++, {true, true});
+  CHECK(mixed.state == AlertState::LISTENING);
+  mixed = frame(mixed, s++, {true, true});
+  CHECK(mixed.state == AlertState::SIREN);
 }
 
 int main() {

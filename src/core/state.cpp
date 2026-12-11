@@ -93,21 +93,14 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
   const auto window = std::clamp<std::size_t>(config.raise_window, raise, kBits);
   const auto clear = std::max<std::size_t>(1, config.clear_blocks);
   const auto hold = std::clamp<std::size_t>(config.hold_blocks, 1, clear);
-  if (!input.judged) {
-    // Not a siren block in the masks (a raise needs evidence in real time, so a run cannot
-    // join across it), and not a miss either: the state and the clear count stay.
-    current.recent <<= 1;
-    current.cabin <<= 1;
-    if (current.seen < tuning::kWarmupBlocks) {
-      current.state = AlertState::INCONCLUSIVE;
-    }
-    return current;
-  }
   const AlertState before = current.state;
   const bool was_alert = before == AlertState::SIREN || before == AlertState::CLEARING;
   current.shown = increment_to(current.shown, hold);
+  // A block the gate could not judge on the cabin residual (its stereo reference was late)
+  // still counts the raw mic's siren as a siren block (as before the residual gate existed),
+  // never as a cabin one; without a siren it is no evidence, and not a miss either.
   const bool siren_block = !silent && input.candidate;
-  const bool cabin_block = siren_block && input.candidate_from_cabin;
+  const bool cabin_block = siren_block && input.candidate_from_cabin && input.judged;
   current.recent = (current.recent << 1) | (siren_block ? 1u : 0u);
   current.cabin = (current.cabin << 1) | (cabin_block ? 1u : 0u);
   // `raise` siren blocks in a row (any source), as before; or, on the cabin residual (the
@@ -127,6 +120,8 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
     } else {
       current.state = current.candidates >= raise || hinted ? AlertState::SIREN : AlertState::LISTENING;
     }
+  } else if (!input.judged) {
+    // Not a miss: the state and the clear count stay.
   } else {
     current.negatives = was_alert ? increment_to(current.negatives, clear) : 0;
     if (!was_alert || current.negatives >= clear) {
