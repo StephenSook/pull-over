@@ -1,10 +1,12 @@
 // Load a whole 16 kHz PCM16 WAV (mono, or stereo averaged to mono) into memory.
 // Used by mic (replay clips, on its loader thread, never on the thread that takes the timer
 // pulses) and tunes (the stereo's songs, at start). The block path never touches the file.
+// Stream (below) is the other way, for tunes --stream: a block at a time from the file.
 #pragma once
 
 #include "core/audio.hpp"
 
+#include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -111,6 +113,110 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
     }
   }
   return err;
+}
+
+// A song read one block at a time from its file (tunes --stream), never loaded whole, so the
+// music lasts only as long as the disk the file is on. The header is checked as load() does.
+struct Stream {
+  int fd = -1;
+  unsigned channels = 0;
+  std::uint64_t left = 0;  // data-chunk bytes not read yet
+};
+
+inline void close_stream(Stream& s) noexcept {
+  if (s.fd != -1) ::close(s.fd);
+  s = Stream{};
+}
+
+// Reads exactly n bytes, or fails. A short read at the end of the file is "truncated".
+inline const char* read_exact(int fd, void* p, std::size_t n) noexcept {
+  auto* b = static_cast<unsigned char*>(p);
+  while (n > 0) {
+    const ssize_t r = ::read(fd, b, n);
+    if (r == 0) return "truncated header";
+    if (r < 0) return "read failed";
+    b += r;
+    n -= static_cast<std::size_t>(r);
+  }
+  return nullptr;
+}
+
+// Opens path and leaves the file at its data chunk. nullptr on success, or a short reason.
+inline const char* open_stream(const char* path, Stream& s) noexcept {
+  close_stream(s);
+  const int fd = ::open(path, O_RDONLY | O_NONBLOCK);
+  if (fd == -1) return "cannot open file";
+  struct stat st {};
+  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+    ::close(fd);
+    return "not a regular file";
+  }
+  unsigned char hdr[12];
+  const char* err = read_exact(fd, hdr, 12);
+  if (!err && (std::memcmp(hdr, "RIFF", 4) || std::memcmp(hdr + 8, "WAVE", 4))) err = "not a RIFF/WAVE file";
+  unsigned channels = 0;
+  while (!err) {
+    unsigned char ch[8];
+    if ((err = read_exact(fd, ch, 8)) != nullptr) break;
+    const std::uint32_t size = u32(ch + 4);
+    if (!std::memcmp(ch, "fmt ", 4)) {
+      unsigned char fmt[16];
+      if (size < 16 || read_exact(fd, fmt, 16) != nullptr) {
+        err = "short fmt chunk";
+        break;
+      }
+      channels = u16(fmt + 2);
+      if (u16(fmt) != 1 || u16(fmt + 14) != 16 || u32(fmt + 4) != core::kSampleRate || (channels != 1 && channels != 2)) {
+        err = "need PCM16 16 kHz mono or stereo";
+        break;
+      }
+      if (::lseek(fd, static_cast<off_t>(size - 16 + (size & 1)), SEEK_CUR) == -1) err = "bad fmt chunk";
+    } else if (!std::memcmp(ch, "data", 4)) {
+      if (channels == 0) {
+        err = "data before fmt";
+        break;
+      }
+      const off_t at = ::lseek(fd, 0, SEEK_CUR);
+      if (at < 0 || static_cast<std::uint64_t>(size) > static_cast<std::uint64_t>(st.st_size) - static_cast<std::uint64_t>(at)) {
+        err = "data chunk larger than the file";
+        break;
+      }
+      s.fd = fd;
+      s.channels = channels;
+      s.left = size - size % (2u * channels);
+      return nullptr;
+    } else if (::lseek(fd, static_cast<off_t>(size + (size & 1)), SEEK_CUR) == -1) {
+      err = "bad chunk";
+    }
+  }
+  ::close(fd);
+  return err;
+}
+
+// Reads up to n mono samples into out. Returns the number read (0 at the end of the song),
+// or -1 with errno set when the read itself failed (for example, the disk driver is gone).
+inline long read_stream(Stream& s, std::int16_t* out, std::size_t n) noexcept {
+  if (s.fd == -1) {
+    errno = EBADF;
+    return -1;
+  }
+  std::int16_t raw[2 * 1024];
+  const std::size_t frame = 2u * s.channels;
+  std::size_t want = n < 1024 ? n : 1024;
+  if (static_cast<std::uint64_t>(want) * frame > s.left) want = static_cast<std::size_t>(s.left / frame);
+  std::size_t got = 0;  // bytes
+  while (got < want * frame) {
+    const ssize_t r = ::read(s.fd, reinterpret_cast<unsigned char*>(raw) + got, want * frame - got);
+    if (r < 0) return -1;
+    if (r == 0) break;  // the file ended before its header said: play what came
+    got += static_cast<std::size_t>(r);
+  }
+  const std::size_t frames = got / frame;
+  s.left = got == want * frame ? s.left - got : 0;
+  for (std::size_t i = 0; i < frames; ++i) {
+    out[i] = s.channels == 1 ? raw[i] : static_cast<std::int16_t>((raw[2 * i] + raw[2 * i + 1]) / 2);
+  }
+  return static_cast<long>(frames);
 }
 
 } // namespace po::wav
