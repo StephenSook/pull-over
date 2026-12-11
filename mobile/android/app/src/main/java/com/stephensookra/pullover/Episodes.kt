@@ -22,9 +22,11 @@ data class EpisodeWrite(val episode: SirenEpisode, val durationMs: Long)
  *
  * A link break is not the end of a siren, and it is not proof the siren went on. While the link
  * is down no siren is current here, so nothing shows or sounds as SIREN. The entry is held: when
- * the link shows SIREN again within 10 s, on the same boot, with no other state from the car in
- * between, it is the same siren and the same entry goes on. Otherwise the entry keeps the length
- * of its last verified frame and the next siren is a new entry.
+ * the link shows SIREN again within 10 s, on the same boot, with the same source and with no
+ * other state from the car in between, it is the same siren and the same entry goes on.
+ * Otherwise the entry keeps the length of its last verified frame and the next siren is a new
+ * entry. The source is part of the rule because an entry carries one source label: LIVE and
+ * MIXED sound are not the same evidence, so they are never one entry.
  */
 class SirenEpisodes(private val newId: () -> String) {
     var active: SirenEpisode? = null

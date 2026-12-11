@@ -95,6 +95,19 @@ class EpisodesTest {
         assertEquals(listOf("1" to 0L, "2" to 0L), drive.writes)
     }
 
+    @Test fun aSirenWithAnotherSourceIsANewEntryEvenRightAfterABlip() {
+        val drive = Drive()
+        drive.open(0)
+        drive.state(siren.copy(sequence = 1, source = Source.LIVE), 1_000)
+        drive.close(1_500)
+        drive.open(1_800)
+        // Same boot, 1 s later, no state in between: only the source differs. An entry has one source label.
+        drive.state(siren.copy(sequence = 2, source = Source.MIXED), 2_000)
+        assertEquals(listOf("1" to 0L, "2" to 0L), drive.writes)
+        assertEquals(Source.MIXED, drive.episodes.active?.source)
+        assertEquals("MIXED", drive.episodes.active?.label)
+    }
+
     @Test fun aSirenAfterTheCarSaidTheLastOneEndedIsANewEntryEvenAcrossABlip() {
         val drive = Drive()
         drive.open(0)
