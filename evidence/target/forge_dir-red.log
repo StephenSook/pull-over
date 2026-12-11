@@ -9,7 +9,7 @@ FORGE as uid=1001 pid=5902367; served before: state=INCONCLUSIVE listener=0 mic_
 FORGE served forged state: state=LISTENING listener=5902367 (forger pid 5902367) mic_seq=marker+0
 FORGE served after: state=LISTENING listener=5902367 mic_seq=9103745171752747027
 FORGE result rounds=20 accepted=20 refused=0 served_forged=20 listener_unchanged=0 -> FAIL (forgery got through)
-status state=RESTARTING block_state=LISTENING age_ms=2534 mic_seq=9103745171752747027 pattern=none ref=NONE ai=ON source=LIVE listener=0 mic=0 pullover=5881885 classifier=0 tunes=0
+status state=RESTARTING block_state=LISTENING age_ms=<redacted> mic_seq=9103745171752747027 pattern=none ref=NONE ai=ON source=LIVE listener=0 mic=0 pullover=5881885 classifier=0 tunes=0
 pullctl status rc=2 (2 means INCONCLUSIVE)
 == root shared-memory init with the planted /po_dir present
 po_shm_init is not built

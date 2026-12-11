@@ -15,13 +15,13 @@ while stopped, listener thread state: RECEIVE
 while stopped, listener thread state: RECEIVE       
 while stopped, listener thread state: RECEIVE       
 pullover pid=64938010: SIGCONT
-watch-held state=HELD age_ms=251 (pullover is not answering; no state read yet)
-watch-held state=HELD age_ms=859 (pullover is not answering; no state read yet)
-watch-held state=HELD age_ms=1474 (pullover is not answering; no state read yet)
-watch-held state=HELD age_ms=2096 (pullover is not answering; no state read yet)
-watch-held state=HELD age_ms=2713 (pullover is not answering; no state read yet)
-watch-held state=HELD age_ms=3324 (pullover is not answering; no state read yet)
-watch-held state=HELD age_ms=3933 (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
 watch done samples=0 read_failures=14 siren_raises=0
 status state=LISTENING block_state=LISTENING mic_seq=12816 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=64938012 mic=64938013 pullover=64938010 classifier=0 tunes=0 hints=0
 part 1 HELD lines=7 ages_increasing=1 status_after_cont_rc=0 -> rc=0
@@ -30,7 +30,7 @@ started under our SLM instance /dev/slm-po
 source kind=wav mix=0 loop=1 rc=0 first_seq=12821 blocks=47
 status state=LISTENING block_state=LISTENING mic_seq=12869 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=65650716 mic=65650717 pullover=65650714 classifier=0 tunes=0 hints=0
 listener pid=65650716: kill -9
-watch state=RESTARTING block_state=LISTENING age_ms=49 mic_seq=12873 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=65765404 mic=65650717 pullover=65650714 classifier=0 tunes=0 hints=0
+watch state=RESTARTING block_state=LISTENING age_ms=<redacted> mic_seq=12873 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=65765404 mic=65650717 pullover=65650714 classifier=0 tunes=0 hints=0
 watch state=LISTENING block_state=LISTENING mic_seq=12882 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=65765404 mic=65650717 pullover=65650714 classifier=0 tunes=0 hints=0
 watch done samples=113 read_failures=0 siren_raises=0
 part 2 restarting_line=1 listening_new_pid_line=2 old=65650716 new=65765404 -> rc=0
@@ -39,7 +39,7 @@ started under our SLM instance /dev/slm-po
 source kind=wav mix=0 loop=1 rc=0 first_seq=12978 blocks=47
 status state=LISTENING block_state=LISTENING mic_seq=13026 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=66175004 mic=66175005 pullover=66175002 classifier=0 tunes=0 hints=0
 source kind=none mix=0 loop=0 rc=0 first_seq=0 blocks=0
-status state=NO_SOUND block_state=LISTENING age_ms=2162 mic_seq=13028 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=66175004 mic=66175005 pullover=66175002 classifier=0 tunes=0 hints=0
+status state=NO_SOUND block_state=LISTENING age_ms=<redacted> mic_seq=13028 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=66175004 mic=66175005 pullover=66175002 classifier=0 tunes=0 hints=0
 part 3 pullctl status rc=3 (3 means NO SOUND) -> rc=0
 == logs
 /po_mic exists: owner uid 0 mode 644
@@ -55,7 +55,7 @@ drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/mic_probe errno=
 
 mic pid=66175005 prio=61 set_fifo=0 uid=1001 drop=0 net_thread=0 next_seq=12978
 stereo reference ring found (tunes pid=0)
-no block for 254 ms: INCONCLUSIVE -> NO_SOUND
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
 state INCONCLUSIVE -> NO_SOUND listener=66175004
 source kind=1 mix=0 loop=1 path=/tmp/po/clips/song.wav rc=0 first_seq=12978 blocks=47
 connected to listener pid=66175004 chid=1
@@ -63,6 +63,6 @@ state NO_SOUND -> INCONCLUSIVE listener=66175004
 seq=12985 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
 state INCONCLUSIVE -> LISTENING listener=66175004
 source kind=0 mix=0 loop=0 path= rc=0 first_seq=0 blocks=0
-no block for 194 ms: LISTENING -> NO_SOUND
+no block for <redacted> ms: LISTENING -> NO_SOUND
 state LISTENING -> NO_SOUND listener=66175004
 C3 verdict held_rc=0 restart_rc=0 nosound_rc=0 rc=0

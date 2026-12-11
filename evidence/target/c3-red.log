@@ -24,7 +24,7 @@ no SLM config pushed: unsupervised start (the C2 start)
 source kind=wav mix=0 loop=1 rc=0 first_seq=1906 blocks=47
 status state=LISTENING block_state=LISTENING mic_seq=1954 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=12959779 mic=12959778 pullover=12910622 classifier=0 tunes=0
 listener pid=12959779: kill -9
-watch state=RESTARTING block_state=LISTENING age_ms=85 mic_seq=1958 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=0 mic=12959778 pullover=12910622 classifier=0 tunes=0
+watch state=RESTARTING block_state=LISTENING age_ms=<redacted> mic_seq=1958 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=0 mic=12959778 pullover=12910622 classifier=0 tunes=0
 watch done samples=111 read_failures=0 siren_raises=0
 part 2 restarting_line=1 listening_new_pid_line=none old=12959779 new=none -> rc=1
 == part 3: NO AUDIO (microphone source none)
