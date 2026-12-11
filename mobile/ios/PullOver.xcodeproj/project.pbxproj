@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0C5A773B3F36BF818322F2D3 /* LiveBridgeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56678F1A81A4DE5A8A2C76E9 /* LiveBridgeUITests.swift */; };
 		11C8CA8B0691C59C5EE06A1D /* InterTight-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */; };
 		138B0B5E97A30350B17DC9C2 /* StatePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 440128409528D8E1B02433D5 /* StatePalette.swift */; };
 		15120DECD72B0F39E419C8FB /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F03045437232908723153E /* PairingView.swift */; };
@@ -103,6 +104,7 @@
 		429A884C824528AFCE295E1B /* AppStoreScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreScreenshots.swift; sourceTree = "<group>"; };
 		440128409528D8E1B02433D5 /* StatePalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatePalette.swift; sourceTree = "<group>"; };
 		4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullOverActivityAttributes.swift; sourceTree = "<group>"; };
+		56678F1A81A4DE5A8A2C76E9 /* LiveBridgeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBridgeUITests.swift; sourceTree = "<group>"; };
 		6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "BarlowCondensed-OFL.txt"; sourceTree = "<group>"; };
 		6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "InterTight-OFL.txt"; sourceTree = "<group>"; };
 		6CB13964D9F677017CC2EC8D /* SirenAlertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SirenAlertView.swift; sourceTree = "<group>"; };
@@ -269,6 +271,7 @@
 			isa = PBXGroup;
 			children = (
 				429A884C824528AFCE295E1B /* AppStoreScreenshots.swift */,
+				56678F1A81A4DE5A8A2C76E9 /* LiveBridgeUITests.swift */,
 				F9203ECB08AC182D45158CE7 /* ReviewerPathUITests.swift */,
 			);
 			path = PullOverUITests;
@@ -475,6 +478,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D32C6752231C98E1F88A441F /* AppStoreScreenshots.swift in Sources */,
+				0C5A773B3F36BF818322F2D3 /* LiveBridgeUITests.swift in Sources */,
 				D6DB6E81129830D176EE0325 /* ReviewerPathUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
