@@ -111,6 +111,7 @@ jobs:
           tests/host/test_verify_evidence.py
           tests/host/test_macaudio.py tests/host/test_prereg2_score.py
           tests/host/test_live_counted_parse.py
+          tests/host/test_prereg_ml_score.py
   ios-core:
     name: iOS core (swift test)
     # Pinned image and Xcode, never -latest: the package needs Swift 6.
