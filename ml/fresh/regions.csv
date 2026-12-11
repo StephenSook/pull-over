@@ -1,0 +1,16 @@
+id,start_s,end_s,note
+s01,1.0,7.8,tone sequence (Martinshorn) on; labelled by eye from a 0 to 3 kHz spectrogram
+s01,9.7,16.4,tone sequence on
+s01,18.3,24.6,tone sequence on
+s02,0.2,15.6,tone sequence on for the whole file
+s03,5.6,28.6,siren on (silence before 5.5 s and after 28.8 s)
+s04,1.0,41.5,tone sequence on (from inside the cab)
+s05,213.4,241.3,siren on (description says from 3:30; drive with no siren before and after)
+s06,8.0,58.0,two ambulances passing; tones clear from 8 s, fading after 58 s
+s07,7.0,55.0,two ambulances driving off; tones from 7 s, fading after 55 s
+s08,3.0,44.0,two ambulances arriving; faint from 3 s, stop at 44 s
+s09,0.3,5.6,wail on for the whole clip
+s10,0.1,4.0,tone sequence on for the whole clip
+s11,1.5,28.0,distant wail heard from an apartment
+s12,0.2,14.0,wail then yelp then piercer then wail
+s13,0.2,25.0,mechanical (Q) wail on for the whole clip

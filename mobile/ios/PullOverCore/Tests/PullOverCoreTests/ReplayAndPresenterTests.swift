@@ -89,20 +89,26 @@ struct PresenterTests {
                 }
             }
         }
-        for fixed in [Presenter.prototypeLine, Presenter.prototypeLong, Presenter.placeholderLabel] {
+        for fixed in [Presenter.advisoryLine, Presenter.advisoryLong, Presenter.placeholderLabel] {
             #expect(!containsBanned(fixed))
         }
     }
 
     /// The advisory line says what the app is, not what it is not: the
-    /// words "safety system" appear nowhere on screen.
+    /// words "safety system" appear nowhere on screen. The app is complete and
+    /// never calls itself a prototype (App Store guideline 2.2); the long line
+    /// tells the driver not to handle the phone.
     @Test func theAdvisoryLineIsAdvisoryOnly() {
-        #expect(Presenter.prototypeLine == "Prototype. Advisory only.")
-        #expect(Presenter.prototypeLong == "Prototype, not for real-world use. Advisory only.")
+        #expect(Presenter.advisoryLine == "Advisory only.")
+        #expect(Presenter.advisoryLong == "Advisory only. Do not handle your phone while you drive.")
         for display in displays() {
             for string in strings(Presenter.screen(for: display, nowMs: 12_345)) {
                 #expect(!string.lowercased().contains("safety system"), "\(string)")
+                #expect(!string.lowercased().contains("prototype"), "\(string)")
             }
+        }
+        for fixed in [Presenter.advisoryLine, Presenter.advisoryLong] {
+            #expect(!fixed.lowercased().contains("prototype"), "\(fixed)")
         }
     }
 
@@ -124,7 +130,7 @@ struct PresenterTests {
             Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: state, ageMs: ageMs), receivedAtMs: 0), nowMs: 0)
         }
         #expect(screen(.listening).word == "LISTENING")
-        #expect(screen(.listening).line == "No siren heard.")
+        #expect(screen(.listening).line == "No siren warning.")
         #expect(screen(.clearing).word == "CLEARING")
         #expect(screen(.clearing).line == "Siren fading. Keep looking.")
         #expect(screen(.inconclusive).word == "NOT SURE")
@@ -172,8 +178,10 @@ struct PresenterTests {
         #expect(right.shape == .arrowRight)
         #expect(left.shape == .arrowLeft)
         #expect(right.tone == .alert)
-        #expect(right.line == "Emergency vehicle near.")
-        #expect(right.accessibilityLabel == "SIREN. PULL OVER RIGHT. Emergency vehicle near.")
+        // The same words as the dash (web/shared/view.ts): nothing measures
+        // distance, so the line never says the vehicle is near.
+        #expect(right.line == "Siren detected.")
+        #expect(right.accessibilityLabel == "SIREN. PULL OVER RIGHT. Siren detected.")
     }
 
     @Test func trendOnlyWhenMeasuredAndAgeAlwaysShown() {

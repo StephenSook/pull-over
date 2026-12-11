@@ -1,0 +1,3 @@
+# planted: an APK with zero bytes plus the expected words in place of dex code and no manifest, 2026-12-11T18:25:10Z
+CAN NOT READ: KeyError: "There is no item named 'AndroidManifest.xml' in the archive"
+# exit 2 (2 = can not read)

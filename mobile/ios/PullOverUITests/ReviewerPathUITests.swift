@@ -39,9 +39,11 @@ final class ReviewerPathUITests: XCTestCase {
         if allow.waitForExistence(timeout: 5) { allow.tap() }
     }
 
-    func testColdLaunchOffersTheDemoDriveAndSaysPrototype() {
+    func testColdLaunchOffersTheDemoDriveAndSaysAdvisoryOnly() {
         XCTAssertTrue(button("Play demo drive").waitForExistence(timeout: 10))
-        XCTAssertTrue(element(labelContains: "Prototype, not for real-world use.").exists)
+        XCTAssertTrue(element(labelContains: "Advisory only. Do not handle your phone while you drive.").exists)
+        // The app is complete; it never calls itself a prototype (guideline 2.2).
+        XCTAssertFalse(element(labelContains: "Prototype").exists)
         XCTAssertTrue(element(labelContains: "REPLAY. Recorded QNX run. Not live data.").exists)
         XCTAssertTrue(element(labelContains: "QNX 8.0 in QEMU on a Mac").exists)
         XCTAssertFalse(element(labelContains: "PLACEHOLDER").exists)
@@ -55,7 +57,8 @@ final class ReviewerPathUITests: XCTestCase {
 
         // The warning screen names the source while the demo runs.
         XCTAssertTrue(element(labelContains: "REPLAY. Recorded QNX run. Not live data.").waitForExistence(timeout: 5))
-        XCTAssertTrue(element(labelContains: "Prototype. Advisory only.").exists)
+        XCTAssertTrue(element(labelContains: "Advisory only.").exists)
+        XCTAssertFalse(element(labelContains: "Prototype").exists)
         // A replay says how fresh the sound was in words, never as a time.
         XCTAssertTrue(element(labelContains: "Sound fresh").exists || element(labelContains: "Sound late").exists)
         XCTAssertFalse(element(labelContains: "Sound age").exists)
@@ -107,7 +110,7 @@ final class ReviewerPathUITests: XCTestCase {
         XCTAssertTrue(button("Play demo drive").waitForExistence(timeout: 5))
     }
 
-    func testSettingsLinksThePrivacyPolicyAndSaysPrototype() {
+    func testSettingsLinksThePrivacyPolicyAndSaysAdvisoryOnly() {
         let settings = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : button("Settings")
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
@@ -117,6 +120,7 @@ final class ReviewerPathUITests: XCTestCase {
         XCTAssertTrue(policy.isHittable)
         XCTAssertTrue(element(labelContains: "Pull Over collects no data.").exists)
         XCTAssertTrue(control("Get help").exists)
-        XCTAssertTrue(element(labelContains: "Prototype, not for real-world use.").exists)
+        XCTAssertTrue(element(labelContains: "Advisory only. Do not handle your phone while you drive.").exists)
+        XCTAssertFalse(element(labelContains: "Prototype").exists)
     }
 }

@@ -1,90 +1,264 @@
 {
-  "note": "One sentence per QNX piece, from docs/QNX-MAP.md at map.commit (main), checked against the logs and the project fact sheet. A piece is WIRED only with the commit and the evidence log the map gives for it. Log links are pinned to map.commit, which holds every log listed here. QNX behaviour findings (priority inheritance, load tests) stay off the site.",
+  "note": "One sentence per row of docs/QNX-MAP.md at map.commit (main). To change a row, edit its entry here: status (WIRED, PLANNED or CUT), sentence, and evidence (a WIRED row needs at least one commit and one log; any other status needs none). Each commit and log is one the map gives for that row: the commit where the code came in, or the code a log's own header names. A test fails if the counts per status differ from the map in the repository, or if a log is not in the repository. Log links are pinned to map.commit, which must hold every log listed here. QNX behaviour findings (what a priority test or a load test showed) stay off the site.",
   "map": {
-    "commit": "8fbab9b73258d85fc11cfcac151471f5480c4f24",
+    "commit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
     "path": "docs/QNX-MAP.md"
   },
   "pieces": [
     {
+      "id": "message-passing",
       "name": "Message passing",
-      "sentence": "The mic writes each block of sound into a shared-memory ring and sends the listener a QNX pulse when a new block is ready, on a channel the listener creates with the fixed-priority flag. The listener also checks the ring on its own timer.",
+      "sentence": "The mic sends the listener a QNX pulse for each new block of sound, on a channel the listener creates with the fixed-priority flag.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c2_replay.log" }
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c2_replay.log"
+        }
       ]
     },
     {
+      "id": "timer-pulses",
+      "name": "Timer pulses",
+      "sentence": "A QNX timer sends the mic a pulse for every block, so sound is checked in a steady stream of small blocks.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c2_replay.log"
+        },
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c3-green.log"
+        }
+      ]
+    },
+    {
+      "id": "dev-mic",
       "name": "Resource manager /dev/mic",
-      "sentence": "Our own resource manager /dev/mic is where the sound source is chosen and checked (no sound, a recorded clip, or a feed from the Mac, with or without the stereo's mix) and where its status is read. The sound itself reaches the listener through the shared-memory ring.",
+      "sentence": "Our own resource manager /dev/mic is where the sound source is chosen and checked, and where its status is read.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c2_replay.log" }
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c2_replay.log"
+        }
       ]
     },
     {
+      "id": "dev-pullover",
       "name": "Resource manager /dev/pullover",
       "sentence": "Our own resource manager holds the warning state. When the test stopped it, the bridge's stream said STATE_DOWN.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c3-green.log" },
-        { "commit": "c947bffc39326d778411bece6c10b3a0f77af22c", "log": "evidence/target/c5-green.log" }
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c3-green.log"
+        },
+        {
+          "commit": "c947bffc39326d778411bece6c10b3a0f77af22c",
+          "log": "evidence/target/c5-green.log"
+        }
       ]
     },
     {
+      "id": "disconnect-lease",
+      "name": "Disconnect notice and age lease",
+      "sentence": "The state service is told when the listener dies, and it stops trusting a state that gets old. In the test, a killed listener read RESTARTING and a source with no sound read NO SOUND.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c3-green.log"
+        }
+      ]
+    },
+    {
+      "id": "shm-rings",
+      "name": "Shared memory rings",
+      "sentence": "Sound blocks and the stereo's own signal move between our programs in shared-memory rings.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c2_replay.log"
+        },
+        {
+          "commit": "b3f89df666cf2a184aed03a0ed1a1b32434ab440",
+          "log": "evidence/target/c4-green.log"
+        }
+      ]
+    },
+    {
+      "id": "duck-flag",
+      "name": "Duck flag in shared memory",
+      "sentence": "While the warning is up, the listener sets a shared flag and the stereo turns its own level down. No run has checked that the drop can be heard.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c4-green.log"
+        }
+      ]
+    },
+    {
+      "id": "priorities",
       "name": "Priorities",
       "sentence": "Our warning programs run at fixed priorities we set above the stereo and the AI check.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "fe51211eb5eac224679f7d396be23d926191da99", "log": "evidence/target/wow-green.log" }
+        {
+          "commit": "4b53e461561763354524afa462b3de8e41cf837d",
+          "log": "evidence/target/prio_busy-green.log"
+        }
       ]
     },
     {
+      "id": "pi-mutex",
+      "name": "Priority-inheritance mutex",
+      "sentence": "The buffers the mic and the stereo share between their own threads are locked with a priority-inheritance mutex.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "b8847cde567c14a23e172d26304f93464ebaebc2",
+          "log": "evidence/target/pimutex-green.log"
+        }
+      ]
+    },
+    {
+      "id": "separate-programs",
       "name": "Separate programs",
-      "sentence": "The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not.",
+      "sentence": "The warning came back after the test killed the stereo, and nothing restarted the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "fe51211eb5eac224679f7d396be23d926191da99", "log": "evidence/target/wow-green.log" },
-        { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/classifier-green.log" }
+        {
+          "commit": "fe51211eb5eac224679f7d396be23d926191da99",
+          "log": "evidence/target/wow-green.log"
+        },
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/classifier-green.log"
+        }
       ]
     },
     {
+      "id": "boot-image",
       "name": "Our boot image",
-      "sentence": "At power-on our own boot image starts our programs by itself: the warning path, the AI check, the stereo and the dash stream.",
+      "sentence": "At power-on our own boot image starts our programs by itself: the warning path, the AI check, the stereo, the dash stream and the gate.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "38c9842fe8a70894a43843a92c599f5bbf415385", "log": "evidence/target/doctor-green.log" },
-        { "commit": "7c7082948c1995b60989437e24f558b9803b1108", "log": "evidence/boot/cold-boot-stack.log" }
+        {
+          "commit": "38c9842fe8a70894a43843a92c599f5bbf415385",
+          "log": "evidence/target/doctor-green.log"
+        },
+        {
+          "commit": "7c7082948c1995b60989437e24f558b9803b1108",
+          "log": "evidence/boot/cold-boot-stack.log"
+        }
       ]
     },
     {
+      "id": "slm-restart",
       "name": "SLM restart",
-      "sentence": "When the test killed the listener, SLM started it again with a new process ID, and the state read RESTARTING while it came back. The stereo is left down, by design.",
+      "sentence": "When the test killed the listener, SLM started it again with a new process ID, and the state read RESTARTING while it came back.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c3-green.log" },
-        { "commit": "fe51211eb5eac224679f7d396be23d926191da99", "log": "evidence/target/wow-green.log" }
+        {
+          "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
+          "log": "evidence/target/c3-green.log"
+        }
       ]
     },
     {
-      "name": "Dash stream",
-      "sentence": "Our own bridge on QNX serves the warning state to the dash. The recorded run on the home page is what it sent.",
+      "id": "ability-drop",
+      "name": "Abilities dropped in our C++ programs",
+      "sentence": "Each of our six C++ programs gives up root and locks its QNX abilities when it starts. A refused action gets EPERM.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "c947bffc39326d778411bece6c10b3a0f77af22c", "log": "evidence/target/c5-green.log" }
+        {
+          "commit": "da9b0418fea179df91984c20b5dda729ce68d30e",
+          "log": "evidence/target/drop-green.log"
+        },
+        {
+          "commit": "b8847cde567c14a23e172d26304f93464ebaebc2",
+          "log": "evidence/target/slog2-green.log"
+        }
       ]
     },
     {
+      "id": "gate-abilities",
       "name": "Network gate with dropped abilities",
       "sentence": "Our Rust gate checked and passed on recorded sound from the Mac inside the QNX guest, after dropping its QNX abilities. The test also checked that SLM restarts it.",
       "status": "WIRED",
       "evidence": [
-        { "commit": "b0d26f2bff572fcb12130f18eaab5ff95319e46a", "log": "evidence/target/gate-green.log" }
+        {
+          "commit": "b0d26f2bff572fcb12130f18eaab5ff95319e46a",
+          "log": "evidence/target/gate-green.log"
+        }
       ]
     },
     {
+      "id": "slog2",
+      "name": "slog2 logging",
+      "sentence": "Our six C++ programs each write their own events to a slog2 buffer that slog2info can read.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "b8847cde567c14a23e172d26304f93464ebaebc2",
+          "log": "evidence/target/slog2-green.log"
+        }
+      ]
+    },
+    {
+      "id": "dash-stream",
+      "name": "Dash stream over io-sock",
+      "sentence": "Our own bridge on QNX serves the warning state to the dash and the phone. The recorded run on the home page is what it sent.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "c947bffc39326d778411bece6c10b3a0f77af22c",
+          "log": "evidence/target/c5-green.log"
+        }
+      ]
+    },
+    {
+      "id": "sound-in",
+      "name": "Sound in over io-sock",
+      "sentence": "Recorded sound from the Mac reaches /dev/mic through the gate, which checks every frame first.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "b0d26f2bff572fcb12130f18eaab5ff95319e46a",
+          "log": "evidence/target/gate-green.log"
+        }
+      ]
+    },
+    {
+      "id": "media-disk",
       "name": "Media on its own disk",
       "sentence": "The stereo's media is meant to sit on its own virtual disk with its own driver. It is not built yet.",
       "status": "PLANNED",
+      "evidence": []
+    },
+    {
+      "id": "secpol",
+      "name": "Security policy",
+      "sentence": "A QNX security policy on our image, shown with one allowed and one denied action. It is not built yet.",
+      "status": "PLANNED",
+      "evidence": []
+    },
+    {
+      "id": "tracelogger",
+      "name": "Trace of our own events",
+      "sentence": "A tracelogger capture of our own events, in order. It is not built yet.",
+      "status": "PLANNED",
+      "evidence": []
+    },
+    {
+      "id": "io-snd",
+      "name": "QNX sound stack (io-snd)",
+      "sentence": "Not used. A spike did not finish an audio-driver capture, so sound reaches the guest as recorded clips and over io-sock.",
+      "status": "CUT",
       "evidence": []
     }
   ]

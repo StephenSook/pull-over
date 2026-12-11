@@ -1,0 +1,9 @@
+# check_apk.py on an earlier local release APK (debug-key signed, built 2026-12-11 05:02 EST in the worktree whose HEAD is 09a6af2 on lane/film-phone-evidence; its exact build commit is not recorded). Expected red: the old lines. 2026-12-11T18:25:19Z
+apk sha256 4881034f96ea6ed1b3c032d07255eba249b3020f9a2868124de38fca157ff178 (32243565 bytes)
+PASS assets/replays/wow-siren-under-music.jsonl sha256 8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649
+FAIL present 'Siren detected.': 0
+FAIL present 'No siren warning.': 0
+FAIL absent  'Emergency vehicle near.': 1
+FAIL absent  'No siren heard.': 1
+4 check(s) failed
+# exit 1

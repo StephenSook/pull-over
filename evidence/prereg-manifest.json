@@ -1,0 +1,30 @@
+{
+  "prereg": {
+    "raw_log": "evidence/prereg/raw.log",
+    "raw_sha256": "f26f49906fb2c92fd828e5bf41983cdf206ef402c6e8701694bdeeb1da61beda",
+    "harness_log": "evidence/target/prereg.log",
+    "harness_sha256": "761d444f772eb95988c3398789d1f242a013d29684f54a1c3e1096d052928b53",
+    "runs_csv": "evidence/prereg/runs.csv",
+    "summary": "evidence/prereg/summary.txt",
+    "platform": "QNX 8.0 (our image on the 805r1 quickstart) in QEMU 11.1.4 under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro; recorded audio (REPLAY, MIXED); counts only",
+    "conditions": ["normal", "FLAT", "flag-only", "REFGATE=0", "stereo-kill"],
+    "runs_per_condition": 5,
+    "case4_skipped": ["stereo-kill"],
+    "reference_disabled": ["REFGATE=0"],
+    "onset_block": 32,
+    "hit_window": 8,
+    "image": {
+      "name": "ifs-po.bin",
+      "sha256": "0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e"
+    },
+    "song": {
+      "name": "city-lights-siren_take1.wav",
+      "sha256": "60a430f86b84a1db4a8eb4870a657866fd56424ad1ecd9aa28e46577d9afab55"
+    },
+    "siren": {
+      "name": "siren_alone__sound_668.wav",
+      "sha256": "7e894614acd2120dc95e3fe107b13a6a7f2cd54358391b0682e9314ce725d406",
+      "guest_path": "/tmp/po/prereg/siren-lead.wav"
+    }
+  }
+}

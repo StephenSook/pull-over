@@ -134,6 +134,8 @@ export interface Resolved {
   cfg: Config;
   /** The address that may be saved: never one that came from a link. */
   savedBridge: string;
+  /** The replay file that may be saved: the one chosen in Setup, never one a link asked for. */
+  savedReplay: string;
   proposal: Proposal | null;
 }
 
@@ -169,12 +171,16 @@ export function resolveConfig(env: Environment): Resolved {
     // A broken saved value falls back to the defaults above.
   }
   const savedBridge = cfg.bridge;
+  const savedReplay = cfg.replay;
 
   const q = new URLSearchParams(env.search);
   const replay = q.get('replay');
   if (replay !== null) {
     cfg.mode = 'replay';
-    if (replay !== '' && replay !== '1') cfg.replay = replay;
+    // `?replay=1` (or an empty value) asks for the first file in the list,
+    // whatever was chosen in Setup before: a link always opens the same run.
+    // This is for this page only. What Setup saved stays saved (savedReplay).
+    cfg.replay = replay === '' || replay === '1' ? '' : replay;
   }
   const theme = q.get('theme');
   if (theme === 'night' || theme === 'day') cfg.theme = theme;
@@ -184,7 +190,7 @@ export function resolveConfig(env: Environment): Resolved {
   const proposal: Proposal | null =
     asked === null ? null : { check: parsePairing(asked) };
 
-  return { cfg, savedBridge, proposal };
+  return { cfg, savedBridge, savedReplay, proposal };
 }
 
 export type Confirmed =
@@ -203,9 +209,12 @@ export function confirmBridge(input: string, proposal: Proposal | null, defaultB
   return { ok: true, bridge: check.url, persist: !fromLink };
 }
 
-/** What goes to localStorage. `savedBridge` is never a link-supplied address. */
-export function toStored(cfg: Config, savedBridge: string): string {
-  return JSON.stringify({ mode: cfg.mode, bridge: savedBridge, replay: cfg.replay, theme: cfg.theme });
+/**
+ * What goes to localStorage. `savedBridge` is never a link-supplied address,
+ * and `savedReplay` is the file chosen in Setup, never one a link asked for.
+ */
+export function toStored(cfg: Config, savedBridge: string, savedReplay: string): string {
+  return JSON.stringify({ mode: cfg.mode, bridge: savedBridge, replay: savedReplay, theme: cfg.theme });
 }
 
 /** The address is shown on screen whenever it is not the default one. */

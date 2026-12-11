@@ -20,6 +20,9 @@ struct SirenFeatures {
 class SirenDetector {
  public:
   SirenFeatures process(const Samples& input) noexcept;
+  // The same block check without recording the block (no pattern): for a look at a signal
+  // that is not the one being tracked.
+  SirenFeatures peek(const Samples& input) noexcept;
   void reset() noexcept;
 
  private:
@@ -28,6 +31,8 @@ class SirenDetector {
     bool tonal = false;
     bool fast = false;
   };
+
+  SirenFeatures examine(const Samples& input, Observation& seen) noexcept;
 
   const Observation& recent(std::size_t age) const noexcept;
   Pattern pattern() const noexcept;

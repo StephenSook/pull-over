@@ -51,7 +51,8 @@ int main() {
   release(probe(8));
   REQUIRE(calls == before_probe + 1);
   const auto before = calls;
-  for (std::uint64_t seq = 0; seq < 40; ++seq) {
+  // 200 blocks: long enough for the reference delay search to run (DelayFinder) as well.
+  for (std::uint64_t seq = 0; seq < 200; ++seq) {
     auto mic = new_block(seq);
     auto reference = new_block(seq);
     for (std::size_t i = 0; i < kBlockSamples; ++i) {

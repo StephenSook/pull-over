@@ -1,0 +1,45 @@
+# Locked-phone test with a live drive on the QNX bridge, 2026-12-11 (UTC). Phone locked with the power key at 19:13:14 and again at 19:14:09. Polls of dumpsys power (mWakefulness) and dumpsys window (isKeyguardShowing, mCurrentFocus).
+## run 1: PO-Q1 replayed one siren clip into mic (labelled REPLAY), 19:13:21 to 19:13:25. The capture script failed after its first two polls (a Python file-position error), so this run has no polls at the siren; logcat and the vibrator record cover it.
+2026-12-11T19:13:14.731+00:00 waiting mWakefulness=Dozing isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:13:15.454+00:00 waiting mWakefulness=Dozing isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+## run 2: PO-Q1 replayed the long siren clip (the same siren 3 times, labelled REPLAY), 19:14:20 to 19:14:32. The fixed script waited for the first SIREN frame relayed after it was armed.
+2026-12-11T19:14:12.251+00:00 waiting mWakefulness=Dozing isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:13.149+00:00 waiting mWakefulness=Dozing isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:22.651+00:00 waiting mWakefulness=Dozing isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:23.152+00:00 SIREN frame relayed at 2026-12-11T19:14:23.104+00:00
+2026-12-11T19:14:23.519+00:00 after-siren mWakefulness=Dozing isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:23.866+00:00 screencap shots/siren-0.png (15733 bytes)
+2026-12-11T19:14:24.562+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{f31f078 u0 com.stephensookra.pullover/com.stephensookra.pullover.AlertActivity}
+2026-12-11T19:14:25.012+00:00 screencap shots/siren-1.png (111552 bytes)
+2026-12-11T19:14:25.253+00:00 dumpsys notification saved
+2026-12-11T19:14:26.113+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{f31f078 u0 com.stephensookra.pullover/com.stephensookra.pullover.AlertActivity}
+2026-12-11T19:14:26.631+00:00 screencap shots/siren-2.png (111360 bytes)
+2026-12-11T19:14:27.526+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{f31f078 u0 com.stephensookra.pullover/com.stephensookra.pullover.AlertActivity}
+2026-12-11T19:14:28.185+00:00 screencap shots/siren-3.png (111589 bytes)
+2026-12-11T19:14:28.859+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{f31f078 u0 com.stephensookra.pullover/com.stephensookra.pullover.AlertActivity}
+2026-12-11T19:14:29.422+00:00 screencap shots/siren-4.png (111261 bytes)
+2026-12-11T19:14:30.107+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{f31f078 u0 com.stephensookra.pullover/com.stephensookra.pullover.AlertActivity}
+2026-12-11T19:14:30.617+00:00 screencap shots/siren-5.png (111170 bytes)
+2026-12-11T19:14:31.389+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{f31f078 u0 com.stephensookra.pullover/com.stephensookra.pullover.AlertActivity}
+2026-12-11T19:14:32.270+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=null
+2026-12-11T19:14:33.018+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:33.783+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:34.648+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:35.514+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:36.303+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:37.137+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:37.977+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:38.816+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:39.589+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:40.416+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:41.177+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:42.001+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:42.774+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:43.563+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:44.342+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:45.234+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:46.050+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:46.820+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:47.554+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:48.385+00:00 after-siren mWakefulness=Awake isKeyguardShowing=true mCurrentFocus=Window{140a40f u0 NotificationShade}
+2026-12-11T19:14:49.310+00:00 done

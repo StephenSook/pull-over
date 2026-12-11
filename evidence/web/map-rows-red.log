@@ -1,0 +1,50 @@
+# RED (planted, at c2f8cfb): the site marks the media-disk row WIRED while docs/QNX-MAP.md still says PLANNED, and gives it no log.
+# command (in web/): npx vitest run site/src/content/qnx.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ site/src/content/qnx.test.ts (7 tests | 2 failed)
+   ❯ the QNX pieces on /how/ (7)
+     × marks a piece WIRED only with a commit and a log that link
+     × has one piece per row of the map in the repository, with the same count for each status
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  site/src/content/qnx.test.ts > the QNX pieces on /how/ > marks a piece WIRED only with a commit and a log that link
+AssertionError: Media on its own disk: expected 0 to be greater than 0
+ ❯ site/src/content/qnx.test.ts:22:49
+     20|         continue;
+     21|       }
+     22|       expect(piece.evidence.length, piece.name).toBeGreaterThan(0);
+       |                                                 ^
+     23|       for (const e of piece.evidence) {
+     24|         expect(repoCommit(e.commit), `${piece.name} ${e.commit}`).not.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  site/src/content/qnx.test.ts > the QNX pieces on /how/ > has one piece per row of the map in the repository, with the same count for each status
+AssertionError: WIRED: expected 18 to be 17 // Object.is equality
+
+- Expected
++ Received
+
+- 17
++ 18
+
+ ❯ site/src/content/qnx.test.ts:40:86
+     38|     expect(rows.length).toBeGreaterThanOrEqual(21);
+     39|     expect(content.pieces.length).toBe(rows.length);
+     40|     for (const status of ['WIRED', 'PLANNED', 'CUT']) expect(onSite(st…
+       |                                                                                      ^
+     41|     expect(onSite('WIRED')).toBeGreaterThanOrEqual(17);
+     42|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

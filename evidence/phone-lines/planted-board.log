@@ -1,0 +1,23 @@
+# planted: Android state() LISTENING board line changed to "All quiet.", notification left as is (tree of a61aa27 plus that edit), 2026-12-11T18:24:36Z
+..F..
+======================================================================
+FAIL: test_each_android_branch_has_the_dash_line (__main__.StateLinesParityTest.test_each_android_branch_has_the_dash_line) (state='LISTENING')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<planted tree>/tests/host/test_state_lines_parity.py", line 111, in test_each_android_branch_has_the_dash_line
+    self.assertEqual(board[state], lines, f"Android state() branch Warning.{state}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['All quiet.'] != ['No siren warning.']
+
+First differing element 0:
+'All quiet.'
+'No siren warning.'
+
+- ['All quiet.']
++ ['No siren warning.'] : Android state() branch Warning.LISTENING
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=1)
+# exit 1

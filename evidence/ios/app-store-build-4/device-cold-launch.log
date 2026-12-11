@@ -1,0 +1,14 @@
+# HR260 check of build 4 on a physical iPhone, 2026-12-11 (devicectl, Xcode 27.2)
+device: iPhone 17 Pro (iPhone18,1), physical, connected by USB
+installed: the development export of the build 4 archive (0.1.0 (4)); its app executable without the
+  signature is byte-identical to the App Store export's (signing-build-4.log). The old copy was
+  uninstalled first, so the app started with no saved data. devicectl then listed Pull Over 0.1.0 (4).
+launch: devicectl device process launch --terminate-existing, at 2026-12-11T18:08:36Z, outcome success, pid 22518
+process check 1 at 18:08:40Z (4 s after launch): PullOver pids [22518]
+process check 2 at 18:08:46Z (10 s after launch): PullOver pids [22518]
+process check 3 at 18:08:51Z (15 s after launch): PullOver pids [22518]
+process check 4 at 18:08:56Z (20 s after launch): PullOver pids [22518]
+system crash logs on the device: 345 entries, 0 with 'pullover' in the name
+limit: a screenshot of the phone right after the checks showed another app in the foreground (the
+  phone was in use), so this record proves the process started and stayed up with no crash log; it
+  does not show the app's screen. The screenshot was not kept.

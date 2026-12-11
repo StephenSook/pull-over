@@ -1,0 +1,58 @@
+# RED (planted, at c2f8cfb): the replay index names the first step (NO SOUND) as the poster, and points the first chapter at a step where no warning is up.
+# command (in web/): npx vitest run shared/replay.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ shared/replay.test.ts (17 tests | 2 failed)
+   ❯ the replay index and the shipped step files (12)
+     × the first replay opens on a SIREN step and has chapters that land on what they name
+     × the frames beside the bench results on the home page sit under the chapter they show
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 15 passed (17)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  shared/replay.test.ts > the replay index and the shipped step files > the first replay opens on a SIREN step and has chapters that land on what they name
+AssertionError: expected 'NO_SOUND' to be 'SIREN' // Object.is equality
+
+Expected: "SIREN"
+Received: "NO_SOUND"
+
+ ❯ shared/replay.test.ts:84:60
+     82|     // The poster is what a visitor sees before pressing Play: never N…
+     83|     expect(first.poster).toBeDefined();
+     84|     expect(steps[indexOfSeq(steps, first.poster!)]?.state).toBe('SIREN…
+       |                                                            ^
+     85|     expect(first.chapters?.length).toBe(3);
+     86|     for (const c of first.chapters!) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  shared/replay.test.ts > the replay index and the shipped step files > the frames beside the bench results on the home page sit under the chapter they show
+AssertionError: expected [ 'INCONCLUSIVE', 'OK', true ] to deeply equal [ 'SIREN', 'OK', true ]
+
+- Expected
++ Received
+
+  [
+-   "SIREN",
++   "INCONCLUSIVE",
+    "OK",
+    true,
+  ]
+
+ ❯ shared/replay.test.ts:117:62
+    115|     const under = steps[indexOfSeq(steps, first.chapters![placed[0]![1…
+    116|     const killed = steps[indexOfSeq(steps, first.chapters![placed[1]![…
+    117|     expect([under.state, under.ref, under.procs.tunes! > 0]).toEqual([…
+       |                                                              ^
+    118|     expect([killed.state, killed.ref, killed.procs.tunes]).toEqual(['S…
+    119|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+

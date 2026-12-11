@@ -35,6 +35,8 @@ jobs:
           print(f"commits with AI trailers: {len(bad)} {bad[:5]}")
           sys.exit(1 if bad else 0)
           PY
+      - name: The dash and both phone apps show the same state lines
+        run: python3 tests/host/test_state_lines_parity.py
   host:
     name: Host (${{ matrix.compiler }})
     runs-on: ubuntu-24.04
@@ -102,10 +104,11 @@ jobs:
         run: cargo test
       - name: Install pytest
         run: python3 -m pip install pytest
-      - name: Python fixture and TCP tests
+      - name: Python fixture, TCP and evidence tests
         run: >-
           python3 -m pytest -q tests/host/test_framed_send.py
           tests/host/test_gate_e2e.py tests/host/test_gate_connect_e2e.py
+          tests/host/test_verify_evidence.py
           tests/host/test_macaudio.py tests/host/test_prereg2_score.py
           tests/host/test_live_counted_parse.py
   ios-core:

@@ -2,7 +2,7 @@
 
 Two static front ends in one package.
 
-- `site/`: the public website (home, `/judge/`, `/evidence/`, `/how/`, `/app/`).
+- `site/`: the public website (home, `/judge/`, `/evidence/`, `/how/`, `/app/`, and `/og/`, the page the share picture is captured from).
 - `dash/`: the in-car dash screen. The site build also puts it at `/dash/`.
 - `shared/`: the state protocol parser, the client rules, the replay player and the warning screen. The site and the dash draw the same screen from the same code.
 - `DESIGN.md`: the design system the site, the dash and the phone apps share.
@@ -25,11 +25,13 @@ npm run lint          # ESLint, then TypeScript strict
 
 ## What is real and what is not
 
-- **The drive is one real QNX run, step by step, with no recorded times.** The recorded stream (`evidence/replays/wow-siren-under-music.jsonl`, the dash stream the Mac received from the bridge on the QNX 8.0 guest in QEMU; run log `evidence/target/wow-green-7395026.log`) is not shipped. Times in it were taken on QNX under QEMU and on a public page would read as QNX timing. The site ships `site/public/evidence/replays/wow-siren-under-music.steps.json` instead: one step per change on screen, in order, with the sound age reduced to "fresh" or "late" and no `t_ms`, `since_ms`, `age_ms` or `recv_utc`. The sound in that run is recorded (songs we generated, mixed into the mic in software, and a held-out siren clip played into the guest), never a live microphone, and every step says so. The captions are the site's own, written from the project fact sheet, and the evidence page lists the recording's known defects (`caveats`).
-- **The evidence page shows no counted numbers.** `site/public/evidence/manifest.json` lists no logs, so the page shows an empty state.
-- **The hero and phone pictures are real screens from bench tests, not a car.** `site/public/art/dash-siren-bench.webp` is frame 00125 of the dash capture of film take `po-t1-20261211T094057Z` (the record is `evidence/film/po-t1-20261211T094057Z`), during the first recorded siren, cropped below the arrow. The crop removes the sound-age row and the sub-line "Emergency vehicle near.", which the dash replaced with "Siren detected." at `fc23dcf`, minutes after this take, because nothing measures distance. `site/public/art/phone-siren-bench.webp` is `evidence/android/live-siren-2.png` (the Pixel 10 reading the QNX stream over USB), cropped to remove the status bar clock and the sound-age row. Both are only cropped and scaled, never edited.
-- **The app store links are empty.** `site/src/content/app.json` has an empty `url` for each store, and the page says "not published yet".
-- **The QNX pieces on `/how/` follow `docs/QNX-MAP.md` at `8fbab9b` (main).** Each WIRED piece links its commit and log, pinned to that commit; one PLANNED piece is listed too.
+- **The drive is one real QNX run, step by step, with no recorded times.** It is the final run on the current image: `evidence/target/wow-final-stream.jsonl` (the dash stream the Mac received from the bridge on the QNX 8.0 guest in QEMU; run log `evidence/target/wow-green.log`). The recorded stream is not shipped. Times in it were taken on QNX under QEMU and on a public page would read as QNX timing. The site ships `site/public/evidence/replays/wow-final.steps.json` instead: one step per change on screen, in order, with the sound age reduced to "fresh" or "late" and no `t_ms`, `since_ms`, `age_ms` or `recv_utc`. The sound in that run is recorded (songs we generated, mixed into the mic in software, and a held-out siren clip played into the guest), never a live microphone, and every step says so. The captions are the site's own, written from the project fact sheet. The earlier run (`wow-siren-under-music.steps.json`, the one the phone apps play) stays listed second, with its known defects.
+- **The replay opens on a SIREN step and has three chapters.** `poster` and `chapters` in `site/public/evidence/replays/index.json` name steps by their `seq`. Nothing plays by itself. A test checks that the poster is a SIREN step and that each chapter lands on what its label says.
+- **The hero, the frames beside the bench results and the share picture are the dash code, not pictures.** `site/src/frames.ts` mounts the real renderer on one step of the shipped replay. `site/public/art/og.png` is a capture of the `/og/` page (`npm run og`). `site/public/art/dash-siren-bench.webp` is kept for a browser without scripts: frame 00125 of the dash capture of film take `po-t1-20261211T094057Z`, only cropped and scaled. `site/public/art/phone-siren-bench.webp` is `evidence/android/live-siren-2.png` (the Pixel 10 reading the QNX stream over USB), cropped to remove the status bar clock and the sound-age row.
+- **The evidence page recounts the 25 counted runs in the browser.** `site/public/evidence/counted/prereg.runs.csv` is `evidence/prereg/runs.csv` without its lead, block, late and dropped columns (times in blocks, taken on QNX under QEMU), and `prereg.summary.txt` is the harness's totals for the same columns. The page checks each file's SHA-256 against `manifest.json`, draws every run as a word and a shape per case, counts the totals, compares them with the harness's, and gives each headline number a Wilson 95% interval. Outcomes only.
+- **The app downloads are empty until they exist.** `site/src/content/app.json` holds the APK (a GitHub Release file of this repository, with its SHA-256) and the App Store address. Empty values show as "coming". An APK link is never shown without its hash.
+- **The picture and the QNX pieces on `/how/` are data, checked against the code.** `site/src/content/arch.json` (boxes, wires, priorities) names a file and a pattern for every box and wire, and `arch.test.ts` fails if one is not in the code, or if a priority is not the constant in `src/common/priorities.h` and the `pidin` line in `evidence/target/doctor-green.log`. `site/src/content/qnx.json` has one entry per row of `docs/QNX-MAP.md`; `qnx.test.ts` fails if the counts per status differ from the map. To flip a row, edit its entry (status, sentence, evidence) and move `map.commit`.
+- **Link previews come from each page's own title and description** (`site/og.ts`, added at build time).
 - `scripts/mock-bridge.mjs` is a stand-in for the bridge, for screenshots and manual checks. It is not QNX and it says so in every state object.
 
 ## Swap in a real replay
@@ -37,39 +39,29 @@ npm run lint          # ESLint, then TypeScript strict
 1. The recorded run must be in the repository under `evidence/replays/`, one state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
 2. Add an input file under `site/replay-src/` (it is not shipped): the source path, its SHA-256, the step file name to write, and the captions, each tied to the `seq` of the step it starts.
 3. Run `UPDATE_STEPS=1 npx vitest run shared/steps.test.ts`. It writes the step file. Without the variable, the same test fails if the shipped step file is not exactly the steps of the source, or if the source's hash changed. A missing source fails the test; it never skips.
-4. List the step file first in `site/public/evidence/replays/index.json`, with `origin` (shown on every step), its `sha256`, where the source lives (`recorded`) and any `caveats`. The index refuses timed notes and any file that is not a step file.
+4. List the step file first in `site/public/evidence/replays/index.json`, with `origin` (shown on every step), its `sha256`, where the source lives (`recorded`, with the source's own `sha256`), a `poster` step, `chapters` (a label and a `seq` each) and any `caveats`. The index refuses timed notes and any file that is not a step file.
 5. Write the captions from the fact sheet. A test refuses a caption that calls the sound live, says LOST before the stream does, or says a microphone heard a room, and needs a caveat and a "no input" caption when the source has frames recorded as LIVE.
 6. Put the same origin text in the `drive-origin` chip in `site/index.html`, so the page says it before any script runs. A test checks this too.
 
-The home page and the dash play the first entry, one step at a time (at least 1.4 s per step; longer when a caption starts). A step file with any bad step, or any time field, is refused whole and the screen says why.
+The home page opens on the poster step and plays the first entry only when asked. The dash plays it by itself in replay mode. Both go one step at a time (at least 1.4 s per step; longer when a caption starts). A step file with any bad step, or any time field, is refused whole and the screen says why.
 
-## Publish a number (a file change, not a code change)
+## Publish a counted set (a file change, not a code change)
 
-1. Commit the run log under `site/public/evidence/`.
-2. List it in `site/public/evidence/manifest.json`:
+1. Commit the runs under `evidence/` in the repository: a table with one row per run, and the harness's totals.
+2. Add one entry to `sets` in `site/evidence-src/counted.json`: the source paths and their SHA-256, the columns to leave out (`drop`), the cases (which column holds a hit, a false-alarm count, a reference-lost flag), the conditions and the headline numbers.
+3. Run `npm run sync:evidence`. It writes the copies under `site/public/evidence/counted/` and the set into `site/public/evidence/manifest.json`, with hashes. It refuses a source whose hash changed, and a source column that is neither read by a case nor listed in `drop`.
+4. Commit the copies and the manifest. `npm run build` runs the same script with `--check` and fails if they are out of date. `site/src/evidence/counted.test.ts` makes the same copies with the page's own code and fails if the two differ.
 
-   ```json
-   { "v": 1, "logs": [
-     { "file": "normal-run-1.jsonl", "kind": "blocks", "title": "Normal, run 1",
-       "platform": "QNX 8.0.5 in QEMU 11.1.4 (TCG), 4 vCPU, 4 GB, MacBook Pro M5 Pro",
-       "sha256": "<lower-case hex of the file>" }
-   ] }
-   ```
+The page then draws the new set under the first one. No lead, block or time column may ship: a kept column whose name reads like a time is refused.
 
-3. The evidence page loads the file, checks the hash and counts the numbers in the browser.
-
-**The log formats are a proposal from the site side. The QNX side has not agreed them yet.** They are in `site/src/evidence/compute.ts`:
-
-- `kind: "blocks"`, one line per block the listener handled: `{"seq": 12, "stamp_ms": 768, "handled_ms": 790}`. Gives blocks handled, late blocks and dropped blocks.
-- `kind: "cases"`, one line per test clip: `{"clip": "a.wav", "label": "siren", "onset_block": 40, "warn_block": 44}`. Gives hits, misses, false alarms, a Wilson 95% interval and the median lead time.
-
-The definitions (64 ms block, late after 2 block periods, K = 8 blocks) are the ones in `docs/PREREG.md`.
+The manifest's `logs` list (per-block and per-clip logs, `site/src/evidence/compute.ts`) is a proposal the QNX side has not taken up. It is empty and nothing is drawn from it.
 
 ## The dash
 
 - Live mode reads `http://<this host>:8090/state` by default. Change the car address in Setup.
 - A `?bridge=` link is only a proposal. The person at the screen confirms it in Setup. Only local HTTP addresses from the state protocol are accepted, and an address from a link is never saved.
-- `?replay=1` plays the first replay file. `?theme=day` or `?theme=night` sets the theme.
+- `?replay=1` plays the first replay file. `?theme=day` or `?theme=night` sets the theme. The site's links to the dash ask for night.
+- In replay mode Pair phone shows no QR and no address: there is no car behind a replay.
 - The client rules (LINK LOST after 1,500 ms, LINK ERROR on bad data, never a stale clear state) are in `shared/client.ts` with tests.
 - The guest listens on 8080. QEMU forwards Mac port 8090 to the guest.
 - Add the car pairing code in Setup to enable settings and include the code in the phone QR. The code stays in memory until the page reloads. A QR with only an address allows reading.
@@ -84,7 +76,9 @@ PORT=8091 npm run mock        # terminal 3, the stand-in bridge
 OUT=/some/folder/outside/the/repo npm run shots
 ```
 
-This makes a picture of every page and every dash state at 1440 by 900 and 390 by 844, in Chromium and WebKit, with a reduced-motion run, and runs axe on each page.
+This makes a picture of every page and every dash state at 1440 by 900 and 390 by 844, in Chromium and WebKit, with a reduced-motion run, and runs axe on each page. It also captures each whole page before any scrolling and fails if a section is still unseen there. Narrow a run with `ONLY_BROWSER`, `ONLY_VP` and `ONLY_PAGE`.
+
+`npm run og` (with the site preview running) captures `/og/` into `site/public/art/og.png`.
 
 ## Deploy
 

@@ -1,0 +1,93 @@
+# RED (planted, at c2f8cfb): chapter placement drops a chapter that is not in the file, as the first version did, so later chapters move up a slot.
+# command (in web/): npx vitest run site/src/chapters.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ site/src/chapters.test.ts (4 tests | 3 failed)
+   ❯ chapters keep their place (4)
+     × a chapter that is not in the file leaves its slot empty, and the later ones do not move up
+     × a missing first chapter does not put the second chapter under the first heading
+     × names the chapter in force at a step, skipping one that is not in the file
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed (4)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  site/src/chapters.test.ts > chapters keep their place > a chapter that is not in the file leaves its slot empty, and the later ones do not move up
+AssertionError: expected [ 1, 4 ] to deeply equal [ 1, -1, 4 ]
+
+- Expected
++ Received
+
+  [
+    1,
+-   -1,
+    4,
+  ]
+
+ ❯ site/src/chapters.test.ts:20:40
+     18|   it('a chapter that is not in the file leaves its slot empty, and the…
+     19|     const placed = placeChapters({ chapters: [{ label: 'A', seq: 11 },…
+     20|     expect(placed.map((c) => c.index)).toEqual([1, -1, 4]);
+       |                                        ^
+     21|     // The frame marked with the second place shows nothing, never the…
+     22|     expect(stepForSlot(placed, 1, steps)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  site/src/chapters.test.ts > chapters keep their place > a missing first chapter does not put the second chapter under the first heading
+AssertionError: expected { seq: 13, boot_id: 'b', …(10) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "ai": "ON",
+  "boot_id": "b",
+  "pattern": "none",
+  "procs": {},
+  "qnx": "QNX",
+  "ref": "OK",
+  "seq": 13,
+  "side": "right",
+  "sound": "fresh",
+  "source": "REPLAY",
+  "state": "NO_SOUND",
+  "trend": "unknown",
+}
+
+ ❯ site/src/chapters.test.ts:30:43
+     28|   it('a missing first chapter does not put the second chapter under th…
+     29|     const placed = placeChapters({ chapters: [{ label: 'gone', seq: 99…
+     30|     expect(stepForSlot(placed, 0, steps)).toBeNull();
+       |                                           ^
+     31|     expect(stepForSlot(placed, 1, steps)?.seq).toBe(13);
+     32|     expect(stepForSlot(placed, 7, steps)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  site/src/chapters.test.ts > chapters keep their place > names the chapter in force at a step, skipping one that is not in the file
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ site/src/chapters.test.ts:40:39
+     38|     expect(chapterInForce(placed, 1)).toBe(0);
+     39|     expect(chapterInForce(placed, 3)).toBe(0);
+     40|     expect(chapterInForce(placed, 4)).toBe(2);
+       |                                       ^
+     41|     expect(placeChapters({}, steps)).toEqual([]);
+     42|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+

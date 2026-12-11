@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GOOD } from './fixtures';
 import { isPlaceholder, parseReplay, parseReplayIndex } from './replay';
-import { cueAt, parseSteps, type Step } from './steps';
+import { cueAt, indexOfSeq, parseSteps, type Step } from './steps';
 
 const line = (t_ms: number, over: Record<string, unknown> = {}): string =>
   JSON.stringify({ ...GOOD, ...over, t_ms });
@@ -76,6 +76,63 @@ describe('the replay index and the shipped step files', () => {
     expect(first.recorded?.commit).toMatch(/^[0-9a-f]{40}$/);
   });
 
+  it('the first replay opens on a SIREN step and has chapters that land on what they name', () => {
+    const first = index!.replays[0]!;
+    const steps = stepsOf(first.file);
+    // The poster is what a visitor sees before pressing Play: never NO SOUND.
+    expect(first.poster).toBeDefined();
+    expect(steps[indexOfSeq(steps, first.poster!)]?.state).toBe('SIREN');
+    expect(first.chapters?.length).toBe(3);
+    for (const c of first.chapters!) {
+      const step = steps[indexOfSeq(steps, c.seq)];
+      expect(step, c.label).toBeDefined();
+      if (/siren/i.test(c.label)) expect(step!.state, c.label).toBe('SIREN');
+      if (/kill the stereo|stereo gone/i.test(c.label)) {
+        expect(step!.ref, c.label).toBe('LOST');
+        // The stream itself says the stereo's process is gone at this step.
+        expect(step!.procs.tunes, c.label).toBe(0);
+      }
+    }
+    // Before the kill the stereo is running and its reference is there.
+    const under = steps[indexOfSeq(steps, first.chapters![0]!.seq)]!;
+    expect(under.ref).toBe('OK');
+    expect(under.procs.tunes).toBeGreaterThan(0);
+  });
+
+  it('the frames beside the bench results on the home page sit under the chapter they show', () => {
+    const first = index!.replays[0]!;
+    const steps = stepsOf(first.file);
+    const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    // data-chapter="0" is beside "Siren under a song": a SIREN step with the stereo alive.
+    // data-chapter="2" is beside "Stereo killed": a SIREN step with the stereo's process gone.
+    const placed = home
+      .split('<li class="moment">')
+      .slice(1)
+      .map((block) => [/<h3 class="display display--l">([^<]+)<\/h3>/.exec(block)?.[1] ?? '', /data-chapter="(\d)"/.exec(block)?.[1]] as const)
+      .filter((p): p is readonly [string, string] => p[1] !== undefined)
+      .map((p) => [p[0], Number(p[1])] as const);
+    expect(placed.map((p) => p[0])).toEqual(['Siren under a song', 'Stereo killed']);
+    const under = steps[indexOfSeq(steps, first.chapters![placed[0]![1]]!.seq)]!;
+    const killed = steps[indexOfSeq(steps, first.chapters![placed[1]![1]]!.seq)]!;
+    expect([under.state, under.ref, under.procs.tunes! > 0]).toEqual(['SIREN', 'OK', true]);
+    expect([killed.state, killed.ref, killed.procs.tunes]).toEqual(['SIREN', 'LOST', 0]);
+  });
+
+  it('refuses a chapter or a poster that is not a label and a place', () => {
+    const base = { file: 'x.steps.json', title: 'x', placeholder: true };
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, poster: 5, chapters: [{ label: 'A', seq: 5 }] }] })?.replays[0]).toMatchObject({
+      poster: 5,
+      chapters: [{ label: 'A', seq: 5 }],
+    });
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, poster: -1 }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: '', seq: 5 }] }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: 'A', seq: 5, t_ms: 100 }] }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: 'x' }] })).toBeNull();
+    // Out of order, or the same step twice: refused, so a frame can not sit under the wrong heading.
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: 'B', seq: 9 }, { label: 'A', seq: 5 }] }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: 'A', seq: 5 }, { label: 'B', seq: 5 }] }] })).toBeNull();
+  });
+
   it('every real replay is one QNX boot, in recorded order', () => {
     for (const entry of real()) {
       const steps = stepsOf(entry.file);
@@ -133,6 +190,8 @@ describe('the replay index and the shipped step files', () => {
     expect(parseReplayIndex({ v: 1, replays: [{ ...entry, origin: undefined }] })).toBeNull();
     expect(parseReplayIndex({ v: 1, replays: [{ ...entry, sha256: 'xyz' }] })).toBeNull();
     expect(parseReplayIndex({ v: 1, replays: [{ ...entry, recorded: { ...entry.recorded, commit: 'main' } }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...entry, recorded: { ...entry.recorded, sha256: 'c'.repeat(64) } }] })?.replays[0]?.recorded?.sha256).toBe('c'.repeat(64));
+    expect(parseReplayIndex({ v: 1, replays: [{ ...entry, recorded: { ...entry.recorded, sha256: 'short' } }] })).toBeNull();
     // A placeholder needs no origin: it is labelled as a placeholder instead.
     expect(parseReplayIndex({ v: 1, replays: [{ file: 'PLACEHOLDER-x.steps.json', title: 'x', placeholder: true }] })).not.toBeNull();
   });

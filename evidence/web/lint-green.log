@@ -1,0 +1,9 @@
+# GREEN (at c2f8cfb): ESLint, then TypeScript strict.
+# command (in web/): npm run lint
+# exit code: 0
+
+
+> pull-over-web@0.1.0 lint
+> eslint . && tsc --noEmit -p tsconfig.json
+
+

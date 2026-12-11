@@ -1,0 +1,16 @@
+{
+ "base": "c7c35fe",
+ "base_hop": 16,
+ "lane": "73bb1189fad3ffaa86610e9c6ab1f604db583784",
+ "lane_dirty": false,
+ "lane_hop": 8,
+ "cxx": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+ "flags": [
+  "-std=c++20",
+  "-O2",
+  "-DNDEBUG",
+  "-Wall",
+  "-Wextra",
+  "-Werror"
+ ]
+}

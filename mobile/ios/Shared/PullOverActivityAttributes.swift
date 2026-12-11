@@ -10,7 +10,7 @@ struct PullOverActivityAttributes: ActivityAttributes {
         var word: String
         /// "PULL OVER RIGHT" during a siren, nil otherwise.
         var action: String?
-        /// One short sentence: "No siren heard."
+        /// One short sentence: "No siren warning."
         var line: String
         /// StateShape raw value: ring, arrow-right, unlink ...
         var shape: String

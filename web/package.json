@@ -10,7 +10,7 @@
     "dev:dash": "vite --config dash/vite.config.ts",
     "build:site": "vite build --config site/vite.config.ts",
     "build:dash": "vite build --config dash/vite.config.ts",
-    "build": "npm run typecheck && npm run build:bundles",
+    "build": "npm run typecheck && npm run sync:evidence -- --check && npm run build:bundles",
     "build:bundles": "npm run build:site && npm run build:dash && node scripts/copy-dash.mjs",
     "preview:site": "vite preview --config site/vite.config.ts --port 4173 --strictPort",
     "preview:dash": "vite preview --config dash/vite.config.ts --port 4174 --strictPort",
@@ -18,7 +18,9 @@
     "lint": "eslint . && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "mock": "node scripts/mock-bridge.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "sync:evidence": "node scripts/sync-evidence.mjs",
+    "og": "node scripts/og.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",

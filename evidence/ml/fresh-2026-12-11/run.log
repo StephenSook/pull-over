@@ -1,0 +1,7 @@
+# ml/sim_eval.py: bins, dev run, fresh build and the one fresh run, at 73bb1189fad3ffaa86610e9c6ab1f604db583784, 2026-12-11T19:13Z
+{"base": "c7c35fe", "base_hop": 16, "lane": "73bb1189fad3ffaa86610e9c6ab1f604db583784", "lane_dirty": false, "lane_hop": 8, "cxx": "Apple clang version 21.0.0 (clang-2100.4.1.1)", "flags": ["-std=c++20", "-O2", "-DNDEBUG", "-Wall", "-Wextra", "-Werror"]}
+19440 runs in 145 s -> ml/data/sim/dev/r-head.jsonl
+2813 items in ~/dev/wt/po-ml/ml/data/sim/fresh, content sha256 1f07f8755db7910cf90a2a52cdc6aa9687aa2f02b27e1404981a82d2cd2e099a
+fresh pins: 76 of 76 match
+27476 runs in 209 s -> ml/data/sim/fresh/results.jsonl
+exit=0

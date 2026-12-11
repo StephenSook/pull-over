@@ -1,0 +1,21 @@
+# tests/host/test_double_talk.cpp (73bb118) built against src/core of c7c35fe (main before this lane), host clang, 2026-12-11T19:13Z
+tests/host/test_double_talk.cpp:121: misses == 0
+seed=3 shape=wail siren_db=+10 first_siren=53 hit=1
+seed=3 shape=wail siren_db=+0 first_siren=53 hit=1
+seed=3 shape=wail siren_db=-6 first_siren=53 hit=1
+seed=3 shape=hi-lo siren_db=+10 first_siren=53 hit=1
+seed=3 shape=hi-lo siren_db=+0 first_siren=53 hit=1
+seed=3 shape=hi-lo siren_db=-6 first_siren=53 hit=1
+seed=5 shape=wail siren_db=+10 first_siren=53 hit=1
+seed=5 shape=wail siren_db=+0 first_siren=53 hit=1
+seed=5 shape=wail siren_db=-6 first_siren=53 hit=1
+seed=5 shape=hi-lo siren_db=+10 first_siren=59 hit=0
+seed=5 shape=hi-lo siren_db=+0 first_siren=59 hit=0
+seed=5 shape=hi-lo siren_db=-6 first_siren=59 hit=0
+seed=9 shape=wail siren_db=+10 first_siren=61 hit=0
+seed=9 shape=wail siren_db=+0 first_siren=61 hit=0
+seed=9 shape=wail siren_db=-6 first_siren=61 hit=0
+seed=9 shape=hi-lo siren_db=+10 first_siren=60 hit=0
+seed=9 shape=hi-lo siren_db=+0 first_siren=60 hit=0
+seed=9 shape=hi-lo siren_db=-6 first_siren=60 hit=0
+rc=1

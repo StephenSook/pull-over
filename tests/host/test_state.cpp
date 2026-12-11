@@ -3,6 +3,7 @@
 #include "core/state.hpp"
 
 #include <limits>
+#include <string>
 
 using namespace po::core;
 using namespace po::test;
@@ -95,7 +96,8 @@ void availability() {
 
 void consecutive_and_config() {
   AlertMemory alert;
-  const AlertConfig config{4, 2, 2};
+  // raise 6, fast 2, clear 2: the hint, not the DSP's own count, raises below.
+  const AlertConfig config{6, 2, 2};
   for (std::size_t seq = 0; seq < 8; ++seq) {
     alert = frame(alert, seq);
   }
@@ -105,12 +107,15 @@ void consecutive_and_config() {
   CHECK(alert.candidates == 1);
   alert = frame(alert, 11, {true, false, true}, false, config);
   CHECK(alert.state == AlertState::LISTENING);
+  // The hint counts cabin siren blocks only: a raw-mic block between them breaks the run.
   alert = frame(alert, 12, {true, true, true}, false, config);
+  CHECK(alert.state == AlertState::LISTENING);
+  alert = frame(alert, 13, {true, true, true}, false, config);
   CHECK(alert.state == AlertState::SIREN);
   // The hold is capped at clear_blocks: with clear 2, SIREN goes straight to LISTENING.
-  alert = frame(alert, 13, {}, false, config);
-  CHECK(alert.state == AlertState::SIREN);
   alert = frame(alert, 14, {}, false, config);
+  CHECK(alert.state == AlertState::SIREN);
+  alert = frame(alert, 15, {}, false, config);
   CHECK(alert.state == AlertState::LISTENING);
 }
 
@@ -130,7 +135,68 @@ void clearing_holds_before_siren_returns() {
   CHECK(alert.state == AlertState::SIREN);
 }
 
+// On the cabin residual (the song removed) a siren under music drops out of single blocks:
+// 6 siren blocks within the last 8 raise the warning. On the raw mic, with the song in it,
+// the raise still needs 6 in a row.
+void window_on_the_cabin_residual() {
+  const std::string pattern = "PPNPPPP";  // 6 of the last 7 are siren blocks
+  for (const bool cabin : {true, false}) {
+    AlertMemory alert;
+    for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
+    std::size_t seq = 8;
+    for (const char c : pattern) alert = frame(alert, seq++, {c == 'P', cabin && c == 'P'});
+    CHECK(alert.state == (cabin ? AlertState::SIREN : AlertState::LISTENING));
+    CHECK(alert.candidates == (cabin ? 6u : 5u));  // raw: counted over the last 6
+  }
+  // Two dropouts in the last 8 are too many.
+  AlertMemory alert;
+  for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
+  std::size_t seq = 8;
+  for (const char c : std::string("PPNPNPP")) alert = frame(alert, seq++, {c == 'P', c == 'P'});
+  CHECK(alert.state == AlertState::LISTENING);
+  alert = frame(alert, seq++, {true, true});  // the 8 blocks now hold 6 siren blocks
+  CHECK(alert.state == AlertState::SIREN);
+}
+
+// A block the gate could not judge (its stereo reference was late) is no evidence: a run of
+// siren blocks cannot join across it, and inside a warning it is not a miss either.
+void unjudged_blocks() {
+  AlertMemory alert;
+  for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
+  std::size_t seq = 8;
+  for (int i = 0; i < 3; ++i) alert = frame(alert, seq++, {true});
+  AlertInput late{};
+  late.judged = false;
+  alert = frame(alert, seq++, late);
+  CHECK(alert.state == AlertState::LISTENING);
+  CHECK(alert.candidates == 3);
+  for (int i = 0; i < 5; ++i) alert = frame(alert, seq++, {true});
+  CHECK(alert.state == AlertState::LISTENING);  // 3 + 5 siren blocks, but not 6 in a row
+  alert = frame(alert, seq++, {true});
+  CHECK(alert.state == AlertState::SIREN);  // 6 in a row after the late block
+  for (int i = 0; i < 2; ++i) alert = frame(alert, seq++, late);
+  CHECK(alert.state == AlertState::SIREN);
+  CHECK(alert.negatives == 0);
+
+  // A late block whose raw mic shows the siren still counts as a siren block (never a cabin
+  // one): two cabin blocks and two late ones, repeated, raise on 6 in a row as before.
+  AlertMemory mixed;
+  for (std::size_t s = 0; s < 8; ++s) mixed = frame(mixed, s);
+  std::size_t s = 8;
+  AlertInput late_siren{};
+  late_siren.candidate = true;
+  late_siren.judged = false;
+  for (int i = 0; i < 2; ++i) mixed = frame(mixed, s++, {true, true});
+  for (int i = 0; i < 2; ++i) mixed = frame(mixed, s++, late_siren);
+  mixed = frame(mixed, s++, {true, true});
+  CHECK(mixed.state == AlertState::LISTENING);
+  mixed = frame(mixed, s++, {true, true});
+  CHECK(mixed.state == AlertState::SIREN);
+}
+
 int main() {
+  window_on_the_cabin_residual();
+  unjudged_blocks();
   transitions();
   availability();
   consecutive_and_config();
