@@ -57,14 +57,15 @@
   <!-- The stereo's media disk: its own disk on its own AHCI (SATA) controller, with its own
        driver process, not the system disk (IDE, devb-eide). devb-ahci names it /dev/media0
        and mounts it at /media (tools/build_media_po.py makes the disk; tools/qemu/run-po.sh
-       attaches it). It needs the PCI server, which is in the boot image too (po-pci).
+       attaches it). It needs the PCI server, which is in the boot image too (po-pci; its
+       polltime outlasts the 300 s of waitfor, as for po-net below).
        "pnp": with no media disk attached it stays up and idle. Repaired after 20 s: while it
        is down the music stops and the warning path does not notice
        (tests/target/po_q2_media.sh). Nothing depends on it. -->
   <SLM:component name="po-pci">
     <SLM:command>waitfor</SLM:command>
     <SLM:args>/dev/pci 300</SLM:args>
-    <SLM:waitfor wait="exits"></SLM:waitfor>
+    <SLM:waitfor wait="exits" polltime="100:310000"></SLM:waitfor>
     <SLM:repair>none</SLM:repair>
   </SLM:component>
 
@@ -91,11 +92,12 @@
   <!-- Waits up to 300 s for io-sock, for the bridge and the gate only, so the warning path
        never waits for the network. io-sock starts after the system disk is mounted, and the
        alert stack does not wait for that disk (config/ifs/slm-po.xml), so this waits longer
-       than io-sock takes from power-on. -->
+       than io-sock takes from power-on. polltime: SLM's own wait for the exit must outlast the
+       300 s, or SLM stops waitfor at its default limit first. -->
   <SLM:component name="po-net">
     <SLM:command>waitfor</SLM:command>
     <SLM:args>/dev/socket 300</SLM:args>
-    <SLM:waitfor wait="exits"></SLM:waitfor>
+    <SLM:waitfor wait="exits" polltime="100:310000"></SLM:waitfor>
     <SLM:repair>none</SLM:repair>
   </SLM:component>
 
