@@ -350,22 +350,44 @@ private class EventLines(private val source: BufferedSource) {
     private var afterCr = false
 
     /**
-     * The bytes the last call to [next] took off the wire: the line and its line end, so CRLF
-     * counts as two. An LF that arrived in a later read than its CR is counted with the line after it.
+     * The bytes of the line the last call to [next] gave: the line and its line end, so CRLF
+     * counts as two. When the line ended with a CR at the very end of what had arrived, the CR
+     * counts as one here, and an LF that comes after it shows up in [lateLf] or [closeEnd].
      */
     var wireBytes = 0L
         private set
+
+    /**
+     * 1 when the last call to [next] first dropped an LF whose CR ended the line before, in an
+     * earlier read. That byte belongs to the line before, not to the line just given.
+     */
+    var lateLf = 0L
+        private set
+
+    /**
+     * Settles the line end of the line just given, when it ended with a CR at the very end of
+     * what had arrived: waits for the next byte and takes it if it is the LF of the pair.
+     * Returns the bytes taken, 1 or 0.
+     */
+    fun closeEnd(): Long {
+        if (!afterCr) return 0
+        afterCr = false
+        if (!source.request(1) || source.buffer[0] != LF) return 0
+        source.skip(1)
+        return 1
+    }
 
     /** The next line. Null at the end of the stream; a last line with no line end is dropped. */
     fun next(): String? {
         val buffer = source.buffer
         wireBytes = 0
+        lateLf = 0
         if (afterCr) {
             afterCr = false
             if (!source.request(1)) return null
             if (buffer[0] == LF) {
                 source.skip(1)
-                wireBytes = 1
+                lateLf = 1
             }
         }
         var from = 0L
@@ -396,7 +418,11 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
     val data = StringBuilder()
     // Bytes on the wire of every event line since the last dispatch, line ends included, the
     // current line too. A comment line is a heartbeat, not part of an event, so it is not counted.
+    // The count must not depend on how the stream was cut into reads, so a CRLF is two bytes of
+    // the line it ends even when the LF comes in a later read than the CR.
     var eventBytes = 0L
+    // The line before was a counted line of the event that is still open.
+    var openLine = false
     val lines = EventLines(source)
     try {
         while (true) {
@@ -407,15 +433,27 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
                 signal(StreamSignal.Error)
                 return
             }
-            if (line.startsWith(':')) {
-                if (!signal(StreamSignal.Heartbeat)) return
-                continue
-            }
-            eventBytes += lines.wireBytes
+            // A late LF belongs to the line before. It counts when that line was part of the open
+            // event. After a comment or after the blank line of an event already given, it does not.
+            if (openLine) eventBytes += lines.lateLf
             if (eventBytes > MAX_SSE_EVENT_BYTES) {
                 signal(StreamSignal.Error)
                 return
             }
+            if (line.startsWith(':')) {
+                openLine = false
+                if (!signal(StreamSignal.Heartbeat)) return
+                continue
+            }
+            eventBytes += lines.wireBytes
+            // The blank line that ends an event can end with a CR whose LF is still on its way.
+            // Only at exactly the limit does that one byte decide, so only then wait for it.
+            if (line.isEmpty() && eventBytes == MAX_SSE_EVENT_BYTES) eventBytes += lines.closeEnd()
+            if (eventBytes > MAX_SSE_EVENT_BYTES) {
+                signal(StreamSignal.Error)
+                return
+            }
+            openLine = line.isNotEmpty()
             if (line.isEmpty()) {
                 eventBytes = 0
                 when {

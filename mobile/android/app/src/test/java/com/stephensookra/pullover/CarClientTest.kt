@@ -608,6 +608,72 @@ class CarClientTest {
         }
     }
 
+    @Test fun theEventLimitDoesNotDependOnWhereAReadSplitsTheStream() {
+        val max = MAX_SSE_EVENT_BYTES.toInt()
+        // A heartbeat event of exactly [total] bytes on the wire, every line end a CRLF:
+        // "event: heartbeat" (18 with its CRLF), four filler lines, and the blank line (2).
+        fun event(total: Int): String {
+            val filler = total - 18 - 2 - 4 * 2
+            val each = filler / 4
+            val lines = List(3) { "x".repeat(each) } + "x".repeat(filler - 3 * each)
+            return ("event: heartbeat\r\n" + lines.joinToString("") { "$it\r\n" } + "\r\n").also { assertEquals(total, it.length) }
+        }
+        val small = "event: heartbeat\r\n\r\n"
+        val heartbeat: StreamSignal = StreamSignal.Heartbeat
+        val error: StreamSignal = StreamSignal.Error
+        fun read(pieces: List<String>): List<StreamSignal> {
+            val signals = mutableListOf<StreamSignal>()
+            runBlocking { readEvents(inPieces(pieces.filter { it.isNotEmpty() }).buffer()) { signals.add(it) } }
+            return signals
+        }
+        // Every way to cut the stream in two near a place where a cut could matter: the first 24
+        // bytes, 24 bytes each side of where [around] starts and ends. A cut can fall between any CR and its LF.
+        fun cuts(stream: String, vararg around: Int) =
+            (listOf(0, stream.length) + around.toList()).flatMap { (it - 24)..(it + 24) }.filter { it in 1 until stream.length }.distinct()
+        var tried = 0
+        fun check(stream: String, want: List<StreamSignal>, vararg around: Int) {
+            for (cut in cuts(stream, *around)) {
+                tried++
+                assertEquals("cut at $cut of ${stream.length}", want, read(listOf(stream.take(cut), stream.drop(cut))))
+            }
+        }
+        val atLimit = event(max)
+        val over = event(max + 1)
+        // Alone: exactly the limit is read and one byte more is refused, wherever the cut falls.
+        check(atLimit, listOf(heartbeat))
+        check(over, listOf(error))
+        // After another event: a cut between that event's last CR and LF must not move the LF's
+        // byte into this event.
+        check(small + atLimit, listOf(heartbeat, heartbeat), small.length)
+        check(small + over, listOf(heartbeat, error), small.length)
+        // Before another event: the LF of the blank line belongs to the event it ends.
+        check(atLimit + small, listOf(heartbeat, heartbeat), atLimit.length)
+        check(over + small, listOf(error), over.length)
+        check(atLimit + atLimit, listOf(heartbeat, heartbeat), atLimit.length)
+        check(atLimit + over, listOf(heartbeat, error), atLimit.length)
+        // Comment lines are not counted, and a cut inside a comment's CRLF does not count its LF either.
+        val comment = ": hb\r\n"
+        check(comment + atLimit, listOf(heartbeat, heartbeat), comment.length)
+        check(comment + over, listOf(heartbeat, error), comment.length)
+        val inside = "event: heartbeat\r\n".length
+        check(atLimit.take(inside) + comment + atLimit.drop(inside), listOf(heartbeat, heartbeat), inside, inside + comment.length)
+        check(over.take(inside) + comment + over.drop(inside), listOf(heartbeat, error), inside, inside + comment.length)
+        // A comment between the last counted line and the blank line. A cut can put that line's LF
+        // in the same read as the comment: the LF still counts for the event. The comment is a
+        // heartbeat while the event is within the limit, and the blank line then takes it over.
+        val beforeBlank = over.length - 2
+        check(over.take(beforeBlank) + comment + "\r\n", listOf(heartbeat, error), beforeBlank, beforeBlank + comment.length)
+        check(atLimit.take(max - 2) + comment + "\r\n", listOf(heartbeat, heartbeat), max - 2, max - 2 + comment.length)
+        assertTrue("cuts tried: $tried", tried >= 900)
+        // One byte per read: every CR is alone at the end of what has arrived.
+        assertEquals(listOf(heartbeat), read(atLimit.map { it.toString() }))
+        assertEquals(listOf(error), read(over.map { it.toString() }))
+        // The same with a lone CR as the line end: one byte per line end, nothing follows the CR.
+        val loneCr = atLimit.replace("\r\n", "\r")
+        assertEquals(listOf(heartbeat), read(listOf(loneCr.dropLast(1), "\r")))
+        assertEquals(listOf(heartbeat, heartbeat), read(listOf(loneCr.dropLast(1), "\r", small)))
+    }
+
     @Test fun resetsTheEventBudgetAtEveryDispatch() {
         // Three padded events of about 40 KiB each, 120 KiB in all, each under the event limit.
         val padding = List(4) { "id: " + "p".repeat(10_000) }.joinToString("\n", postfix = "\n\n")
