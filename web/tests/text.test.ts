@@ -112,6 +112,13 @@ describe('what the site says about phones matches the phone record', () => {
     expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/README\.md/);
   });
 
+  it('home and /app/ say a buzz at each SIREN and none in CLEARING, and cite the film phone record', () => {
+    for (const page of [pages[0]!, pages[1]!]) {
+      expect(page).toContain('logged a buzz at each SIREN, with none during CLEARING');
+      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/film\/phone\/README\.md/);
+    }
+  });
+
   it('every page that names the Pixel test also says the iPhone was not tested with QNX', () => {
     for (const page of pages.filter((p) => p.includes('Pixel 10'))) {
       expect(page).toContain('iPhone not yet tested with QNX');
@@ -137,6 +144,7 @@ describe('never-say phrases on public copy', () => {
     [/same screen the car shows|live from the car|put the phone in the mount|on the same network can/i, 'vehicle or network setup claim'],
     [/counts? each (published )?number again|nothing on it is typed|loads the (committed )?run logs/i, 'evidence page overstated'],
     [/being fixed|two recorded siren clips|\bthe stereo crashes\b/i, 'stale or wrong run detail'],
+    [/vibration for each recorded siren/i, 'phone record overstated: one buzz per SIREN span, none in CLEARING'],
     [/time in (NO SOUND|NOT SURE|LISTENING|SIREN|CLEARING|HELD)/i, 'timing shown from a recording'],
   ];
   const surfaces = [
