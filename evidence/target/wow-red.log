@@ -1,0 +1,102 @@
+# test: tests/target/wow.py on the host (Mac)  tag: red
+# started: 2026-12-10 22:39:58 EST
+# commit: adddb47 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=62b9d2bb4e9ca07deb3c9b12e27782f1353399a983cde5cd581c05ae3c618926
+# run: python3 -I tests/target/wow.py
+# rc: 1
+
+== the guest as the boot image started it (nothing started by this test)
+2026/10/30-09:10:05EDT
+-- our files in the boot image
+listener
+mic
+po_shm_init
+pullctl
+pullover
+pullover.xml
+-- SLM instances
+     pid Arguments
+   16386 slm -Vvv /proc/boot/slm.cfg -n /dev/slm-init 
+   81934 slm -v -n /dev/slm-po /proc/boot/pullover.xml 
+-- the stack (pid, tid, name, uid, priority)
+     pid tid name                      uid prio
+   90132   1 mic                      1001  61f
+   90132   2 mic                      1001  40f
+     pid tid name                      uid prio
+   90131   1 listener                 1001  60f
+     pid tid name                      uid prio
+   90130   1 pullover                 1002  60f
+     pid tid name                      uid prio
+     pid tid name                      uid prio
+     pid tid name                      uid prio
+FAIL the dash stream answers from a cold boot (GET /state on the bridge): ConnectionResetError: [Errno 54] Connection reset by peer
+
+== 1. the stereo is playing
+tunes_pid=
+status state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=0 pattern=none ref=NONE ai=OFFLINE source=NONE listener=90131 mic=90132 pullover=90130 classifier=0 tunes=0 hints=0
+FAIL tunes runs (pid found, kill -0 succeeds): pid=none
+
+== 2. first siren replay, the stereo playing (REPLAY+MIXED)
+source kind=1 mix=1 loop=0 live=0 path=/tmp/po/clips/siren.wav rc=0 first_seq=1 blocks=47
+replay /tmp/po/clips/siren.wav source=REPLAY+MIXED first_seq=1 blocks=47
+connected to listener pid=90131 chid=1
+state NO_SOUND -> INCONCLUSIVE listener=90131
+event seq=2 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+seq=9 INCONCLUSIVE -> SIREN score=0.987 pattern=WAIL ref=NONE hint=0 source=REPLAY
+state INCONCLUSIVE -> SIREN listener=90131
+event seq=9 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=47 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=90131 mic=90132 pullover=90130 classifier=0 tunes=0 hints=0
+replay verdict expect=SIREN final=SIREN rc=0
+replay_rc=0
+PASS /dev/pullover: SIREN (pullctl replay --expect SIREN rc 0): replay_rc=0
+stream: none
+FAIL the dash stream: SIREN
+
+== 3. the warning clears
+stream: none
+FAIL the dash stream leaves SIREN and CLEARING: still up
+
+== 4. the stereo crashes: kill -9 tunes
+no tunes pid: nothing to kill
+tunes_procs=0
+status state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=47 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=90131 mic=90132 pullover=90130 classifier=0 tunes=0 hints=0
+FAIL tunes is gone and nothing restarted it (kill -0 fails, no tunes process): tunes_alive= tunes_procs=0
+stream: none
+FAIL the dash stream shows the reference LOST
+
+== 5. second siren replay, the stereo gone (REPLAY+MIXED, nothing to mix in)
+source kind=1 mix=1 loop=0 live=0 path=/tmp/po/clips/siren.wav rc=0 first_seq=48 blocks=47
+replay /tmp/po/clips/siren.wav source=REPLAY+MIXED first_seq=48 blocks=47
+state NO_SOUND -> INCONCLUSIVE listener=90131
+event seq=48 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+seq=55 INCONCLUSIVE -> SIREN score=0.994 pattern=WAIL ref=NONE hint=0 source=REPLAY
+state INCONCLUSIVE -> SIREN listener=90131
+event seq=55 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=94 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=90131 mic=90132 pullover=90130 classifier=0 tunes=0 hints=0
+replay verdict expect=SIREN final=SIREN rc=0
+replay_rc=0
+tunes_procs=0
+PASS /dev/pullover: SIREN again (pullctl replay --expect SIREN rc 0): replay_rc=0
+PASS the stereo is still gone: tunes_procs=0
+stream: none
+FAIL the dash stream: SIREN again
+
+== 6. doctor
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=REPLAY
+PASS listener, mic and pullover are running: listener=90131 mic=90132 pullover=90130
+DOCTOR failed_checks=0
+doctor_rc=0
+PASS pullctl doctor passes with the stereo gone
+
+== order
+FAIL all four steps happened, in order (tunes alive, alert, tunes dead, alert again): steps=0 seqs=[]
+WOW verdict failed_checks=8 rc=1
