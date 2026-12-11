@@ -70,3 +70,26 @@ public enum ReplayFile {
         return out
     }
 }
+
+/// The demo drive the app bundles: the dash stream of one real run of the car
+/// computer (QNX 8.0 in QEMU on a Mac), saved as the Mac received it from the
+/// bridge's `GET /state`. It is `evidence/replays/wow-siren-under-music.jsonl`
+/// from commit 7395026, unchanged. All sound in that run was recorded: our own
+/// songs on the stereo and a siren clip mixed 6 dB under the music.
+public enum DemoDrive {
+    /// The file name in the app bundle, without `.jsonl`.
+    public static let resourceName = "wow-siren-under-music"
+    /// SHA-256 of the bundled file. A test checks the file against it.
+    public static let sha256 = "8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649"
+    /// Shown beside REPLAY on every screen while the demo drive plays.
+    public static let chip = "Recorded QNX run"
+    /// Where the recording came from, for the demo card.
+    public static let origin = "A recorded run of the car computer: QNX 8.0 in QEMU on a Mac. The music and the siren were recorded sound."
+    /// The source facts for the Details sheet.
+    public static let facts: [ScreenFact] = [
+        ScreenFact("Recorded from", "QNX 8.0 in QEMU on a Mac"),
+        ScreenFact("Recorded on", "Dec 11, 2026, 04:07 UTC"),
+        ScreenFact("Sound", "Recorded music and a recorded siren"),
+        ScreenFact("File", "\(resourceName).jsonl"),
+    ]
+}

@@ -26,10 +26,10 @@
 		6A5F80D188897CA855B3D9B6 /* WarningBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EA02E82BCCA1E1F46C3FAE5 /* WarningBoard.swift */; };
 		740E536BF06C902C3D67F36B /* StateShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E5BF684D4F6EC36B6E4532 /* StateShapes.swift */; };
 		78F1234716C819FA2A276CB4 /* PullOverActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */; };
+		7B6BF130726265A85315E545 /* wow-siren-under-music.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = 8107592007104EDC020D3F87 /* wow-siren-under-music.jsonl */; };
 		9504067FAED562F31E287905 /* BarlowCondensed-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */; };
 		952A3A1828BB404934910A48 /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20404668FB286CE56C968BFF /* DebugLaunch.swift */; };
 		9C11537096F7448061275966 /* PullOverLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2BC204CA7D6C4E4905DF3B49 /* PullOverLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		9C99C7AF7E8E4DBC03D7FEAE /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = 33B654CDF7BD5B144235EE65 /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl */; };
 		A1D0D2DE7F8E215E6291E31A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC34054AA4D758DFF7CC3B63 /* SettingsView.swift */; };
 		A7FFC1B2D63C9869FF0F82DD /* BarlowCondensed-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */; };
 		A8EACF95410C141C24515A98 /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A683ADC8D2F49D04652E797B /* LiveView.swift */; };
@@ -86,7 +86,6 @@
 		2BC204CA7D6C4E4905DF3B49 /* PullOverLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PullOverLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		32E3097170C40C1BC945D8B8 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3378485374092064626F43CD /* QRScanPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScanPanel.swift; sourceTree = "<group>"; };
-		33B654CDF7BD5B144235EE65 /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl */ = {isa = PBXFileReference; path = "PLACEHOLDER-ios-replay-not-a-real-run.jsonl"; sourceTree = "<group>"; };
 		373A354B06F7248DC34189E4 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		3ABF2ECE12868199A4C317BF /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = System/Library/Frameworks/ActivityKit.framework; sourceTree = SDKROOT; };
 		41B044E52A5B1DF554FB1705 /* HapticAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticAlarm.swift; sourceTree = "<group>"; };
@@ -96,6 +95,7 @@
 		6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "InterTight-OFL.txt"; sourceTree = "<group>"; };
 		6CB13964D9F677017CC2EC8D /* SirenAlertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SirenAlertView.swift; sourceTree = "<group>"; };
 		79E5BF684D4F6EC36B6E4532 /* StateShapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateShapes.swift; sourceTree = "<group>"; };
+		8107592007104EDC020D3F87 /* wow-siren-under-music.jsonl */ = {isa = PBXFileReference; path = "wow-siren-under-music.jsonl"; sourceTree = "<group>"; };
 		854F34BD5DDB94DAECAC177A /* DriveLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveLogView.swift; sourceTree = "<group>"; };
 		8FB0EDC5916DA5AE90245E47 /* PullOverLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullOverLiveActivity.swift; sourceTree = "<group>"; };
 		933DF9B43EF0EB2D53C3118C /* PullOverCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PullOverCore; path = PullOverCore; sourceTree = SOURCE_ROOT; };
@@ -182,7 +182,7 @@
 			isa = PBXGroup;
 			children = (
 				EDBEE72C93BB3CF67ED77B86 /* Assets.xcassets */,
-				33B654CDF7BD5B144235EE65 /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl */,
+				8107592007104EDC020D3F87 /* wow-siren-under-music.jsonl */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -387,7 +387,7 @@
 				A7FFC1B2D63C9869FF0F82DD /* BarlowCondensed-OFL.txt in Resources */,
 				EE6914A7B6236CAAC7EACEA8 /* InterTight-OFL.txt in Resources */,
 				39C111FEB4FA228BBED6F521 /* InterTight-Variable.ttf in Resources */,
-				9C99C7AF7E8E4DBC03D7FEAE /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl in Resources */,
+				7B6BF130726265A85315E545 /* wow-siren-under-music.jsonl in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

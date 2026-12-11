@@ -208,8 +208,11 @@ public enum Presenter {
     }
 
     /// The source chips for the label row. REPLAY and MIXED are labelled on
-    /// every screen that shows them; a placeholder replay says so too.
-    public static func sourceChips(source: StateSource?, placeholder: Bool = false, recalled: Bool = false) -> [String] {
+    /// every screen that shows them; a placeholder replay says so too, and the
+    /// bundled demo drive names where it was recorded.
+    public static func sourceChips(
+        source: StateSource?, placeholder: Bool = false, recalled: Bool = false, recordedRun: Bool = false
+    ) -> [String] {
         var chips: [String] = []
         switch source {
         case .replay: chips.append("REPLAY")
@@ -217,7 +220,11 @@ public enum Presenter {
         case .live: if recalled && !placeholder { chips.append("LIVE") }
         case nil: break
         }
-        if placeholder { chips.append(placeholderLabel) }
+        if placeholder {
+            chips.append(placeholderLabel)
+        } else if recordedRun, source == .replay {
+            chips.append(DemoDrive.chip)
+        }
         return chips
     }
 

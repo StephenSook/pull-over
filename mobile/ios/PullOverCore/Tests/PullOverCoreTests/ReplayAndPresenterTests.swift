@@ -39,28 +39,6 @@ struct ReplayTests {
         let gaps = zip(timeline.dropFirst(), timeline).map { $0.tMs - $1.tMs }
         #expect(gaps.allSatisfy { $0 < LinkMonitor.silenceLimitMs })
     }
-
-    @Test func thePlaceholderFilePlaysThroughTheMonitorWithoutAnError() throws {
-        let text = try String(contentsOf: Fixture.placeholderReplayURL, encoding: .utf8)
-        let lines = try ReplayFile.parse(text)
-        #expect(lines.count > 10)
-        var monitor = LinkMonitor()
-        monitor.start(atMs: 0)
-        monitor.handle(.connectionOpened, atMs: 0)
-        var states: Set<WarningState> = []
-        for entry in ReplayFile.timeline(lines) {
-            monitor.handle(.item(entry.item), atMs: entry.tMs)
-            let display = monitor.display(atMs: entry.tMs)
-            guard case .live(let info) = display else {
-                Issue.record("not live at \(entry.tMs): \(display)")
-                return
-            }
-            #expect(info.object.source == .replay)
-            #expect(info.object.bootID == "PLACEHOLDER")
-            states.insert(info.object.state)
-        }
-        #expect(states.isSuperset(of: [.listening, .siren, .clearing]))
-    }
 }
 
 @Suite("Plain words on screen")

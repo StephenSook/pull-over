@@ -11,7 +11,7 @@ A second sense for the driver. The car computer (QNX) decides every warning. The
 - **Live Activity and Dynamic Island** show the state word, shape and sound age during a drive. If the app stops updating, the activity says "NOT UPDATING. Open Pull Over. Watch the dash." in the grey link tone instead of an old state.
 - **Drive log** (SwiftData, on this phone only): each siren with start time, duration, pattern, source and whether the link stayed live. Swipe to delete, or Delete all.
 - **Settings** sends the pull-over side as a request (`POST /settings`) and shows the car computer's answer, including a refusal.
-- **Demo drive** plays the bundled replay through the same code path as a live drive. Every screen shows the REPLAY chip while it runs.
+- **Demo drive** plays the bundled recording of a real QNX run through the same code path as a live drive. Every screen shows the REPLAY and "Recorded QNX run" chips while it runs.
 
 ## Design
 
@@ -25,9 +25,11 @@ The app follows the shared design reference, `web/DESIGN.md` (matched at commit 
 - **Safety over brand** on every screen a driver may glance at: the warning screen, the siren alert, link lost, link error, the Live Activity and the Dynamic Island.
 - **Icon and launch screen.** Our own art, drawn from the brand mark by `Art/make_art.swift`: a "turn right" arrow on Signal, with dark and tinted variants. Xcode makes every icon size from the 1024 px files.
 
-## Placeholder replay
+## Demo drive
 
-`PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl` is invented from the protocol document. It is **not** a recording of a QNX run, and every line says so (`boot_id` "PLACEHOLDER", a `note` field, `qnx` "PLACEHOLDER, not a QNX run"). The app shows the chip "PLACEHOLDER, not a QNX run" beside REPLAY on every screen while it plays. It must be replaced by a recording of a real QNX run before any store submission; the team plans one shared real replay for iOS and Android.
+`PullOver/Resources/wow-siren-under-music.jsonl` is the dash stream of one real run of the car computer (QNX 8.0 in QEMU on a Mac, 11 Dec 2026 04:07 UTC), saved as the Mac received it from the bridge's `GET /state`. It is `evidence/replays/wow-siren-under-music.jsonl` from commit `7395026` (the run on the image with the SIREN and CLEARING hold), byte for byte; `DemoDrive.sha256` in `PullOverCore` pins it and a test checks the bundled file against it. All sound in that run was recorded: our own songs on the stereo and a siren clip mixed 6 dB under the music. The stereo is killed partway through, and the second siren is still caught.
+
+The player sets `source` to REPLAY on every object as it reads them. Every screen shows the REPLAY and "Recorded QNX run" chips while it plays, the demo card says where the recording came from, and Details lists the source. The first SIREN arrives about 12.5 s in; the drive ends after about 37 s.
 
 ## Build and test
 

@@ -73,7 +73,10 @@ final class DriveSession {
     /// The source chips. Shown on every screen while there are any.
     var sourceChips: [String] {
         guard isActive else { return [] }
-        return Presenter.sourceChips(source: shownSource, placeholder: isPlaceholder, recalled: screen.recall != nil && screen.tone == .link)
+        return Presenter.sourceChips(
+            source: shownSource, placeholder: isPlaceholder,
+            recalled: screen.recall != nil && screen.tone == .link, recordedRun: isDemo
+        )
     }
 
     var screen: ScreenText { Presenter.screen(for: display, nowMs: nowMs, lastAccepted: monitor.current) }
