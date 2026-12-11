@@ -1,0 +1,12 @@
+# test: tests/target/bridge_guess.sh  tag: green
+# started: 2026-12-11 01:04:23 EST
+# commit: 88b555a (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=77ac0c38002cdc33e120f92ee7f5c64d25095fb7c67f4a976258c27502588029
+# guest command: sh /tmp/po/tests/bridge_guess.sh
+# rc: 0
+
+12 wrong codes at once: 4 compared (401), 8 turned away (429), other: []
+right code 2 s later: HTTP/1.1 202 Accepted
+BRIDGE_GUESS probe PASS
+BRIDGE_GUESS verdict rc=0
