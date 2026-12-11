@@ -1,0 +1,45 @@
+# test: tests/target/po_q2_secpol.sh  tag: red
+# started: 2026-12-11 14:30:26 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=9bb32d194e1a1d4268952adf6ba62085f81a5801efa3c68c1146854306fd7c30
+# guest command: sh /tmp/po/tests/po_q2_secpol.sh nopush
+# rc: 1
+
+== mode=nopush
+-r--r--r--  1 root root 1472 2026-12-11 19:17 /proc/boot/secpol.bin
+slm: Component 'po-slm' (pid 20485) terminated unexpectedly
+PASS /dev/mic is up
+== types (pidin -f a_n)
+     pid type             name                                                                             
+ 1056782 -                tmp/po/bin/pullover                                                              
+ 1126411 -                tmp/po/bin/listener                                                              
+ 1126424 -                tmp/po/bin/mic                                                                   
+ 1232937 -                tmp/po/bin/classifier                                                            
+ 1232938 -                tmp/po/bin/tunes                                                                 
+status state=LISTENING block_state=LISTENING mic_seq=63 pattern=none ref=OK ai=ON source=REPLAY listener=1126411 mic=1126424 pullover=1056782 classifier=1232937 tunes=1232938 hints=0 blocks=62 late=0 dropped=0
+PASS the listener judges blocks (LISTENING)
+PASS the AI check reaches the listener (ai=ON)
+== po_secpol as user 1000, the way the AI check connects to the listener
+secpol pid=1413130 uid=1000 type=default connect=ok errno=0 (-)
+FAIL a process of the stereo's user reached the listener (connect=ok)
+== a recorded siren
+event seq=74 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=81 state=LISTENING pattern=wail ref=OK source=REPLAY
+event seq=83 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+== the kernel's security events (no time stamps)
+PASS tracelogger captured this run's trace (its own file, rc=0)
+security events: 3834, DENY: 10
+      1 SEC :ABLE pid:1056782 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1056782 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1126411 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1126411 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1126424 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1126424 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1232937 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1232937 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1232938 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:1232938 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+PO_Q2_SECPOL mode=nopush failed_checks=1

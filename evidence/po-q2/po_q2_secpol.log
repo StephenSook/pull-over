@@ -1,0 +1,48 @@
+# test: tests/target/po_q2_secpol.sh
+# started: 2026-12-11 14:31:11 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=9bb32d194e1a1d4268952adf6ba62085f81a5801efa3c68c1146854306fd7c30
+# guest command: sh /tmp/po/tests/po_q2_secpol.sh push
+# rc: 0
+
+== mode=push
+-r--r--r--  1 root root 1472 2026-12-11 19:17 /proc/boot/secpol.bin
+PASS secpolpush put our policy in force
+PASS /dev/mic is up
+== types (pidin -f a_n)
+     pid type             name                                                                             
+ 2052120 -                tmp/po/bin/pullover                                                              
+ 2121742 po_mic_t         tmp/po/bin/mic                                                                   
+ 2121759 po_listener_t    tmp/po/bin/listener                                                              
+ 2236457 po_classifier_t  tmp/po/bin/classifier                                                            
+ 2236458 po_tunes_t       tmp/po/bin/tunes                                                                 
+status state=LISTENING block_state=LISTENING mic_seq=183 pattern=none ref=OK ai=ON source=REPLAY listener=2121759 mic=2121742 pullover=2052120 classifier=2236457 tunes=2236458 hints=0 blocks=63 late=0 dropped=0
+PASS the listener judges blocks (LISTENING)
+PASS the AI check reaches the listener (ai=ON)
+== po_secpol as user 1000, the way the AI check connects to the listener
+secpol pid=2424843 uid=1000 type=po_classifier_t connect=ok errno=0 (-)
+PASS the AI check's type may connect
+secpol pid=2465803 uid=1000 type=po_tunes_t connect=refused errno=1 (Operation not permitted)
+PASS the stereo's type is refused, though it is the AI check's user
+== a recorded siren
+event seq=196 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=203 state=LISTENING pattern=wail ref=OK source=REPLAY
+event seq=205 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+== the kernel's security events (no time stamps)
+PASS tracelogger captured this run's trace (its own file, rc=0)
+security events: 4192, DENY: 9
+      1 SEC :ABLE pid:2052120 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2052120 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2121742 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2121759 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2236457 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2236457 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2236458 able:2 (SETUID) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2236458 able:5 (PATHSPACE) start:0x0000000000000000 end:0x0000000000000000 DENY as non-root
+      1 SEC :ABLE pid:2465803 able:58 (CHANNEL_CONNECT) start:0x0000000000000001 end:0x0000000000000001 DENY as non-root
+PASS the kernel logged the refused connection (po_secpol pid 2465803, the listener's type)
+PASS mic's pulses reach the listener (no channel_connect DENY for mic)
+PO_Q2_SECPOL mode=push failed_checks=0
