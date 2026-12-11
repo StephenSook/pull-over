@@ -9,6 +9,11 @@
 namespace po::qnx {
 
 int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log, int keep_prio) noexcept {
+  // Root held in any id (real, effective or saved) is taken back first, so it can be given
+  // up in all of them: setuid() as root sets real, effective and saved. seteuid(0) works
+  // only when the real or saved uid is 0.
+  if (geteuid() != 0) (void)seteuid(0);
+  const bool root = geteuid() == 0;
   // Allowing an ability needs root, so this comes before setuid. Root itself is denied it.
   if (keep_prio > 0) {
     const int pr = procmgr_ability(
@@ -27,16 +32,25 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
     return static_cast<unsigned>(getuid()) == uid && static_cast<unsigned>(geteuid()) == uid &&
            static_cast<unsigned>(getgid()) == uid && static_cast<unsigned>(getegid()) == uid;
   };
-  if (!dropped()) {
-    if (setgid(uid) == -1 || setuid(uid) == -1) {
+  if (root) {
+    // No supplementary groups survive, and all three uids and gids become uid.
+    if (setgroups(0, nullptr) == -1 || setgid(uid) == -1 || setuid(uid) == -1) {
       const int e = errno;
-      log.error("drop: setgid/setuid(%u) failed errno=%d (start this process as root)", uid, e);
+      log.error("drop: setgroups/setgid/setuid(%u) failed errno=%d", uid, e);
       return e ? e : EPERM;
     }
+  } else if (!dropped()) {
+    log.error("drop: not root and not uid %u (start this process as root)", uid);
+    return EPERM;
   }
   if (!dropped()) {
     log.error("drop: uid=%d euid=%d gid=%d egid=%d after setuid, want %u", static_cast<int>(getuid()),
               static_cast<int>(geteuid()), static_cast<int>(getgid()), static_cast<int>(getegid()), uid);
+    return EPERM;
+  }
+  if (seteuid(0) == 0) {  // effect check: no id may still lead back to root
+    (void)seteuid(uid);
+    log.error("drop: uid 0 is still reachable after setuid(%u)", uid);
     return EPERM;
   }
   if (dpp == nullptr) dpp = dispatch_create();
