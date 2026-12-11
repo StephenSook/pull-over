@@ -346,7 +346,7 @@ async function countedSection(set: CountedSet): Promise<HTMLElement> {
     [{ kind: 'lost', word: 'REF LOST' }, "the log said the stereo's signal was lost"],
     [{ kind: 'na', word: 'N/A' }, 'the case did not apply in that run'],
   ];
-  if (set.conditions.some((c) => c.noReference)) legend.push([{ kind: 'na', word: 'NO REF IN USE' }, 'the filter was off, so there was no stereo signal to lose']);
+  if (set.conditions.some((c) => c.noReference)) legend.push([{ kind: 'na', word: 'NO REF IN USE' }, 'the filter was off, so the listener did not use a stereo reference']);
   for (const [m, text] of legend) {
     const li = h('li', '');
     li.append(markEl(m), ` ${text}`);

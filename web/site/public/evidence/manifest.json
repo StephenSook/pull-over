@@ -78,7 +78,7 @@
         {
           "id": "REFGATE=0",
           "label": "Filter off",
-          "note": "The filter is off, so no stereo reference is in use and none can be lost.",
+          "note": "The filter is off, so the listener uses no stereo reference and none can be lost.",
           "noReference": true
         },
         {
