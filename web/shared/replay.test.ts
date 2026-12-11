@@ -213,6 +213,11 @@ describe('the replay index and the shipped files', () => {
       if (parsed.frames.some((f) => f.recordedSource === 'LIVE')) {
         expect(entry.caveats?.some((c) => c.includes('LIVE')), entry.file).toBe(true);
       }
+      // The caption on screen during a frame recorded as LIVE says there was no input.
+      for (const f of parsed.frames.filter((x) => x.recordedSource === 'LIVE')) {
+        const caption = (entry.notes ?? []).filter((n) => n.t_ms <= f.t_ms).at(-1)?.text ?? '';
+        expect(caption, `t_ms ${f.t_ms}`).toMatch(/no input/i);
+      }
     }
   });
 
