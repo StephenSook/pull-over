@@ -107,7 +107,7 @@ def push_pair_code() -> int:
     if rc == 0:
         rc, out = guest("run", "sudo -n sh -c 'mkdir -p /tmp/po/secret && chown 0:0 /tmp/po/secret && "
                         "chmod 700 /tmp/po/secret && chown 0:0 /tmp/po/stage/pc && chmod 400 /tmp/po/stage/pc && "
-                        f"mv /tmp/po/stage/pc {PAIR_GUEST}' && echo placed")
+                        f"mv -f /tmp/po/stage/pc {PAIR_GUEST}' && echo placed")
     print(f"push pairing code -> {PAIR_GUEST} (root, 0400; not shown) rc={rc}")
     if rc != 0:
         print(out.replace(code, "<code>"))
