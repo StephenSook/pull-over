@@ -99,6 +99,25 @@ struct ReleaseConfigTests {
 
 /// The privacy policy must open from inside the app and from App Store
 /// Connect, signed out. It is a file in this public repository.
+/// RELEASE.md is public. Internal process notes (who decided what, local
+/// paths on one Mac, the signing team) live in a private file outside the
+/// repo. The team ID is read from project.yml, so this test never repeats it.
+@Suite("Public release notes")
+struct PublicReleaseNotesTests {
+    @Test func releaseNotesHoldNoLocalPathsDecisionNotesOrTeamID() throws {
+        let release = try String(contentsOf: Fixture.iosRoot.appending(path: "RELEASE.md"), encoding: .utf8)
+        let spec = try String(contentsOf: Fixture.iosRoot.appending(path: "project.yml"), encoding: .utf8)
+        let teamLine = try #require(spec.split(separator: "\n").first { $0.contains("DEVELOPMENT_TEAM:") })
+        let team = teamLine.split(separator: ":").last.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        #expect(team.count == 10, "team ID not found in project.yml")
+        #expect(release.count > 1_000, "RELEASE.md is missing or empty")
+        for banned in ["/Users/", "~/", team] {
+            #expect(!release.contains(banned), "RELEASE.md contains \(banned)")
+        }
+        #expect(!release.lowercased().contains("coordinator"), "RELEASE.md contains a decision note")
+    }
+}
+
 @Suite("Privacy policy")
 struct PrivacyPolicyTests {
     private static let repoPrefix = "https://github.com/StephenSook/pull-over/blob/main/"
