@@ -2,12 +2,14 @@
 """Run Pull Over's on-target tests in the po guest and keep the logs as evidence.
 
   python3 -I tests/target/run.py push                 binaries, scripts and clips to /tmp/po
-  python3 -I tests/target/run.py run <test> [--tag T]  run tests/target/<test>.sh in the guest
+  python3 -I tests/target/run.py run <test> [--tag T] [--dir D] [--args "A ..."]
+                                                       run tests/target/<test>.sh in the guest
   python3 -I tests/target/run.py host-kat [--tag T]    build po_kat with the Mac's c++ and run it
   python3 -I tests/target/run.py host-test <name> [--tag T]  the same for tests/target/<name>.cpp
   python3 -I tests/target/run.py host-py <name> [--tag T]    run tests/target/<name>.py on the Mac
 
-`run` writes evidence/target/<test>[-<tag>].log: the git commit and whether the tree was
+`run` writes evidence/target/<test>[-<tag>].log (evidence/<D>/ with --dir D; --args are
+passed to the script): the git commit and whether the tree was
 dirty, the QEMU command the guest was started with and the SHA-256 of its boot image, the
 guest command, the rc tools/guest.py returned (the script's own exit code; 124 is a
 timeout), and the full output. The rc in the header is the test's verdict.
@@ -56,7 +58,8 @@ def guest(*args: str, timeout: int = 600) -> tuple[int, str]:
 
 
 def push() -> int:
-    rc, out = guest("run", "mkdir -p /tmp/po/bin /tmp/po/tests /tmp/po/clips /tmp/po/tunes /tmp/po/log /tmp/po/cfg; echo")
+    rc, out = guest("run", "mkdir -p /tmp/po/bin /tmp/po/tests /tmp/po/clips /tmp/po/tunes /tmp/po/log /tmp/po/cfg "
+                           "/tmp/po/q2; echo")
     if rc != 0:
         print(out)
         return rc
@@ -66,6 +69,8 @@ def push() -> int:
     items += [(src, f"/tmp/po/clips/{name}", False) for name, src in CLIPS.items() if src.exists()]
     items += [(src, f"/tmp/po/tunes/{name}", False) for name, src in TUNES.items() if src.exists()]
     items += [(ROOT / "ml" / "export" / "kat.bin", "/tmp/po/clips/kat.bin", False)]
+    items += [(src, f"/tmp/po/bin/{src.name}", True) for src in sdp_tools()]
+    items += [(src, f"/tmp/po/q2/{src.name}", False) for src in q2_clips()]
     bad = 0
     for src, dst, exe in items:
         rc, out = guest("push", str(src), dst, *(["--exec"] if exe else []))
@@ -73,6 +78,45 @@ def push() -> int:
         bad += rc != 0
     bad += push_pair_code() != 0
     return 1 if bad else 0
+
+
+# Tools from the installed SDP that the image lacks, for the PO-Q2 tests (traceprinter turns a
+# kernel trace into text). Copied out of the build container into a temporary folder, pushed to
+# the guest, never committed (licence 4.6(g)).
+SDP_TOOLS = ("usr/bin/traceprinter",)
+
+
+def sdp_tools() -> list[Path]:
+    out = []
+    d = Path(tempfile.mkdtemp(prefix="po-sdp-"))
+    for rel in SDP_TOOLS:
+        dst = d / Path(rel).name
+        r = subprocess.run(["docker", "exec", "qnx-dev", "bash", "-c",
+                            f"source ~/qnx800/qnxsdp-env.sh >/dev/null && cat $QNX_TARGET/x86_64/{rel}"],
+                           capture_output=True)
+        if r.returncode == 0 and r.stdout[:4] == b"\x7fELF":
+            dst.write_bytes(r.stdout)
+            out.append(dst)
+        else:
+            print(f"sdp tool {rel}: not copied (rc={r.returncode})")
+    return out
+
+
+def q2_clips() -> list[Path]:
+    """The duck and trace tests' test tone: 60 s of 440 Hz at a fixed level (16 kHz mono PCM16),
+    made here so its level is known exactly."""
+    import math
+    import struct
+    import wave
+    d = Path(tempfile.mkdtemp(prefix="po-q2-"))
+    tone = d / "tone.wav"
+    with wave.open(str(tone), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"".join(struct.pack("<h", round(8192 * math.sin(2 * math.pi * 440 * i / 16000)))
+                               for i in range(16000 * 60)))
+    return [tone]
 
 
 def pair_code() -> str:
@@ -207,7 +251,7 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
     return rc
 
 
-def host_py(name: str, tag: str | None) -> int:
+def host_py(name: str, tag: str | None, out_dir: str = "target") -> int:
     """Run tests/target/<name>.py on the Mac (it drives the guest itself); log to evidence/."""
     script = ROOT / "tests" / "target" / f"{name}.py"
     if not script.exists():
@@ -218,7 +262,8 @@ def host_py(name: str, tag: str | None) -> int:
     dirty = code_state()
     q = subprocess.run([sys.executable, "-I", str(script)], cwd=ROOT, capture_output=True, text=True)
     out, rc = q.stdout + q.stderr, q.returncode
-    log = ROOT / "evidence" / "target" / f"{name}{'-' + tag if tag else ''}.log"
+    log = ROOT / "evidence" / out_dir / f"{name}{'-' + tag if tag else ''}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
         f"# test: tests/target/{name}.py on the host (Mac){'  tag: ' + tag if tag else ''}\n"
         f"# started: {started}\n# commit: {head} (code under test {dirty})\n{qemu_header()}"
@@ -229,19 +274,19 @@ def host_py(name: str, tag: str | None) -> int:
     return rc
 
 
-def run(test: str, tag: str | None, timeout: int) -> int:
+def run(test: str, tag: str | None, timeout: int, out_dir: str = "target", args: str = "") -> int:
     script = ROOT / "tests" / "target" / f"{test}.sh"
     if not script.exists():
         print(f"no such test: {script}")
         return 2
     # No trailing "; echo": guest.py reports the rc of the last command. Each script ends
     # with a newline-terminated verdict line and `exit $rc`.
-    cmd = f"sh /tmp/po/tests/{test}.sh"
+    cmd = f"sh /tmp/po/tests/{test}.sh{' ' + args if args else ''}"
     started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     rc, out = guest("run", "--timeout", str(timeout), cmd, timeout=timeout)
     head = git("rev-parse", "--short", "HEAD")
     dirty = code_state()
-    log = ROOT / "evidence" / "target" / f"{test}{'-' + tag if tag else ''}.log"
+    log = ROOT / "evidence" / out_dir / f"{test}{'-' + tag if tag else ''}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
         f"# test: tests/target/{test}.sh{'  tag: ' + tag if tag else ''}\n"
@@ -261,14 +306,19 @@ def main(argv: list[str]) -> int:
         return push()
     if argv[0] == "host-test" and len(argv) >= 2:
         return host_test(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None)
+    out_dir = argv[argv.index("--dir") + 1] if "--dir" in argv else "target"
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", out_dir):
+        print(f"--dir must be a plain folder name under evidence/: {out_dir}")
+        return 2
     if argv[0] == "host-py" and len(argv) >= 2:
-        return host_py(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None)
+        return host_py(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None, out_dir)
     if argv[0] == "host-kat":
         return host_kat(argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "run" and len(argv) >= 2:
         tag = argv[argv.index("--tag") + 1] if "--tag" in argv else None
         timeout = int(argv[argv.index("--timeout") + 1]) if "--timeout" in argv else 300
-        return run(argv[1], tag, timeout)
+        args = argv[argv.index("--args") + 1] if "--args" in argv else ""
+        return run(argv[1], tag, timeout, out_dir, args)
     print(__doc__)
     return 2
 
