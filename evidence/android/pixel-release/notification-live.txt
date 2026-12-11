@@ -1,0 +1,10 @@
+# our app's notification records during the live drive (dumpsys notification, filtered to com.stephensookra.pullover), 2026-12-11T18:56:18Z
+NotificationRecord(0x08c1592e: pkg=com.stephensookra.pullover user=UserHandle{0} id=1 tag=null importance=2 key=0|com.stephensookra.pullover|1|null|10416: Notification(channel=drive shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff0a1633 category=navigation actions=1 vis=PUBLIC template=android.app.Notificat
+flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE
+seen=false
+android.title=String (NO SOUND)
+android.text=String (Watch the dash. The mic hears nothing. No warnings now.)
+mIntercept=true
+mAttributes= AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+effectiveNotificationChannel=NotificationChannel{mId='drive', mName=Drive connection, mDescription=, mImportance=2, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=true, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, 
+---

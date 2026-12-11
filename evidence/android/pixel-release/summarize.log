@@ -1,0 +1,16 @@
+# summarize.py on this folder's relay log, 2026-12-11T19:01:35Z
+relay rows: 143, connections: 1
+requests from the app:
+  GET /state HTTP/1.1
+state frames: 47, heartbeats: 90
+seq 32832978 to 32833024, always up: True
+protocol versions: [1]
+boot_id: ['ff10eac3'], system: ['QNX qnxqemu 8.0.0 x86pc']
+state: {'NO_SOUND': 47}
+source: {'NONE': 47}
+ref: {'NONE': 47}
+ai: {'ON': 47}
+side: {'right': 47}
+procs in the first frame: {'mic': 28454931, 'listener': 28454930, 'pullover': 28454926, 'classifier': 28454934, 'tunes': 0}
+procs in the last frame: {'mic': 28454931, 'listener': 28454930, 'pullover': 28454926, 'classifier': 28454934, 'tunes': 0}
+# exit 0
