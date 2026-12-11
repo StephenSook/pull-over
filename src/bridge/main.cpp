@@ -622,6 +622,13 @@ int main(int argc, char** argv) {
     const int wait_ms = next > now0 ? static_cast<int>((next - now0) / 1'000'000) + 1 : 0;
     const int pr = poll(fds, n, wait_ms);
     const std::int64_t now = po::qnx::now_ns();
+    // An overdue read of pullover comes first: after a stall (the bridge was stopped or
+    // starved) no request is answered from the state read before it.
+    if (now >= next) {
+      refresh(now);
+      next += kTickNs;
+      if (next < now) next = now + kTickNs;
+    }
     if (pr > 0) {
       for (std::size_t i = 1; i < n; ++i) {
         if (fds[i].revents & (POLLIN | POLLHUP | POLLERR)) on_readable(*who[i - 1], now);
@@ -632,10 +639,5 @@ int main(int argc, char** argv) {
       if (c.fd != -1 && !c.sse && !c.held && now - c.opened > kRequestNs) drop(c, "request too slow");
     }
     answer_held(now);
-    if (now >= next) {
-      refresh(now);
-      next += kTickNs;
-      if (next < now) next = now + kTickNs;
-    }
   }
 }
