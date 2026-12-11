@@ -10,6 +10,19 @@ Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.
 
 The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
 
+## Where QNX lives
+
+Each line names the code and a log of it running on the QNX 8.0 guest. `docs/QNX-MAP.md` has the full table, with the status of every row.
+
+- **Message passing:** `src/listener/main.cpp` `main()` makes its channel with `ChannelCreate` (`_NTO_CHF_FIXED_PRIORITY`, `_NTO_CHF_DISCONNECT`) through `src/qnx/channel.cpp` `make_channel()`, then serves it with `MsgReceive`, `MsgReply` and `MsgError`. `src/mic/main.cpp` `notify_listener()` sends one `MsgSendPulse` per block of sound, and `src/classifier/main.cpp` sends its hint with `MsgSend`. Logs: `evidence/target/c2_replay.log`, `evidence/target/classifier-green.log`.
+- **Resource managers** `/dev/mic` and `/dev/pullover`: `resmgr_attach` and `io_devctl()` in `src/mic/main.cpp` and `src/pullover/main.cpp`. Log: `evidence/target/c3-green.log`.
+- **Timer pulses and death notices:** `src/qnx/pulse_timer.cpp` `PulseTimer::arm()` (`timer_create` with `SIGEV_PULSE_INIT`) and `src/qnx/death.cpp` `watch_deaths()` (`procmgr_event_notify_add`). Log: `evidence/target/c3-green.log`.
+- **Priorities:** `src/common/priorities.h` and `src/qnx/sched.cpp` `set_fifo()`. The warning path runs at 70, 69 and 68, above 63, the highest priority an ordinary user may take. Log, with `pidin`: `evidence/target/prio_busy-green.log`.
+- **Ability drop:** `src/qnx/ability.cpp` `drop_privileges()` and, in the Rust gate, `gate/src/qnx_flags.c` `pogate_drop_abilities()`, both with `procmgr_ability`. Logs: `evidence/target/drop-green.log`, `evidence/target/gate-green.log`.
+- **Boot image and SLM:** `tools/build_ifs_po.py` (`mkifs`), `config/ifs/po-files.txt`, `config/ifs/slm-po.xml` and `config/slm/pullover.xml`. Logs: `evidence/boot/cold-boot-stack.log`, `evidence/target/doctor-gate-boot.log`.
+- **State stream over io-sock:** `src/bridge/main.cpp` `main()`, `refresh()` and `handle()`. Log: `evidence/target/c5-green.log`.
+- **The stereo-kill run:** `tests/target/wow.py`. Log: `evidence/target/wow-green.log`, with the dash stream in `evidence/target/wow-stream.jsonl`.
+
 ## Build and run
 
 - **QNX version:** QNX 8.0. We build with QNX SDP 8.0 (free with a QNX Everywhere licence). In the guest, `uname` reports `QNX localhost 8.0.0 x86pc`.
