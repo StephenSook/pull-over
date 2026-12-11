@@ -19,12 +19,15 @@ finds them inside longer strings (as in build 3), and the source search in this 
 README covers a standalone one.
 """
 import hashlib
+import io
 import sys
 import zipfile
 
 ABSENT = ["Prototype", "Emergency vehicle near.", "safety system"]
 PRESENT = ["Advisory only. Do not handle your phone while you drive.", "No siren warning."]
 SMALL = 15  # bytes; a Swift string this short is not stored as bytes in the file
+# A thin 64-bit Mach-O (little-endian) or a fat binary.
+MACHO_MAGIC = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf")
 EXECUTABLES = ["Payload/PullOver.app/PullOver",
                "Payload/PullOver.app/PlugIns/PullOverLiveActivity.appex/PullOverLiveActivity"]
 
@@ -36,8 +39,9 @@ def main() -> int:
     path = sys.argv[1]
     try:
         with open(path, "rb") as f:
-            digest = hashlib.sha256(f.read()).hexdigest()
-        with zipfile.ZipFile(path) as z:
+            raw = f.read()  # read once: the hash and the checks are of the same bytes
+        digest = hashlib.sha256(raw).hexdigest()
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
             blobs = {name: z.read(name) for name in EXECUTABLES}
     except (OSError, KeyError, zipfile.BadZipFile) as e:
         print(f"CAN NOT READ {path}: {type(e).__name__}: {e}")
@@ -47,8 +51,8 @@ def main() -> int:
     print(f"ipa sha256 {digest}")
     for name, blob in blobs.items():
         print(f"{name}: {len(blob)} bytes")
-        if len(blob) < 10_000:
-            print("CAN NOT READ: executable is too small to be the app")
+        if len(blob) < 10_000 or not blob.startswith(MACHO_MAGIC):
+            print("CAN NOT READ: not a Mach-O executable of plausible size")
             return 2
     app = blobs[EXECUTABLES[0]]
     both = b"".join(blobs.values())

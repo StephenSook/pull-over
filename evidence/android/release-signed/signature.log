@@ -1,4 +1,6 @@
-# apksigner verify --verbose --print-certs pullover-0.1-release.apk (build-tools 36.0.0), 2026-12-11T18:02:17Z
+# signature and manifest of one copy of pullover-0.1-release.apk, 2026-12-11T18:25:27Z
+sha256 of the file checked, before: dce1c7be020c6cbde482f17c7dae7bdebf8aa97b266d28f5942d4bb0e9475f4a
+## apksigner verify --verbose --print-certs (build-tools 36.0.0)
 Verifies
 Verified using v1 scheme (JAR signing): false
 Verified using v2 scheme (APK Signature Scheme v2): true
@@ -17,3 +19,21 @@ Signer #1 public key SHA-256 digest: b42a8ab8f884128790e994a9c5389c228d1a8c0ae87
 Signer #1 public key SHA-1 digest: 7843d7f4ff620d10f514b9c1196d2728679b1789
 Signer #1 public key MD5 digest: bc00f6018c8ee54098ec4e6f967c195d
 # apksigner exit 0
+## aapt2 dump badging (first lines)
+package: name='com.stephensookra.pullover' versionCode='1' versionName='0.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'26'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.CHANGE_NETWORK_STATE'
+uses-permission: name='android.permission.CAMERA'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.USE_FULL_SCREEN_INTENT'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE'
+uses-permission: name='com.stephensookra.pullover.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+application-label:'Pull Over'
+# aapt2 exit 0
+sha256 of the file checked, after: dce1c7be020c6cbde482f17c7dae7bdebf8aa97b266d28f5942d4bb0e9475f4a

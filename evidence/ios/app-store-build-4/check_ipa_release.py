@@ -9,6 +9,7 @@ URLs in the app executable. Exit 0 when every check passes, 1 when one fails, 2 
 IPA can not be read.
 """
 import hashlib
+import io
 import plistlib
 import re
 import sys
@@ -19,6 +20,7 @@ EXT = APP + "PlugIns/PullOverLiveActivity.appex/"
 DEMO_SHA = "8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649"
 DEBUG_WORDS = [b"-po-drive", b"-po-gallery", b"-po-memory-log", b"DebugLaunch"]
 TLS_WORDS = [b"OpenSSL", b"BoringSSL", b"CRYPTO_malloc"]
+MACHO_MAGIC = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf")
 ALLOWED_URLS = {
     "https://github.com/StephenSook/pull-over/blob/main/mobile/ios/PRIVACY.md",
     "https://github.com/StephenSook/pull-over/issues",
@@ -31,16 +33,21 @@ def main() -> int:
         return 2
     path, build = sys.argv[1], sys.argv[2]
     try:
-        raw = open(path, "rb").read()
-        z = zipfile.ZipFile(path)
+        raw = open(path, "rb").read()  # read once: the hash and the checks are of the same bytes
+        z = zipfile.ZipFile(io.BytesIO(raw))
         names = z.namelist()
         app_plist = plistlib.loads(z.read(APP + "Info.plist"))
         ext_plist = plistlib.loads(z.read(EXT + "Info.plist"))
         app_bin = z.read(APP + "PullOver")
         ext_bin = z.read(EXT + "PullOverLiveActivity")
+        privacy = plistlib.loads(z.read(APP + "PrivacyInfo.xcprivacy"))
     except (OSError, KeyError, zipfile.BadZipFile, plistlib.InvalidFileException) as e:
         print(f"CAN NOT READ {path}: {type(e).__name__}: {e}")
         return 2
+    for label, blob in (("app", app_bin), ("extension", ext_bin)):
+        if len(blob) < 10_000 or not blob.startswith(MACHO_MAGIC):
+            print(f"CAN NOT READ {path}: the {label} executable is not a Mach-O of plausible size")
+            return 2
     print(f"ipa sha256 {hashlib.sha256(raw).hexdigest()} ({len(raw)} bytes)")
     failed = 0
 
@@ -61,7 +68,10 @@ def main() -> int:
         got = hashlib.sha256(z.read(n)).hexdigest()
         check(got == DEMO_SHA, f"demo drive sha256 {got}")
     check(not any("PLACEHOLDER" in n for n in names), "no PLACEHOLDER file in the IPA")
-    check(APP + "PrivacyInfo.xcprivacy" in names, "PrivacyInfo.xcprivacy in the app")
+    check(privacy.get("NSPrivacyTracking") is False and isinstance(privacy.get("NSPrivacyAccessedAPITypes"), list),
+          f"PrivacyInfo.xcprivacy in the app: tracking {privacy.get('NSPrivacyTracking')!r}, "
+          f"{len(privacy.get('NSPrivacyAccessedAPITypes') or [])} accessed-API entries, "
+          f"{len(privacy.get('NSPrivacyCollectedDataTypes') or [])} collected-data entries")
     both = app_bin + ext_bin
     for word in DEBUG_WORDS:
         check(word not in both, f"debug code absent: {word.decode()!r}")

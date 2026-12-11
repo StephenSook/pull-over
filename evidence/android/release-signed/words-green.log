@@ -1,4 +1,4 @@
-# check_apk.py on the release-key signed APK pullover-0.1-release.apk, built from commit 18a22bb (mobile/android clean), 2026-12-11T18:02:07Z
+# check_apk.py on the release-key signed APK pullover-0.1-release.apk, built from commit 18a22bb (mobile/android clean), 2026-12-11T18:25:19Z
 apk sha256 dce1c7be020c6cbde482f17c7dae7bdebf8aa97b266d28f5942d4bb0e9475f4a (32287626 bytes)
 PASS assets/replays/wow-siren-under-music.jsonl sha256 8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649
 PASS present 'Siren detected.': 1
