@@ -8,14 +8,16 @@
   python3 -I tests/target/run.py host-py <name> [--tag T]    run tests/target/<name>.py on the Mac
 
 `run` writes evidence/target/<test>[-<tag>].log: the git commit and whether the tree was
-dirty, the guest command, the rc tools/guest.py returned (the script's own exit code; 124
-is a timeout), and the full output. The rc in the header is the test's verdict.
+dirty, the QEMU command the guest was started with and the SHA-256 of its boot image, the
+guest command, the rc tools/guest.py returned (the script's own exit code; 124 is a
+timeout), and the full output. The rc in the header is the test's verdict.
 
 Clips come from the gitignored training data in the main checkout and go to the guest
 only. They are never committed.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import secrets
 import shutil
@@ -129,6 +131,27 @@ def code_state() -> str:
     return "dirty" if git("status", "--porcelain", "--", *CODE_PATHS) else "clean"
 
 
+def qemu_header() -> str:
+    """The running guest's QEMU command (read from the process, so it is the one actually
+    used) and the SHA-256 of the boot image it names. The guest folder comes from
+    QNX_GUEST_SOCK in .private/guest.env; the command uses paths relative to it."""
+    try:
+        env = (ROOT / ".private" / "guest.env").read_text()
+        sock = next(line.split("=", 1)[1].strip().strip('"') for line in env.splitlines()
+                    if line.startswith("export QNX_GUEST_SOCK="))
+        gdir = Path(sock).parent
+        pid = (gdir / "qemu.pid").read_text().strip()
+        cmd = subprocess.run(["ps", "-o", "command=", "-p", pid], capture_output=True, text=True).stdout.strip()
+        if not cmd:
+            return "# qemu_cmd: unknown (no QEMU process for qemu.pid)\n"
+        args = cmd.split()
+        kernel = args[args.index("-kernel") + 1] if "-kernel" in args else ""
+        digest = hashlib.sha256((gdir / kernel).read_bytes()).hexdigest() if kernel else "unknown"
+        return f"# qemu_cmd: {cmd}\n# boot image: {kernel} sha256={digest}\n"
+    except (OSError, StopIteration, ValueError, IndexError) as e:
+        return f"# qemu_cmd: unknown ({type(e).__name__})\n"
+
+
 def host_kat(tag: str | None) -> int:
     """The KAT on the Mac: the same po_kat.cpp and sirennet.hpp the guest runs."""
     return host_test("po_kat", tag, kat=True)
@@ -188,7 +211,7 @@ def host_py(name: str, tag: str | None) -> int:
     log = ROOT / "evidence" / "target" / f"{name}{'-' + tag if tag else ''}.log"
     log.write_text(
         f"# test: tests/target/{name}.py on the host (Mac){'  tag: ' + tag if tag else ''}\n"
-        f"# started: {started}\n# commit: {head} (code under test {dirty})\n"
+        f"# started: {started}\n# commit: {head} (code under test {dirty})\n{qemu_header()}"
         f"# run: python3 -I tests/target/{name}.py\n# rc: {rc}\n\n{out}"
     )
     print(out[-3000:])
@@ -212,7 +235,7 @@ def run(test: str, tag: str | None, timeout: int) -> int:
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
         f"# test: tests/target/{test}.sh{'  tag: ' + tag if tag else ''}\n"
-        f"# started: {started}\n# commit: {head} (code under test {dirty})\n"
+        f"# started: {started}\n# commit: {head} (code under test {dirty})\n{qemu_header()}"
         f"# guest command: {cmd}\n# rc: {rc}\n\n{out}"
     )
     print(out[-3000:])
