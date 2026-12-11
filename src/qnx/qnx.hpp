@@ -146,7 +146,7 @@ class Log {
 // ---- ability.cpp -----------------------------------------------------------------------
 // Called after every path is attached (spike S0 item 2): become `uid` (and the same gid),
 // then deny and lock the dangerous abilities (list in ability.cpp). Checked by effect (S0
-// surprise 5): attaching `probe_path` must now fail with EPERM. `dpp` may be null; then a
+// item 5): attaching `probe_path` must now fail with EPERM. `dpp` may be null; then a
 // throwaway dispatch handle is used for the check. Returns 0 when the check passed; the
 // EPERM is logged to slog2.
 int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log) noexcept;
