@@ -1,6 +1,6 @@
 # Front end: log-mel features for the siren classifier
 
-Fixed on 2026-12-10, before training. Reference code: `ml/frontend.py`. Generated tables: `ml/export/pullover_frontend.h` and `ml/export/mel_fb.f32`. The C++ front end in `src/core` must follow these steps exactly.
+Fixed on 2026-12-10, before training. Reference code: `ml/frontend.py`. Generated tables: `ml/export/pullover_frontend.h` and `ml/export/mel_fb.f32`. The C++ classifier front end in `src/classifier/sirennet.hpp` multiplies each sample by the exported periodic Hann table. The DSP path in `src/core/fft.cpp` uses a symmetric Hann window.
 
 ## Parameters
 

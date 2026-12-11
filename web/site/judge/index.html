@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-loading="inner">
+  <head>
+    <!-- include:head -->
+    <title>Judges: three minutes with Pull Over</title>
+    <meta name="description" content="A three-minute path through Pull Over for judges, with a link for each step. Prototype, not for real-world use." />
+  </head>
+  <body data-page="judge">
+    <!-- include:curtain -->
+    <!-- include:header page=judge -->
+    <main id="main" tabindex="-1">
+      <section class="pagehead sheet sheet--signal curve" aria-labelledby="page-h">
+        <div class="wrap">
+          <p class="hero__kicker">For judges</p>
+          <h1 id="page-h" class="display display--l" data-split>Three minutes</h1>
+          <p class="lede">Five stops. Each one opens with one click and needs no login.</p>
+        </div>
+      </section>
+
+      <section class="sheet sheet--ink" aria-labelledby="path-h">
+        <div class="wrap wrap--narrow">
+          <h2 id="path-h" class="vh">The path</h2>
+          <p class="notice" id="judge-notice" hidden></p>
+          <ol class="steps">
+            <li class="step">
+              <p class="step__time">First minute</p>
+              <h3 class="step__h">Watch a drive</h3>
+              <p>Music loud, a siren inside the song, a real siren, then the stereo crashes. Watch what the dash does.</p>
+              <a class="btn btn--signal" href="/#drive">Play the drive</a>
+            </li>
+            <li class="step">
+              <p class="step__time">First minute</p>
+              <h3 class="step__h">Open the dash by itself</h3>
+              <p>The same screen the car shows, full window. Try Details and Pair phone.</p>
+              <a class="btn btn--signal" href="/dash/?replay=1" data-plain>Open the dash</a>
+            </li>
+            <li class="step">
+              <p class="step__time">Second minute</p>
+              <h3 class="step__h">Check the evidence</h3>
+              <p>The page loads the run logs and counts every published number again in your browser.</p>
+              <a class="btn btn--signal" href="/evidence/">Open the evidence</a>
+            </li>
+            <li class="step">
+              <p class="step__time">Third minute</p>
+              <h3 class="step__h">See where QNX is used</h3>
+              <p>Message passing, two resource managers, priorities, our boot image and restart. One sentence each.</p>
+              <a class="btn btn--signal" href="/how/#qnx">Open the QNX pieces</a>
+            </li>
+            <li class="step">
+              <p class="step__time">Third minute</p>
+              <h3 class="step__h">Read the rules and the code</h3>
+              <p>The pass rules were written before any counted run. The code is public.</p>
+              <div class="step__links">
+                <a class="btn btn--signal" href="https://github.com/StephenSook/pull-over/blob/main/docs/PREREG.md" rel="noopener">Read the pass rules</a>
+                <a class="btn btn--paper" href="https://github.com/StephenSook/pull-over" rel="noopener">Open the code</a>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+    <!-- include:footer page=judge -->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -3,9 +3,9 @@
 
 - Weights: symmetric per tensor, s_w = max|w| / 127, q = round_half_away(w / s_w).
 - Activations: symmetric per tensor. Scales come from CALIBRATION windows made
-  from TRAIN clips only (same mixing as training, fixed seed): s = P / 127 where
-  P is the 99.99th percentile of |value| for the input and of the post-ReLU
-  output of each conv layer, and of |logit| for the head.
+  from TRAIN clips only (same mixing as training, fixed seed). The scale is the
+  calibration maximum divided by 127. Use the absolute input or logit value,
+  and the post-ReLU output for a conv layer.
 - Bias: q_b = round_half_away(b / (s_in * s_w)), int32. For the head the average
   pool's 1/32 is folded in: q_b = round_half_away(b * 32 / (s_a3 * s_w)).
 - Requantisation multiplier M = s_in * s_w / s_out (head: s_a3 * s_w / (32 * s_logit)),
@@ -31,7 +31,7 @@ import torch  # noqa: E402
 
 import frontend as fe  # noqa: E402
 import int8_ref as q8  # noqa: E402
-from model import SirenNet, TorchFrontEnd  # noqa: E402
+from model import SirenNet, TorchFrontEnd, from_state  # noqa: E402
 from train import DATA, Sampler, val_set  # noqa: E402
 
 CAL_SEED = 99
@@ -58,14 +58,14 @@ def choose_threshold(margin: np.ndarray, label: np.ndarray, real: np.ndarray) ->
 
 def load_float(run: Path) -> tuple[SirenNet, float, float]:
     ck = torch.load(run / "best.pt", map_location="cpu", weights_only=True)
-    net = SirenNet()
-    net.load_state_dict(ck["state"])
-    net.eval()
-    return net, float(ck["mu"]), float(ck["sigma"])
+    return from_state(ck["state"]), float(ck["mu"]), float(ck["sigma"])
 
 
-def calibration_logmel(n_batches: int = CAL_BATCHES) -> np.ndarray:
-    rows = list(csv.DictReader(open(DATA / "splits.csv")))
+def calibration_logmel(n_batches: int = CAL_BATCHES, rows: list[dict] | None = None) -> np.ndarray:
+    """Calibration log-mel from train clips. rows defaults to splits.csv (a sweep passes
+    rows without a left-out song)."""
+    if rows is None:
+        rows = list(csv.DictReader(open(DATA / "splits.csv")))
     s = Sampler(rows, CAL_SEED)
     fe_t = TorchFrontEnd()
     with torch.no_grad():

@@ -8,4 +8,6 @@ What runs today, each with a log in `evidence/target/`: the warning path (`mic`,
 
 Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run.
 
+The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
+
 Licence: Apache-2.0. QNX is a trademark of BlackBerry Limited.

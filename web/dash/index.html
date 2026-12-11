@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="Pull Over dash: the in-car screen. Prototype, not for real-world use. Advisory, not a safety system." />
+    <title>Pull Over dash</title>
+    <link rel="icon" href="./art/mark.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main id="app" class="app">
+      <h1 class="vh">Pull Over dash</h1>
+      <p id="addr" class="addr" hidden></p>
+      <div id="screen" class="app__screen"></div>
+
+      <div id="replaybar" class="replaybar" hidden>
+        <button type="button" id="rp-toggle" class="btn">Pause</button>
+        <button type="button" id="rp-restart" class="btn">Restart</button>
+        <p id="rp-pos" class="replaybar__pos" aria-live="off"></p>
+      </div>
+
+      <nav class="bar" aria-label="Dash controls">
+        <p class="bar__note">Prototype. Advisory, not a safety system.</p>
+        <button type="button" class="btn" data-open="details">Details</button>
+        <button type="button" class="btn" data-open="pair">Pair phone</button>
+        <button type="button" class="btn" id="theme" aria-pressed="false">Day</button>
+        <button type="button" class="btn" data-open="setup">Setup</button>
+      </nav>
+    </main>
+
+    <dialog id="details" class="sheet" aria-labelledby="details-h">
+      <h2 id="details-h">Details</h2>
+      <dl id="details-list" class="kv"></dl>
+      <form method="dialog"><button class="btn btn--solid">Close</button></form>
+    </dialog>
+
+    <dialog id="pair" class="sheet" aria-labelledby="pair-h">
+      <h2 id="pair-h">Pair a phone</h2>
+      <p class="sheet__hint" id="pair-code-hint">Pair with the code on the car screen to change settings.</p>
+      <div id="qr" class="qr" role="img" aria-label="QR code with the car address"></div>
+      <p id="pair-url" class="mono"></p>
+      <p id="pair-hint" class="sheet__hint" hidden>This address only works on this machine. Set the car address in Setup first.</p>
+      <form method="dialog"><button class="btn btn--solid">Close</button></form>
+    </dialog>
+
+    <dialog id="setup" class="sheet" aria-labelledby="setup-h">
+      <h2 id="setup-h">Setup</h2>
+      <p id="setup-notice" class="sheet__warn" hidden></p>
+      <form id="setup-form" class="setup" novalidate>
+        <fieldset>
+          <legend>Source</legend>
+          <label><input type="radio" name="mode" value="live" /> Live from the car</label>
+          <label><input type="radio" name="mode" value="replay" /> Replay a recorded run</label>
+        </fieldset>
+        <label class="field">Car address
+          <input type="url" id="setup-bridge" name="bridge" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setup-help setup-error" />
+        </label>
+        <p id="setup-help" class="sheet__hint">Only this machine or a private network address is accepted.</p>
+        <label class="field">Pairing code
+          <input type="password" id="setup-code" autocomplete="off" maxlength="32" aria-describedby="code-help" />
+        </label>
+        <p id="code-help" class="sheet__hint">Enter the car code to share it in the QR and change settings.</p>
+        <p id="setup-error" class="sheet__error" role="alert"></p>
+        <label class="field">Replay file
+          <select name="replay"></select>
+        </label>
+        <div class="setup__row">
+          <button type="submit" class="btn btn--solid">Use these</button>
+          <button type="button" class="btn" id="setup-close">Close</button>
+        </div>
+      </form>
+      <section aria-labelledby="side-h">
+        <h3 id="side-h">Pull-over side</h3>
+        <p class="sheet__hint">This is a request. The car decides.</p>
+        <div class="setup__row">
+          <button type="button" class="btn" data-side="left">Ask for left</button>
+          <button type="button" class="btn" data-side="right">Ask for right</button>
+        </div>
+        <p id="side-answer" class="sheet__answer" role="status"></p>
+      </section>
+    </dialog>
+
+    <noscript><p class="noscript">The dash needs JavaScript to read the state from the car.</p></noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

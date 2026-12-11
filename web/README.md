@@ -1,0 +1,101 @@
+# Pull Over: website and dash
+
+Two static front ends in one package.
+
+- `site/`: the public website (home, `/judge/`, `/evidence/`, `/how/`, `/app/`).
+- `dash/`: the in-car dash screen. The site build also puts it at `/dash/`.
+- `shared/`: the state protocol parser, the client rules, the replay player and the warning screen. The site and the dash draw the same screen from the same code.
+- `DESIGN.md`: the design system the site, the dash and the phone apps share.
+
+Prototype, not for real-world use. Advisory, not a safety system.
+
+## Run it
+
+Use Node 22.13 or later (24 also works).
+
+```sh
+cd web
+npm ci
+npm run dev:site      # the website, http://localhost:5173
+npm run dev:dash      # the dash, http://localhost:5174
+npm run build         # typecheck, then build both into site/dist (dash at site/dist/dash)
+npm run test          # Vitest
+npm run lint          # ESLint, then TypeScript strict
+```
+
+## What is real and what is not
+
+- **No QNX run is in this folder yet.** The one replay file is hand-made. Its name starts with `PLACEHOLDER` and every screen that plays it says "PLACEHOLDER, not a QNX run".
+- **The evidence page shows no numbers.** `site/public/evidence/manifest.json` lists no logs, so the page shows an empty state.
+- **The hero and phone pictures are placeholders.** They are `site/public/art/PLACEHOLDER-*.svg` and each one says what the final picture should show.
+- **The app store links are empty.** `site/src/content/app.json` has an empty `url` for each store, and the page says "not published yet".
+- **Every QNX piece on `/how/` says PLANNED.** That matches `docs/QNX-MAP.md` today.
+- `scripts/mock-bridge.mjs` is a stand-in for the bridge, for screenshots and manual checks. It is not QNX and it says so in every state object.
+
+## Swap in a real replay (a file change, not a code change)
+
+1. Put the run in `site/public/evidence/replays/`, for example `drive-01.jsonl`. One state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
+2. Add it as the first entry in `site/public/evidence/replays/index.json`:
+
+   ```json
+   { "file": "drive-01.jsonl", "title": "Drive 1", "placeholder": false,
+     "notes": [{ "t_ms": 0, "text": "Music loud. Nothing to warn about." }] }
+   ```
+
+3. Remove the placeholder entry and its file when it is no longer needed.
+
+The home page plays the first entry. Captions come from `notes`. A file with a bad line is refused whole and the screen says which line.
+
+## Publish a number (a file change, not a code change)
+
+1. Commit the run log under `site/public/evidence/`.
+2. List it in `site/public/evidence/manifest.json`:
+
+   ```json
+   { "v": 1, "logs": [
+     { "file": "normal-run-1.jsonl", "kind": "blocks", "title": "Normal, run 1",
+       "platform": "QNX 8.0.5 in QEMU 11.1.4 (TCG), 4 vCPU, 4 GB, MacBook Pro M5 Pro",
+       "sha256": "<lower-case hex of the file>" }
+   ] }
+   ```
+
+3. The evidence page loads the file, checks the hash and counts the numbers in the browser.
+
+**The log formats are a proposal from the site side. The QNX side has not agreed them yet.** They are in `site/src/evidence/compute.ts`:
+
+- `kind: "blocks"`, one line per block the listener handled: `{"seq": 12, "stamp_ms": 768, "handled_ms": 790}`. Gives blocks handled, late blocks and dropped blocks.
+- `kind: "cases"`, one line per test clip: `{"clip": "a.wav", "label": "siren", "onset_block": 40, "warn_block": 44}`. Gives hits, misses, false alarms, a Wilson 95% interval and the median lead time.
+
+The definitions (64 ms block, late after 2 block periods, K = 8 blocks) are the ones in `docs/PREREG.md`.
+
+## The dash
+
+- Live mode reads `http://<this host>:8090/state` by default. Change the car address in Setup.
+- A `?bridge=` link is only a proposal. The person at the screen confirms it in Setup. Only local HTTP addresses from the state protocol are accepted, and an address from a link is never saved.
+- `?replay=1` plays the first replay file. `?theme=day` or `?theme=night` sets the theme.
+- The client rules (LINK LOST after 1,500 ms, LINK ERROR on bad data, never a stale clear state) are in `shared/client.ts` with tests.
+- The guest listens on 8080. QEMU forwards Mac port 8090 to the guest.
+- Add the car pairing code in Setup to enable settings and include the code in the phone QR. The code stays in memory until the page reloads. A QR with only an address allows reading.
+
+## Screenshots
+
+```sh
+npm run build
+npm run preview:site          # terminal 1, port 4173
+npm run preview:dash          # terminal 2, port 4174
+PORT=8091 npm run mock        # terminal 3, the stand-in bridge
+OUT=/some/folder/outside/the/repo npm run shots
+```
+
+This makes a picture of every page and every dash state at 1440 by 900 and 390 by 844, in Chromium and WebKit, with a reduced-motion run, and runs axe on each page.
+
+## Deploy
+
+`vercel.json` builds `site/dist` with the project root set to `web/`. Nothing here deploys by itself.
+
+## Licences of what ships
+
+- Fonts: Barlow Condensed, Inter Tight and Caveat, all SIL Open Font License 1.1.
+- Lenis (MIT), uqr (MIT).
+- GSAP with ScrollTrigger: free to use under the GSAP Standard License, which is not an open-source licence. Read it before any commercial use.
+- All pictures, shapes and words are ours.

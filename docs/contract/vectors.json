@@ -1,0 +1,616 @@
+{
+  "pairing": [
+    {
+      "input": "http://car.local:8090",
+      "expect": {
+        "url": "http://car.local:8090",
+        "code": null
+      }
+    },
+    {
+      "input": "http://car.local",
+      "expect": {
+        "url": "http://car.local:8090",
+        "code": null
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=a-B",
+      "expect": {
+        "url": "http://car.local:8090",
+        "code": "a-B"
+      }
+    },
+    {
+      "input": "pullover://pair?url=http%3A%2F%2Fcar.local%3A8090&code=Q7M4N2J3",
+      "expect": {
+        "url": "http://car.local:8090",
+        "code": "Q7M4N2J3"
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=A",
+      "expect": {
+        "url": "http://car.local:8090",
+        "code": "A"
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expect": {
+        "url": "http://car.local:8090",
+        "code": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expect": {
+        "reason": "invalid_code"
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=",
+      "expect": {
+        "reason": "invalid_code"
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=A%20B",
+      "expect": {
+        "reason": "invalid_code"
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=A%0A",
+      "expect": {
+        "reason": "invalid_code"
+      }
+    },
+    {
+      "input": "http://car.local:8090/?pair=A&pair=B",
+      "expect": {
+        "reason": "invalid_code"
+      }
+    },
+    {
+      "input": "pullover://pair?url=http%3A%2F%2Fcar.local",
+      "expect": {
+        "reason": "invalid_code"
+      }
+    },
+    {
+      "input": "https://car.local/?pair=A",
+      "expect": {
+        "reason": "http_only"
+      }
+    },
+    {
+      "input": "http://example.com/?pair=A",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "broken url",
+      "expect": {
+        "reason": "invalid_address"
+      }
+    }
+  ],
+  "addresses": [
+    {
+      "input": "http://localhost",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://127.255.9.8",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://[::1]",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://10.0.0.1",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://172.16.0.1",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://172.31.255.255",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://192.168.1.2",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://169.254.0.1",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://[fe80::1]",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://[febf::1]",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://[fc00::1]",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://[fd00::1]",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://[fdff::1]",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://car.test.local",
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "input": "http://126.0.0.1",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://172.15.0.1",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://172.32.0.1",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://169.255.0.1",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://8.8.8.8",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://[fec0::1]",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://[fe7f::1]",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://[2001:db8::1]",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://[::ffff:127.0.0.1]",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://car.local.example",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "https://car.local",
+      "expect": {
+        "reason": "http_only"
+      }
+    },
+    {
+      "input": "ftp://car.local",
+      "expect": {
+        "reason": "http_only"
+      }
+    },
+    {
+      "input": "http://person:pass@car.local",
+      "expect": {
+        "reason": "invalid_address"
+      }
+    },
+    {
+      "input": "http://car.local:0",
+      "expect": {
+        "reason": "invalid_address"
+      }
+    },
+    {
+      "input": "http://car.local:65536",
+      "expect": {
+        "reason": "invalid_address"
+      }
+    },
+    {
+      "input": "http://127.1",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://0177.0.0.1",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://car..local",
+      "expect": {
+        "reason": "host_not_allowed"
+      }
+    }
+  ],
+  "base_frame": {
+    "v": 1,
+    "seq": 10,
+    "boot_id": "fixture",
+    "state": "SIREN",
+    "since_ms": 0,
+    "age_ms": 64,
+    "pattern": "wail",
+    "trend": "closer",
+    "ref": "OK",
+    "ai": "ON",
+    "side": "right",
+    "source": "REPLAY",
+    "procs": {
+      "mic": 123
+    },
+    "qnx": "Fixture"
+  },
+  "frames": {
+    "valid": {
+      "expect": "LIVE"
+    },
+    "missing_v": {
+      "omit": "v",
+      "expect": "ERROR"
+    },
+    "missing_seq": {
+      "omit": "seq",
+      "expect": "ERROR"
+    },
+    "missing_boot_id": {
+      "omit": "boot_id",
+      "expect": "ERROR"
+    },
+    "missing_state": {
+      "omit": "state",
+      "expect": "ERROR"
+    },
+    "missing_since_ms": {
+      "omit": "since_ms",
+      "expect": "ERROR"
+    },
+    "missing_age_ms": {
+      "omit": "age_ms",
+      "expect": "ERROR"
+    },
+    "missing_pattern": {
+      "omit": "pattern",
+      "expect": "ERROR"
+    },
+    "missing_trend": {
+      "omit": "trend",
+      "expect": "ERROR"
+    },
+    "missing_ref": {
+      "omit": "ref",
+      "expect": "ERROR"
+    },
+    "missing_ai": {
+      "omit": "ai",
+      "expect": "ERROR"
+    },
+    "missing_side": {
+      "omit": "side",
+      "expect": "ERROR"
+    },
+    "missing_source": {
+      "omit": "source",
+      "expect": "ERROR"
+    },
+    "missing_procs": {
+      "omit": "procs",
+      "expect": "ERROR"
+    },
+    "missing_qnx": {
+      "omit": "qnx",
+      "expect": "ERROR"
+    },
+    "bad_version": {
+      "set": {
+        "v": 2
+      },
+      "expect": "ERROR"
+    },
+    "invalid_json": {
+      "text": "{",
+      "expect": "ERROR"
+    },
+    "negative_pid": {
+      "set": {
+        "procs": {
+          "mic": -1
+        }
+      },
+      "expect": "ERROR"
+    },
+    "empty_state_event": {
+      "text": "",
+      "expect": "ERROR"
+    },
+    "backwards": {
+      "set": {
+        "seq": 9
+      },
+      "after": "valid",
+      "expect": "ERROR"
+    },
+    "changed_same_seq": {
+      "set": {
+        "side": "left"
+      },
+      "after": "valid",
+      "expect": "ERROR"
+    },
+    "new_boot": {
+      "set": {
+        "boot_id": "fixture2",
+        "seq": 1
+      },
+      "after": "valid",
+      "expect": "LIVE"
+    }
+  },
+  "links": {
+    "silence_and_recovery": [
+      {
+        "at_ms": 0,
+        "type": "open",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 1499,
+        "type": "tick",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 1500,
+        "type": "tick",
+        "expect": "LOST"
+      },
+      {
+        "at_ms": 1501,
+        "type": "heartbeat",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 1502,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      },
+      {
+        "at_ms": 3001,
+        "type": "tick",
+        "expect": "LIVE"
+      },
+      {
+        "at_ms": 3002,
+        "type": "tick",
+        "expect": "LOST"
+      },
+      {
+        "at_ms": 3010,
+        "type": "heartbeat",
+        "expect": "LIVE"
+      },
+      {
+        "at_ms": 4510,
+        "type": "tick",
+        "expect": "LOST"
+      },
+      {
+        "at_ms": 4511,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      }
+    ],
+    "error_latch": [
+      {
+        "at_ms": 0,
+        "type": "open",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 10,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      },
+      {
+        "at_ms": 20,
+        "type": "frame",
+        "expect": "ERROR",
+        "frame": "changed_same_seq"
+      },
+      {
+        "at_ms": 30,
+        "type": "frame",
+        "expect": "ERROR",
+        "frame": "valid"
+      },
+      {
+        "at_ms": 2000,
+        "type": "tick",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 2001,
+        "type": "close",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 2100,
+        "type": "open",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 2110,
+        "type": "heartbeat",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 2120,
+        "type": "frame",
+        "expect": "ERROR",
+        "frame": "backwards"
+      },
+      {
+        "at_ms": 2130,
+        "type": "frame",
+        "expect": "ERROR",
+        "frame": "valid"
+      },
+      {
+        "at_ms": 2200,
+        "type": "open",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 2210,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      }
+    ],
+    "reconnect_without_state": [
+      {
+        "at_ms": 0,
+        "type": "open",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 10,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      },
+      {
+        "at_ms": 11,
+        "type": "close",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 1510,
+        "type": "tick",
+        "expect": "LOST"
+      },
+      {
+        "at_ms": 1511,
+        "type": "open",
+        "expect": "LOST"
+      },
+      {
+        "at_ms": 1512,
+        "type": "heartbeat",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 1513,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      }
+    ],
+    "response_faults": [
+      {
+        "at_ms": 0,
+        "type": "http_status",
+        "expect": "ERROR",
+        "status": 204
+      },
+      {
+        "at_ms": 1,
+        "type": "tick",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 200,
+        "type": "http_status",
+        "expect": "ERROR",
+        "status": 302
+      },
+      {
+        "at_ms": 400,
+        "type": "content_type",
+        "expect": "ERROR",
+        "content_type": "text/event-stream-bad"
+      },
+      {
+        "at_ms": 600,
+        "type": "open",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 601,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      }
+    ]
+  }
+}

@@ -28,7 +28,7 @@ import torch  # noqa: E402
 
 import frontend as fe  # noqa: E402
 import int8_ref as q8  # noqa: E402
-from model import SirenNet  # noqa: E402
+from model import from_state  # noqa: E402
 from stats import wilson  # noqa: E402
 
 DATA = ML / "data"
@@ -92,9 +92,7 @@ def main() -> int:
     rows = verify_inputs()
 
     ck = torch.load(run / "best.pt", map_location="cpu", weights_only=True)
-    net = SirenNet()
-    net.load_state_dict(ck["state"])
-    net.eval()
+    net = from_state(ck["state"])
     mu, sigma = float(ck["mu"]), float(ck["sigma"])
     p = q8.load_qparams(run / "qparams.npz")
     qmeta = json.loads((run / "qparams.json").read_text())

@@ -52,11 +52,14 @@ target/
 # ...but not the QNX on-target tests and their evidence
 !/tests/target/
 !/evidence/target/
+/gate/target/
 
 # Apple / Android build output
 DerivedData/
 *.xcuserstate
 xcuserdata/
+.build/
+.swiftpm/
 .gradle/
 local.properties
 *.apk
