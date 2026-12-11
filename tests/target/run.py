@@ -36,6 +36,8 @@ CLIPS = {
     "siren.wav": DATA / "mixes" / "heldout" / "siren_alone__sound_668.wav",
     "song.wav": DATA / "mixes" / "heldout" / "song_alone__late-drive_take2_seg05.wav",
     "traffic.wav": DATA / "mixes" / "heldout" / "traffic_alone__sound_650.wav",
+    # An ambulance siren 6 dB under a late-drive segment (held out from training). wow.py.
+    "under-music.wav": DATA / "mixes" / "heldout" / "siren+song__sound_100__late-drive_take1_seg02__-6dB.wav",
 }
 # The bridge's pairing code (settings need it): made once on the Mac, never committed or printed.
 PAIR = ROOT / ".private" / "pair-code"

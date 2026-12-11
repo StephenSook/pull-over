@@ -1,30 +1,45 @@
 """The stereo crashes and the warning still works: one uninterrupted run on a cold-booted guest.
 
 Run with `python3 -I tests/target/run.py host-py wow [--tag T]` right after a cold boot of
-ifs-po.bin. It starts nothing itself: every process it checks was started by the boot
-image's own SLM (/dev/slm-po). It reads the dash stream from the Mac through the QEMU
-forward 127.0.0.1:8090 -> guest 8080, the same way the dash does.
+ifs-po.bin (run.py push first, for the clip). It starts no process itself: every process it
+checks was started by the boot image's own SLM (/dev/slm-po). It reads the dash stream from
+the Mac through the QEMU forward 127.0.0.1:8090 -> guest 8080, the same way the dash does.
 
-Input is the replayed siren clip mixed with what the stereo plays (pullctl replay --mix,
-labelled REPLAY+MIXED where shown). In order, in one run:
+Inputs, all recorded, labelled where shown:
+  - the stereo: tunes plays its playlist from /tmp/po/tunes (our own songs,
+    city-lights-siren_take1 then late-drive_take1, looping);
+  - the cabin with only the stereo: `pullctl source none --mix`, the microphone hears what
+    tunes plays through the stand-in speaker path (source MIXED);
+  - the siren under music: under-music.wav, the held-out ML mix
+    siren+song__sound_100__late-drive_take1_seg02__-6dB.wav (an ambulance siren 6 dB under
+    a late-drive segment). It was picked before the first run and is not tuned. It is
+    replayed alone (source REPLAY), so the cabin hears the clip's music and siren and not
+    tunes' own output; the clip's music is not time-aligned with what tunes plays, so the
+    listener's stereo gate cannot take it out.
 
-  1. the stereo (tunes) is running;
-  2. a siren replay raises SIREN on /dev/pullover (pullctl) and on the dash stream, with
-     the listener using the stereo's reference (ref OK, procs.tunes is its pid);
-  3. the warning clears;
-  4. tunes is killed with kill -9; it is gone, and nothing restarts it;
-  5. a second siren replay raises SIREN again, on /dev/pullover and on the dash stream,
-     with the stereo gone (ref LOST: detection runs on the raw microphone);
-The listener judges the reference with each microphone block, so `ref` and procs.tunes
-only change while sound comes in: before the first replay they read NONE and 0.
+In order, in one run:
+  1. tunes is running and the cabin hears it: the stream shows LISTENING, ref OK and
+     procs.tunes = tunes' pid (no warning for music alone);
+  2. the siren-under-music clip raises SIREN on /dev/pullover (pullctl) and on the stream;
+  3. back to the stereo alone: the stream shows LISTENING again;
+  4. tunes is killed with kill -9; it is gone and nothing restarts it;
+  5. the same clip again raises SIREN on /dev/pullover and on the stream, with ref LOST and
+     no stereo pid;
   6. pullctl doctor still passes.
 
-The order is proved by the log itself and by the dash stream's seq numbers (one per state
-object, from this boot): seq(first SIREN) < seq(tunes seen gone) < seq(second SIREN).
-Timing fields are redacted (QNX licence 4.6(i)).
+The order is proved by the log and by the stream's seq numbers (one per state object from
+this boot). The listener judges the reference with each microphone block, so `ref` and
+procs.tunes change only while sound comes in.
+
+The stream is also saved, every state object as received, to evidence/target/wow-stream.jsonl
+in the dash's replay format (each object plus t_ms, ms since the first object, taken on the
+Mac when it arrived, and recv_utc), with since_ms and age_ms as the bridge sent them: they
+are our application's state, not QNX component timing. The steps' times go to
+evidence/target/wow-stream.notes.json in the replay index's notes format.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import socket
@@ -37,10 +52,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HOST, PORT = "127.0.0.1", 8090
 PRE = "P=/proc/boot/pullctl; [ -x $P ] || P=/tmp/po/bin/pullctl; C=/tmp/po/clips; "
-REPLAY = "sudo -n $P replay $C/siren.wav --expect SIREN --mix; echo replay_rc=$?"
+CLIP = "under-music.wav"
+REPLAY = f"sudo -n $P replay $C/{CLIP} --expect SIREN; echo replay_rc=$?"
+STEREO_ONLY = "sudo -n $P source none --mix; echo source_rc=$?"
+JSONL = ROOT / "evidence" / "target" / "wow-stream.jsonl"
+NOTES = ROOT / "evidence" / "target" / "wow-stream.notes.json"
 
 
 def redact(text: str) -> str:
+    """For the log only (the JSONL keeps the bridge's values)."""
     text = re.sub(r"\b(age_ms|since_ms)=\d+", r"\1=<redacted>", text)
     return re.sub(r"\b\d+(\.\d+)? ?ms\b", "<redacted> ms", text)
 
@@ -59,11 +79,12 @@ def show(obj: dict | None) -> str:
 
 
 class Stream(threading.Thread):
-    """Reads the dash stream (GET /state) and keeps every state object."""
+    """Reads the dash stream (GET /state) and keeps every state object with its arrival time."""
 
     def __init__(self) -> None:
         super().__init__(daemon=True)
         self.states: list[dict] = []
+        self.arrivals: list[tuple[float, str]] = []  # (monotonic s, UTC ISO) per state object
         self.error = ""
         self.lock = threading.Lock()
 
@@ -87,8 +108,12 @@ class Stream(threading.Thread):
                 line = line.decode().rstrip("\r\n")
                 if line == "":
                     if event == "state":
+                        obj = json.loads(data)
+                        now = time.monotonic()
+                        utc = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
                         with self.lock:
-                            self.states.append(json.loads(data))
+                            self.states.append(obj)
+                            self.arrivals.append((now, utc))
                     event, data = "", ""
                 elif line.startswith("event:"):
                     event = line[6:].strip()
@@ -113,6 +138,7 @@ class Stream(threading.Thread):
 
 
 BAD = 0
+MARKS: list[tuple[float, str]] = []
 
 
 def check(name: str, ok: bool, note: str = "") -> bool:
@@ -122,18 +148,39 @@ def check(name: str, ok: bool, note: str = "") -> bool:
     return ok
 
 
+def mark(text: str) -> None:
+    MARKS.append((time.monotonic(), text))
+    print(f"-- mark: {text}")
+
+
 def field(text: str, key: str) -> str:
     m = re.findall(rf"\b{key}=(\S+)", text)
     return m[-1] if m else ""
 
 
+def save(s: Stream) -> None:
+    with s.lock:
+        rows = list(zip(s.arrivals, s.states))
+    if not rows:
+        return
+    t0 = rows[0][0][0]
+    with JSONL.open("w") as f:
+        for (t, utc), obj in rows:
+            f.write(json.dumps({"t_ms": round((t - t0) * 1000), "recv_utc": utc, **obj}) + "\n")
+    notes = [{"t_ms": max(0, round((t - t0) * 1000)), "text": text} for t, text in MARKS]
+    NOTES.write_text(json.dumps(notes, indent=2) + "\n")
+    print(f"saved {len(rows)} state objects to {JSONL.relative_to(ROOT)} and {len(notes)} notes to "
+          f"{NOTES.relative_to(ROOT)}")
+
+
 def main() -> int:
-    print("== the guest as the boot image started it (nothing started by this test)")
+    print("== the guest as the boot image started it (no process started by this test)")
     print(guest("uname -v; echo '-- our files in the boot image'; "
                 "ls /proc/boot | grep -E '^(po_shm_init|pullover|listener|mic|classifier|tunes|bridge|pullctl|pullover\\.xml)$'; "
                 "echo '-- SLM instances'; sudo -n pidin -p slm arguments; "
                 "echo '-- the stack (pid, tid, name, uid, priority)'; "
-                "for n in mic listener pullover bridge classifier tunes; do sudo -n pidin -p $n -F '%a %b %N %U %p'; done"))
+                "for n in mic listener pullover bridge classifier tunes; do sudo -n pidin -p $n -F '%a %b %N %U %p'; done; "
+                f"echo '-- the clip'; ls -l $C/{CLIP}"))
 
     order: list[str] = []
     s = Stream()
@@ -142,26 +189,40 @@ def main() -> int:
     check("the dash stream answers from a cold boot (GET /state on the bridge)", not s.error and s.last_seq() >= 0,
           s.error or f"{len(s.states)} state objects so far")
 
-    print("\n== 1. the stereo is playing")
+    print("\n== 1. the stereo is playing and the cabin hears it (source MIXED)")
     out = guest("t=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' '); echo tunes_pid=$t; "
-                "[ -n \"$t\" ] && sudo -n kill -0 $t && echo tunes_alive=1; $P status")
+                "[ -n \"$t\" ] && sudo -n kill -0 $t && echo tunes_alive=1; " + STEREO_ONLY)
+    mark("The stereo plays our own music. The cabin microphone hears it.")
     print(out)
     tpid = field(out, "tunes_pid")
     alive = field(out, "tunes_alive") == "1"
-    if check("tunes runs (pid found, kill -0 succeeds)", bool(tpid) and alive, f"pid={tpid or 'none'}"):
-        order.append(f"tunes alive pid={tpid} seq={s.last_seq()}")
+    check("tunes runs (pid found, kill -0 succeeds)", bool(tpid) and alive, f"pid={tpid or 'none'}")
+    seqa = s.last_seq()
+    music = s.wait_for(lambda x: x["state"] == "LISTENING" and x.get("ref") == "OK"
+                       and str(x.get("procs", {}).get("tunes")) == tpid, seqa, 30)
+    print("stream:", show(music))
+    if check("the stream: LISTENING with the stereo's reference (ref OK, procs.tunes is its pid)", music is not None):
+        order.append(f"tunes alive pid={tpid} seq={music['seq']}")
+    time.sleep(8)
+    seqb = s.last_seq()
+    with s.lock:
+        warned = [x["state"] for x in s.states if music and music["seq"] <= x["seq"] <= seqb
+                  and x["state"] in ("SIREN", "CLEARING")]
+    check("no warning for the music alone", music is not None and not warned, f"warning states={len(warned)}")
 
-    print("\n== 2. first siren replay, the stereo playing (REPLAY+MIXED)")
+    print(f"\n== 2. the siren under music ({CLIP}, REPLAY), the stereo playing")
     seq0 = s.last_seq()
+    mark("A siren 6 dB under the music (recorded clip, REPLAY).")
     out = guest(REPLAY)
     print(out)
     ok_dev = field(out, "replay_rc") == "0" and field(out, "final") == "SIREN"
-    check("/dev/pullover: SIREN (pullctl replay --expect SIREN rc 0)", ok_dev, f"replay_rc={field(out, 'replay_rc')}")
+    check("/dev/pullover: SIREN (pullctl replay --expect SIREN rc 0)", ok_dev,
+          f"replay_rc={field(out, 'replay_rc')} final={field(out, 'final')}")
     siren1 = s.wait_for(lambda x: x["state"] == "SIREN", seq0, 20)
     print("stream:", show(siren1))
-    ok_stream = check("the dash stream: SIREN", siren1 is not None)
+    ok_stream = check("the stream: SIREN", siren1 is not None)
     if siren1:
-        check("that SIREN is labelled as replayed and mixed (source not LIVE)", siren1.get("source") != "LIVE",
+        check("that SIREN is labelled as recorded (source REPLAY)", siren1.get("source") == "REPLAY",
               f"source={siren1.get('source')}")
         check("that SIREN has the stereo running (procs.tunes is its pid, ref OK)",
               str(siren1.get("procs", {}).get("tunes")) == tpid and siren1.get("ref") == "OK",
@@ -169,13 +230,19 @@ def main() -> int:
     if ok_dev and ok_stream:
         order.append(f"alert 1 seq={siren1['seq']}")
 
-    print("\n== 3. the warning clears")
-    calm = s.wait_for(lambda x: x["state"] not in ("SIREN", "CLEARING"), siren1["seq"] if siren1 else seq0, 60)
+    print("\n== 3. back to the stereo alone")
+    out = guest(STEREO_ONLY)
+    mark("The siren has passed. Only the music again.")
+    print(out)
+    calm = s.wait_for(lambda x: x["state"] == "LISTENING" and x.get("ref") == "OK",
+                      siren1["seq"] if siren1 else seq0, 60)
     print("stream:", show(calm))
-    check("the dash stream leaves SIREN and CLEARING", calm is not None, calm["state"] if calm else "still up")
+    check("the stream: LISTENING again with the stereo (ref OK)", calm is not None, calm["state"] if calm else "not seen")
+    time.sleep(4)
 
     print("\n== 4. the stereo crashes: kill -9 tunes")
     count = "n=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | wc -l | tr -d ' '); echo tunes_procs=$n; $P status"
+    mark("The stereo crashes (kill -9).")
     if tpid:
         out = guest(f"echo killing tunes pid={tpid}; sudo -n kill -9 {tpid}; sleep 5; "
                     f"sudo -n kill -0 {tpid} 2>/dev/null && echo tunes_alive=1 || echo tunes_alive=0; " + count)
@@ -187,32 +254,42 @@ def main() -> int:
           f"tunes_alive={field(out, 'tunes_alive')} tunes_procs={field(out, 'tunes_procs')}")
     time.sleep(1.5)
     dead_seq = s.last_seq()
-    print(f"stream seq when tunes was seen gone: {dead_seq}")
+    with s.lock:
+        after = [x for x in s.states if x["seq"] > (calm["seq"] if calm else seq0)]
+    print(f"stream seq when tunes was seen gone: {dead_seq}; since step 3 the stream showed "
+          f"ref={sorted({x.get('ref') for x in after})} states={sorted({x['state'] for x in after})} (reported)")
     if gone:
         order.append(f"tunes dead seq={dead_seq}")
+    time.sleep(3)
 
-    print("\n== 5. second siren replay, the stereo gone (REPLAY+MIXED, nothing to mix in)")
+    print(f"\n== 5. the same siren under music again ({CLIP}, REPLAY), the stereo gone")
     seq1 = s.last_seq()
+    mark("The same siren again. The stereo is gone.")
     out = guest(REPLAY + "; sudo -n pidin -p tunes -F '%a' | grep -v pid | wc -l | tr -d ' ' | sed 's/^/tunes_procs=/'")
     print(out)
     ok_dev = field(out, "replay_rc") == "0" and field(out, "final") == "SIREN"
-    check("/dev/pullover: SIREN again (pullctl replay --expect SIREN rc 0)", ok_dev, f"replay_rc={field(out, 'replay_rc')}")
+    check("/dev/pullover: SIREN again (pullctl replay --expect SIREN rc 0)", ok_dev,
+          f"replay_rc={field(out, 'replay_rc')} final={field(out, 'final')}")
     check("the stereo is still gone", field(out, "tunes_procs") == "0", f"tunes_procs={field(out, 'tunes_procs')}")
     siren2 = s.wait_for(lambda x: x["state"] == "SIREN", seq1, 20)
     print("stream:", show(siren2))
-    ok_stream = check("the dash stream: SIREN again", siren2 is not None)
+    ok_stream = check("the stream: SIREN again", siren2 is not None)
     if siren2:
         check("that SIREN ran on the raw microphone (ref LOST, no stereo pid)",
               siren2.get("ref") == "LOST" and not siren2.get("procs", {}).get("tunes"),
               f"ref={siren2.get('ref')} procs.tunes={siren2.get('procs', {}).get('tunes')}")
     if ok_dev and ok_stream:
         order.append(f"alert 2 seq={siren2['seq']}")
+    s.wait_for(lambda x: x["state"] not in ("SIREN", "CLEARING"), siren2["seq"] if siren2 else seq1, 60)
+    mark("The warning clears.")
+    time.sleep(2)
 
     print("\n== 6. doctor")
-    out = guest("$P doctor; echo doctor_rc=$?")
+    out = guest("sudo -n $P source none > /dev/null; $P doctor; echo doctor_rc=$?")
     print(out)
     check("pullctl doctor passes with the stereo gone", field(out, "doctor_rc") == "0")
 
+    save(s)
     print("\n== order")
     for i, o in enumerate(order, 1):
         print(f"ORDER {i} {o}")
