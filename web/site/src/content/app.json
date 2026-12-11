@@ -1,7 +1,11 @@
 {
-  "note": "TODO: set each url when the app is published. An empty url shows 'Not published yet'.",
-  "stores": [
-    { "name": "iPhone", "action": "Get it for iPhone", "url": "" },
-    { "name": "Android", "action": "Get it for Android", "url": "" }
-  ]
+  "note": "The one file to edit when an app is published. Android: set apk.url to the GitHub Release asset (https://github.com/StephenSook/pull-over/releases/download/<tag>/<file>.apk), apk.sha256 to the SHA-256 of that file (64 lower-case hex), apk.file to its name, apk.version to its version and apk.release to the release page. iPhone: set store.url to the App Store page (https://apps.apple.com/...). Leave a value empty until it exists: the page then says the download is coming. An APK link is shown only with its SHA-256.",
+  "android": {
+    "name": "Android",
+    "apk": { "url": "", "sha256": "", "file": "", "version": "", "release": "" }
+  },
+  "ios": {
+    "name": "iPhone",
+    "store": { "url": "" }
+  }
 }

@@ -1,29 +1,86 @@
 import { byId, h } from '../../../shared/dom';
 import content from '../content/app.json';
 
-function isHttps(url: string): boolean {
-  try {
-    return url !== '' && new URL(url).protocol === 'https:';
-  } catch {
-    return false;
-  }
+export interface ApkInfo {
+  url: string;
+  sha256: string;
+  file: string;
+  version: string;
+  release: string;
 }
 
-/** Store links come from content/app.json. An empty url is shown as not published. */
-export function startApp(): void {
-  const list = byId('app-stores');
-  for (const store of content.stores) {
-    const li = h('li', '');
-    if (isHttps(store.url)) {
-      const a = h('a', 'btn btn--signal btn--big', store.action);
-      a.href = store.url;
-      a.rel = 'noopener';
-      li.append(a);
-    } else {
-      const off = h('span', 'btn btn--big', `${store.name}: not published yet`);
-      off.setAttribute('aria-disabled', 'true');
-      li.append(off);
-    }
-    list.append(li);
+const RELEASE_ASSET = /^https:\/\/github\.com\/StephenSook\/pull-over\/releases\/download\/[\w.-]+\/[\w.-]+\.apk$/;
+const RELEASE_PAGE = /^https:\/\/github\.com\/StephenSook\/pull-over\/releases\/tag\/[\w.-]+$/;
+const APP_STORE = /^https:\/\/apps\.apple\.com\/[\w./?=&%-]+$/;
+
+/**
+ * An APK is offered only as a file of this project's own GitHub releases,
+ * and only together with its SHA-256. Anything else is "coming".
+ */
+export function apkReady(apk: ApkInfo): boolean {
+  return RELEASE_ASSET.test(apk.url) && /^[0-9a-f]{64}$/.test(apk.sha256) && apk.file !== '' && apk.url.endsWith(`/${apk.file}`);
+}
+
+export function storeReady(url: string): boolean {
+  return APP_STORE.test(url);
+}
+
+function androidCard(): HTMLElement {
+  const li = h('li', 'store');
+  const apk = content.android.apk;
+  li.append(h('h3', 'store__h', content.android.name));
+  if (!apkReady(apk)) {
+    const off = h('span', 'btn btn--big', 'APK coming');
+    off.setAttribute('aria-disabled', 'true');
+    li.append(off, h('p', 'store__note', 'The Android app will be a file on the GitHub release page, with its SHA-256 here.'));
+    return li;
   }
+  const a = h('a', 'btn btn--signal btn--big', 'Get the Android APK');
+  a.href = apk.url;
+  a.rel = 'noopener';
+  a.setAttribute('data-plain', '');
+  li.append(a);
+  const facts = h('dl', 'store__facts');
+  const add = (k: string, v: HTMLElement | string): void => {
+    const row = h('div', '');
+    const dd = h('dd', '');
+    dd.append(v);
+    row.append(h('dt', '', k), dd);
+    facts.append(row);
+  };
+  add('File', apk.file);
+  if (apk.version !== '') add('Version', apk.version);
+  add('SHA-256', h('span', 'mono', apk.sha256));
+  li.append(facts, h('p', 'store__note', 'After the download, count the hash yourself (shasum -a 256 on a Mac) and compare. Android will ask before it installs a file from outside the Play Store.'));
+  if (RELEASE_PAGE.test(apk.release)) {
+    const rel = h('a', 'link link--signal', 'The release page');
+    rel.href = apk.release;
+    rel.rel = 'noopener';
+    const p = h('p', 'store__note');
+    p.append(rel);
+    li.append(p);
+  }
+  return li;
+}
+
+function iosCard(): HTMLElement {
+  const li = h('li', 'store');
+  li.append(h('h3', 'store__h', content.ios.name));
+  const url = content.ios.store.url;
+  if (!storeReady(url)) {
+    const off = h('span', 'btn btn--big', 'App Store link coming');
+    off.setAttribute('aria-disabled', 'true');
+    li.append(off, h('p', 'store__note', 'The iPhone app is not on the App Store yet.'));
+    return li;
+  }
+  const a = h('a', 'btn btn--signal btn--big', 'Get it on the App Store');
+  a.href = url;
+  a.rel = 'noopener';
+  li.append(a);
+  return li;
+}
+
+/** The downloads come from content/app.json. An empty or odd value shows as coming, never as a dead link. */
+export function startApp(): void {
+  byId('app-stores').replaceChildren(androidCard(), iosCard());
 }
