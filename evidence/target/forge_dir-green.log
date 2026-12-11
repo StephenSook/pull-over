@@ -1,15 +1,15 @@
 # test: tests/target/forge_dir.sh  tag: green
-# started: 2026-12-10 19:57:43 EST
-# commit: 2011beb (code under test clean)
+# started: 2026-12-10 20:18:17 EST
+# commit: 9a881c7 (code under test clean)
 # guest command: sh /tmp/po/tests/forge_dir.sh
 # rc: 0
 
-FORGE planted /po_dir as uid 1000 naming pid 9633823 as the listener: rc=0
-FORGE as uid=1001 pid=9633823; served before: state=INCONCLUSIVE listener=0 mic_seq=0
+FORGE planted /po_dir as uid 1000 naming pid 24305695 as the listener: rc=0
+FORGE as uid=1001 pid=24305695; served before: state=INCONCLUSIVE listener=0 mic_seq=0
 FORGE devctl(PO_UPDATE) refused rc=1 (Operation not permitted)
 FORGE served after: state=INCONCLUSIVE listener=0 mic_seq=0
 FORGE result rounds=20 accepted=0 refused=20 served_forged=0 listener_unchanged=1 -> PASS (forgery refused)
-status state=INCONCLUSIVE block_state=INCONCLUSIVE mic_seq=0 pattern=none ref=NONE ai=OFFLINE source=LIVE listener=0 mic=0 pullover=9613341 classifier=0 tunes=0
+status state=INCONCLUSIVE block_state=INCONCLUSIVE mic_seq=0 pattern=none ref=NONE ai=OFFLINE source=NONE listener=0 mic=0 pullover=24285213 classifier=0 tunes=0
 pullctl status rc=2 (2 means INCONCLUSIVE)
 == root shared-memory init with the planted /po_dir present
 /po_mic exists: owner uid 0 mode 644
@@ -19,8 +19,8 @@ po_shm_init REFUSED rc=1
 po_shm_init rc=1 (nonzero means it refused)
 == pullover log
 drop: uid=1002 abilities locked; EPERM check resmgr_attach /dev/pullover_probe errno=1(Operation not permitted)
-pullover pid=9613341 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=ef176047
+pullover pid=24285213 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=e106a0a0
 ALERT /po_dir is owned by uid 1000 mode 644, not root-only: no writer will be accepted
-refused PO_UPDATE from pid=9633823: no trusted /po_dir names it (lists pid=0); state unchanged, 1 refused so far
+refused PO_UPDATE from pid=24305695: no trusted /po_dir names it (lists pid=0); state unchanged, 1 refused so far
 FORGE cleanup shm_unlink(/po_dir) rc=0 errno=0
 FORGE_DIR verdict forge_rc=0 status_rc=2 init_rc=1 rc=0

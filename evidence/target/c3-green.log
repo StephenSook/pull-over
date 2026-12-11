@@ -1,0 +1,68 @@
+# test: tests/target/c3.sh  tag: green
+# started: 2026-12-10 20:17:04 EST
+# commit: 9a881c7 (code under test clean)
+# guest command: sh /tmp/po/tests/c3.sh
+# rc: 0
+
+== part 1: SIGSTOP pullover
+started under our SLM instance /dev/slm-po
+source kind=wav mix=0 loop=1 rc=0 first_seq=3181 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=3229 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=21467164 mic=21467165 pullover=21467162 classifier=0 tunes=0
+pullover pid=21467162: SIGSTOP
+while stopped, listener thread state: RECEIVE       
+while stopped, listener thread state: RECEIVE       
+while stopped, listener thread state: RECEIVE       
+while stopped, listener thread state: RECEIVE       
+while stopped, listener thread state: RECEIVE       
+pullover pid=21467162: SIGCONT
+watch-held state=HELD age_ms=255 (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=870 (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=1482 (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=2096 (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=2703 (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=3337 (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=3950 (pullover is not answering; no state read yet)
+watch done samples=0 read_failures=13 siren_raises=0
+status state=LISTENING block_state=LISTENING mic_seq=3363 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=21467164 mic=21467165 pullover=21467162 classifier=0 tunes=0
+part 1 HELD lines=7 ages_increasing=1 status_after_cont_rc=0 -> rc=0
+== part 2: kill -9 the listener
+started under our SLM instance /dev/slm-po
+source kind=wav mix=0 loop=1 rc=0 first_seq=3368 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=3416 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=22282268 mic=22282269 pullover=22282266 classifier=0 tunes=0
+listener pid=22282268: kill -9
+watch state=RESTARTING block_state=LISTENING age_ms=54 mic_seq=3420 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=22396956 mic=22282269 pullover=22282266 classifier=0 tunes=0
+watch state=LISTENING block_state=LISTENING mic_seq=3429 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=22396956 mic=22282269 pullover=22282266 classifier=0 tunes=0
+watch done samples=112 read_failures=0 siren_raises=0
+part 2 restarting_line=1 listening_new_pid_line=2 old=22282268 new=22396956 -> rc=0
+== part 3: NO AUDIO (microphone source none)
+started under our SLM instance /dev/slm-po
+source kind=wav mix=0 loop=1 rc=0 first_seq=3524 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=3572 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=22806556 mic=22806557 pullover=22806554 classifier=0 tunes=0
+source kind=none mix=0 loop=0 rc=0 first_seq=0 blocks=0
+status state=NO_SOUND block_state=LISTENING age_ms=2212 mic_seq=3576 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=22806556 mic=22806557 pullover=22806554 classifier=0 tunes=0
+part 3 pullctl status rc=3 (3 means NO SOUND) -> rc=0
+== logs
+/po_mic exists: owner uid 0 mode 644
+/po_ref exists: owner uid 0 mode 644
+/po_dir exists: owner uid 0 mode 644
+po_shm_init ok rc=0
+drop: uid=1002 abilities locked; EPERM check resmgr_attach /dev/pullover_probe errno=1(Operation not permitted)
+pullover pid=22806554 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=9f012ae6
+drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/listener_probe errno=1(Operation not permitted)
+listener pid=22806556 prio=60 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+connected to /dev/pullover
+drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/mic_probe errno=1(Operation not permitted)writer bound: listener pid=22806556 (matches /po_dir)
+
+mic pid=22806557 prio=61 set_fifo=0 uid=1001 drop=0 net_thread=0 next_seq=3524
+stereo reference ring found (tunes pid=0)
+no block for 256 ms: INCONCLUSIVE -> NO_SOUND
+state INCONCLUSIVE -> NO_SOUND listener=22806556
+source kind=1 mix=0 loop=1 path=/tmp/po/clips/song.wav rc=0 first_seq=3524 blocks=47
+connected to listener pid=22806556 chid=1
+state NO_SOUND -> INCONCLUSIVE listener=22806556
+seq=3531 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+state INCONCLUSIVE -> LISTENING listener=22806556
+source kind=0 mix=0 loop=0 path= rc=0 first_seq=0 blocks=0
+no block for 194 ms: LISTENING -> NO_SOUND
+state LISTENING -> NO_SOUND listener=22806556
+C3 verdict held_rc=0 restart_rc=0 nosound_rc=0 rc=0

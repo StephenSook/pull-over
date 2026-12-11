@@ -49,16 +49,16 @@ The same channel also has:
 
 ## Checked against `pidin`
 
-`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log` (commit 2011beb), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
+`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log` (commit 9a881c7), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
 
 ```
      pid tid name                      uid prio
-10448931   1 mic                      1001  61f
-10448931   2 mic                      1001  40f
+23453731   1 mic                      1001  61f
+23453731   2 mic                      1001  40f
      pid tid name                      uid prio
-10448929   1 listener                 1001  60f
+23453730   1 listener                 1001  60f
      pid tid name                      uid prio
-10420253   1 pullover                 1002  59f
+23404574   1 pullover                 1002  60f
 ```
 
-`mic` main 61, `mic` network reader 40, `listener` 60, `pullover` 59. An earlier capture (commit c058fc3) caught `pullover` at `60f` while it was handling the listener's update, which is the inheritance described above.
+`mic` main 61, `mic` network reader 40, `listener` 60. `pullover` shows `60f` because it was handling the listener's update when the capture ran: the inheritance described above. Its own 59 is in its start log (`prio=59 set_fifo=0`), and an earlier capture (commit 2011beb) caught it idle at `59f`.
