@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cerrno>
 #include <cstdlib>
 #include <string>
 #include <unistd.h>
@@ -115,6 +116,30 @@ int main() {
   s.fd = -1;
   CHECK(po::wav::read_stream(s, buf, 1024) == -1);
 
-  for (const auto& p : {m, st, big, junk}) std::remove(p.c_str());
+  // A file that shrinks after it was opened ends before its header said: the samples that are
+  // still there come back, then the read fails (EIO), so tunes treats it as a failure and
+  // never as the normal end of a song.
+  const std::string shrink = write_temp(wave(mono, 1));
+  REQUIRE(po::wav::open_stream(shrink.c_str(), s) == nullptr);
+  const off_t header = static_cast<off_t>(wave(mono, 1).size() - 2 * mono.size());
+  REQUIRE(truncate(shrink.c_str(), header + 2 * 100) == 0);
+  CHECK(po::wav::read_stream(s, buf, 1024) == 100);
+  errno = 0;
+  CHECK(po::wav::read_stream(s, buf, 1024) == -1);
+  CHECK(errno == EIO);
+  po::wav::close_stream(s);
+  // Opened again, the header's size no longer fits the file, and it is refused.
+  CHECK(po::wav::open_stream(shrink.c_str(), s) != nullptr);
+
+  // An unknown chunk with size 0xffffffff: its pad byte must not wrap the skip to 0 (which
+  // would read the chunk's own bytes as headers). The skip leaves the file, so it is refused.
+  std::string wrap = wave(mono, 1);
+  const std::size_t junk_size_at = 4 + 4 + 4 + 4;  // RIFF, size, WAVE, "JUNK"
+  for (int i = 0; i < 4; ++i) wrap[junk_size_at + i] = static_cast<char>(0xff);
+  const std::string wr = write_temp(wrap);
+  CHECK(po::wav::open_stream(wr.c_str(), s) != nullptr);
+  CHECK(s.fd == -1);
+
+  for (const auto& p : {m, st, big, junk, shrink, wr}) std::remove(p.c_str());
   return result();
 }

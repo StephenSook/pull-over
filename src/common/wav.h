@@ -120,7 +120,8 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
 struct Stream {
   int fd = -1;
   unsigned channels = 0;
-  std::uint64_t left = 0;  // data-chunk bytes not read yet
+  std::uint64_t left = 0;   // data-chunk bytes not read yet
+  bool truncated = false;   // the file ended before its header said: the next read fails
 };
 
 inline void close_stream(Stream& s) noexcept {
@@ -139,6 +140,14 @@ inline const char* read_exact(int fd, void* p, std::size_t n) noexcept {
     n -= static_cast<std::size_t>(r);
   }
   return nullptr;
+}
+
+// Moves fd forward by n bytes, counted in 64 bits (a chunk size of 0xffffffff plus its pad
+// byte must not wrap to 0), and only within the file. False if that would leave the file.
+inline bool skip(int fd, std::uint64_t n, const struct stat& st) noexcept {
+  const off_t at = ::lseek(fd, 0, SEEK_CUR);
+  if (at < 0 || n > static_cast<std::uint64_t>(st.st_size) - static_cast<std::uint64_t>(at)) return false;
+  return ::lseek(fd, static_cast<off_t>(n), SEEK_CUR) != -1;
 }
 
 // Opens path and leaves the file at its data chunk. nullptr on success, or a short reason.
@@ -170,7 +179,7 @@ inline const char* open_stream(const char* path, Stream& s) noexcept {
         err = "need PCM16 16 kHz mono or stereo";
         break;
       }
-      if (::lseek(fd, static_cast<off_t>(size - 16 + (size & 1)), SEEK_CUR) == -1) err = "bad fmt chunk";
+      if (!skip(fd, static_cast<std::uint64_t>(size) - 16 + (size & 1), st)) err = "bad fmt chunk";
     } else if (!std::memcmp(ch, "data", 4)) {
       if (channels == 0) {
         err = "data before fmt";
@@ -185,7 +194,7 @@ inline const char* open_stream(const char* path, Stream& s) noexcept {
       s.channels = channels;
       s.left = size - size % (2u * channels);
       return nullptr;
-    } else if (::lseek(fd, static_cast<off_t>(size + (size & 1)), SEEK_CUR) == -1) {
+    } else if (!skip(fd, static_cast<std::uint64_t>(size) + (size & 1), st)) {
       err = "bad chunk";
     }
   }
@@ -194,10 +203,16 @@ inline const char* open_stream(const char* path, Stream& s) noexcept {
 }
 
 // Reads up to n mono samples into out. Returns the number read (0 at the end of the song),
-// or -1 with errno set when the read itself failed (for example, the disk driver is gone).
+// or -1 with errno set when the read itself failed (for example, the disk driver is gone). A
+// file that ends before its header said (it shrank after it was opened) is a failure too
+// (EIO): the samples that came are returned, and the next call fails.
 inline long read_stream(Stream& s, std::int16_t* out, std::size_t n) noexcept {
   if (s.fd == -1) {
     errno = EBADF;
+    return -1;
+  }
+  if (s.truncated) {
+    errno = EIO;
     return -1;
   }
   std::int16_t raw[2 * 1024];
@@ -208,11 +223,18 @@ inline long read_stream(Stream& s, std::int16_t* out, std::size_t n) noexcept {
   while (got < want * frame) {
     const ssize_t r = ::read(s.fd, reinterpret_cast<unsigned char*>(raw) + got, want * frame - got);
     if (r < 0) return -1;
-    if (r == 0) break;  // the file ended before its header said: play what came
+    if (r == 0) {  // the file ended before its header said
+      if (got == 0) {
+        errno = EIO;
+        return -1;
+      }
+      s.truncated = true;
+      break;
+    }
     got += static_cast<std::size_t>(r);
   }
   const std::size_t frames = got / frame;
-  s.left = got == want * frame ? s.left - got : 0;
+  s.left = s.truncated ? 0 : s.left - got;
   for (std::size_t i = 0; i < frames; ++i) {
     out[i] = s.channels == 1 ? raw[i] : static_cast<std::int16_t>((raw[2 * i] + raw[2 * i + 1]) / 2);
   }
