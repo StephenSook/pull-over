@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-loading="inner">
+  <head>
+    <!-- include:head -->
+    <title>The Pull Over phone app</title>
+    <meta name="description" content="The Pull Over phone app shows the same warning as the dash and buzzes. Prototype, not for real-world use." />
+  </head>
+  <body data-page="app">
+    <!-- include:curtain -->
+    <!-- include:header page=app -->
+    <main id="main" tabindex="-1">
+      <section class="pagehead sheet sheet--signal curve" aria-labelledby="page-h">
+        <div class="wrap">
+          <p class="hero__kicker">iPhone and Android</p>
+          <h1 id="page-h" class="display display--l" data-split>Feel it too</h1>
+          <p class="lede">A phone in the mount shows the same warning as the dash, and buzzes.</p>
+        </div>
+      </section>
+
+      <section class="sheet sheet--ink" aria-labelledby="get-h">
+        <div class="wrap phone__grid">
+          <figure class="phone__art">
+            <img src="/art/PLACEHOLDER-phone.svg" width="420" height="640" alt="Placeholder picture. The final picture will show a phone in a car mount with the same pull-over warning on its screen." />
+          </figure>
+          <div>
+            <h2 id="get-h" class="display display--m">Get the app</h2>
+            <ul class="stores" id="app-stores"></ul>
+            <noscript><p class="notice">The apps are not published yet.</p></noscript>
+            <h3 class="display display--s">Pair it with the dash</h3>
+            <ol class="plain">
+              <li>Put the phone in the mount.</li>
+              <li>Open Pull Over on the phone.</li>
+              <li>On the dash, press Pair phone and scan the code.</li>
+            </ol>
+            <p class="notice">Pairing has no password in this prototype. Anyone on the same network can read the warning state.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- include:footer page=app -->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

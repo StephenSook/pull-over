@@ -23,7 +23,8 @@ struct LinkMonitorTests {
         monitor.start(atMs: 1_000)
         #expect(monitor.display(atMs: 1_000) == .connecting)
         #expect(monitor.display(atMs: 2_499) == .connecting)
-        #expect(monitor.display(atMs: 2_500) == .lost(LostInfo(lastHeardMs: nil, lastObject: nil, reconnecting: false)))
+        // Nothing was ever heard: the silence is counted from the start of the drive.
+        #expect(monitor.display(atMs: 2_500) == .lost(LostInfo(lastHeardMs: nil, lastObject: nil, reconnecting: false, silentSinceMs: 1_000)))
     }
 
     @Test func lostAtExactly1500MsOfSilence() {
@@ -65,7 +66,8 @@ struct LinkMonitorTests {
     // MARK: No stale clear
 
     @Test func lostNeverShowsAStaleClear() {
-        for clear in ["LISTENING", "CLEARING"] {
+        // Every state but SIREN and CLEARING: nothing of it may stay on screen.
+        for clear in ["LISTENING", "INCONCLUSIVE", "NO_SOUND", "HELD"] {
             var monitor = opened()
             monitor.handle(Fixture.stateItem(Fixture.json(seq: 1, state: clear)), atMs: 100)
             let display = monitor.display(atMs: 4_100)
@@ -75,24 +77,44 @@ struct LinkMonitorTests {
             }
             #expect(display.liveObject == nil)
             let text = Presenter.screen(for: display, nowMs: 4_100)
-            #expect(text.headline == "Link lost")
-            let all = ([text.headline, text.detail ?? "", text.accessibilityLabel] + text.labels).joined(separator: " ")
+            #expect(text.word == "LINK LOST")
+            #expect(text.tone == .link)
+            #expect(text.recall == nil)
+            let all = ([text.word, text.line, text.recall ?? "", text.accessibilityLabel] + text.notices).joined(separator: " ")
             #expect(!all.localizedCaseInsensitiveContains("listening"))
             #expect(!all.localizedCaseInsensitiveContains("clear"))
             #expect(!all.localizedCaseInsensitiveContains("no siren"))
-            #expect(text.detail == "Last heard 4.0 s ago")
+            #expect(text.line == "No data for 4.0 s. This screen can not warn you now.")
+            #expect(text.reminder == "Watch the dash")
         }
     }
 
-    @Test func lostAfterASirenNamesTheSirenWithItsAge() {
+    @Test func lostAfterASirenOrClearingNamesItWithItsAge() {
         var monitor = opened()
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 1, state: "SIREN", pattern: "yelp")), atMs: 100)
         let text = Presenter.screen(for: monitor.display(atMs: 3_100), nowMs: 3_100)
-        #expect(text.headline == "Link lost")
-        #expect(text.detail == "Last heard: siren, 3.0 s ago")
+        #expect(text.word == "LINK LOST")
+        #expect(text.line == "No data for 3.0 s. This screen can not warn you now.")
+        #expect(text.recall == "Last heard: SIREN, 3.0 s ago.")
+        #expect(!text.isAlert)
+
+        // CLEARING is a fading siren, not a clear: the design reference lets
+        // a link screen recall it, with its age.
+        var other = opened()
+        other.handle(Fixture.stateItem(Fixture.json(seq: 1, state: "CLEARING")), atMs: 100)
+        #expect(Presenter.screen(for: other.display(atMs: 2_100), nowMs: 2_100).recall == "Last heard: CLEARING, 2.0 s ago.")
     }
 
-    @Test func aClosedConnectionIsLostAtOnceAndNeedsAFreshState() {
+    @Test func lostBeforeAnythingWasHeardCountsFromTheStart() {
+        var monitor = LinkMonitor()
+        monitor.start(atMs: 1_000)
+        let text = Presenter.screen(for: monitor.display(atMs: 3_500), nowMs: 3_500)
+        #expect(text.word == "LINK LOST")
+        #expect(text.line == "No data for 2.5 s. This screen can not warn you now.")
+        #expect(text.recall == nil)
+    }
+
+    @Test func aClosedConnectionNeedsAFreshState() {
         var monitor = opened()
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 7)), atMs: 100)
         monitor.handle(.connectionClosed("reset"), atMs: 200)
@@ -101,12 +123,7 @@ struct LinkMonitorTests {
         monitor.handle(.connectionOpened, atMs: 700)
         monitor.handle(Fixture.heartbeat, atMs: 750)
         // Heartbeats alone on a new connection do not bring back the old state.
-        guard case .lost(let info) = monitor.display(atMs: 760) else {
-            Issue.record("live without a fresh state")
-            return
-        }
-        #expect(info.reconnecting)
-        #expect(Presenter.screen(for: monitor.display(atMs: 760), nowMs: 760).detail == "Reconnecting")
+        #expect(monitor.display(atMs: 760) == .connecting)
 
         // The bridge re-sends its latest object (same seq): that confirms it.
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 7)), atMs: 800)
@@ -126,7 +143,10 @@ struct LinkMonitorTests {
         var monitor = opened()
         monitor.handle(Fixture.stateItem(Fixture.json(v: "2", seq: 1)), atMs: 100)
         #expect(monitor.display(atMs: 100) == .error(.unsupportedVersion(2)))
-        #expect(Presenter.screen(for: monitor.display(atMs: 100), nowMs: 100).detail == "Unknown protocol version 2")
+        let versionError = Presenter.screen(for: monitor.display(atMs: 100), nowMs: 100)
+        #expect(versionError.word == "LINK ERROR")
+        #expect(versionError.line == "Bad data from the car. This screen can not warn you now.")
+        #expect(versionError.facts == [ScreenFact("Error", "Unknown protocol version 2")])
     }
 
     @Test func aLinkErrorHoldsUntilAValidStateOnANewConnection() {
@@ -180,8 +200,8 @@ struct LinkMonitorTests {
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 1)), atMs: 100)
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 5, state: "SIREN")), atMs: 200)
         #expect(monitor.display(atMs: 200).isLiveSiren)
-        // Same seq, different body: treated as the same object, not a change.
-        monitor.handle(Fixture.stateItem(Fixture.json(seq: 5, state: "LISTENING")), atMs: 300)
+        // The identical frame confirms the existing SIREN.
+        monitor.handle(Fixture.stateItem(Fixture.json(seq: 5, state: "SIREN")), atMs: 300)
         #expect(monitor.display(atMs: 300).isLiveSiren)
         #expect(monitor.current?.receivedAtMs == 200)
         #expect(monitor.current?.confirmedAtMs == 300)
@@ -202,8 +222,9 @@ struct LinkMonitorTests {
         #expect(info.lastKnown?.object.state == .siren)
         #expect(info.lastKnown?.atMs == 600)
         let text = Presenter.liveScreen(info, nowMs: 4_600)
-        #expect(text.headline == "Warning system down")
-        #expect(text.detail == "Last known: siren, 4.0 s ago")
+        #expect(text.word == "STATE SERVICE DOWN")
+        #expect(text.line == "No warnings on this screen now.")
+        #expect(text.recall == "Last state: SIREN, 4.0 s ago.")
         // Still live: heartbeats keep it so.
         monitor.handle(Fixture.heartbeat, atMs: 1_200)
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 3, state: "RESTARTING")), atMs: 1_300)
@@ -213,7 +234,8 @@ struct LinkMonitorTests {
         }
         // RESTARTING after STATE_DOWN keeps the last real state.
         #expect(restarting.lastKnown?.object.state == .siren)
-        #expect(Presenter.liveScreen(restarting, nowMs: 1_300).headline == "Restarting")
+        #expect(Presenter.liveScreen(restarting, nowMs: 1_300).word == "RESTARTING")
+        #expect(Presenter.liveScreen(restarting, nowMs: 1_300).line == "The listener is coming back.")
     }
 
     @Test func stateDownAsTheFirstStateSaysThereIsNoEarlierState() {
@@ -224,7 +246,7 @@ struct LinkMonitorTests {
             return
         }
         #expect(info.lastKnown == nil)
-        #expect(Presenter.liveScreen(info, nowMs: 100).detail == "No earlier state")
+        #expect(Presenter.liveScreen(info, nowMs: 100).recall == "Last state not known.")
     }
 
     @Test func otherStatesCarryNoLastKnown() {

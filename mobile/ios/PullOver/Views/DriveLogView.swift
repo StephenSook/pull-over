@@ -2,46 +2,63 @@ import PullOverCore
 import SwiftData
 import SwiftUI
 
+/// Each siren during a drive, saved on this phone only.
 struct DriveLogView: View {
     @Environment(\.modelContext) private var context
     @Environment(AppModel.self) private var model
     @Environment(DriveSession.self) private var session
+    @Environment(\.colorScheme) private var scheme
     @Query(sort: \SirenEpisode.startedAt, order: .reverse) private var episodes: [SirenEpisode]
     @State private var confirmDeleteAll = false
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if episodes.isEmpty {
-                    ContentUnavailableView(
-                        "No sirens logged",
-                        systemImage: "list.bullet.rectangle",
-                        description: Text("Each siren during a drive is saved here, on this phone only.")
-                    )
-                } else {
-                    List {
-                        if let problem = model.logStoreProblem {
-                            Text(problem).foregroundStyle(.red)
-                        }
-                        ForEach(episodes) { episode in
-                            EpisodeRow(episode: episode)
-                        }
-                        .onDelete(perform: delete)
-                    }
-                }
-            }
-            .navigationTitle("Drive log")
-            .toolbar {
+        let theme = BrandTheme(scheme)
+        List {
+            BrandHeader(title: ["Drive log"], lede: "Each siren, saved on this phone only.") {
                 if !episodes.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Delete all", role: .destructive) { confirmDeleteAll = true }
-                    }
+                    Button("Delete all") { confirmDeleteAll = true }
+                        .font(.poBodyStrong)
+                        .foregroundStyle(theme.text)
+                        .frame(minHeight: Space.tap)
+                        .buttonStyle(.borderless)
                 }
             }
-            .confirmationDialog("Delete every logged siren?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
-                Button("Delete all", role: .destructive, action: deleteAll)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .deleteDisabled(true)
+
+            if let problem = model.logStoreProblem {
+                NoticeBox(heading: "Log not saved") {
+                    Text(problem)
+                }
+                .brandRow()
+                .deleteDisabled(true)
             }
-            .sourceBanner(session.sourceLabel, note: session.sourceNote)
+
+            if episodes.isEmpty {
+                NoticeBox(heading: "No sirens yet") {
+                    Text("A siren during a drive shows up here.")
+                }
+                .brandRow()
+                .deleteDisabled(true)
+            } else {
+                ForEach(episodes) { episode in
+                    EpisodeCard(episode: episode)
+                        .brandRow()
+                }
+                .onDelete(perform: delete)
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .brandGround(statusStrip: true)
+        .confirmationDialog("Delete every logged siren?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+            Button("Delete all", role: .destructive, action: deleteAll)
+        }
+        .sourceChips(session.sourceChips)
+        .onChange(of: session.display.isLiveSiren) { _, isSiren in
+            if isSiren { confirmDeleteAll = false }
         }
     }
 
@@ -60,52 +77,73 @@ struct DriveLogView: View {
     }
 }
 
-private struct EpisodeRow: View {
+private extension View {
+    /// A list row with no system chrome, with room for the hard shadow.
+    func brandRow() -> some View {
+        listRowInsets(EdgeInsets(
+            top: Space.s8, leading: Space.page,
+            bottom: Space.s8 + HardShadow.rest.height, trailing: Space.page + HardShadow.rest.width
+        ))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+}
+
+private struct EpisodeCard: View {
     let episode: SirenEpisode
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Image(systemName: "light.beacon.max.fill")
-                    .foregroundStyle(ToneStyle.color("alert"))
-                    .accessibilityHidden(true)
-                Text("Siren")
-                    .font(.headline)
+        PosterCard {
+            WrapLayout(spacing: Space.s8, lineSpacing: Space.s8) {
+                Text("Siren").cardHeading()
                 if let pattern = SirenPattern(rawValue: episode.pattern), pattern != .none {
-                    Text(Presenter.patternWord(pattern))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    BrandChip(text: Presenter.patternWord(pattern))
                 }
-                Spacer()
-                if let label = Presenter.sourceLabel(StateSource(rawValue: episode.source)) {
-                    Text(label)
-                        .font(.caption.bold())
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(ToneStyle.replayBackground, in: Capsule())
+                if let label = SirenEpisodeRecord.storedSourceLabel(episode.source) {
+                    BrandChip(text: label)
                 }
             }
-            HStack {
-                Text(episode.startedAt, format: .dateTime.month(.abbreviated).day().hour().minute().second())
-                Text(Presenter.duration(ms: episode.durationMs))
-            }
-            .font(.subheadline)
-            Label(linkText, systemImage: episode.linkStayedLive ? "link" : "exclamationmark.triangle")
-                .font(.subheadline)
-                .foregroundStyle(episode.linkStayedLive ? Color.secondary : ToneStyle.color("caution"))
+            FactRow(
+                name: episode.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute().second()),
+                value: Presenter.duration(ms: episode.durationMs)
+            )
+            StatusPill(text: episode.linkStayedLive ? "Link live" : linkProblem, isOn: episode.linkStayedLive)
+            Text(endText)
+                .font(.poSmall)
         }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 
-    private var linkText: String {
+    private var linkProblem: String {
         switch SirenEpisodeRecord.EndReason(storageValue: episode.endReason) {
-        case .stateChanged(let state): "Link live. Ended: \(Presenter.stateWord(state).lowercased())"
-        case .driveEnded: "Link live. Drive ended"
-        case .linkLost: "Link lost during the siren"
-        case .linkError: "Link error during the siren"
-        case nil: episode.linkStayedLive ? "Link live" : "Link not live"
+        case .linkError: "Link error"
+        default: "Link lost"
         }
+    }
+
+    private var endText: String {
+        switch SirenEpisodeRecord.EndReason(storageValue: episode.endReason) {
+        case .stateChanged(let state): "Then: \(Presenter.stateWord(state))."
+        case .driveEnded: "The drive ended."
+        case .linkLost: "The link was lost during the siren."
+        case .linkError: "Bad data arrived during the siren."
+        case nil: episode.linkStayedLive ? "The link stayed live." : "The link did not stay live."
+        }
+    }
+
+    private var spoken: String {
+        var parts = ["Siren"]
+        if let pattern = SirenPattern(rawValue: episode.pattern), pattern != .none {
+            parts.append(Presenter.patternWord(pattern))
+        }
+        if let label = SirenEpisodeRecord.storedSourceLabel(episode.source) {
+            parts.append("\(label), not live data")
+        }
+        parts.append(episode.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+        parts.append("lasted \(Presenter.duration(ms: episode.durationMs))")
+        parts.append(episode.linkStayedLive ? "Link live" : linkProblem)
+        parts.append(endText)
+        return parts.joined(separator: ". ")
     }
 }

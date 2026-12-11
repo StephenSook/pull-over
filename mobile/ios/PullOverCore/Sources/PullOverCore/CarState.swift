@@ -60,8 +60,8 @@ public struct CarState: Sendable, Equatable, Codable {
     public var ai: AIStatus
     public var side: PullOverSide
     public var source: StateSource
-    public var procs: [String: Int]?
-    public var qnx: String?
+    public var procs: [String: Int]
+    public var qnx: String
 
     enum CodingKeys: String, CodingKey {
         case v, seq, state, pattern, trend, ref, ai, side, source, procs, qnx
@@ -73,7 +73,7 @@ public struct CarState: Sendable, Equatable, Codable {
     public init(
         v: Int = 1, seq: Int, bootID: String, state: WarningState, sinceMs: Int = 0, ageMs: Int = 64,
         pattern: SirenPattern = .none, trend: Trend = .unknown, ref: ReferenceStatus = .ok, ai: AIStatus = .on,
-        side: PullOverSide = .right, source: StateSource = .live, procs: [String: Int]? = nil, qnx: String? = nil
+        side: PullOverSide = .right, source: StateSource = .live, procs: [String: Int] = [:], qnx: String = ""
     ) {
         self.v = v
         self.seq = seq
@@ -132,7 +132,13 @@ public enum StateParser {
         if object.seq < 0 { return .failure(.malformed("negative seq")) }
         if object.sinceMs < 0 { return .failure(.malformed("negative since_ms")) }
         if object.ageMs < 0 { return .failure(.malformed("negative age_ms")) }
+        if object.procs.values.contains(where: { $0 < 0 }) { return .failure(.malformed("negative process id")) }
         if object.bootID.isEmpty { return .failure(.malformed("empty boot_id")) }
+        let maxExactInteger = 9_007_199_254_740_991
+        if [object.seq, object.sinceMs, object.ageMs].contains(where: { $0 > maxExactInteger })
+            || object.procs.values.contains(where: { $0 > maxExactInteger }) {
+            return .failure(.malformed("integer out of range"))
+        }
         return .success(object)
     }
 

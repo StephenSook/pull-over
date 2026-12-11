@@ -39,6 +39,14 @@ public struct SirenEpisodeRecord: Sendable, Equatable {
     public var durationMs: Int
     public var pattern: SirenPattern
     public var source: StateSource
+    public var isPlaceholder = false
+    public var storageSource: String { isPlaceholder ? "PLACEHOLDER" : source.rawValue }
+
+    public static func storedSourceLabel(_ value: String) -> String? {
+        if value == "PLACEHOLDER" { return Presenter.placeholderLabel }
+        return Presenter.sourceLabel(StateSource(rawValue: value))
+    }
+
     /// True when the link stayed live from the start to the end of the episode.
     public var linkStayedLive: Bool
     public var endReason: EndReason
@@ -54,7 +62,11 @@ public struct EpisodeTracker: Sendable {
 
     public private(set) var open: Open?
 
-    public init() {}
+    private let isPlaceholder: Bool
+
+    public init(isPlaceholder: Bool = false) {
+        self.isPlaceholder = isPlaceholder
+    }
 
     /// Feed every display change. Returns the episode that this display closes, if any.
     public mutating func observe(_ display: LinkDisplay, atMs now: Int, wallClock: Date) -> SirenEpisodeRecord? {
@@ -81,8 +93,9 @@ public struct EpisodeTracker: Sendable {
             return close(atMs: now, linkStayedLive: false, reason: .linkLost)
         case .error:
             return close(atMs: now, linkStayedLive: false, reason: .linkError)
-        case .idle, .connecting:
-            // The link was live up to the moment the drive ended.
+        case .connecting:
+            return close(atMs: now, linkStayedLive: false, reason: .linkLost)
+        case .idle:
             return close(atMs: now, linkStayedLive: true, reason: .driveEnded)
         }
     }
@@ -101,6 +114,7 @@ public struct EpisodeTracker: Sendable {
             durationMs: max(0, now - episode.startedAtMs),
             pattern: episode.pattern,
             source: episode.source,
+            isPlaceholder: isPlaceholder,
             linkStayedLive: linkStayedLive,
             endReason: reason
         )

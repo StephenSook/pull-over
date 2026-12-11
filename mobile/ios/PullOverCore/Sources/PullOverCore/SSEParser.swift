@@ -23,23 +23,36 @@ public enum SSEItem: Sendable, Equatable {
 }
 
 public enum SSEParserError: Error, Equatable, Sendable {
+    case invalidUTF8
     case lineTooLong(limit: Int)
+    /// One event held more bytes than the per-event limit before its blank line.
+    case eventTooLarge(limit: Int)
 }
 
 public struct SSEParser: Sendable {
     public static let defaultMaxLineBytes = 64 * 1024
+    /// Far above any protocol v1 state object, which is a few hundred bytes.
+    public static let defaultMaxEventBytes = 64 * 1024
 
     public let maxLineBytes: Int
+    public let maxEventBytes: Int
     private var line: [UInt8] = []
     private var afterCR = false
     private var bomChecked = false
     private var bomPrefix: [UInt8] = []
     private var eventType = ""
     private var dataLines: [String] = []
+    /// Bytes held for the event being built: every data value plus one byte
+    /// per data line, so a flood of empty `data` lines is counted too.
+    private var dataBytes = 0
     private var lastEventID: String?
 
-    public init(maxLineBytes: Int = SSEParser.defaultMaxLineBytes) {
+    public init(
+        maxLineBytes: Int = SSEParser.defaultMaxLineBytes,
+        maxEventBytes: Int = SSEParser.defaultMaxEventBytes
+    ) {
         self.maxLineBytes = maxLineBytes
+        self.maxEventBytes = maxEventBytes
     }
 
     /// Feeds a chunk and returns every item it completes, in order.
@@ -82,31 +95,46 @@ public struct SSEParser: Sendable {
         switch byte {
         case 0x0D: // CR
             afterCR = true
-            return endLine()
+            return try endLine()
         case 0x0A: // LF
             if afterCR {
                 afterCR = false
                 return nil
             }
-            return endLine()
+            return try endLine()
         default:
             afterCR = false
             if line.count >= maxLineBytes {
                 line = []
                 throw SSEParserError.lineTooLong(limit: maxLineBytes)
             }
+            // The event being built plus the line being read stay under one
+            // cap, so a bridge that never sends the blank line can not make
+            // the phone hold more than this.
+            if dataBytes + line.count >= maxEventBytes {
+                dropEvent()
+                throw SSEParserError.eventTooLarge(limit: maxEventBytes)
+            }
             line.append(byte)
             return nil
         }
     }
 
-    private mutating func endLine() -> SSEItem? {
-        let text = String(decoding: line, as: UTF8.self)
-        line = []
-        return process(line: text)
+    private mutating func endLine() throws -> SSEItem? {
+        defer { line = [] }
+        guard let text = String(bytes: line, encoding: .utf8) else { throw SSEParserError.invalidUTF8 }
+        return try process(line: text)
     }
 
-    private mutating func process(line text: String) -> SSEItem? {
+    /// Forgets the event being built and the line being read.
+    private mutating func dropEvent() {
+        line = []
+        eventType = ""
+        dataLines = []
+        dataBytes = 0
+    }
+
+    private mutating func process(line text: String) throws -> SSEItem? {
         if text.isEmpty {
             return dispatch()
         }
@@ -129,6 +157,13 @@ public struct SSEParser: Sendable {
         case "event":
             eventType = value
         case "data":
+            // Counted before it is kept: the value and its line break.
+            let cost = value.utf8.count + 1
+            if dataBytes + cost > maxEventBytes {
+                dropEvent()
+                throw SSEParserError.eventTooLarge(limit: maxEventBytes)
+            }
+            dataBytes += cost
             dataLines.append(value)
         case "id":
             if !value.contains("\u{0}") { lastEventID = value }
@@ -142,6 +177,7 @@ public struct SSEParser: Sendable {
         defer {
             eventType = ""
             dataLines = []
+            dataBytes = 0
         }
         guard !dataLines.isEmpty else { return nil }
         let type = eventType.isEmpty ? "message" : eventType

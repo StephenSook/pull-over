@@ -1,8 +1,8 @@
 """Pure-integer reference for the Pull Over int8 SirenNet. The C++ must match it bit for bit.
 
 Tensors are channel-major: activations [C][H][W], input [32 frames][64 mels] as
-one channel, conv weights [out][in][3][3], fc weights [2][32]. All scales are
-symmetric (zero point 0), so zero padding is the integer 0.
+one channel, conv weights [out][in][3][3], fc weights [2][C3] (C3 = 32 in runs 1
+and 2). All scales are symmetric (zero point 0), so zero padding is the integer 0.
 
 Input quantisation (the only float step, float32 throughout):
     t = (logmel - IN_MU) * IN_K                      # two float32 ops, no FMA
@@ -20,7 +20,8 @@ Head:
     acc[k]   = FC_B[k] + sum_c FC_W[k][c] * sum[c]            (int32)
     logit[k] = clamp(requant(acc[k], FC_MULT, FC_SHIFT), -127, 127)   (int8)
 The 1/32 of the average pool is folded into FC_MULT and FC_B.
-Index 0 = not_siren, 1 = siren. Siren when logit[1] > logit[0].
+Index 0 = not_siren, 1 = siren. The exported model calls a siren when
+int(logit[1]) - int(logit[0]) > kSirenMarginThreshold. The current threshold is 4.
 """
 from __future__ import annotations
 

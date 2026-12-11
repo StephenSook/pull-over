@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Mock QNX bridge (state protocol v1) from a replay file.")
     parser.add_argument("--replay", type=Path, default=DEFAULT_REPLAY)
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--no-loop", action="store_true", help="stop at the end of the file instead of looping")
     parser.add_argument("--stall-at-ms", type=int)
     parser.add_argument("--stall-for-ms", type=int)

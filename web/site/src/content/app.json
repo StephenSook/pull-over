@@ -1,0 +1,7 @@
+{
+  "note": "TODO: set each url when the app is published. An empty url shows 'Not published yet'.",
+  "stores": [
+    { "name": "iPhone", "action": "Get it for iPhone", "url": "" },
+    { "name": "Android", "action": "Get it for Android", "url": "" }
+  ]
+}

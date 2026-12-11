@@ -51,25 +51,32 @@ final class DriveSession {
         return false
     }
 
-    /// Shown on every screen while it is not nil.
-    var sourceLabel: String? {
-        if isDemo { return "REPLAY" }
+    /// What the data is when it is not live. A demo drive is always a replay.
+    private var shownSource: StateSource? {
         guard isActive else { return nil }
-        return Presenter.sourceLabel(latestObject?.source)
+        let source = latestObject?.source
+        if isDemo, source != .mixed { return .replay }
+        return source
     }
 
-    var sourceNote: String? {
-        if case .demo(let isPlaceholder) = mode {
-            return isPlaceholder ? "Demo drive. Placeholder data, not a real QNX run." : "Demo drive. Recorded QNX run, not live."
-        }
-        switch sourceLabel {
-        case "REPLAY": return "Recorded data, not live"
-        case "MIXED": return "Recorded sound mixed in, not all live"
-        default: return nil
-        }
+    var isPlaceholder: Bool {
+        if case .demo(let isPlaceholder) = mode { return isPlaceholder }
+        return false
     }
 
-    var screen: ScreenText { Presenter.screen(for: display, nowMs: nowMs) }
+    /// The short source word for small places: "REPLAY", "MIXED" or nil.
+    var sourceLabel: String? {
+        if screen.recall != nil && screen.tone == .link, shownSource == .live { return "LIVE" }
+        return Presenter.sourceLabel(shownSource)
+    }
+
+    /// The source chips. Shown on every screen while there are any.
+    var sourceChips: [String] {
+        guard isActive else { return [] }
+        return Presenter.sourceChips(source: shownSource, placeholder: isPlaceholder, recalled: screen.recall != nil && screen.tone == .link)
+    }
+
+    var screen: ScreenText { Presenter.screen(for: display, nowMs: nowMs, lastAccepted: monitor.current) }
 
     // MARK: - Starting and stopping
 
@@ -78,8 +85,8 @@ final class DriveSession {
         mode = .live(pairing)
         begin(driveName: "Drive")
         let client = StateStreamClient(stateURL: pairing.stateURL)
-        let sink: @Sendable (LinkInput) async -> Void = { [weak self] input in
-            await self?.receive(input)
+        let sink: @Sendable (LinkInput) async -> Bool = { [weak self] input in
+            await self?.receive(input) ?? false
         }
         // The stream is read off the main actor; each input hops back to it.
         feedTask = Task.detached {
@@ -133,6 +140,7 @@ final class DriveSession {
         nowMs = now
         if wasActive {
             activity.end()
+            UIApplication.shared.isIdleTimerDisabled = false
         }
         endBackgroundTask()
     }
@@ -165,12 +173,18 @@ final class DriveSession {
 
     private func begin(driveName: String) {
         monitor.start(atMs: elapsedMs())
-        tracker = EpisodeTracker()
+        tracker = EpisodeTracker(isPlaceholder: isPlaceholder)
         latestObject = nil
         demoFinished = false
         refresh()
         activity.start(driveName: driveName, content: contentState())
+        // The warning screen stays awake for the whole drive.
+        UIApplication.shared.isIdleTimerDisabled = true
         startTicking()
+        #if DEBUG
+        // Screenshot runs must not stop on the permission question.
+        if DebugLaunch.isScripted { return }
+        #endif
         Task { await notifier.requestAuthorizationIfNeeded() }
     }
 
@@ -184,10 +198,12 @@ final class DriveSession {
         }
     }
 
-    private func receive(_ input: LinkInput) {
-        guard isActive else { return }
+    @discardableResult
+    private func receive(_ input: LinkInput) -> Bool {
+        guard isActive, !Task.isCancelled else { return false }
         monitor.handle(input, atMs: elapsedMs())
         refresh()
+        return !monitor.streamFailed
     }
 
     private func refresh() {
@@ -224,6 +240,12 @@ final class DriveSession {
                 notifier.clearSiren()
             }
         }
+        // VoiceOver hears every change of meaning, not only the siren.
+        let before = Presenter.screen(for: previous, nowMs: nowMs).key
+        let after = Presenter.screen(for: next, nowMs: nowMs)
+        if !(isSiren && !wasSiren), before != after.key {
+            AccessibilityNotification.Announcement(after.accessibilityLabel).post()
+        }
         // The phone lost the car: a distinct, gentler pattern so a driver who
         // cannot hear still knows this phone stopped being a second sense.
         var wasLive = false
@@ -237,16 +259,21 @@ final class DriveSession {
     }
 
     private func contentState() -> PullOverActivityAttributes.ContentState {
-        let text = screen
+        Self.activityContent(text: screen, display: display, sourceLabel: sourceLabel, isPlaceholder: isPlaceholder)
+    }
+
+    /// What the Live Activity shows for a screen.
+    static func activityContent(
+        text: ScreenText, display: LinkDisplay, sourceLabel: String?, isPlaceholder: Bool
+    ) -> PullOverActivityAttributes.ContentState {
         var age: String?
-        var side: String?
         if case .live(let info) = display {
-            age = "Audio age \(Presenter.duration(ms: info.object.ageMs))"
-            if info.object.state == .siren { side = info.object.side.rawValue }
+            age = "Sound age \(Presenter.duration(ms: info.object.ageMs))"
         }
         return PullOverActivityAttributes.ContentState(
-            headline: text.headline, detail: text.detail, symbol: text.symbol, tone: text.tone.rawValue,
-            sourceLabel: sourceLabel, ageText: age, pullOverSide: side
+            word: text.word, action: text.action, line: text.recall.map { "\(text.line) \($0)" } ?? text.line,
+            shape: text.shape.rawValue, tone: text.tone.rawValue, sourceLabel: sourceLabel,
+            isPlaceholder: isPlaceholder, ageText: age, reminder: text.reminder
         )
     }
 

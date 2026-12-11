@@ -6,20 +6,24 @@ import Foundation
 /// needs no protocol code.
 struct PullOverActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable, Sendable {
-        /// "Siren", "Listening", "Link lost" ...
-        var headline: String
-        /// "Pull over right", "Last heard 3.0 s ago" ...
-        var detail: String?
-        /// SF Symbol name, one shape per state.
-        var symbol: String
-        /// Tone raw value: alert, calm, caution, muted, fault.
+        /// The state word: "SIREN", "LISTENING", "LINK LOST" ...
+        var word: String
+        /// "PULL OVER RIGHT" during a siren, nil otherwise.
+        var action: String?
+        /// One short sentence: "No siren heard."
+        var line: String
+        /// StateShape raw value: ring, arrow-right, unlink ...
+        var shape: String
+        /// Tone raw value: calm, alert, caution, fault or link.
         var tone: String
         /// "REPLAY" or "MIXED" when the data is not live.
         var sourceLabel: String?
-        /// "Audio age 64 ms" while the link is live.
+        /// The replay is hand-made placeholder data, not a QNX run.
+        var isPlaceholder: Bool
+        /// "Sound age 64 ms" while the link is live.
         var ageText: String?
-        /// "right" or "left" during a siren, for the arrow.
-        var pullOverSide: String?
+        /// "Watch the dash" on screens where this phone can not warn.
+        var reminder: String?
     }
 
     /// "Drive" or "Demo drive".

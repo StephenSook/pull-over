@@ -1,0 +1,19 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#ffd400" />
+<link rel="icon" href="/art/mark.svg" type="image/svg+xml" />
+<script>
+  // Before the first paint: reduced motion gets no loader at all, and a
+  // visitor who has seen the intro in this tab gets the short one.
+  (function () {
+    var d = document.documentElement;
+    d.classList.add('js');
+    try {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) d.removeAttribute('data-loading');
+      else if (sessionStorage.getItem('po.seen')) d.setAttribute('data-loading', 'inner');
+    } catch (e) {
+      d.removeAttribute('data-loading');
+    }
+  })();
+</script>
+<noscript><style>.curtain{display:none!important}</style></noscript>

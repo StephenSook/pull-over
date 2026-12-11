@@ -9,7 +9,7 @@ final class SirenEpisode {
     var durationMs: Int
     /// wail, yelp, hilo or none.
     var pattern: String
-    /// LIVE, REPLAY or MIXED.
+    /// LIVE, REPLAY, MIXED or PLACEHOLDER.
     var source: String
     /// True when the link stayed live from start to end.
     var linkStayedLive: Bool
@@ -20,8 +20,20 @@ final class SirenEpisode {
         startedAt = record.startedAt
         durationMs = record.durationMs
         pattern = record.pattern.rawValue
-        source = record.source.rawValue
+        source = record.storageSource
         linkStayedLive = record.linkStayedLive
         endReason = record.endReason.storageValue
     }
+
+    #if DEBUG
+    /// Sample rows for screenshots.
+    init(startedAt: Date, durationMs: Int, pattern: String, source: String, linkStayedLive: Bool, endReason: String) {
+        self.startedAt = startedAt
+        self.durationMs = durationMs
+        self.pattern = pattern
+        self.source = source
+        self.linkStayedLive = linkStayedLive
+        self.endReason = endReason
+    }
+    #endif
 }
