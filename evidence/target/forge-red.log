@@ -1,0 +1,27 @@
+# test: tests/target/forge.sh  tag: red
+# started: 2026-12-10 19:42:30 EST
+# commit: 91acae4 (code under test clean)
+# guest command: sh /tmp/po/tests/forge.sh
+# rc: 1
+
+source kind=wav mix=0 loop=1 rc=0 first_seq=378 blocks=47
+status state=SIREN block_state=SIREN mic_seq=425 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3510299 mic=3530785 pullover=3502109 classifier=0 tunes=0
+== forge as uid 1000 (an ordinary process on the box)
+FORGE as uid=1000 pid=3588131; served before: state=SIREN listener=3510299 mic_seq=427
+FORGE served forged state: state=LISTENING listener=3588131 (forger pid 3588131) mic_seq=marker+0
+FORGE served after: state=SIREN listener=3510299 mic_seq=434
+FORGE result rounds=20 accepted=20 refused=0 served_forged=20 listener_unchanged=1 -> FAIL (forgery got through)
+== forge as uid 1001 (a process sharing the warning path's uid)
+FORGE as uid=1001 pid=3608611; served before: state=SIREN listener=3510299 mic_seq=435
+FORGE open(/dev/pullover, O_WRONLY) refused errno=13 (Permission denied)
+FORGE served after: state=SIREN listener=3510299 mic_seq=438
+FORGE result rounds=0 accepted=0 refused=0 served_forged=0 listener_unchanged=1 -> PASS (forgery refused)
+status state=SIREN block_state=SIREN mic_seq=439 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3510299 mic=3530785 pullover=3502109 classifier=0 tunes=0
+== pullover log
+writer is listener pid=3510299
+state LISTENING -> SIREN listener=3510299
+writer is listener pid=3588131
+state SIREN -> LISTENING listener=3588131
+writer is listener pid=3510299
+state LISTENING -> SIREN listener=3510299
+FORGE verdict uid1000_rc=1 uid1001_rc=0 rc=1
