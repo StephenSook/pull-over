@@ -71,6 +71,9 @@ namespace proto = po::proto;
 constexpr unsigned kUserUid = 1000;
 constexpr int kDefaultPort = 8080;
 constexpr std::size_t kMaxClients = 16;
+// State streams never hold the last slot (Codex round 3): with this many open, a new stream
+// gets 503, so the paired phone's settings request can always connect.
+constexpr std::size_t kMaxStreams = kMaxClients - 1;
 constexpr std::size_t kInMax = 2048;
 constexpr std::int64_t kTickNs = 100'000'000;       // read pullover every 100 ms
 constexpr std::int64_t kReadBoundNs = 250'000'000;  // pullover must answer within this
@@ -562,6 +565,12 @@ bool handle(Client& c, std::int64_t now) {
     if (t - g_last_refresh >= kTickNs) refresh(t);
   }
   if (method == "GET" && path == "/state") {
+    std::size_t streams = 0;
+    for (const auto& o : g.c) streams += o.fd != -1 && o.sse;
+    if (streams >= kMaxStreams) {
+      reply(c, "503 Service Unavailable", "application/json", "{\"reason\":\"too many state streams\"}");
+      return true;
+    }
     static const char head[] =
         "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\n"
         "Access-Control-Allow-Origin: *\r\nConnection: keep-alive\r\n\r\n";
