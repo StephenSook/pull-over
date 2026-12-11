@@ -97,6 +97,31 @@ describe('the hero says what the tests were', () => {
   });
 });
 
+describe('the pictures are real stills from bench tests, not promises', () => {
+  const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
+  const app = readFileSync(join(WEB, 'site', 'app', 'index.html'), 'utf8');
+  const art = join(WEB, 'site', 'public', 'art');
+
+  it('the hero shows the dash still from the PO-T1 take, with its caption', () => {
+    expect(home).toContain('src="/art/dash-siren-bench.webp"');
+    expect(home).toContain('<figcaption>The dash during a recorded-siren bench test in a QNX 8.0 guest.</figcaption>');
+    expect(statSync(join(art, 'dash-siren-bench.webp')).size).toBeGreaterThan(1000);
+  });
+
+  it('the phone sections show the Pixel still from the Android record, with its caption', () => {
+    for (const page of [home, app]) {
+      expect(page).toContain('src="/art/phone-siren-bench.webp"');
+      expect(page).toContain('<figcaption>The Android app on a Pixel 10 during a recorded-siren bench test, reading the QNX stream over USB.</figcaption>');
+    }
+    expect(statSync(join(art, 'phone-siren-bench.webp')).size).toBeGreaterThan(1000);
+  });
+
+  it('no placeholder picture is left to promise a final one', () => {
+    expect(readdirSync(art).filter((f) => /placeholder/i.test(f))).toEqual([]);
+    for (const page of [home, app]) expect(page).not.toMatch(/placeholder picture|final picture/i);
+  });
+});
+
 describe('what the site says about phones matches the phone record', () => {
   const pages = ['index.html', 'app/index.html', 'how/index.html'].map((p) => readFileSync(join(WEB, 'site', p), 'utf8'));
   const how = pages[2]!;
@@ -164,6 +189,7 @@ describe('never-say phrases on public copy', () => {
     [/still raised the warning after the AI check was killed/i, 'AI-kill result overstated: only the siren alone warned; under music it did not'],
     [/\b(?:SLM|QNX|stereo|restart\w*)\b[^.]{0,80}\b(?:at once|immediately|instantly|quickly)\b|\b(?:at once|immediately|instantly|quickly)\b[^.]{0,80}\b(?:SLM|QNX|stereo|restart\w*)\b/i, 'speed word next to SLM, QNX, the stereo or a restart (licence 4.6(i); no timing claims)'],
     [/time in (NO SOUND|NOT SURE|LISTENING|SIREN|CLEARING|HELD)/i, 'timing shown from a recording'],
+    [/final picture/i, 'a promise of a picture that does not exist; show a real still'],
   ];
   const surfaces = [
     ...['index.html', 'judge/index.html', 'evidence/index.html', 'how/index.html', 'app/index.html'].map((p) => join(WEB, 'site', p)),
