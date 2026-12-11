@@ -11,6 +11,7 @@
 		138B0B5E97A30350B17DC9C2 /* StatePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 440128409528D8E1B02433D5 /* StatePalette.swift */; };
 		15120DECD72B0F39E419C8FB /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F03045437232908723153E /* PairingView.swift */; };
 		1655D779CB00C87403F60328 /* QRScanPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3378485374092064626F43CD /* QRScanPanel.swift */; };
+		1E088E23E7065873A38A1430 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = DF6167F326391B3C4C2E0B1D /* PrivacyInfo.xcprivacy */; };
 		1E4E1CA2B3B3F01773E6DD47 /* PullOverActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */; };
 		1F6EEA6119A6778714FA7556 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EDBEE72C93BB3CF67ED77B86 /* Assets.xcassets */; };
 		24B7AAF6081C147B699FD643 /* AlertNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BAA2A9210FB5ED218C7CB9 /* AlertNotifier.swift */; };
@@ -121,6 +122,7 @@
 		CADFE0D6537EF75FB7A149C2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D85319BA6EC7A1BD3F0A8E1C /* BarlowCondensed-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-ExtraBold.ttf"; sourceTree = "<group>"; };
 		DB89FE4B7000C5BE577AA2AB /* PullOverApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullOverApp.swift; sourceTree = "<group>"; };
+		DF6167F326391B3C4C2E0B1D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E2EC054E06E23936F095DB31 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
 		EA03B2F555A6EE7761883DA3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		EDBEE72C93BB3CF67ED77B86 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -250,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				CADFE0D6537EF75FB7A149C2 /* Info.plist */,
+				DF6167F326391B3C4C2E0B1D /* PrivacyInfo.xcprivacy */,
 				9C313E73A8B85D41C8667810 /* PullOver.entitlements */,
 				EF020E6E2E676D9A630DB180 /* App */,
 				9D8D754D0004F1EF44D0B357 /* Debug */,
@@ -431,6 +434,7 @@
 				A7FFC1B2D63C9869FF0F82DD /* BarlowCondensed-OFL.txt in Resources */,
 				EE6914A7B6236CAAC7EACEA8 /* InterTight-OFL.txt in Resources */,
 				39C111FEB4FA228BBED6F521 /* InterTight-Variable.ttf in Resources */,
+				1E088E23E7065873A38A1430 /* PrivacyInfo.xcprivacy in Resources */,
 				7B6BF130726265A85315E545 /* wow-siren-under-music.jsonl in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
