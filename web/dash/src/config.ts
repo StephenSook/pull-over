@@ -174,7 +174,9 @@ export function resolveConfig(env: Environment): Resolved {
   const replay = q.get('replay');
   if (replay !== null) {
     cfg.mode = 'replay';
-    if (replay !== '' && replay !== '1') cfg.replay = replay;
+    // `?replay=1` (or an empty value) asks for the first file in the list,
+    // whatever was chosen in Setup before: a link always opens the same run.
+    cfg.replay = replay === '' || replay === '1' ? '' : replay;
   }
   const theme = q.get('theme');
   if (theme === 'night' || theme === 'day') cfg.theme = theme;

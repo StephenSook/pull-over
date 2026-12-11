@@ -115,6 +115,10 @@ describe('saved values and defaults', () => {
     const r = resolveConfig(env({ search: '?replay=run-01.jsonl&theme=day' }));
     expect(r.cfg).toMatchObject({ mode: 'replay', replay: 'run-01.jsonl', theme: 'day' });
     expect(resolveConfig(env({ search: '?replay=1' })).cfg).toMatchObject({ mode: 'replay', replay: '' });
+    // A file chosen in Setup earlier does not change what a ?replay=1 link plays: it is always the first file.
+    const saved = JSON.stringify({ mode: 'replay', bridge: 'http://192.168.1.5:8090', replay: 'older-run.steps.json', theme: 'night' });
+    expect(resolveConfig(env({ search: '?replay=1', stored: saved })).cfg.replay).toBe('');
+    expect(resolveConfig(env({ search: '', stored: saved })).cfg.replay).toBe('older-run.steps.json');
   });
 });
 
