@@ -8,12 +8,15 @@ forward 127.0.0.1:8090 -> guest 8080, the same way the dash does.
 Input is the replayed siren clip mixed with what the stereo plays (pullctl replay --mix,
 labelled REPLAY+MIXED where shown). In order, in one run:
 
-  1. the stereo (tunes) is running, and the listener is using its reference (ref OK);
-  2. a siren replay raises SIREN on /dev/pullover (pullctl) and on the dash stream;
+  1. the stereo (tunes) is running;
+  2. a siren replay raises SIREN on /dev/pullover (pullctl) and on the dash stream, with
+     the listener using the stereo's reference (ref OK, procs.tunes is its pid);
   3. the warning clears;
   4. tunes is killed with kill -9; it is gone, and nothing restarts it;
   5. a second siren replay raises SIREN again, on /dev/pullover and on the dash stream,
      with the stereo gone (ref LOST: detection runs on the raw microphone);
+The listener judges the reference with each microphone block, so `ref` and procs.tunes
+only change while sound comes in: before the first replay they read NONE and 0.
   6. pullctl doctor still passes.
 
 The order is proved by the log itself and by the dash stream's seq numbers (one per state
@@ -145,10 +148,8 @@ def main() -> int:
     print(out)
     tpid = field(out, "tunes_pid")
     alive = field(out, "tunes_alive") == "1"
-    if check("tunes runs (pid found, kill -0 succeeds)", bool(tpid) and alive, f"pid={tpid or 'none'}") \
-            and check("the listener uses the stereo's reference (status ref=OK)", field(out, "ref") == "OK",
-                      f"ref={field(out, 'ref')}"):
-        order.append(f"tunes alive pid={tpid} ref=OK")
+    if check("tunes runs (pid found, kill -0 succeeds)", bool(tpid) and alive, f"pid={tpid or 'none'}"):
+        order.append(f"tunes alive pid={tpid} seq={s.last_seq()}")
 
     print("\n== 2. first siren replay, the stereo playing (REPLAY+MIXED)")
     seq0 = s.last_seq()
@@ -184,11 +185,11 @@ def main() -> int:
     gone = bool(tpid) and field(out, "tunes_alive") == "0" and field(out, "tunes_procs") == "0"
     check("tunes is gone and nothing restarted it (kill -0 fails, no tunes process)", gone,
           f"tunes_alive={field(out, 'tunes_alive')} tunes_procs={field(out, 'tunes_procs')}")
-    lost = s.wait_for(lambda x: x.get("ref") == "LOST", calm["seq"] if calm else seq0, 20)
-    print("stream:", show(lost))
-    check("the dash stream shows the reference LOST", lost is not None)
-    if gone and lost:
-        order.append(f"tunes dead seq={lost['seq']}")
+    time.sleep(1.5)
+    dead_seq = s.last_seq()
+    print(f"stream seq when tunes was seen gone: {dead_seq}")
+    if gone:
+        order.append(f"tunes dead seq={dead_seq}")
 
     print("\n== 5. second siren replay, the stereo gone (REPLAY+MIXED, nothing to mix in)")
     seq1 = s.last_seq()
@@ -201,7 +202,9 @@ def main() -> int:
     print("stream:", show(siren2))
     ok_stream = check("the dash stream: SIREN again", siren2 is not None)
     if siren2:
-        check("that SIREN ran on the raw microphone (ref LOST)", siren2.get("ref") == "LOST", f"ref={siren2.get('ref')}")
+        check("that SIREN ran on the raw microphone (ref LOST, no stereo pid)",
+              siren2.get("ref") == "LOST" and not siren2.get("procs", {}).get("tunes"),
+              f"ref={siren2.get('ref')} procs.tunes={siren2.get('procs', {}).get('tunes')}")
     if ok_dev and ok_stream:
         order.append(f"alert 2 seq={siren2['seq']}")
 
