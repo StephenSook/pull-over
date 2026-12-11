@@ -1,0 +1,296 @@
+/*
+ * /evidence/: the counted runs.
+ * Tokens and base styles are in site.css.
+ */
+
+/* The counted runs: headline numbers, then one row per condition, one tile per run. */
+.counted__h {
+  margin-top: 1.5rem;
+}
+.counted__lede {
+  max-width: 48ch;
+  margin: 0.8rem 0 1rem;
+  font-weight: 600;
+}
+.heads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: var(--gap);
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+}
+.head {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 0.18rem solid var(--paper);
+  border-radius: var(--radius);
+}
+.head p {
+  margin: 0;
+}
+.head__label {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.head__n {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3vw, 2.8rem);
+  font-weight: 800;
+  line-height: 0.9;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.head__n {
+  white-space: nowrap;
+}
+.head__k {
+  color: var(--signal);
+  font-size: 2em;
+}
+.gridkey .mark {
+  border-color: var(--paper);
+}
+.head__what,
+.head__ci {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.head__ci {
+  font-variant-numeric: tabular-nums;
+}
+.gridkey {
+  display: grid;
+  gap: 0.8rem 2.5rem;
+  margin: 2.5rem 0 1.5rem;
+  padding: 1.2rem;
+  border: 0.16rem dashed var(--paper);
+  border-radius: var(--radius);
+}
+.gridkey__h {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 800;
+}
+.gridkey__cases,
+.gridkey__words {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gridkey__cases {
+  counter-reset: case;
+}
+.gridkey__cases li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  counter-increment: case;
+}
+.gridkey__cases li::before {
+  content: counter(case);
+}
+.gridkey__cases li::before,
+.run__k {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.gridkey__cases li::before {
+  background: var(--paper);
+  color: var(--ink);
+}
+.gridkey__words li {
+  font-size: 0.95rem;
+}
+@media (min-width: 56rem) {
+  .gridkey {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .gridkey__words {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* A result: a shape and a word on a chip. The shape and the word carry it; the tint is extra. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.14rem 0.45rem 0.14rem 0.3rem;
+  border: 0.12rem solid var(--ink);
+  border-radius: 0.4rem;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.mark svg {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+}
+.mark--hit {
+  background: var(--ink);
+  color: var(--paper);
+}
+.mark--miss {
+  background: var(--red);
+}
+.mark--alarm {
+  background: var(--amber);
+}
+.mark--lost {
+  background: var(--sky);
+}
+.mark--na,
+.mark--quiet,
+.mark--kept {
+  border-style: dashed;
+}
+.rungrid {
+  display: grid;
+  gap: var(--gap);
+}
+.cond {
+  display: grid;
+  gap: 1rem 1.5rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 0.18rem solid var(--ink-deep);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0.4rem 0.55rem 0 rgb(0 0 0 / 45%);
+  --focus: var(--blue);
+}
+.cond__h {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.cond__note {
+  margin: 0.4rem 0 0.8rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.totals {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.totals dt {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+.totals dd {
+  margin: 0 0 0.3rem 1.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cond__check {
+  margin: 0.9rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.cond__runs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr));
+  align-content: start;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.run {
+  padding: 0.6rem 0.6rem 0.7rem;
+  border: 0.14rem solid var(--ink);
+  border-radius: 0.8rem;
+  background: var(--white);
+}
+.run__n {
+  margin: 0 0 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.run__cases {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.run__case {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.3rem;
+}
+@media (min-width: 64rem) {
+  .cond {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  }
+  .cond__runs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.counted__about {
+  margin-top: 2.5rem;
+}
+.counted__about p {
+  max-width: 70ch;
+}
+.counted__platform {
+  font-size: 0.95rem;
+}
+.files {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.6rem 0 1.2rem;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.filecheck--bad {
+  font-weight: 800;
+}
+.filefrom {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+}
+.link--signal {
+  color: var(--signal);
+}
+.fold summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+.fold[open] summary {
+  margin-bottom: 1rem;
+}

@@ -3,6 +3,7 @@ import '@fontsource-variable/inter-tight/wght.css';
 import '@fontsource/caveat/700.css';
 import 'lenis/dist/lenis.css';
 import './styles/site.css';
+import './styles/evidence.css';
 import { startChrome } from './motion/chrome';
 
 const chrome = startChrome();

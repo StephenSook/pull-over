@@ -1,10 +1,14 @@
 /**
- * Recounting published numbers in the browser, from committed run logs.
+ * Recounting published numbers in the browser, from committed files.
  *
- * The definitions are the ones in docs/PREREG.md. The log formats below are a
- * PROPOSAL from the site side: the QNX side has not agreed them yet. Until it
- * writes logs in this shape (or this file is changed to read its shape), the
- * evidence page shows an empty state and no numbers.
+ * The definitions are the ones in docs/PREREG.md. Two kinds of file can be
+ * listed in public/evidence/manifest.json:
+ *
+ *   counted: a set of counted runs, one result row per run (counted.ts reads
+ *     them). This is what the page shows today.
+ *   logs: a per-block or per-clip log, in the shapes below. They are a
+ *     PROPOSAL from the site side that the QNX side has not taken up, so the
+ *     list is empty and nothing is drawn from it.
  *
  *   kind "blocks": one line per audio block the listener handled
  *     {"seq": 12, "stamp_ms": 768, "handled_ms": 790}
@@ -36,13 +40,15 @@ export interface ManifestLog {
 export interface Manifest {
   v: 1;
   logs: ManifestLog[];
+  /** Counted sets, as written by scripts/sync-evidence.mjs. Checked by counted.ts. */
+  counted: unknown[];
 }
 
 const FILE_NAME = /^[\w.-]+\.jsonl$/;
 
 export function parseManifest(raw: unknown): Manifest | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const m = raw as { v?: unknown; logs?: unknown };
+  const m = raw as { v?: unknown; logs?: unknown; counted?: unknown };
   if (m.v !== 1 || !Array.isArray(m.logs)) return null;
   const logs: ManifestLog[] = [];
   for (const e of m.logs as unknown[]) {
@@ -57,7 +63,8 @@ export function parseManifest(raw: unknown): Manifest | null {
     if (typeof x.sha256 === 'string') log.sha256 = x.sha256;
     logs.push(log);
   }
-  return { v: 1, logs };
+  if (m.counted !== undefined && !Array.isArray(m.counted)) return null;
+  return { v: 1, logs, counted: (m.counted as unknown[] | undefined) ?? [] };
 }
 
 export type Counted<T> = { ok: true; value: T } | { ok: false; error: string };
