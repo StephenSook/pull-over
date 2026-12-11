@@ -1,9 +1,9 @@
 # Network audio: no old samples in a current block, and a source change interrupts a
 # connect that hangs (Codex round 2). Test streamers in the guest (the tcp source's POPCM001
 # header, REPLAY; the recorded clip); no --mix.
-#   A. Four 512-sample pieces 300 ms apart, then silence: they fill the 2048-sample
-#      prefill only with samples up to 0.9 s old. Want no block from them (the old mic made
-#      2, the first of 0.6 to 0.9 s old audio).
+#   A. Four 512-sample pieces 200 ms apart (inside the 250 ms quiet limit), then silence:
+#      they fill the 2048-sample prefill only with samples up to 0.6 s old. Want no block
+#      from them (the old mic made blocks of 0.4 to 0.6 s old audio stamped as current).
 #   B. A source whose connect hangs (a listener whose backlog is full drops the SYN), then
 #      after 1 s a good source: want at least 20 blocks from the good one within 3 s (the
 #      old worker sat in connect()).
@@ -26,7 +26,7 @@ def staggered():
     c.sendall(b"POPCM001" + bytes([2]))
     for k in range(4):
         c.sendall(pcm[k * 1024:(k + 1) * 1024])
-        time.sleep(0.3)
+        time.sleep(0.2)
     time.sleep(4)
     c.close()
 
@@ -65,7 +65,7 @@ sp=$!
 sleep 2
 sudo -n $P source none > /dev/null
 sleep 1
-echo "== A. pieces 300 ms apart"
+echo "== A. pieces 200 ms apart"
 a=$(seq_now)
 sudo -n $P source tcp 127.0.0.1:7096 | head -1
 sleep 3
