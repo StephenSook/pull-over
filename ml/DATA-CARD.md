@@ -125,6 +125,41 @@ Held-out is then scored once for the chosen candidate; that run and run 1 are bo
 
 Outcome of the val choices: val window AUC (no synthetic audio) A 0.8838, B 0.8903, both at epoch 49, so B is used (`ml/runs/B_auc_m15`). T = 4 (val window false alarms 0.043, val window recall 0.622; at T = 0 they were 0.094 and 0.700). Candidate A was not quantised or scored on held-out.
 
+## Amendment 2, 2026-12-10: a sweep to cut false alarms on unseen songs (committed alone, before any sweep training)
+Why: run 2's held-out table (`evidence/ml/run2-shipped-heldout.md`) shows false alarms on songs the model has never heard (song alone: 18 of 65 held-out items) and lower recall at -12 and -18 dB. That table was read before this rule was written, so the held-out set again influenced the decision to try again, though not any setting below. If a model is chosen, scoring it will be the third use of the held-out set (run 1, run 2, this one).
+
+Rules that protect the held-out set:
+- Selection uses train and val data only. No held-out audio, held-out manifest row or `eval.py` output is read until one model is chosen by this rule.
+- The sweep runs from a data pack (`ml/sweep_modal.py pack`) that holds only train clips, val mixes and train-song segments. Held-out rows are dropped from `splits.csv` and `manifest.csv` before any audio file is opened.
+- The held-out pin test is not run during the sweep (it reads held-out files to hash them); it is run after the choice.
+
+Search: 24 to 48 trials, listed in `ml/sweep_modal.py` and fixed before training. Each trial is one setting of: width (8/16/32 up to 16/32/48), siren-to-background ratio floor for traffic and for music, level range, pitch shift, time stretch, share of song-only negatives, SpecAugment-style time and band masks, dropout, weight decay, label smoothing, epochs and learning rate. Trial 0 (B0) is run 2's recipe in the sweep's code. Every trial has at most 20,000 parameters and uses the same front end (64 mel bands x 32 frames), the same int8 quantisation (`ml/quantize.py`, calibration percentile 100) and the same export path (`ml/export.py`, KAT). Seed 7 for every trial. Inside each training the epoch is chosen as in run 2 (float window ROC AUC on val windows with no synthetic audio).
+
+Each trial trains three times:
+- full: all train clips;
+- LOSO-wd: windows-down (its train take) removed from training, and every val item that contains windows-down removed from the epoch choice and from T;
+- LOSO-ad: the same for alarm-drop.
+The two songs are the only songs outside the held-out set, so leaving one out gives a song the model has never heard, as the held-out songs are.
+
+Threshold rule (unchanged from run 2): siren when int8 logit[1] - logit[0] > T, with T the smallest integer >= 0 whose int8 window false-alarm rate on val not-siren windows with no synthetic audio is at most 5%. A LOSO training sets its own T without the left-out song's items. The full training's T is the one that would ship.
+
+Measures (int8 model, as it would be exported):
+- FA_wd: the share of windows-down song-alone items called siren by the LOSO-wd model at its own T. Items are both takes cut into non-overlapping 3.0 s segments and levelled exactly as `ml/mix.py` makes song-alone items (16 items); an item is called siren when any of its 4 windows is above T. FA_ad: the same for alarm-drop (130 items) and the LOSO-ad model. FA_loso = (FA_wd + FA_ad) / 2.
+- AUC: window ROC AUC of the int8 margin logit[1] - logit[0] over all val windows with no synthetic audio, full model.
+- R12: item recall at T on val siren items at -12 dB with no synthetic audio (siren+traffic, siren+song, siren+siren_song; 225 items), full model.
+- AUC_ref and R12_ref: the same two measures for the shipped run-2 model (its own qparams, T = 4), computed by the same code before any sweep training.
+
+Score, lower is better: S = FA_loso - 0.5 x (R12 - R12_ref) - 0.5 x (AUC - AUC_ref). A point of song false alarms counts twice a point of recall or AUC, because false alarms on songs are the target.
+Eligible: AUC >= AUC_ref - 0.005 and R12 >= R12_ref - 0.02 (no loss of recall).
+Winner: the eligible trial with the lowest S. Tie-break, in order: lower FA_loso, higher R12, higher AUC, fewer parameters, lower trial number.
+
+Confirmation against a lucky seed: the winner and B0 are each trained again (all three trainings) with seeds 8 and 9. The winner ships only if, as means over seeds 7, 8 and 9:
+1. FA_loso(winner) <= 0.75 x FA_loso(B0) and FA_loso(winner) <= FA_loso(B0) - 0.05; and
+2. AUC(winner) >= AUC_ref - 0.005 and R12(winner) >= R12_ref - 0.02.
+Otherwise nothing new ships, run 2 stays, and `eval.py` is not run. If the winner ships, the seed-7 full model is the one exported, and `eval.py` is run once for it; its table is published beside run 2's, and both are kept.
+
+Budget: Modal, one L4 GPU per trial. The cost guard in `ml/sweep_modal.py` estimates cost from container seconds times Modal's published per-second prices. It stops launching sweep trials at an estimated $4.50 and launches nothing after an estimated $6.00, so confirmation has room. If the guard stops the sweep early, the rule applies to the trials that finished; if confirmation cannot run, nothing ships.
+
 ## Known limits
 - Only one real siren source. The real negatives are street traffic from the same dataset and four generated songs. There is no commercial music, speech, horn-only or in-cabin audio yet.
 - The threshold T was set on val, and both val songs also have a take in training, so val false alarms on songs are optimistic for a song the model has never heard. Held-out song false alarms (unseen songs) came out higher than the val target.
