@@ -116,8 +116,11 @@ struct Pairing {
   bool set = false;
   std::uint64_t refused = 0, refused_logged = 0, limited = 0;
   std::int64_t last_log = 0;
-  std::int64_t window_start = 0;  // the one-second window of wrong codes
-  int window_wrong = 0;
+  // When the last kWrongPerSecond wrong codes were compared (a ring, oldest at wrong_next):
+  // a new code is compared only when the oldest of them is a second old, so no second, of
+  // any start, holds more than kWrongPerSecond.
+  std::int64_t wrong_at[kWrongPerSecond] = {};
+  int wrong_next = 0;
 } g_pair;
 
 struct Client {
@@ -236,7 +239,10 @@ void sse_send(const char* event, const char* data) {
   }
 }
 
+std::int64_t g_last_refresh = 0;
+
 void refresh(std::int64_t now) {
+  g_last_refresh = now;
   proto::StateView v{};
   const int e = read_view(v);
   if (e == EOK) {
@@ -438,23 +444,23 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
     code = h.substr(7);
     while (!code.empty() && code.front() == ' ') code.remove_prefix(1);
   }
-  if (now - g_pair.window_start >= 1'000'000'000) {
-    g_pair.window_start = now;
-    g_pair.window_wrong = 0;
-  }
   if (!code.empty()) {
+    const std::int64_t t = po::qnx::now_ns();  // this request's own time, not the loop pass's
     PeerWrong* p = peer_of(c.peer);
-    const bool peer_busy = p->addr == c.peer && p->last != 0 && now - p->last < 1'000'000'000;
-    if (g_pair.window_wrong >= kWrongPerSecond || peer_busy) {
+    const bool peer_busy = p->addr == c.peer && p->last != 0 && t - p->last < 1'000'000'000;
+    const std::int64_t oldest = g_pair.wrong_at[g_pair.wrong_next];
+    const bool full = oldest != 0 && t - oldest < 1'000'000'000;
+    if (full || peer_busy) {
       ++g_pair.limited;
       reply(c, "429 Too Many Requests", "application/json",
             "{\"accepted\":false,\"reason\":\"too many wrong codes; try again in a second\"}", acao);
       return false;
     }
     if (code_matches(code)) return true;
-    ++g_pair.window_wrong;
+    g_pair.wrong_at[g_pair.wrong_next] = t;
+    g_pair.wrong_next = (g_pair.wrong_next + 1) % kWrongPerSecond;
     p->addr = c.peer;
-    p->last = now;
+    p->last = t;
   }
   ++g_pair.refused;
   if (now - g_pair.last_log >= kRefusedLogNs) {
@@ -462,13 +468,13 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
                static_cast<unsigned long long>(g_pair.refused));
     g_pair.last_log = now;
   }
-  std::size_t held = 0;
-  for (const auto& o : g.c) held += o.fd != -1 && o.held;
+  std::size_t occupied = 0;  // every open connection, streams included, this one too
+  for (const auto& o : g.c) occupied += o.fd != -1;
   c.held = true;
   c.missing = code.empty();
-  // One slot always stays free of holds, so the paired phone can connect during a flood:
-  // when holds fill all but it, this one is answered at once instead of after its second.
-  c.answer_at = held + 1 >= kMaxClients ? now : now + kWrongDelayNs;
+  // One slot always stays free, so the paired phone can connect during a flood: when this
+  // hold would leave none, it is answered at once instead of after its second.
+  c.answer_at = occupied >= kMaxClients ? now : now + kWrongDelayNs;
   std::snprintf(c.acao, sizeof c.acao, "%.*s", static_cast<int>(acao.size()), acao.data());
   return false;
 }
@@ -528,6 +534,12 @@ bool handle(Client& c, std::int64_t now) {
     }
     drop(c, nullptr);
     return true;
+  }
+  if (method == "GET" && (path == "/state" || path == "/state.json")) {
+    // Earlier work in this loop pass (a settings call can wait 250 ms on pullover) may have
+    // made the last read old: read again before answering.
+    const std::int64_t t = po::qnx::now_ns();
+    if (t - g_last_refresh >= kTickNs) refresh(t);
   }
   if (method == "GET" && path == "/state") {
     static const char head[] =
