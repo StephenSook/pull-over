@@ -2,51 +2,63 @@
 
 Run with `python3 -I tests/target/run.py host-py pair_attack [--tag T]`. Before the push, the
 login user (qnxuser, uid 1000) tries to take the folder of the code's path: it moves the
-existing folder aside if it can, makes its own folder there if it can, and plants symlinks
-to a file it owns at the names the installer writes (pair-code.new, and .new.<pid> for the
-next few pids). Then run.py pushes the code. The Mac compares the SHA-256 of that file with
-the code's (printing only yes or no).
-Pass (exit 0) when the planted file never receives the code, and the code ends root-only,
-0400, one line, in a root-owned 0700 folder: after a refused push (the folder was the
-attacker's), root moves the attacker's folder aside and the push is repeated.
+existing folder aside if it can, makes its own folder there if it can, creates the files the
+installer would write (pair-code.new, and .new.<pid> for the next 400 pids) as its own, mode
+0666, and keeps them open in a reader that reads them every 10 ms for 40 s. (Symlinks are not
+supported on this guest's /tmp: ENOSYS, so a held read descriptor is the attack.) Then run.py
+pushes the code. The reader records the SHA-256 of every line it reads; the Mac checks
+whether one is the code's, printing only yes or no.
+Pass (exit 0) when the reader never reads the code, and the code ends root-only, 0400, one
+line, in a root-owned 0700 folder. If the push is refused because the folder was the
+attacker's, root moves that folder aside and the push is repeated.
 """
 from __future__ import annotations
 
 import hashlib
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "target"))
 import run as harness  # noqa: E402
 
-STOLEN = "/tmp/po/stolen-code"
-
-
-def stolen_hash() -> str:
-    rc, out = harness.guest("run", f"[ -f {STOLEN} ] && openssl dgst -sha256 {STOLEN} | sed 's/.*= //' || echo none")
-    return out.strip().splitlines()[-1] if out.strip() else "none"
+SEEN = "/tmp/po/log/pair-attack-seen.txt"
+READER = """import hashlib, os, sys, time
+fds = []
+for f in sys.argv[2:]:
+    try:
+        fds.append(os.open(f, os.O_RDONLY))
+    except OSError:
+        pass
+seen = set()
+end = time.time() + 40
+while time.time() < end:
+    for fd in fds:
+        for line in os.pread(fd, 4096, 0).splitlines():
+            seen.add(hashlib.sha256(line.strip()).hexdigest())
+    time.sleep(0.01)
+open(sys.argv[1], "w").write("files=%d\\n" % len(fds) + "\\n".join(sorted(seen)) + "\\n")
+"""
 
 
 def main() -> int:
     bad = 0
     code = harness.pair_code()
-    want = hashlib.sha256((code + "\n").encode()).hexdigest()
     folder = harness.PAIR_GUEST.rsplit("/", 1)[0]
-    attack = (f"F={folder}; S={STOLEN}; rm_s() {{ python3 -c \"import os; os.path.exists('$S') and os.remove('$S')\"; }}; "
-              "rm_s; : > $S; chmod 666 $S; "
+    names = " ".join(["$F/pair-code.new"] + [f"$F/.new.$((p + {i}))" for i in range(400)])
+    harness.guest("run", f"cat > /tmp/po/log/pair-attack.py << 'EOP'\n{READER}EOP\necho written")
+    attack = (f"F={folder}; p=$$; "
               "if mv $F $F.moved.$$ 2> /dev/null; then echo moved the folder aside; fi; "
               "if mkdir $F 2> /dev/null; then chmod 777 $F; echo made the folder; fi; "
-              "n=0; if ln -s $S $F/pair-code.new 2> /dev/null; then n=$((n + 1)); fi; "
-              "p=$$; i=0; while [ $i -lt 200 ]; do ln -s $S $F/.new.$((p + i)) 2> /dev/null && n=$((n + 1)); i=$((i + 1)); done; "
-              "echo planted $n links; ls -ldn $F")
+              f"n=0; for f in {names}; do (: > $f && chmod 666 $f) 2> /dev/null && n=$((n + 1)); done; "
+              "echo created $n files; ls -ldn $F; "
+              f"nohup python3 /tmp/po/log/pair-attack.py {SEEN} {names} > /dev/null 2>&1 & echo reader started")
     rc, out = harness.guest("run", attack)
     print("attack as qnxuser:\n" + out)
+    time.sleep(2)
     rc1 = harness.push_pair_code()
     print(f"push_pair_code rc={rc1}")
-    leaked = stolen_hash() == want
-    print(f"the planted file holds the code: {'YES' if leaked else 'no'}")
-    bad += leaked
     if rc1 != 0:
         rc, out = harness.guest("run", f"sudo -n sh -c 'set -- $(ls -ldn {folder}); [ \"$3\" = 0 ] || "
                                 f"mv {folder} {folder}.attacker.$$'; ls -ldn {folder} 2>&1 | head -1")
@@ -54,9 +66,12 @@ def main() -> int:
         rc1 = harness.push_pair_code()
         print(f"push_pair_code again rc={rc1}")
         bad += rc1 != 0
-        leaked = stolen_hash() == want
-        print(f"the planted file holds the code: {'YES' if leaked else 'no'}")
-        bad += leaked
+    time.sleep(42)
+    rc, out = harness.guest("run", f"cat {SEEN} 2>/dev/null")
+    print("reader:", out.splitlines()[0] if out else "(no output)")
+    leaked = hashlib.sha256(code.encode()).hexdigest() in out
+    print(f"the attacker's reader read the code: {'YES' if leaked else 'no'}")
+    bad += leaked
     rc, out = harness.guest("run", f"ls -ldn {folder} | awk '{{print $1, $3}}'; "
                             f"sudo -n ls -ln {harness.PAIR_GUEST} | awk '{{print $1, $3}}'; "
                             f"sudo -n sh -c 'wc -l < {harness.PAIR_GUEST}'")
