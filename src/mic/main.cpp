@@ -137,14 +137,22 @@ Mic g;
 // the one that takes the 64 ms timer pulses. The dispatch thread hands a request over
 // without replying (_RESMGR_NOREPLY); the loader reads the file; the next timer tick on the
 // dispatch thread swaps the clip in (a pointer swap) and replies; the loader then frees the
-// old clip. One request at a time: another source request meanwhile gets EBUSY.
+// old clip. One WAV at a time: another WAV request meanwhile gets EBUSY.
+// A client can give its request up before the answer (Codex round 4): a kernel timeout or a
+// signal (the unblock pulse, io_unblock), or closing its descriptor from another thread
+// (io_close_ocb). The request is then answered at once (EINTR, EBADF) and marked given up,
+// and when the loader finishes, its clip is freed, never installed. A source change to
+// none, tcp or the gate gives up a waiting WAV request too (ECANCELED), so only the file
+// read itself can hold off the next WAV request.
 // stage: 0 idle, 1 asked (dispatch -> loader), 2 loaded (loader -> dispatch), 3 swapped in
-// (dispatch -> loader: free the old clip).
+// or given up (dispatch -> loader: free the clip it holds).
 struct Load {
   std::atomic<int> stage{0};
   sem_t wake;
   proto::MicSource req{};
   rcvid_t rcvid = -1;  // the waiting client (64-bit in QNX 8, never an int)
+  const void* ocb = nullptr;  // its open descriptor's OCB
+  bool given_up = false;      // answered already; the clip must not be installed
   std::vector<std::int16_t> clip;  // the new clip, then the old one to free
   const char* err = nullptr;
 };
@@ -311,8 +319,28 @@ void begin_source(const proto::MicSource& s) noexcept {
 // On the dispatch thread, after a tick's blocks: a clip the loader has finished is swapped in
 // (or refused) and the waiting request is answered. The old clip goes back to the loader to
 // be freed.
+// On the dispatch thread: the waiting WAV request is answered now with `err` and marked
+// given up. False when there is none.
+bool give_up_load(int err, const char* why) noexcept {
+  const int stage = g_load.stage.load(std::memory_order_acquire);
+  if ((stage != 1 && stage != 2) || g_load.given_up) return false;
+  if (MsgError(g_load.rcvid, err) == -1) g.log.error("source: error reply failed errno=%d", errno);
+  g_load.given_up = true;
+  g_load.rcvid = -1;
+  g_load.ocb = nullptr;
+  g.log.info("source path=%s given up (%s): its clip will not be installed", g_load.req.path, why);
+  return true;
+}
+
 void apply_load() noexcept {
   if (g_load.stage.load(std::memory_order_acquire) != 2) return;
+  if (g_load.given_up) {
+    // The client is gone or answered: the loaded clip (or nothing) goes back to be freed.
+    g_load.given_up = false;
+    g_load.stage.store(3, std::memory_order_release);
+    sem_post(&g_load.wake);
+    return;
+  }
   proto::MicSource s = g_load.req;
   if (g_load.err) {
     s.rc = std::strcmp(g_load.err, "the clip has no samples") == 0 ? EINVAL : ENOENT;
@@ -339,6 +367,7 @@ void apply_load() noexcept {
     g.log.error("source reply failed errno=%d (the client has gone)", errno);
   }
   g_load.rcvid = -1;
+  g_load.ocb = nullptr;
   g_load.stage.store(3, std::memory_order_release);
   sem_post(&g_load.wake);
 }
@@ -567,15 +596,17 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       s.rc = check_net_source(s.kind, s.path);
     }
-    // One source request at a time: a WAV still loading answers every other one with EBUSY.
-    if (g_load.stage.load(std::memory_order_acquire) != 0) return EBUSY;
     const char* why = s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag";
     if (s.rc == 0 && s.kind == proto::kMicWav) {
+      // One WAV at a time: while the loader is reading one, another gets EBUSY.
+      if (g_load.stage.load(std::memory_order_acquire) != 0) return EBUSY;
       // The loader thread reads the file; the reply comes from the timer tick that swaps the
       // clip in (apply_load). A missing, unreadable or empty file is refused then, and the
       // current source keeps running.
       g_load.req = s;
       g_load.rcvid = ctp->rcvid;
+      g_load.ocb = ocb;
+      g_load.given_up = false;
       g_load.stage.store(1, std::memory_order_release);
       sem_post(&g_load.wake);
       return _RESMGR_NOREPLY;
@@ -587,6 +618,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
       msg->o.nbytes = sizeof s;
       return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + sizeof s);
     }
+    give_up_load(ECANCELED, "another source was chosen");
     begin_source(s);
     if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       g_net.mu.lock();
@@ -625,6 +657,20 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
   return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + out);
 }
 
+// A client waiting for a WAV answer wants out (a kernel timeout or a signal).
+int io_unblock(resmgr_context_t* ctp, io_pulse_t* msg, RESMGR_OCB_T* ocb) {
+  const int status = iofunc_unblock_default(ctp, msg, ocb);
+  if (status != _RESMGR_DEFAULT) return status;
+  if (g_load.rcvid != -1 && ctp->rcvid == g_load.rcvid) give_up_load(EINTR, "the client unblocked");
+  return _RESMGR_NOREPLY;
+}
+
+// A descriptor closes; if a WAV request on it is still waiting, it is given up.
+int io_close_ocb(resmgr_context_t* ctp, void* reserved, RESMGR_OCB_T* ocb) {
+  if (g_load.ocb != nullptr && g_load.ocb == ocb) give_up_load(EBADF, "its descriptor was closed");
+  return iofunc_close_ocb_default(ctp, reserved, ocb);
+}
+
 } // namespace
 
 int main() {
@@ -656,6 +702,8 @@ int main() {
   ra.msg_max_size = 2048;
   iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &g_connect, _RESMGR_IO_NFUNCS, &g_io);
   g_io.devctl = io_devctl;
+  g_io.unblock = io_unblock;
+  g_io.close_ocb = io_close_ocb;
   iofunc_attr_init(&g_attr, S_IFNAM | 0644, nullptr, nullptr);
   // Only root and the warning-path uid may change the microphone source (pullctl runs
   // under sudo for replay and source); everyone may read the status.
