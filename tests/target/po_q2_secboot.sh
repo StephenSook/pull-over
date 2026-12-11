@@ -14,11 +14,12 @@
 #     listener, mic, the AI check and the stereo that our SLM started from the boot image
 #     (/proc/boot/...) run in their types, which SLM can only do when a policy is in force;
 #   - the system's own services are up (each named process runs) and so is our whole stack;
-#   - this test's own login shell runs in login_t and the system's disk driver in "default";
+#   - this test's own login shell, sshd and qconn run in login_t and the disk driver in "default";
 #   - the warning path reaches LISTENING on a recorded song and raises SIREN on a recorded siren;
 #   - po_secpol, as user 1000 in the AI check's type, reaches the listener, and in the stereo's
 #     type is refused, with a channel_connect DENY event for it in the kernel trace;
-#   - a login user that is not root cannot attach a path (po_attach), as with no policy;
+#   - a login user that is not root cannot attach a path (po_attach: EPERM, a non-root effective
+#     user), as with no policy, while the same probe attaches as root in "default" (the control);
 #   - tools run through sudo (pidin, slog2info, pullctl doctor) work.
 # pullctl doctor without sudo is run and its result printed, not checked: under the policy a
 # process that is not root and has no type cannot reach a typed channel. Counts and states only.
@@ -58,6 +59,9 @@ echo "== which type: the login session and a system service"
 grep -E "sshd|qconn|devb-eide|io-sock|pci-server" $Q/secboot-types.txt | head -8
 grep -q -E "^ *$$ +login_t " $Q/secboot-types.txt && pass "this test's login shell runs in login_t" || \
     fail "this test's login shell is not in login_t"
+for n in usr/bin/sshd system/bin/qconn; do
+    grep -q -E "^ *[0-9]+ +login_t +$n *\$" $Q/secboot-types.txt && pass "$n runs in login_t" || fail "$n is not in login_t"
+done
 # pidin prints the type "default" as "-".
 grep -q -E "^ *[0-9]+ +- +proc/boot/devb-eide" $Q/secboot-types.txt && pass "devb-eide runs in default" || \
     fail "devb-eide is not in default"
@@ -106,12 +110,25 @@ grep "DENY" $Q/secboot-sec.txt | grep "pid:${spid:-none} " | sed -E 's/addr:0x[0
     pass "the kernel logged the refused connection (po_secpol pid $spid, the listener's type)" || \
     fail "no channel_connect DENY event for po_secpol (pid ${spid:-none}; tracelogger rc=$tlrc)"
 
-echo "== a login user (not root, type default) cannot register a path"
+echo "== a login user (not root, type login_t) cannot register a path"
+# The same probe three ways: as the login user (refused for lack of permission, EPERM), as root
+# in the services' type "default" (the control: the probe can attach), and, printed only, as
+# root in login_t (no attach rule for that type).
 $B/po_attach /dev/po_secboot_probe > $Q/secboot-attach.txt 2>&1
 arc=$?
 cat $Q/secboot-attach.txt
-[ $arc -eq 1 ] && pass "an ordinary user cannot attach a path, as with no policy" || \
-    fail "an ordinary user's attach was not refused (rc=$arc)"
+grep -q -E "^attach path=/dev/po_secboot_probe uid=[1-9][0-9]* euid=[1-9][0-9]* result=refused errno=1 " \
+    $Q/secboot-attach.txt && [ $arc -eq 1 ] && \
+    pass "an ordinary user cannot attach a path (EPERM, not root), as with no policy" || \
+    fail "an ordinary user's attach was not refused with EPERM (rc=$arc)"
+sudo -n on -T default $B/po_attach /dev/po_secboot_ctl > $Q/secboot-attach-ctl.txt 2>&1
+crc=$?
+cat $Q/secboot-attach-ctl.txt
+grep -q "result=ok" $Q/secboot-attach-ctl.txt && [ $crc -eq 0 ] && \
+    pass "control: the same probe attaches as root in the type default" || \
+    fail "control: the probe could not attach as root in default (rc=$crc)"
+sudo -n $B/po_attach /dev/po_secboot_root > $Q/secboot-attach-root.txt 2>&1
+echo "root in login_t: $(cat $Q/secboot-attach-root.txt) (printed, not checked)"
 
 echo "== tools through sudo"
 sudo -n pidin -p slm arguments > /dev/null 2>&1 && pass "sudo pidin works" || fail "sudo pidin failed"

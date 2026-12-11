@@ -46,7 +46,13 @@ po_t() {
     else
         ty=$(awk -v c="$1" '$1 == c { print $2 }' /tmp/po/cfg/slm-types.txt)
     fi
-    [ -n "$ty" ] && echo "on -T $ty"
+    if [ -z "$ty" ]; then
+        # No type: start nothing rather than let the process run in the caller's type.
+        echo "FAIL po_t: no type for $1 in /tmp/po/cfg/slm-types.txt" >&2
+        echo false
+        return 1
+    fi
+    echo "on -T $ty"
 }
 
 po_start() {
@@ -109,7 +115,9 @@ po_slm_config() {
                                    t[$1] = $2; next }
              { print }
              /<SLM:component/ {
-                 if (!match($0, /<SLM:component name="[^"]+">/)) { print "bad component line: " $0 > "/dev/stderr"; bad = 1; next }
+                 # The type goes on the line after the opening tag, so the tag must be alone on its line.
+                 if ($0 !~ /^[ \t]*<SLM:component name="[^"]+">[ \t]*$/) { print "bad component line: " $0 > "/dev/stderr"; bad = 1; next }
+                 match($0, /<SLM:component name="[^"]+">/)
                  n = substr($0, RSTART + 21, RLENGTH - 23)
                  if (!(n in t)) { print "no type for " n > "/dev/stderr"; bad = 1; next }
                  print "    <SLM:type>" t[n] "</SLM:type>"; typed++
