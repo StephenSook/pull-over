@@ -66,6 +66,7 @@ def push() -> int:
     items = [(p, f"/tmp/po/bin/{p.name}", True) for p in sorted(BIN.iterdir()) if p.is_file()]
     items += [(p, f"/tmp/po/tests/{p.name}", False) for p in sorted((ROOT / "tests" / "target").glob("*.sh"))]
     items += [(p, f"/tmp/po/cfg/{p.name}", False) for p in sorted((ROOT / "config" / "slm").glob("*.xml"))]
+    items += [(ROOT / "config" / "secpol" / "slm-types.txt", "/tmp/po/cfg/slm-types.txt", False)]
     items += [(src, f"/tmp/po/clips/{name}", False) for name, src in CLIPS.items() if src.exists()]
     items += [(src, f"/tmp/po/tunes/{name}", False) for name, src in TUNES.items() if src.exists()]
     items += [(ROOT / "ml" / "export" / "kat.bin", "/tmp/po/clips/kat.bin", False)]

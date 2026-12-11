@@ -78,9 +78,22 @@ po_slm_config() {
     sed -e "s#/proc/boot/devb-ahci#@DEVB_AHCI@#" -e "s#/proc/boot/#$B/#g" \
         -e "s#@DEVB_AHCI@#/proc/boot/devb-ahci#" /tmp/po/cfg/pullover.xml > /tmp/po/slm.xml.1
     if [ ! -x /proc/boot/devb-ahci ]; then
-        sed '/<SLM:component name="po-media">/,/<\/SLM:component>/d' /tmp/po/slm.xml.1 > /tmp/po/slm.xml
+        sed '/<SLM:component name="po-media">/,/<\/SLM:component>/d' /tmp/po/slm.xml.1 > /tmp/po/slm.xml.2
     else
-        cp /tmp/po/slm.xml.1 /tmp/po/slm.xml
+        cp /tmp/po/slm.xml.1 /tmp/po/slm.xml.2
+    fi
+    # On an image that pushes our security policy at boot (tools/build_ifs_po.py --secpol-boot),
+    # SLM starts no component without a type: give each the type config/secpol/slm-types.txt
+    # names, and every other "default", as the boot image does.
+    if [ -e /proc/boot/secpol-boot ]; then
+        awk 'NR == FNR { if ($1 !~ /^#/ && NF == 2) t[$1] = $2; next }
+             { print }
+             match($0, /<SLM:component name="[^"]+"/) {
+                 n = substr($0, RSTART + 21, RLENGTH - 22)
+                 print "    <SLM:type>" (n in t ? t[n] : "default") "</SLM:type>"
+             }' /tmp/po/cfg/slm-types.txt /tmp/po/slm.xml.2 > /tmp/po/slm.xml
+    else
+        cp /tmp/po/slm.xml.2 /tmp/po/slm.xml
     fi
 }
 
