@@ -57,6 +57,13 @@ int make_channel(Channel& ch, unsigned flags, const char* name) noexcept;
 // A dispatch handle for a resource manager, on a channel without _NTO_CHF_UNBLOCK. When a
 // client's deadline passes while we hold its message (for example we were stopped), the
 // kernel releases the client at once instead of asking us first.
+//
+// Only for a server with ONE receiving thread that replies to each message before it
+// receives the next (no _RESMGR_NOREPLY, no thread pool). Then a released client's old
+// rcvid can never name a newer message: the client's next message is not received until
+// the old one is replied to, and MsgReply to a thread that is not REPLY-blocked fails
+// with ESRCH. A server that defers replies or receives on several threads must keep
+// _NTO_CHF_UNBLOCK and handle unblock pulses instead.
 dispatch_t* make_dispatch() noexcept;
 
 // ---- deadline.cpp ----------------------------------------------------------------------

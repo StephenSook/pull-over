@@ -25,7 +25,9 @@
 // Starts as root only to attach /dev/pullover and register for death notices, then
 // becomes its own uid (1002) and locks its abilities. Its channel has no
 // _NTO_CHF_UNBLOCK, so a client whose deadline passes is released by the kernel even if
-// pullover is stopped while holding the message.
+// pullover is stopped while holding the message. That is safe only because pullover has
+// one dispatch context on one thread and every handler replies before the next receive
+// (see make_dispatch in qnx.hpp); keep it that way.
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/statejson.h"
