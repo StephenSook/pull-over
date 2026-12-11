@@ -45,7 +45,7 @@ The same channel also has:
 
 | Process | uid | Why |
 |---|---|---|
-| `mic`, `listener` | 1001 (warning path) | Only this uid and root may open `/dev/pullover` for writing. `mic` and `listener` share it because a pulse across uids is refused (spike S0 probe 1). |
+| `mic`, `listener` | 1001 (warning path) | Only this uid and root may send state updates to `/dev/pullover` (checked by `pullover`; group 1000 may open it for writing, for the bridge's side requests). `mic` and `listener` share it because a pulse across uids is refused (spike S0 probe 1). |
 | `pullover` | 1002 | Holds the state; shares a uid with nobody. |
 | `bridge`, `classifier`, `tunes` | 1000 | Ordinary user. They can read the state and the microphone ring, never write the state. |
 

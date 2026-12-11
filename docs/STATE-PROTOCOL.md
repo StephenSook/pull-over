@@ -47,7 +47,7 @@ Refuse any other host with a plain reason.
 - `GET /state` : Server-Sent Events stream (`text/event-stream`). One `state` event on every change and a heartbeat at least every 500 ms.
 - `GET /state.json` : the latest state object once (for polling clients and tests).
 - `GET /health` : `200 ok` with a JSON body `{"v":1,"boot_id":"...","uptime_ms":N}`.
-- `POST /settings` : a request, never a command. Body `{"v":1,"side":"right"|"left"}`. Reply `202` with `{"accepted":true|false,"reason":"..."}`. QNX may refuse (for example while a warning is active).
+- `POST /settings` : a request, never a command. Body `{"v":1,"side":"right"|"left"}`. Reply `202` with `{"accepted":true|false,"reason":"..."}`. QNX may refuse (for example while a warning is active). Inside the guest, `pullover` takes side requests only from the bridge (the pid it writes into `/po_dir` while root) and from root (`docs/SECURITY.md`).
 
 ## The state object
 ```json
