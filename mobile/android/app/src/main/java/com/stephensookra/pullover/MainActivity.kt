@@ -54,6 +54,9 @@ import kotlinx.coroutines.delay
  * and is gone when the app's process ends. It is never put in saved state: the pairing code is
  * a secret and must not outlive the process.
  */
+/** What Start drive asked for: the car and the code as they were at the tap. */
+data class StartRequest(val car: CarAddress, val code: String?)
+
 class PairingModel : ViewModel() {
     var draft by mutableStateOf(PairingDraft())
 
@@ -62,6 +65,21 @@ class PairingModel : ViewModel() {
 
     /** A pairing link opened the app. Set until the screen has shown its question or its refusal. */
     var opened by mutableStateOf<OpenedLink?>(null)
+
+    // What Start drive asked for while Android's notification permission question is up.
+    private var heldStart: StartRequest? = null
+
+    /** Start drive was tapped, and Android asks for the notification permission before the drive starts. */
+    fun holdStart(car: CarAddress, code: String?) {
+        heldStart = StartRequest(car, code)
+    }
+
+    /**
+     * The permission answer came. Gives what was tapped, once. Null when the process died while the
+     * question was up: this memory is new and the draft holds the address of the last drive, not
+     * the one that was tapped. Nothing starts then, and the person taps Start drive again.
+     */
+    fun takeStart(): StartRequest? = heldStart.also { heldStart = null }
 
     /** An intent started or reached the screen. A pairing link becomes a proposal, as a scan does. */
     fun open(action: String?, data: String?, flags: Int) {
@@ -220,8 +238,8 @@ private fun AppScreen(
         context.assets.list("replays").orEmpty().filter { it.endsWith(".jsonl") }.sorted()
     }
 
-    fun start(value: CarAddress) {
-        error = runCatching { startDrive(value, draft.code) }.exceptionOrNull()?.let {
+    fun start(request: StartRequest) {
+        error = runCatching { startDrive(request.car, request.code) }.exceptionOrNull()?.let {
             "Could not start the drive. Open Pull Over and try again."
         }
     }
@@ -239,7 +257,7 @@ private fun AppScreen(
     }
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        runCatching { draft.car() }.onSuccess(::start)
+        pairing.takeStart()?.let(::start)
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) scanning = true else error = "Camera access denied. Enter the car address below."
@@ -356,13 +374,16 @@ private fun AppScreen(
                     },
                     onStart = {
                         runCatching { draft.car() }.onSuccess { value ->
+                            val request = StartRequest(value, draft.code)
                             draft = draft.checked(value)
                             error = null
                             if (Build.VERSION.SDK_INT >= 33 &&
                                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                                 PackageManager.PERMISSION_GRANTED
-                            ) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            else start(value)
+                            ) {
+                                pairing.holdStart(request.car, request.code)
+                                notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else start(request)
                         }.onFailure { error = it.message }
                     },
                     onReplay = { drive.replay(it) },

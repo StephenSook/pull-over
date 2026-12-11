@@ -121,6 +121,24 @@ class PairingTest {
         assertNull(before.opened(PairingQr.VIEW, link, flags = PairingQr.FROM_HISTORY))
     }
 
+    @Test fun aStartThatWaitsForThePermissionAnswerStartsTheAddressThatWasTapped() {
+        fun StartRequest?.asked() = this?.let { it.car.url to it.code }
+        val model = PairingModel()
+        model.draft = PairingDraft("http://192.168.1.20:8090", "A13B")
+        model.holdStart(model.draft.car(), model.draft.code)
+        // The field changes while Android's permission question is up. The tap was for the first address.
+        model.draft = PairingDraft("http://10.0.0.5:8090")
+        assertEquals("http://192.168.1.20:8090" to "A13B", model.takeStart().asked())
+        // One tap starts one drive.
+        assertNull(model.takeStart())
+
+        // The process died while the question was up. The new screen holds the address from the last
+        // drive, not the one that was tapped, so the answer starts nothing: the person taps Start drive again.
+        val reborn = PairingModel()
+        reborn.draft = PairingDraft("http://10.0.0.5:8090")
+        assertNull(reborn.takeStart())
+    }
+
     @Test fun thePairingCodeIsNeverPutInSavedStateOrStorage() {
         // Saved state outlives the app's process. The code is a secret: it stays in memory only.
         val sources = File("src/main/java/com/stephensookra/pullover").walk().filter { it.extension in setOf("kt", "java") }.toList()
