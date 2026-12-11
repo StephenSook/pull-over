@@ -53,12 +53,12 @@ STEPS: dict[str, list[tuple]] = {
         ("cmd", f"sudo -n {P} replay {CLIP}", "replay 2"),
         ("hold", 3.0),
     ],
-    # PO-T2's link shot: the phone's link is cut (by the phone lane, on the Mac) while the dash
-    # keeps warning. The stereo is started again (SLM does not restart it), its song put back
-    # into the cabin path, and the clip looped so the warning lasts while the link is cut.
+    # PO-T2's link shot, from a cold boot (the boot's own stereo running): the phone's link is
+    # cut (by the phone lane, on the Mac) while the dash keeps warning. The stereo's song into
+    # the cabin path, then the clip looped so the warning lasts while the link is cut.
+    # (Starting tunes again by hand, as the first try did, left two of them and the reference
+    # LOST: po-link-20261211T094334Z.)
     "po-link": [
-        ("cmd", ". /tmp/po/tests/lib.sh; nohup sudo -n python3 -c \"$DETACH\" /proc/boot/tunes > $L/tunes-link.log "
-                "2>&1 & sleep 2; sudo -n pidin -p tunes -F '%a %b %N %U %p'", "start tunes"),
         ("cmd", f"sudo -n {P} source none --mix", "source none --mix"),
         ("hold", 4.0),
         ("cmd", f"sudo -n {P} source wav {CLIP} --loop", "clip looped"),
