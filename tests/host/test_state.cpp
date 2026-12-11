@@ -1,0 +1,119 @@
+#include "check.hpp"
+#include "signals.hpp"
+#include "core/state.hpp"
+
+#include <limits>
+
+using namespace po::core;
+using namespace po::test;
+
+AlertMemory frame(AlertMemory current, std::uint64_t seq, AlertInput input = {},
+                  bool silent = false, AlertConfig config = {}) {
+  auto block = new_block(seq);
+  block.samples[0] = silent ? 0 : 1;
+  constexpr std::int64_t delivery_delay = 5 * kNanosecondsPerMillisecond;
+  const auto next = step(current, &block, block.stamp_ns + delivery_delay, input, config);
+  CHECK(next.age_ms == 5);
+  return next;
+}
+
+void transitions() {
+  AlertMemory alert;
+  for (std::size_t seq = 0; seq < tuning::kWarmupBlocks; ++seq) {
+    alert = frame(alert, seq);
+    CHECK(alert.state == (seq < tuning::kWarmupBlocks - 1 ? AlertState::INCONCLUSIVE
+                                                        : AlertState::LISTENING));
+  }
+  for (std::size_t seq = 8; seq <= 13; ++seq) {
+    alert = frame(alert, seq, {true});
+    CHECK(alert.state == (seq < 13 ? AlertState::LISTENING : AlertState::SIREN));
+  }
+  alert = frame(alert, 14, {false, true, true});
+  CHECK(alert.state == AlertState::CLEARING);
+  alert = frame(alert, 15, {true});
+  CHECK(alert.state == AlertState::SIREN);
+  for (std::size_t seq = 16; seq <= 25; ++seq) {
+    alert = frame(alert, seq, {false, true, true});
+    CHECK(alert.state == (seq < 25 ? AlertState::CLEARING : AlertState::LISTENING));
+  }
+  for (std::size_t seq = 26; seq <= 28; ++seq) {
+    alert = frame(alert, seq, {true, true, true});
+    CHECK(alert.state == (seq < 28 ? AlertState::LISTENING : AlertState::SIREN));
+  }
+}
+
+void availability() {
+  constexpr auto period = kBlockPeriodNs;
+  auto cold = step({}, nullptr, 47);
+  CHECK(cold.state == AlertState::INCONCLUSIVE);
+  CHECK(cold.age_ms == 0);
+  cold = step(cold, nullptr, 47 + 3 * period);
+  CHECK(cold.state == AlertState::NO_SOUND);
+  CHECK(cold.age_ms == 192);
+  CHECK(frame(cold, 4).state == AlertState::INCONCLUSIVE);
+
+  const auto late = new_block(2);
+  auto delayed = step({}, &late, 6 * period, {true, true, true});
+  CHECK(delayed.state == AlertState::NO_SOUND);
+  CHECK(delayed.age_ms == 256);
+  delayed = step(delayed, nullptr, 7 * period);
+  CHECK(delayed.state == AlertState::NO_SOUND);
+  CHECK(delayed.age_ms == 320);
+
+  AlertMemory alert;
+  for (std::size_t seq = 0; seq <= 7; ++seq) {
+    alert = frame(alert, seq);
+  }
+  auto repeated = new_block(7);
+  repeated.stamp_ns = 8 * period; // A faulty producer stamps the same sequence again.
+  alert = step(alert, &repeated, 8 * period, {true, true, true});
+  CHECK(alert.state == AlertState::HELD);
+  CHECK(alert.age_ms == 64);
+  alert = step(alert, nullptr, 10 * period - 1);
+  CHECK(alert.state == AlertState::HELD);
+  CHECK(alert.age_ms == 191);
+  alert = step(alert, nullptr, 10 * period);
+  CHECK(alert.state == AlertState::NO_SOUND);
+  CHECK(alert.age_ms == 192);
+  alert = frame(alert, 10, {true});
+  CHECK(alert.state == AlertState::LISTENING);
+  CHECK(alert.candidates == 1);
+
+  for (std::size_t seq = 11; seq <= 28; ++seq) {
+    alert = frame(alert, seq, {true, true, true}, true);
+    CHECK(alert.state == (seq < 26 ? AlertState::LISTENING : AlertState::NO_SOUND));
+  }
+  CHECK(frame(alert, 29).state == AlertState::LISTENING);
+
+  const auto extreme = step(step({}, nullptr, std::numeric_limits<std::int64_t>::min()),
+                            nullptr, std::numeric_limits<std::int64_t>::max());
+  CHECK(extreme.state == AlertState::NO_SOUND);
+  CHECK(extreme.age_ms == std::numeric_limits<std::uint64_t>::max() / kNanosecondsPerMillisecond);
+}
+
+void consecutive_and_config() {
+  AlertMemory alert;
+  const AlertConfig config{4, 2, 2};
+  for (std::size_t seq = 0; seq < 8; ++seq) {
+    alert = frame(alert, seq);
+  }
+  alert = frame(alert, 8, {true}, false, config);
+  alert = frame(alert, 10, {true, true, true}, false, config);
+  CHECK(alert.state == AlertState::LISTENING);
+  CHECK(alert.candidates == 1);
+  alert = frame(alert, 11, {true, false, true}, false, config);
+  CHECK(alert.state == AlertState::LISTENING);
+  alert = frame(alert, 12, {true, true, true}, false, config);
+  CHECK(alert.state == AlertState::SIREN);
+  alert = frame(alert, 13, {}, false, config);
+  CHECK(alert.state == AlertState::CLEARING);
+  alert = frame(alert, 14, {}, false, config);
+  CHECK(alert.state == AlertState::LISTENING);
+}
+
+int main() {
+  transitions();
+  availability();
+  consecutive_and_config();
+  return result();
+}

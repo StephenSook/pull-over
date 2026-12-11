@@ -54,6 +54,8 @@ target/
 DerivedData/
 *.xcuserstate
 xcuserdata/
+.build/
+.swiftpm/
 .gradle/
 local.properties
 *.apk
