@@ -56,6 +56,7 @@ class CarClientTest {
             "", "http://", "127.1", "http://256.1.1.1", "http://user@localhost", "http://localhost:99999",
             "http://localhost:0", "http://localhost/state", "http://localhost?code=1", "http://localhost#code",
             "http://[fe80::1%25wlan0]:8080", "http://exa mple.local",
+            "http://010.0.0.1:8080", "http://192.168.01.5", "http://00.0.0.0", "http://2130706433",
         )) {
             assertEquals(input, CarAddress.FORMAT, message(input))
         }

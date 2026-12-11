@@ -82,8 +82,11 @@ class CarAddress private constructor(val host: String, val port: Int) {
                 }
                 host.endsWith(".local") -> true
                 host.all { it.isDigit() || it == '.' } -> {
+                    // Four plain decimal parts. A leading zero can be read as octal, so "010.0.0.1"
+                    // could mean 10.0.0.1 or 8.0.0.1. It is refused, not guessed.
                     val parts = host.split('.')
-                    if (parts.size != 4 || parts.any { it.toIntOrNull() !in 0..255 }) throw IllegalArgumentException(FORMAT)
+                    val decimal = parts.all { it.toIntOrNull() in 0..255 && (it.length == 1 || !it.startsWith('0')) }
+                    if (parts.size != 4 || !decimal) throw IllegalArgumentException(FORMAT)
                     isLocal(literal(host))
                 }
                 else -> false
