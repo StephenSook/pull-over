@@ -1,0 +1,40 @@
+# RED (planted, at c2f8cfb): the dash saves the replay file a link asked for, in place of the one chosen in Setup.
+# command (in web/): npx vitest run dash/src/config.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ dash/src/config.test.ts (60 tests | 1 failed)
+   ❯ saved values and defaults (4)
+     × ?replay switches to replay and names a file; ?theme sets the theme
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 59 passed (60)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  dash/src/config.test.ts > saved values and defaults > ?replay switches to replay and names a file; ?theme sets the theme
+AssertionError: expected { mode: 'replay', …(3) } to match object { replay: 'older-run.steps.json' }
+(3 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "replay": "older-run.steps.json",
++   "replay": "",
+  }
+
+ ❯ dash/src/config.test.ts:125:86
+    123|     const linked = resolveConfig(env({ search: '?replay=1', stored: sa…
+    124|     expect(linked.savedReplay).toBe('older-run.steps.json');
+    125|     expect(JSON.parse(toStored(linked.cfg, linked.savedBridge, linked.…
+       |                                                                                      ^
+    126|     const named = resolveConfig(env({ search: '?replay=other.steps.jso…
+    127|     expect(named.cfg.replay).toBe('other.steps.json');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

@@ -1,4 +1,4 @@
-# RED (planted, at f391cfc): the app data file gets an APK address with no SHA-256.
+# RED (planted, at c2f8cfb): the app data file gets an APK address with no SHA-256.
 # command (in web/): npx vitest run site/src/content/app.test.ts
 # exit code: 1
 
@@ -24,13 +24,13 @@ AssertionError: expected false to be true // Object.is equality
 - true
 + false
 
- ❯ site/src/content/app.test.ts:46:36
-     44|     const apk = content.android.apk;
-     45|     const any = [apk.url, apk.sha256, apk.file].some((v) => v !== '');
-     46|     if (any) expect(apkReady(apk)).toBe(true);
+ ❯ site/src/content/app.test.ts:49:36
+     47|     const apk = content.android.apk;
+     48|     const any = [apk.url, apk.sha256, apk.file].some((v) => v !== '');
+     49|     if (any) expect(apkReady(apk)).toBe(true);
        |                                    ^
-     47|     const store = content.ios.store.url;
-     48|     if (store !== '') expect(storeReady(store)).toBe(true);
+     50|     const store = content.ios.store.url;
+     51|     if (store !== '') expect(storeReady(store)).toBe(true);
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 

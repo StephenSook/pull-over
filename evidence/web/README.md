@@ -12,6 +12,8 @@ These are logs of the web tests on the Mac, not of a QNX run. Each red log is a 
 | The replay opens on a SIREN step, and each chapter lands on what it names | `replay-poster-red.log` | `unit-tests-green.log` |
 | `/how/` has one row per row of `docs/QNX-MAP.md`, with the same status counts, and a WIRED row has a log | `map-rows-red.log` | `unit-tests-green.log` |
 | `/app/` never shows an APK link without its SHA-256 | `app-download-red.log` | `unit-tests-green.log` |
+| The frames beside the bench results on the home page sit under their own chapter, even if a chapter is missing from the file | `chapter-slot-red.log` | `unit-tests-green.log` |
+| A link to the dash changes the open page only; what Setup saved stays saved | `dash-saved-replay-red.log` | `unit-tests-green.log` |
 | The bench numbers typed into the home page and `/how/` are the ones in `evidence/prereg/` | `copy-counts-red.log` (as it happened, not planted) | `unit-tests-green.log` |
 
 Also here:
@@ -21,4 +23,4 @@ Also here:
 - `shots-chromium.log`, `shots-webkit.log`, `shots-dash.log`: the last line of each screenshot run. The script also fails if a page throws an error, if a section is still unseen in a capture of the whole page, or if the dash shows a pairing code during a replay.
 - `lighthouse-scores.json`: Lighthouse category scores for each page, from a headless test browser against the local preview. Scores only. The one failed audit, `is-crawlable`, is on purpose: the site is closed to search engines until submission day.
 
-The red and green logs were made at commit `f391cfc`, after the review fixes. The screenshot runs, axe and Lighthouse were made earlier, at `f661bea` plus the web docs commit; the pages changed by the review fixes (home, `/evidence/`, `/how/`) were captured again in Chromium at 1440 px with no problem found. The screenshots themselves are not committed.
+The red and green logs were made at commit `c2f8cfb`, after the review fixes. The full screenshot runs, axe and Lighthouse were made earlier, at `f661bea` plus the web docs commit; the pages changed by the review fixes (home, `/evidence/`, `/how/`) were captured again in Chromium with no problem found. The screenshots themselves are not committed.

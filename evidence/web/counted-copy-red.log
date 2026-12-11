@@ -1,4 +1,4 @@
-# RED (planted, at f391cfc): one cell of the shipped copy of the counted runs is changed (normal run 4, case 3, MISS to HIT). The copy must no longer equal the source, its hash must no longer match the manifest, and the recount must differ from the harness totals.
+# RED (planted, at c2f8cfb): one cell of the shipped copy of the counted runs is changed (normal run 4, case 3, MISS to HIT). The copy must no longer equal the source, its hash must no longer match the manifest, and the recount must differ from the harness totals.
 # command (in web/): npx vitest run site/src/evidence/counted.test.ts
 # exit code: 1
 

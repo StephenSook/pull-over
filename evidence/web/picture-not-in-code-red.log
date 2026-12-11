@@ -1,4 +1,4 @@
-# RED (planted, at f391cfc): the picture on /how/ says the listener is found by a pattern that is not in the code, and gives the mic priority 71.
+# RED (planted, at c2f8cfb): the picture on /how/ says the listener is found by a pattern that is not in the code, and gives the mic priority 71.
 # command (in web/): npx vitest run site/src/content/arch.test.ts
 # exit code: 1
 

@@ -1,4 +1,4 @@
-# RED (planted, at f391cfc): the input pins a different SHA-256 for evidence/prereg/runs.csv. The sync script must stop, never copy.
+# RED (planted, at c2f8cfb): the input pins a different SHA-256 for evidence/prereg/runs.csv. The sync script must stop, never copy.
 # command (in web/): npm run sync:evidence -- --check
 # exit code: 1
 

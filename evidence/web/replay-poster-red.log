@@ -1,4 +1,4 @@
-# RED (planted, at f391cfc): the replay index names the first step (NO SOUND) as the poster, and points the first chapter at a step where no warning is up.
+# RED (planted, at c2f8cfb): the replay index names the first step (NO SOUND) as the poster, and points the first chapter at a step where no warning is up.
 # command (in web/): npx vitest run shared/replay.test.ts
 # exit code: 1
 
