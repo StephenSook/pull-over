@@ -106,7 +106,7 @@ jobs:
         run: >-
           python3 -m pytest -q tests/host/test_framed_send.py
           tests/host/test_gate_e2e.py tests/host/test_gate_connect_e2e.py
-          tests/host/test_macaudio.py
+          tests/host/test_macaudio.py tests/host/test_prereg2_score.py
   ios-core:
     name: iOS core (swift test)
     # Pinned image and Xcode, never -latest: the package needs Swift 6.
