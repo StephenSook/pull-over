@@ -13,11 +13,11 @@
 # The raw trace (.kev) and traceprinter's text stay in the guest (/tmp/po/q2): they carry the
 # kernel's time stamps, which QNX licence 4.6(i) keeps out of public files. Times are used
 # here only to sort the events; this log has the order and the counts, no times.
-# Pass (exit 0) when tracelogger captured into this run's own file, and one warning shows, with
-# no other "listener SIREN" in between: "listener SIREN" first, then "pullover SIREN" and
-# "tunes duck on" after it (in either order: the listener sets the duck flag before it
-# publishes the state to pullover, and tunes runs on its own), then "tunes duck off" after
-# "tunes duck on"; and the replay raised SIREN.
+# Pass (exit 0) when tracelogger captured into this run's own file, and one warning shows:
+# "listener SIREN", then "pullover SIREN" and "tunes duck on" (in either order: the listener sets
+# the duck flag before it publishes the state to pullover, and tunes runs on its own), both
+# before the listener leaves the warning (its next state other than CLEARING), then "tunes duck
+# off" after "tunes duck on" and before the next "listener SIREN"; and the replay raised SIREN.
 . /tmp/po/tests/lib.sh
 
 [ -n "$1" ] && B=$1
@@ -81,12 +81,16 @@ ok = False
 for k, ls in enumerate(starts):
     end = starts[k + 1] if k + 1 < len(starts) else len(seq)
     win = seq[ls + 1:end]
-    def at(name, after=-1):
+    # The warning ends when the listener leaves it: its first state after SIREN other than
+    # CLEARING. pullover SIREN and duck on must come before that, so they belong to this warning.
+    over = next((i for i, s in enumerate(win) if s.startswith("listener ") and s != "listener CLEARING"),
+                len(win))
+    def at(name, after=-1, before=len(win)):
         for i, s in enumerate(win):
-            if i > after and s == name:
+            if after < i < before and s == name:
                 return i
         return None
-    ps, on = at("pullover SIREN"), at("tunes duck on")
+    ps, on = at("pullover SIREN", before=over), at("tunes duck on", before=over)
     off = at("tunes duck off", on) if on is not None else None
     found = ps is not None and on is not None and off is not None
     print(f"TRACE warning {k + 1}: listener SIREN at {ls + 1}; pullover SIREN "
