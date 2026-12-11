@@ -155,6 +155,7 @@ void go_silent(const char* why, int err) noexcept {
   if (!g.silent) {
     g.log.error("media: %s (errno=%d %s); the stereo is silent until its songs can be read again", why, err,
                 std::strerror(err));
+    po::qnx::trace_event(proto::kTraceMedia, "tunes media lost");
     g.silent_blocks = 0;
   }
   g.silent = true;
@@ -172,6 +173,7 @@ bool open_next() noexcept {
       if (g.silent) {
         g.log.info("media: back after %llu silent blocks; playing %s",
                    static_cast<unsigned long long>(g.silent_blocks), g.paths[i].c_str());
+        po::qnx::trace_event(proto::kTraceMedia, "tunes media back");
       } else {
         g.log.info("playing %s", g.paths[i].c_str());
       }
@@ -284,6 +286,7 @@ void play(std::int64_t stamp) noexcept {
   const bool duck = g.dir && g.dir->duck.load(std::memory_order_acquire) != 0;
   if (duck != g.ducked) {
     g.log.info("duck %s", duck ? "on: the warning is up" : "off");
+    po::qnx::trace_event(proto::kTraceDuck, duck ? "tunes duck on" : "tunes duck off");
     g.ducked = duck;
   }
   const float target = duck ? kDuckGain : 1.0f;

@@ -1,7 +1,7 @@
 // Thin wrappers over the QNX 8.0 calls the Pull Over processes share. Each wrapper keeps
 // the QNX call visible at the call site's level of detail and returns errno values instead
 // of throwing. Implementations: channel.cpp, deadline.cpp, pulse_timer.cpp, sched.cpp,
-// shm.cpp, slog2.cpp, ability.cpp, death.cpp.
+// shm.cpp, slog2.cpp, ability.cpp, death.cpp, trace.cpp.
 #pragma once
 
 #include "common/proto.h"
@@ -160,6 +160,12 @@ class Log {
 // for priorities 1 to keep_prio only, locked, so it keeps its own priority above 63 and can
 // be raised by priority inheritance up to keep_prio, never higher.
 int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log, int keep_prio = 0) noexcept;
+
+// ---- trace.cpp -------------------------------------------------------------------------
+// One string event of our own in the kernel trace (TraceEvent _NTO_TRACE_INSERTUSRSTREVENT;
+// no ability needed). `code` is one of po::proto::kTrace*. Dropped when no tracelogger runs.
+// Returns 0 or an errno value; callers ignore it (a trace must never change behaviour).
+int trace_event(int code, const char* text) noexcept;
 
 // ---- death.cpp -------------------------------------------------------------------------
 // Asks procmgr for a pulse on every process death. The event is registered with

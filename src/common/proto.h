@@ -91,6 +91,14 @@ inline constexpr unsigned kUserUid = 1000;  // ordinary processes: bridge, class
 inline constexpr char kListenerName[] = "po_listener";  // name_attach by listener
 inline constexpr char kTunesName[] = "po_tunes";        // name_attach by tunes
 
+// Our own events in the QNX kernel trace (tracelogger, user class, string events;
+// po::qnx::trace_event). Each is sent when its state changes. Only their order and counts
+// are published; trace time stamps stay private (QNX licence 4.6(i)).
+inline constexpr int kTraceListener = 400;  // "listener <ALERT STATE>"
+inline constexpr int kTracePullover = 401;  // "pullover <PUBLISHED STATE>"
+inline constexpr int kTraceDuck = 402;      // "tunes duck on" / "tunes duck off"
+inline constexpr int kTraceMedia = 403;     // "tunes media lost" / "tunes media back"
+
 // Where to reach the listener and the stereo. Senders on the warning path ConnectAttach to
 // the pid and chid published here instead of name_open: ConnectAttach sends no message, so a
 // stopped receiver can never block the sender.

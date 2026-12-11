@@ -172,6 +172,9 @@ void refresh(std::int64_t now) noexcept {
     g.since_ns = now;
     g.log.info("state %s -> %s listener=%d", po::proto::pub_name(before.state), po::proto::pub_name(state),
                g.bound_pid);
+    char ev[48];
+    std::snprintf(ev, sizeof ev, "pullover %s", po::proto::pub_name(state));
+    po::qnx::trace_event(po::proto::kTracePullover, ev);
   }
   v.state = static_cast<std::uint8_t>(state);
   v.since_ms = static_cast<std::uint64_t>(now - g.since_ns) / 1'000'000;
