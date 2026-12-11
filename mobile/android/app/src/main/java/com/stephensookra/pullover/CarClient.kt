@@ -15,7 +15,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.BufferedSource
 import okio.ByteString
-import okio.utf8Size
 import java.io.EOFException
 import java.io.IOException
 import java.net.Inet6Address
@@ -350,13 +349,24 @@ private val LINE_ENDS = ByteString.of(CR, LF)
 private class EventLines(private val source: BufferedSource) {
     private var afterCr = false
 
+    /**
+     * The bytes the last call to [next] took off the wire: the line and its line end, so CRLF
+     * counts as two. An LF that arrived in a later read than its CR is counted with the line after it.
+     */
+    var wireBytes = 0L
+        private set
+
     /** The next line. Null at the end of the stream; a last line with no line end is dropped. */
     fun next(): String? {
         val buffer = source.buffer
+        wireBytes = 0
         if (afterCr) {
             afterCr = false
             if (!source.request(1)) return null
-            if (buffer[0] == LF) source.skip(1)
+            if (buffer[0] == LF) {
+                source.skip(1)
+                wireBytes = 1
+            }
         }
         var from = 0L
         while (true) {
@@ -368,9 +378,14 @@ private class EventLines(private val source: BufferedSource) {
                 continue
             }
             if (end > MAX_SSE_LINE_BYTES) throw LineTooLong()
-            afterCr = buffer[end] == CR
+            // An LF that is already here after a CR is taken with it. Only a CR at the very end
+            // of what has arrived is remembered, so the line is not held back for a byte.
+            val crlf = buffer[end] == CR && buffer.size > end + 1 && buffer[end + 1] == LF
+            afterCr = buffer[end] == CR && !crlf
             val line = source.readUtf8(end)
-            source.skip(1)
+            val ends = if (crlf) 2L else 1L
+            source.skip(ends)
+            wireBytes += end + ends
             return line
         }
     }
@@ -379,8 +394,8 @@ private class EventLines(private val source: BufferedSource) {
 internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSignal) -> Boolean) {
     var event = ""
     val data = StringBuilder()
-    // UTF-8 bytes of every event line since the last dispatch, the current line included. A
-    // comment line is a heartbeat, not part of an event, so it is not counted.
+    // Bytes on the wire of every event line since the last dispatch, line ends included, the
+    // current line too. A comment line is a heartbeat, not part of an event, so it is not counted.
     var eventBytes = 0L
     val lines = EventLines(source)
     try {
@@ -396,7 +411,7 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
                 if (!signal(StreamSignal.Heartbeat)) return
                 continue
             }
-            eventBytes += line.utf8Size() + 1
+            eventBytes += lines.wireBytes
             if (eventBytes > MAX_SSE_EVENT_BYTES) {
                 signal(StreamSignal.Error)
                 return

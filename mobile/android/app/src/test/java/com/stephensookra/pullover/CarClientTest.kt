@@ -587,6 +587,27 @@ class CarClientTest {
         assertEquals(listOf(StreamSignal.Error), readAll("event: state\n$event$valid"))
     }
 
+    @Test fun theEventLimitCountsEveryByteOnTheWireCrLfIncluded() {
+        // "event: heartbeat" with CRLF is 18 bytes, each filler line is its length plus 2, the blank line is 2.
+        fun event(lineLength: Int) =
+            "event: heartbeat\r\n" + ("x".repeat(lineLength) + "\r\n").repeat(4) + "\r\n"
+        assertEquals(MAX_SSE_EVENT_BYTES.toInt(), event(16_377).length)
+        // Exactly the limit is read. One byte more is too much.
+        assertEquals(listOf<StreamSignal>(StreamSignal.Heartbeat), readAll(event(16_377)))
+        assertEquals(listOf<StreamSignal>(StreamSignal.Error), readAll(event(16_378)))
+        // 32,759 short lines with CRLF are 98,297 bytes on the wire, far over the limit.
+        assertEquals(
+            listOf<StreamSignal>(StreamSignal.Error),
+            readAll("event: heartbeat\r\n" + "x\r\n".repeat(32_759) + "\r\n"),
+        )
+        // The same count holds for LF and for a lone CR, one byte per line end.
+        for (end in listOf("\n", "\r")) {
+            fun one(lineLength: Int) = "event: heartbeat$end" + ("x".repeat(lineLength) + end).repeat(4) + end
+            assertEquals(MAX_SSE_EVENT_BYTES.toInt(), one(16_378).length + 2)
+            assertEquals(end, listOf<StreamSignal>(StreamSignal.Heartbeat), readAll(one(16_378)))
+        }
+    }
+
     @Test fun resetsTheEventBudgetAtEveryDispatch() {
         // Three padded events of about 40 KiB each, 120 KiB in all, each under the event limit.
         val padding = List(4) { "id: " + "p".repeat(10_000) }.joinToString("\n", postfix = "\n\n")
