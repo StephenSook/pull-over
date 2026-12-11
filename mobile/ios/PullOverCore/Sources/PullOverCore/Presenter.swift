@@ -71,8 +71,11 @@ public enum Presenter {
     /// Source NONE: no input is selected. The same words as the dash.
     public static let noInputLabel = "No input"
     public static let canNotWarn = "This screen can not warn you now."
-    public static let prototypeLine = "Prototype. Advisory only."
-    public static let prototypeLong = "Prototype, not for real-world use. Advisory only."
+    /// The short line on every warning screen. The app is complete; it never
+    /// calls itself a prototype or a demo (App Store guideline 2.2).
+    public static let advisoryLine = "Advisory only."
+    /// The longer line on the Live tab and in Settings.
+    public static let advisoryLong = "Advisory only. Do not handle your phone while you drive."
 
     /// A replay shows how fresh the sound was as a word, never as a time:
     /// times on a recording were taken on QNX under QEMU, and in a public demo

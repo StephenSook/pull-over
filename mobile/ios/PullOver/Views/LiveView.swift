@@ -80,7 +80,7 @@ private struct IdleView: View {
                     if let replay {
                         demoCard(replay).entrance(1)
                     }
-                    Text(Presenter.prototypeLong)
+                    Text(Presenter.advisoryLong)
                         .font(.poSmall)
                         .foregroundStyle(theme.text)
                         .multilineTextAlignment(.center)

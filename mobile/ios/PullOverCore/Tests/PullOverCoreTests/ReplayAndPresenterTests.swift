@@ -89,20 +89,26 @@ struct PresenterTests {
                 }
             }
         }
-        for fixed in [Presenter.prototypeLine, Presenter.prototypeLong, Presenter.placeholderLabel] {
+        for fixed in [Presenter.advisoryLine, Presenter.advisoryLong, Presenter.placeholderLabel] {
             #expect(!containsBanned(fixed))
         }
     }
 
     /// The advisory line says what the app is, not what it is not: the
-    /// words "safety system" appear nowhere on screen.
+    /// words "safety system" appear nowhere on screen. The app is complete and
+    /// never calls itself a prototype (App Store guideline 2.2); the long line
+    /// tells the driver not to handle the phone.
     @Test func theAdvisoryLineIsAdvisoryOnly() {
-        #expect(Presenter.prototypeLine == "Prototype. Advisory only.")
-        #expect(Presenter.prototypeLong == "Prototype, not for real-world use. Advisory only.")
+        #expect(Presenter.advisoryLine == "Advisory only.")
+        #expect(Presenter.advisoryLong == "Advisory only. Do not handle your phone while you drive.")
         for display in displays() {
             for string in strings(Presenter.screen(for: display, nowMs: 12_345)) {
                 #expect(!string.lowercased().contains("safety system"), "\(string)")
+                #expect(!string.lowercased().contains("prototype"), "\(string)")
             }
+        }
+        for fixed in [Presenter.advisoryLine, Presenter.advisoryLong] {
+            #expect(!fixed.lowercased().contains("prototype"), "\(fixed)")
         }
     }
 

@@ -240,7 +240,7 @@ struct WarningBoard<Controls: View>: View {
         return layout {
             controls
                 .buttonStyle(BoardButtonStyle(palette: palette))
-            Text(Presenter.prototypeLine)
+            Text(Presenter.advisoryLine)
                 .font(.poBody(.semibold, fixed: m.small))
                 .foregroundStyle(palette.muted)
                 .multilineTextAlignment(m.isTall ? .center : .trailing)

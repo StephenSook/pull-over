@@ -28,7 +28,7 @@ struct SettingsView: View {
                     alertsCard.entrance(2)
                     privacyCard.entrance(3)
                     VStack(alignment: .leading, spacing: Space.s8) {
-                        Text(Presenter.prototypeLong)
+                        Text(Presenter.advisoryLong)
                         Text("The car decides every warning. This phone is a second sense and is never on the safety path.")
                         Text("iOS pauses apps soon after they leave the screen. Keep Pull Over open on a mount during a drive.")
                     }
