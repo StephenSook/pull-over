@@ -209,6 +209,8 @@ export interface ReplayEntry {
   recorded?: ReplayRecorded;
   /** Short captions tied to recording time. They ship with the run, never with the code. */
   notes?: { t_ms: number; text: string }[];
+  /** What is known to be wrong in the recording, said next to the file. */
+  caveats?: string[];
 }
 
 export interface ReplayIndex {
@@ -258,6 +260,10 @@ export function parseReplayIndex(raw: unknown): ReplayIndex | null {
       if (!rec || typeof rec.commit !== 'string' || !/^[0-9a-f]{40}$/.test(rec.commit)) return null;
       if (!isPath(rec.path) || !isPath(rec.log)) return null;
       entry.recorded = { commit: rec.commit, path: rec.path, log: rec.log };
+    }
+    if (x.caveats !== undefined) {
+      if (!Array.isArray(x.caveats) || !(x.caveats as unknown[]).every((c) => typeof c === 'string' && c !== '')) return null;
+      entry.caveats = x.caveats as string[];
     }
     replays.push(entry);
   }

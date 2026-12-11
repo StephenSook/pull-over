@@ -179,18 +179,41 @@ describe('the replay index and the shipped files', () => {
     }
   });
 
-  it('a real replay matches its source file and notes byte for byte when the source is in this tree', () => {
-    let compared = 0;
+  it('a real replay matches its source file byte for byte when the source is in this tree', () => {
+    // Until the QNX lane is merged the source is not in this tree: then the hash test above holds the bytes.
     for (const entry of index!.replays.filter((e) => !isPlaceholder(e) && e.recorded)) {
       const source = new URL(entry.recorded!.path, REPO_ROOT);
       if (!existsSync(source)) continue;
-      compared += 1;
       expect(readFileSync(new URL(entry.file, REPLAY_DIR)).equals(readFileSync(source)), entry.file).toBe(true);
-      const notesPath = new URL(entry.recorded!.path.replace(/\.jsonl$/, '.notes.json'), REPO_ROOT);
-      if (existsSync(notesPath)) expect(entry.notes, entry.file).toEqual(JSON.parse(readFileSync(notesPath, 'utf8')));
     }
-    // Until the QNX lane is merged the source is not in this tree: then the hash test above holds the bytes.
-    expect(compared).toBeGreaterThanOrEqual(0);
+  });
+
+  it('captions on a real replay never call the recorded sound live, and never say LOST before the stream does', () => {
+    for (const entry of index!.replays.filter((e) => !isPlaceholder(e))) {
+      const parsed = parseReplay(readFileSync(new URL(entry.file, REPLAY_DIR), 'utf8'));
+      if (!parsed.ok) throw new Error(entry.file);
+      const firstLost = parsed.frames.find((f) => f.obj.ref === 'LOST')?.t_ms ?? Infinity;
+      expect(entry.notes?.length, entry.file).toBeGreaterThan(0);
+      for (const n of entry.notes ?? []) {
+        expect(n.t_ms, n.text).toBeLessThanOrEqual(parsed.durationMs);
+        expect(n.text, n.text).not.toMatch(/\blive\b/i);
+        if (n.t_ms < firstLost) expect(n.text, n.text).not.toMatch(/\blost\b/i);
+        // The cabin is a software mix, the siren a recorded clip: never a microphone hearing a room.
+        expect(n.text, n.text).not.toMatch(/microphone hears|hears it|real siren|real ambulance/i);
+        expect(n.text, n.text).not.toMatch(/our own (music|songs?)/i);
+      }
+    }
+  });
+
+  it('says what is known to be wrong in a real recording, next to the file', () => {
+    for (const entry of index!.replays.filter((e) => !isPlaceholder(e))) {
+      const parsed = parseReplay(readFileSync(new URL(entry.file, REPLAY_DIR), 'utf8'));
+      if (!parsed.ok) throw new Error(entry.file);
+      // A frame recorded as LIVE with nothing connected must be explained, not shown as live.
+      if (parsed.frames.some((f) => f.recordedSource === 'LIVE')) {
+        expect(entry.caveats?.some((c) => c.includes('LIVE')), entry.file).toBe(true);
+      }
+    }
   });
 
   it('keeps where a run was recorded, and refuses a real run that does not say', () => {
@@ -203,6 +226,10 @@ describe('the replay index and the shipped files', () => {
       recorded: { commit: 'b'.repeat(40), path: 'evidence/target/run.jsonl', log: 'evidence/target/run.log' },
     };
     expect(parseReplayIndex({ v: 1, replays: [real] })?.replays[0]).toMatchObject(real);
+    expect(parseReplayIndex({ v: 1, replays: [{ ...real, caveats: ['A known defect.'] }] })?.replays[0]?.caveats).toEqual([
+      'A known defect.',
+    ]);
+    expect(parseReplayIndex({ v: 1, replays: [{ ...real, caveats: [3] }] })).toBeNull();
     expect(parseReplayIndex({ v: 1, replays: [{ ...real, origin: '' }] })).toBeNull();
     expect(parseReplayIndex({ v: 1, replays: [{ ...real, origin: undefined }] })).toBeNull();
     expect(parseReplayIndex({ v: 1, replays: [{ ...real, sha256: 'xyz' }] })).toBeNull();

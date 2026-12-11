@@ -203,14 +203,26 @@ async function replayCard(entry: ReplayEntry): Promise<HTMLElement> {
     return card;
   }
   if (entry.sha256 && sha) card.append(h('p', '', 'The file matches the hash in the list.'));
-  const rows: Row[] = [
-    ['Lines in the file', String(loaded.frames.length)],
-    ['Length', fmtAge(loaded.durationMs)],
-  ];
-  for (const [state, ms] of timePerState(segmentsOf(loaded.frames))) {
-    rows.push([`Time in ${wordOf(state as WarningState)}`, fmtAge(ms)]);
+  const rows: Row[] = [['Lines in the file', String(loaded.frames.length)]];
+  const segments = segmentsOf(loaded.frames);
+  if (isPlaceholder(entry)) {
+    rows.push(['Length', fmtAge(loaded.durationMs)]);
+    for (const [state, ms] of timePerState(segments)) {
+      rows.push([`Time in ${wordOf(state as WarningState)}`, fmtAge(ms)]);
+    }
+  } else {
+    // Times on a recorded stream were taken on QNX under QEMU and would read as
+    // QNX timing, so a real run shows counts only.
+    rows.push(['State changes', String(Math.max(0, segments.length - 1))]);
+    rows.push(['Times SIREN came up', String(segments.filter((s) => s.state === 'SIREN').length)]);
   }
   card.append(table(`Counts for ${entry.title}`, rows));
+  if (entry.caveats && entry.caveats.length > 0) {
+    card.append(h('h4', 'card__sub', 'Known problems in this recording'));
+    const ul = h('ul', 'plain');
+    for (const c of entry.caveats) ul.append(h('li', '', c));
+    card.append(ul);
+  }
   return card;
 }
 
