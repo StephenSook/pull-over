@@ -147,11 +147,16 @@ def send_mic(args: argparse.Namespace) -> int:
     try:
         with open_upstream(host, port, args.serve, args.peer_pid) as upstream:
             upstream.settimeout(10)
+            # The local copy is room audio: a new file only its owner can read, opened before the
+            # capture starts so a bad path stops nothing half-started.
+            tee = teefile = None
+            if args.tee:
+                fd = os.open(args.tee, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+                teefile = os.fdopen(fd, "wb")
+                tee = wave.open(teefile, "wb")
+                tee.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
             print("framed_send: gate connected; capture starts now", file=sys.stderr, flush=True)
             proc = subprocess.Popen(command, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
-            tee = wave.open(args.tee, "wb") if args.tee else None
-            if tee:
-                tee.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
             try:
                 for frame, n in live_frames(proc.stdout, max_samples=max_samples):
                     upstream.sendall(frame)
@@ -163,9 +168,14 @@ def send_mic(args: argparse.Namespace) -> int:
                     samples += n
             finally:
                 proc.terminate()
-                proc.wait(timeout=10)
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
                 if tee:
                     tee.close()
+                    teefile.close()  # wave does not close a file object it was given
     except OSError as error:
         print(f"framed_send: {error} after {frames} frames", file=sys.stderr)
         return 1

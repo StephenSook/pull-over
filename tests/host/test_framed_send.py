@@ -137,3 +137,56 @@ def test_mic_with_serve_refuses_to_start_without_peer_pid(monkeypatch, capsys):
         framed_send.main()
     assert stop.value.code == 2
     assert "--peer-pid" in capsys.readouterr().err
+
+
+def test_mic_tee_that_cannot_be_made_stops_before_any_capture(monkeypatch, tmp_path):
+    """The room-audio copy is a new owner-only file; if it cannot be made, no capture starts."""
+    import argparse
+    import socket
+    import types
+
+    fake_macaudio = types.SimpleNamespace(input_spec=lambda name: ":" + name)
+    monkeypatch.setitem(sys.modules, "macaudio", fake_macaudio)
+    monkeypatch.setattr(framed_send, "mic16k", lambda: Path("/nonexistent/mic16k"))
+    a, b = socket.socketpair()
+    monkeypatch.setattr(framed_send, "open_upstream", lambda *args, **kw: a)
+    started = []
+    monkeypatch.setattr(framed_send.subprocess, "Popen", lambda *args, **kw: started.append(args) or None)
+    existing = tmp_path / "copy.wav"
+    existing.write_bytes(b"x")
+    args = argparse.Namespace(mic="Any Microphone", capture="avaudioengine", seconds=1, host=None, port=None,
+                              serve=7071, peer_pid=7, tee=str(existing))
+    assert framed_send.send_mic(args) == 1
+    assert started == []
+    assert existing.read_bytes() == b"x"
+    b.close()
+
+
+def test_mic_tee_is_owner_only(monkeypatch, tmp_path):
+    import argparse
+    import io
+    import os
+    import socket
+    import types
+
+    monkeypatch.setitem(sys.modules, "macaudio", types.SimpleNamespace(input_spec=lambda name: ":" + name))
+    monkeypatch.setattr(framed_send, "mic16k", lambda: Path("/nonexistent/mic16k"))
+    a, b = socket.socketpair()
+    monkeypatch.setattr(framed_send, "open_upstream", lambda *args, **kw: a)
+
+    class Child:
+        stdout = io.BytesIO(bytes(640 * 3))
+
+        def terminate(self):
+            pass
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(framed_send.subprocess, "Popen", lambda *args, **kw: Child())
+    path = tmp_path / "copy.wav"
+    args = argparse.Namespace(mic="Any Microphone", capture="avaudioengine", seconds=None, host=None, port=None,
+                              serve=7071, peer_pid=7, tee=str(path))
+    assert framed_send.send_mic(args) == 0
+    assert os.stat(path).st_mode & 0o777 == 0o600
+    b.close()
