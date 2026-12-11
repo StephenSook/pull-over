@@ -73,9 +73,9 @@ local.properties
 .idea/
 *.swp
 *.log
-# On-target test logs are written by tests/target/run.py from the guest's console and
-# reviewed before commit (no account data; qnx-env/logs stays ignored)
-!/evidence/target/*.log
+# Logs under evidence/ (on-target test logs from tests/target/run.py, boot transcripts)
+# are reviewed before commit (no account data); qnx-env/logs and other logs stay ignored
+!/evidence/**/*.log
 
 # ML data, venv and training runs stay local (licences tracked in ml/DATA-CARD.md)
 ml/data/
