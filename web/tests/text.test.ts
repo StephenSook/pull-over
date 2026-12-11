@@ -82,6 +82,27 @@ describe('honesty lines', () => {
   });
 });
 
+describe('what the site says about phones matches the phone record', () => {
+  const pages = ['index.html', 'app/index.html', 'how/index.html'].map((p) => readFileSync(join(WEB, 'site', p), 'utf8'));
+  const how = pages[2]!;
+
+  it('no page says no phone has met QNX: an Android phone has (evidence/android)', () => {
+    for (const page of pages) expect(page).not.toMatch(/not yet tested with the QNX car/i);
+  });
+
+  it('/how/ names the Android test, says the iPhone is not yet tested, and links the record at a fixed commit', () => {
+    expect(how).toMatch(/Android phone over USB/);
+    expect(how).toContain('iPhone not yet tested with QNX');
+    expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/README\.md/);
+  });
+
+  it('every page that says Android was tested also says the iPhone was not', () => {
+    for (const page of pages.filter((p) => p.includes('Android phone over USB'))) {
+      expect(page).toContain('iPhone not yet tested with QNX');
+    }
+  });
+});
+
 describe('never-say phrases on public copy', () => {
   // From the project's never-say list: timing and load claims, live-sound
   // claims, phone claims before a phone has met the QNX car, "first" claims,
