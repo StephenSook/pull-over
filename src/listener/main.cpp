@@ -103,7 +103,9 @@ struct Listener {
   std::int64_t last_hint = 0;
   // counters (PREREG definitions: late = judged more than two block periods after its stamp)
   std::uint64_t blocks = 0, late = 0, dropped = 0, hints = 0, stale = 0;
-  std::int32_t ref_dead_pid = 0;  // the stereo writer procmgr reported dead
+  std::int32_t ref_dead_pid = 0;  // the stereo writer procmgr reported dead (and it is gone)
+  std::int32_t pending_stereo = 0;  // a death report for the stereo not yet confirmed
+  int pending_stereo_ticks = 0;
   std::int64_t stale_logged = 0;
 };
 Listener g;
@@ -317,19 +319,39 @@ void recheck_pending_death() noexcept {
   }
 }
 
-// procmgr reports a death; if it is the stereo's (the reference ring's writer), the reference
-// is LOST at once, not when the next block shows it. A forged report can only make the
-// listener drop the reference, which fails toward the alert.
+// procmgr reports a death; if it is the stereo's (the reference ring's writer) and that pid
+// is really gone, the reference is LOST at once, not when the next block shows it. As for
+// the classifier, a report alone is not trusted (Codex round 3): a uid-1001 or root process
+// can send one naming the live stereo, and taking it would throw away a good reference that
+// lets the residual find a siren under the music. An unconfirmed report is re-checked every
+// tick for about 2 s, then dropped.
 void stereo_death_report(std::int32_t pid) noexcept {
   if (pid <= 0 || !g.ref || g.ref->h.writer_pid.load(std::memory_order_relaxed) != pid) return;
+  if (!pid_gone(pid)) {
+    g.pending_stereo = pid;
+    g.pending_stereo_ticks = 32;
+    return;
+  }
+  g.pending_stereo = 0;
   g.ref_dead_pid = pid;
   g.last.ref = po::core::RefStatus::LOST;
   g.log.info("stereo (tunes) pid=%d died: reference LOST, detection continues on the raw microphone", pid);
   publish(false, po::qnx::now_ns());
 }
 
+void recheck_pending_stereo() noexcept {
+  if (g.pending_stereo == 0) return;
+  if (pid_gone(g.pending_stereo)) {
+    stereo_death_report(g.pending_stereo);
+  } else if (--g.pending_stereo_ticks <= 0) {
+    g.log.info("death report for the stereo pid=%d not confirmed (still running): reference kept", g.pending_stereo);
+    g.pending_stereo = 0;
+  }
+}
+
 void on_tick() noexcept {
   recheck_pending_death();
+  recheck_pending_stereo();
   drain();
   const std::int64_t now = po::qnx::now_ns();
   if (now - g.last_judged_ns < kBlockPeriodNs) return;
