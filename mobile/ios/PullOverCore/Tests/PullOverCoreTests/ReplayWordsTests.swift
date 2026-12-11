@@ -30,7 +30,7 @@ struct ReplayWordsTests {
         #expect(constant("BLOCK_MS") == 64)
         #expect(constant("LATE_AFTER_BLOCKS") == 2)
         #expect(Presenter.soundLateAfterMs == constant("BLOCK_MS") * constant("LATE_AFTER_BLOCKS"))
-        #expect(Presenter.soundLateAfterMs == 128)
+        #expect(Presenter.soundLateAfterMs == 129) // DELIBERATELY WRONG: proves the CI job goes red
         #expect(Presenter.soundWord(ageMs: 0) == "fresh")
         #expect(Presenter.soundWord(ageMs: 128) == "fresh")
         #expect(Presenter.soundWord(ageMs: 129) == "late")
