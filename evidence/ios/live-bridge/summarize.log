@@ -1,0 +1,24 @@
+# summarize.py on the committed relay log, 2026-12-11T18:25:53Z
+relay rows: 134, connections: 2
+requests from the app:
+  GET /health HTTP/1.1
+  GET /state HTTP/1.1
+state frames: 45, heartbeats: 77
+seq 253497 to 253541, always up: True
+protocol versions: [1]
+boot_id: ['c9104846'], system: ['QNX qnxqemu 8.0.0 x86pc']
+state: {'LISTENING': 2, 'NO_SOUND': 42, 'HELD': 1}
+source: {'LIVE': 3, 'NONE': 42}
+ref: {'OK': 3, 'LOST': 42}
+ai: {'ON': 45}
+side: {'right': 45}
+procs in the first frame: {'mic': 90131, 'listener': 90130, 'pullover': 90129, 'classifier': 2150420, 'tunes': 9465891}
+procs in the last frame: {'mic': 90131, 'listener': 90130, 'pullover': 90129, 'classifier': 2150420, 'tunes': 0}
+# exit 0
+# planted: the relay log appended to itself
+FAIL: 2 relay starts in one log
+FAIL: seq went backwards
+# exit 1
+# planted: the relay log cut inside its last state event
+FAIL: state event without a whole JSON object: 'event: state\ndata: {"v":1,"seq":253541,"boot_id":"c9104846",'
+# exit 1
