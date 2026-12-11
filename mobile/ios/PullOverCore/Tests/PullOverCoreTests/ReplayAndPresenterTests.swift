@@ -130,7 +130,7 @@ struct PresenterTests {
             Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: state, ageMs: ageMs), receivedAtMs: 0), nowMs: 0)
         }
         #expect(screen(.listening).word == "LISTENING")
-        #expect(screen(.listening).line == "No siren heard.")
+        #expect(screen(.listening).line == "No siren warning.")
         #expect(screen(.clearing).word == "CLEARING")
         #expect(screen(.clearing).line == "Siren fading. Keep looking.")
         #expect(screen(.inconclusive).word == "NOT SURE")
@@ -178,8 +178,10 @@ struct PresenterTests {
         #expect(right.shape == .arrowRight)
         #expect(left.shape == .arrowLeft)
         #expect(right.tone == .alert)
-        #expect(right.line == "Emergency vehicle near.")
-        #expect(right.accessibilityLabel == "SIREN. PULL OVER RIGHT. Emergency vehicle near.")
+        // The same words as the dash (web/shared/view.ts): nothing measures
+        // distance, so the line never says the vehicle is near.
+        #expect(right.line == "Siren detected.")
+        #expect(right.accessibilityLabel == "SIREN. PULL OVER RIGHT. Siren detected.")
     }
 
     @Test func trendOnlyWhenMeasuredAndAgeAlwaysShown() {

@@ -154,11 +154,11 @@ public enum Presenter {
                 key: "SIREN:\(object.side.rawValue)", tone: .alert,
                 shape: object.side == .left ? .arrowLeft : .arrowRight, word: "SIREN",
                 action: sideInstruction(object.side),
-                line: extra.isEmpty ? "Emergency vehicle near." : "\(extra).",
+                line: extra.isEmpty ? "Siren detected." : "\(extra).",
                 notices: notices, facts: facts, isAlert: true
             )
         case .listening:
-            return make(key: "LISTENING", tone: .calm, shape: .ring, word: "LISTENING", line: "No siren heard.", notices: notices, facts: facts)
+            return make(key: "LISTENING", tone: .calm, shape: .ring, word: "LISTENING", line: "No siren warning.", notices: notices, facts: facts)
         case .clearing:
             return make(key: "CLEARING", tone: .caution, shape: .fade, word: "CLEARING", line: "Siren fading. Keep looking.", notices: notices, facts: facts)
         case .inconclusive:

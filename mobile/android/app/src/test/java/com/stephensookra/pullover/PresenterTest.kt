@@ -32,7 +32,7 @@ class PresenterTest {
     }
 
     @Test fun fixedLinesMatchTheDash() {
-        assertEquals("No siren heard.", screen(frame(Warning.LISTENING)).line)
+        assertEquals("No siren warning.", screen(frame(Warning.LISTENING)).line)
         assertEquals("Siren fading. Keep looking.", screen(frame(Warning.CLEARING)).line)
         assertEquals("The sound is not clear. Look around.", screen(frame(Warning.INCONCLUSIVE)).line)
         assertEquals("The mic hears nothing. No warnings now.", screen(frame(Warning.NO_SOUND)).line)
@@ -42,7 +42,7 @@ class PresenterTest {
         )
         assertEquals("The listener is coming back.", screen(frame(Warning.RESTARTING)).line)
         assertEquals("No warnings on this screen now.", screen(frame(Warning.STATE_DOWN)).line)
-        assertEquals("Emergency vehicle near.", screen(frame(Warning.SIREN)).line)
+        assertEquals("Siren detected.", screen(frame(Warning.SIREN)).line)
         assertEquals("Wail. Getting closer.", screen(siren).line)
     }
 
@@ -334,7 +334,7 @@ class PresenterTest {
             Presenter.notification(DriveView(Link.STATE, siren, Source.LIVE)),
         )
         assertEquals(
-            NotificationWords("LISTENING", "No siren heard.", "REPLAY"),
+            NotificationWords("LISTENING", "No siren warning.", "REPLAY"),
             Presenter.notification(DriveView(Link.STATE, frame(Warning.LISTENING), Source.REPLAY)),
         )
         assertEquals(
