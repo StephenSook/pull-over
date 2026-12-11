@@ -85,12 +85,29 @@ constexpr std::size_t kCodeLen = 8;
 constexpr std::int64_t kWrongDelayNs = 1'000'000'000;  // a wrong or missing code waits this long for its 401
 constexpr std::int64_t kRefusedLogNs = 10'000'000'000;  // refused codes are logged at most this often
 
-// Guesses are bounded by the connection table: a connection whose code was wrong keeps its
-// slot for its whole 1 s hold, even if the peer closes, so at most kMaxClients codes are
-// compared per second. A request without a code is never compared and counts toward nothing.
-// As a backstop only, past kWrongPerSecond wrong codes in one second a request is answered
-// 429 before its code is looked at; with the slots held it cannot be reached.
-constexpr int kWrongPerSecond = 16;
+// Guesses. At most kWrongPerSecond wrong codes are compared in any one second, from all peers
+// together, and at most one from any one peer address: once either is used up, a request
+// with a code is answered 429 before its code is looked at. A right code is never counted,
+// and a request without a code is never compared and counts toward nothing. So one flooding
+// peer cannot keep another peer's right code out; several flooding peers together can, for
+// as long as they keep it up (docs/SECURITY.md). Through the QEMU forward every device on
+// the Mac's side is one peer (10.0.2.2).
+constexpr int kWrongPerSecond = 4;
+constexpr std::size_t kPeers = 32;
+struct PeerWrong {
+  std::uint32_t addr = 0;
+  std::int64_t last = 0;  // when this peer's last wrong code was compared
+};
+PeerWrong g_peers[kPeers];
+
+PeerWrong* peer_of(std::uint32_t addr) noexcept {
+  PeerWrong* oldest = &g_peers[0];
+  for (auto& p : g_peers) {
+    if (p.addr == addr && p.last != 0) return &p;
+    if (p.last < oldest->last) oldest = &p;
+  }
+  return oldest;  // reused for a new peer: the one that has waited longest
+}
 
 struct Pairing {
   char code[kCodeLen] = {};
@@ -103,7 +120,7 @@ struct Pairing {
 
 struct Client {
   int fd = -1;
-  std::int64_t reserved_until = 0;  // a closed held connection keeps its slot until its hold ends
+  std::uint32_t peer = 0;  // the peer's IPv4 address, network order
   bool sse = false;
   bool held = false;          // a wrong or missing code: answered with 401 at answer_at
   std::int64_t answer_at = 0;
@@ -141,9 +158,7 @@ void drop(Client& c, const char* why) {
     ++g.dropped;
   }
   close(c.fd);
-  const std::int64_t until = c.held ? c.answer_at : 0;
   c = Client{};
-  c.reserved_until = until;
 }
 
 // The whole buffer goes out now or the client is dropped: a client that cannot keep up is
@@ -425,7 +440,9 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
     g_pair.window_wrong = 0;
   }
   if (!code.empty()) {
-    if (g_pair.window_wrong >= kWrongPerSecond) {
+    PeerWrong* p = peer_of(c.peer);
+    const bool peer_busy = p->addr == c.peer && p->last != 0 && now - p->last < 1'000'000'000;
+    if (g_pair.window_wrong >= kWrongPerSecond || peer_busy) {
       ++g_pair.limited;
       reply(c, "429 Too Many Requests", "application/json",
             "{\"accepted\":false,\"reason\":\"too many wrong codes; try again in a second\"}", acao);
@@ -433,6 +450,8 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
     }
     if (code_matches(code)) return true;
     ++g_pair.window_wrong;
+    p->addr = c.peer;
+    p->last = now;
   }
   ++g_pair.refused;
   if (now - g_pair.last_log >= kRefusedLogNs) {
@@ -440,9 +459,13 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
                static_cast<unsigned long long>(g_pair.refused));
     g_pair.last_log = now;
   }
+  std::size_t held = 0;
+  for (const auto& o : g.c) held += o.fd != -1 && o.held;
   c.held = true;
   c.missing = code.empty();
-  c.answer_at = now + kWrongDelayNs;
+  // One slot always stays free of holds, so the paired phone can connect during a flood:
+  // when holds fill all but it, this one is answered at once instead of after its second.
+  c.answer_at = held + 1 >= kMaxClients ? now : now + kWrongDelayNs;
   std::snprintf(c.acao, sizeof c.acao, "%.*s", static_cast<int>(acao.size()), acao.data());
   return false;
 }
@@ -574,12 +597,14 @@ constexpr int kAcceptsPerPass = 4;
 
 void on_accept(std::int64_t now) {
   for (int n = 0; n < kAcceptsPerPass; ++n) {
-    const int fd = accept(g.lfd, nullptr, nullptr);
+    sockaddr_in from{};
+    socklen_t from_len = sizeof from;
+    const int fd = accept(g.lfd, reinterpret_cast<sockaddr*>(&from), &from_len);
     if (fd == -1) return;
     set_nonblock(fd);  // before anything is sent on it, the 503 below included
     Client* slot = nullptr;
     for (auto& c : g.c) {
-      if (c.fd == -1 && now >= c.reserved_until) {
+      if (c.fd == -1) {
         slot = &c;
         break;
       }
@@ -593,6 +618,7 @@ void on_accept(std::int64_t now) {
     const int one = 1;
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
     slot->fd = fd;
+    slot->peer = from.sin_addr.s_addr;
     slot->opened = now;
   }
 }
