@@ -4,6 +4,12 @@ L=/tmp/po/log
 C=/tmp/po/clips
 mkdir -p $L
 
+# python3 -c "$DETACH" cmd args: runs cmd in its own session and process group (it forks
+# first, because a group leader cannot call setsid). The stack is started this way so that
+# a stop signal sent to one of its processes (C3 part 1) is not taken by the serial shell
+# as the whole test job stopping.
+DETACH='import os, sys; os.fork() and os._exit(0); os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])'
+
 # The pid of our own SLM instance (/dev/slm-po), if one runs.
 po_slm_pid() {
     sudo -n pidin -p slm arguments 2>/dev/null | grep "slm-po" | awk '{print $1}'
@@ -32,10 +38,10 @@ po_start() {
         echo "FAIL po_shm_init refused:"
         cat $L/shm_init.log
     fi
-    nohup sudo -n $B/pullover > $L/pullover.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" $B/pullover > $L/pullover.log 2>&1 &
     wait_dev /dev/pullover || echo "FAIL /dev/pullover did not appear"
-    nohup sudo -n env "$@" $B/listener > $L/listener.log 2>&1 &
-    nohup sudo -n $B/mic > $L/mic.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" env "$@" $B/listener > $L/listener.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" $B/mic > $L/mic.log 2>&1 &
     wait_dev /dev/mic || echo "FAIL /dev/mic did not appear"
     sleep 2
 }
@@ -57,7 +63,7 @@ po_pid() {
 po_start_supervised() {
     if [ -f /tmp/po/cfg/pullover.xml ]; then
         sed "s#/proc/boot/#$B/#g" /tmp/po/cfg/pullover.xml > /tmp/po/slm.xml
-        nohup sudo -n /proc/boot/slm -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
+        nohup sudo -n python3 -c "$DETACH" /proc/boot/slm -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
         wait_dev /dev/mic || echo "FAIL /dev/mic did not appear under SLM"
         sleep 2
         echo "started under our SLM instance /dev/slm-po"

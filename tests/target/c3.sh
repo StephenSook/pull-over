@@ -23,7 +23,10 @@ echo "pullover pid=$pp: SIGSTOP"
 sudo -n kill -STOP $pp
 $B/pullctl watch 4 > $L/c3_watch1.txt 2>&1 &
 w=$!
-sleep 5
+for i in 1 2 3 4 5; do
+    sleep 1
+    echo "while stopped, listener thread state: $(sudo -n pidin -p listener -F '%J' | grep -v STATE | head -1)"
+done
 sudo -n kill -CONT $pp
 echo "pullover pid=$pp: SIGCONT"
 wait $w
