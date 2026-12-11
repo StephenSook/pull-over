@@ -61,6 +61,13 @@ TAIL = 16           # blocks of song after the siren
 SONG_DB = -15.0     # the song in the microphone, dBFS RMS (the guest's case-3 song measured -14.6)
 RATIOS = (10, 0, -6, -12, -18)  # siren to music, dB (RMS over the siren's span)
 NEG_S = 10.0        # seconds per song-alone item
+# "Air" items: the song reaches the mic 300 ms after the reference, through a stand-in for a
+# small speaker and a room (speaker()), as when a phone or laptop plays it. Longer lead-in.
+AIR_DELAY = 4800    # samples (300 ms) beyond the reference
+AIR_LEAD = 192      # blocks of song before the siren (12.3 s)
+AIR_NEG_S = 20.0    # seconds per air song-alone item
+AIR_SETTLE = 160    # blocks: air false alarms are also counted from this block on
+AIR_RATIOS = (0, -6)
 SIM = ML / "data" / "sim"
 FRESH = ML / "fresh"
 FRESH_CLEAN = ML / "data" / "fresh" / "clean"
@@ -135,6 +142,58 @@ def make_alone(x: np.ndarray, song: np.ndarray, off: int):
     return mic * c, ref * c
 
 
+def speaker(x: np.ndarray) -> np.ndarray:
+    """A fixed stand-in for a small speaker and a room: a high-pass and two reflections."""
+    from scipy.signal import lfilter
+
+    y = lfilter([1.0, -1.0], [1.0, -0.92], x)
+    z = y.copy()
+    z[37:] += 0.35 * y[:-37]
+    z[113:] += 0.2 * y[:-113]
+    return z
+
+
+def air_window(song: np.ndarray, off: int, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """(the mic: the song AIR_DELAY + DELAY samples late, through speaker()), the reference)."""
+    pad = 4096  # filter warm-up, dropped
+    lag = AIR_DELAY + DELAY
+    src = song[off - lag - pad:off - lag + n]
+    return speaker(src)[pad:], song[off:off + n]
+
+
+def make_air_positive(x: np.ndarray, song: np.ndarray, off: int, ratio: float):
+    n = (AIR_LEAD + math.ceil(len(x) / B) + TAIL) * B
+    mic_song, ref_song = air_window(song, off, n)
+    span = slice(AIR_LEAD * B, AIR_LEAD * B + len(x))
+    gs = gain_to(mic_song[span], SONG_DB)
+    mic = gs * mic_song
+    mic[span] += gain_to(x, SONG_DB + ratio) * x
+    ref = gain_to(ref_song[span], SONG_DB) * ref_song
+    c = min(1.0, 0.99 / max(np.abs(mic).max(), 1e-9), 0.99 / max(np.abs(ref).max(), 1e-9))
+    return mic * c, ref * c
+
+
+def make_air_negative(song: np.ndarray, off: int):
+    n = int(AIR_NEG_S * SR) // B * B
+    mic_song, ref_song = air_window(song, off, n)
+    mic = gain_to(mic_song, SONG_DB) * mic_song
+    ref = gain_to(ref_song, SONG_DB) * ref_song
+    c = min(1.0, 0.99 / max(np.abs(mic).max(), 1e-9), 0.99 / max(np.abs(ref).max(), 1e-9))
+    return mic * c, ref * c
+
+
+def air_offset(rng: np.random.Generator, song: np.ndarray, n: int) -> int:
+    lo = AIR_DELAY + DELAY + 4096
+    hi = len(song) - n
+    if hi <= lo:
+        raise SystemExit("song too short for an air item")
+    for _ in range(50):
+        off = int(rng.integers(lo, hi))
+        if rms_db(song[off:off + n]) > -50:
+            return off
+    raise SystemExit("no non-silent offset found")
+
+
 def make_negative(song: np.ndarray, off: int):
     n = int(NEG_S * SR) // B * B
     mic_song, ref_song = song_window(song, off, n)
@@ -200,6 +259,8 @@ def build_dev(clean: Path) -> list[dict]:
             mic, ref = make_alone(x, song, off)
             items.append(save(out, f"{tag}__alone", mic, ref, False, kind="alone", part=part, group="alone",
                               siren=sp.name, song=sname, off=off))
+        add_air(out, items, rng, part, [(sp, read_wav(sp)) for sp in sirens[::3]], songs, names,
+                lambda sname: "siren_song" if "alarm-drop" in sname else "song")
         n = int(NEG_S * SR) // B * B
         for sname in names:
             song = songs[sname]
@@ -212,6 +273,26 @@ def build_dev(clean: Path) -> list[dict]:
                                   group=group, song=sname, off=off))
     write_manifest(out, items)
     return items
+
+
+def add_air(out: Path, items: list, rng, part: str, sirens: list, songs: dict, names: list, group_of) -> None:
+    """Air items: each siren with one song at AIR_RATIOS, and one song-alone item per song."""
+    for i, (tag, x) in enumerate(sirens):
+        sname = names[i % len(names)]
+        n = (AIR_LEAD + math.ceil(len(x) / B) + TAIL) * B
+        off = air_offset(rng, songs[sname], n)
+        label = tag.stem if isinstance(tag, Path) else tag
+        for ratio in AIR_RATIOS:
+            mic, ref = make_air_positive(x, songs[sname], off, ratio)
+            items.append(save(out, f"{part}_air_{label}__{sname}__{ratio:+d}", mic, ref, False, kind="pos", air=True,
+                              onset=AIR_LEAD, part=part, group="air_" + group_of(sname), ratio=ratio,
+                              mode="headroom", siren=label, song=sname, off=off))
+    n = int(AIR_NEG_S * SR) // B * B
+    for sname in names:
+        off = air_offset(rng, songs[sname], n)
+        mic, ref = make_air_negative(songs[sname], off)
+        items.append(save(out, f"{part}_air_neg_{sname}", mic, ref, False, kind="neg", air=True, part=part,
+                          group="air_" + group_of(sname), song=sname, off=off))
 
 
 def fresh_regions() -> dict[str, list[tuple[float, float]]]:
@@ -272,6 +353,11 @@ def build_fresh() -> list[dict]:
         mic, ref = make_alone(x, song, off)
         items.append(save(out, f"{sid}_{start}__alone", mic, ref, False, kind="alone", part="fresh", group="alone",
                           siren=f"{sid}@{start / SR:.1f}s", song=pairs[0], off=off))
+    air_sirens = []
+    for sid, start in fresh_segments():
+        air_sirens.append((f"{sid}_{start}", read_wav(FRESH_CLEAN / f"{sid}.wav")[start:start + seg_n]))
+    add_air(out, items, rng, "fresh", air_sirens, songs, order, lambda sname: "song")
+    add_air(out, items, rng, "fresh", [], songs, siren_songs, lambda sname: "siren_song")
     n = int(NEG_S * SR) // B * B
     for sname in regular + siren_songs:
         song = songs[sname]
@@ -362,14 +448,18 @@ def conditions(binfo: dict, final: bool) -> list[dict]:
 
 
 def applies(cond: dict, it: dict) -> bool:
+    if it.get("air"):
+        return cond["gate"] == "on" and cond["mode"] == "headroom" and cond["drop"] == 0
     if it["kind"] == "pos":
         return cond["mode"] == it["mode"]
     return cond["mode"] == "headroom"  # alone and negative items have no clamped variant
 
 
 def run_one(binp: Path, d: Path, it: dict, cond: dict, seed: int) -> dict:
-    cmd = [str(binp), "--mic", str(d / it["mic"]), "--onset", str(ONSET if it["kind"] != "neg" else -1),
-           "--hop", str(cond["hop"])]
+    onset = it.get("onset", ONSET) if it["kind"] != "neg" else -1
+    cmd = [str(binp), "--mic", str(d / it["mic"]), "--onset", str(onset), "--hop", str(cond["hop"])]
+    if it.get("air"):
+        cmd += ["--settle", str(AIR_SETTLE)]
     if cond["gate"] == "on":
         cmd += ["--ref", str(d / it["ref"])]
     if cond["ai"] == "on":
@@ -486,17 +576,27 @@ def report(path: Path, part: str | None = None) -> str:
             lines.append(f"| {c[0]} | {c[1]} | {c[2]} | {c[4]:g} | {pct(len(hits), len(sel))} | "
                          f"{leads[len(leads) // 2] if leads else '-'} |")
     lines.append(f"\n### Songs alone ({NEG_S:g} s items): items with a false alarm\n")
-    lines.append("| code | gate | AI | ref drop | " + " | ".join(sorted({r['group'] for r in rows if r['kind'] == 'neg'}))
-                 + " | warnings raised |")
-    ng = sorted({r["group"] for r in rows if r["kind"] == "neg"})
+    ng = sorted({r["group"] for r in rows if r["kind"] == "neg" and not r["group"].startswith("air")})
+    lines.append("| code | gate | AI | ref drop | " + " | ".join(ng) + " | warnings raised |")
     lines.append("|" + "---|" * (5 + len(ng)))
     for c in conds:
-        sel = [r for r in rows if r["kind"] == "neg" and key(r) == c]
+        sel = [r for r in rows if r["kind"] == "neg" and not r["group"].startswith("air") and key(r) == c]
         if sel:
             cells = [pct(sum(outcome(r) == "fa" for r in sel if r["group"] == g), sum(r["group"] == g for r in sel))
                      for g in ng]
             lines.append(f"| {c[0]} | {c[1]} | {c[2]} | {c[4]:g} | " + " | ".join(cells) +
                          f" | {sum(r['warnings'] for r in sel)} |")
+    air = [r for r in rows if r["kind"] == "neg" and r["group"].startswith("air")]
+    if air:
+        lines.append(f"\n### Air songs alone ({AIR_NEG_S:g} s, the song {AIR_DELAY} samples late through a speaker"
+                     f" stand-in): items with a false alarm, any time and from block {AIR_SETTLE} on\n")
+        lines.append("| code | gate | AI | any time | from block " + str(AIR_SETTLE) + " |")
+        lines.append("|---|---|---|---|---|")
+        for c in conds:
+            sel = [r for r in air if key(r) == c]
+            if sel:
+                lines.append(f"| {c[0]} | {c[1]} | {c[2]} | {pct(sum(r['warnings'] > 0 for r in sel), len(sel))} | "
+                             f"{pct(sum(r.get('late_warnings', 0) > 0 for r in sel), len(sel))} |")
     return "\n".join(lines) + "\n"
 
 

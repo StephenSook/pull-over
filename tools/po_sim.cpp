@@ -12,11 +12,12 @@
 // with block j is first usable when the listener judges block j + 1 + --hint-delay.
 //
 // Usage: po_sim --mic m.wav [--ref r.wav] [--ai] [--hop F] [--hint-delay D] [--onset N]
-//               [--drop P --seed S] [--trace]
+//               [--drop P --seed S] [--settle N] [--trace]
 //   --ref     the stereo's reference, sample-aligned with the listener's reference window
 //             for each microphone block (ml/sim_eval.py builds it); none = gate off
 //   --drop P  each block's reference goes missing with probability P (seeded): the stereo
 //             was late with that block, as under load
+//   --settle N  also count the warnings raised at block N or later (late_warnings)
 // Prints one JSON line: blocks, onset, the first SIREN block, warnings raised, hints.
 // Exit 0, or 2 on a usage or file error.
 #include "classifier/sirennet.hpp"
@@ -93,6 +94,16 @@ class Classifier {
 
 bool active(AlertState s) { return s == AlertState::SIREN || s == AlertState::CLEARING; }
 
+// The reference delay the gate applies, in samples (-1 for a build that has none).
+template <typename Gate>
+long bulk_of(const Gate& gate) {
+  if constexpr (requires { gate.bulk_delay(); }) {
+    return static_cast<long>(gate.bulk_delay());
+  } else {
+    return -1;
+  }
+}
+
 // What the listener passes to core::step(). The base commit's GateResult and AlertInput
 // have no `judged` (every block was judged then); this tool builds against both trees.
 template <typename G, typename I = AlertInput>
@@ -110,7 +121,7 @@ I input_of(const G& g, bool hint) {
 void usage() {
   std::fprintf(stderr,
                "usage: po_sim --mic m.wav [--ref r.wav] [--ai] [--hop F] [--hint-delay D] [--onset N] "
-               "[--drop P --seed S] [--trace]\n");
+               "[--drop P --seed S] [--settle N] [--trace]\n");
 }
 
 } // namespace
@@ -123,6 +134,7 @@ int main(int argc, char** argv) {
   std::size_t hop = 16;
   long hint_delay = 0;
   long onset = -1;
+  long settle = 0;
   double drop = 0;
   unsigned seed = 1;
   for (int i = 1; i < argc; ++i) {
@@ -135,6 +147,7 @@ int main(int argc, char** argv) {
     else if (a == "--hop" && more) hop = std::strtoul(argv[++i], nullptr, 10);
     else if (a == "--hint-delay" && more) hint_delay = std::strtol(argv[++i], nullptr, 10);
     else if (a == "--onset" && more) onset = std::strtol(argv[++i], nullptr, 10);
+    else if (a == "--settle" && more) settle = std::strtol(argv[++i], nullptr, 10);
     else if (a == "--drop" && more) drop = std::strtod(argv[++i], nullptr);
     else if (a == "--seed" && more) seed = static_cast<unsigned>(std::strtoul(argv[++i], nullptr, 10));
     else {
@@ -170,6 +183,7 @@ int main(int argc, char** argv) {
   static Block r;
   long first_siren = -1;
   long warnings = 0;
+  long late_warnings = 0;
   long hints = 0;
   long dropped = 0;
   std::int64_t hint_until = 0;
@@ -212,7 +226,10 @@ int main(int argc, char** argv) {
     if (alert.state == AlertState::SIREN && before != AlertState::SIREN && first_siren < 0) {
       first_siren = static_cast<long>(k);
     }
-    if (alert.state == AlertState::SIREN && !active(before)) ++warnings;
+    if (alert.state == AlertState::SIREN && !active(before)) {
+      ++warnings;
+      late_warnings += static_cast<long>(k) >= settle;
+    }
     if (trace) {
       std::printf("{\"k\":%zu,\"state\":\"%s\",\"cand\":%d,\"cabin\":%d,\"hint\":%d,\"ref\":\"%s\",\"score\":%.3f,"
                   "\"level\":%.1f,\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"peak\":%.0f}\n",
@@ -225,9 +242,10 @@ int main(int argc, char** argv) {
       pending.push_back(static_cast<long>(k) + 1 + hint_delay);
     }
   }
-  std::printf("{\"blocks\":%zu,\"onset\":%ld,\"first_siren\":%ld,\"warnings\":%ld,\"hints\":%ld,"
-              "\"windows\":%zu,\"ref_dropped\":%ld,\"final\":\"%s\"}\n",
-              blocks, onset, first_siren, warnings, hints, ai ? classifier.windows() : 0, dropped,
-              name(alert.state));
+  std::printf("{\"blocks\":%zu,\"onset\":%ld,\"first_siren\":%ld,\"warnings\":%ld,\"late_warnings\":%ld,"
+              "\"hints\":%ld,"
+              "\"windows\":%zu,\"ref_dropped\":%ld,\"bulk\":%ld,\"final\":\"%s\"}\n",
+              blocks, onset, first_siren, warnings, late_warnings, hints, ai ? classifier.windows() : 0, dropped,
+              bulk_of(gate), name(alert.state));
   return 0;
 }
