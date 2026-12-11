@@ -223,6 +223,15 @@ class ProtocolTest {
         }
     }
 
+    @Test fun waitsLongerBeforeEachReconnectAfterRepeatedFailuresUpToTwoSeconds() {
+        val retry = RetryWait()
+        assertEquals(listOf(250L, 500L, 1_000L, 2_000L, 2_000L), List(5) { retry.after(good = false) })
+        // A stream that gave a state and no link error starts the wait over, every time.
+        assertEquals(listOf(250L, 250L), List(2) { retry.after(good = true) })
+        assertEquals(listOf(500L, 1_000L), List(2) { retry.after(good = false) })
+        assertEquals(250L, retry.after(good = true))
+    }
+
     @Test fun replayForcesReplaySourceAndParsesTime() {
         val replay = Protocol.replay(sample.replaceFirst("{", "{\"t_ms\":500,"))
         assertEquals(500L, replay.timeMs)

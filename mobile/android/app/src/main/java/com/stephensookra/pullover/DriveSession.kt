@@ -105,7 +105,9 @@ class DriveSession(private val context: Context) {
         _paired.value = connection.paired
         client = connection
         streamJob = scope.launch {
+            val retry = RetryWait()
             while (isActive) {
+                var gaveState = false
                 try {
                     val tracker = checkNotNull(link)
                     connection.follow(tracker) { signal ->
@@ -114,6 +116,7 @@ class DriveSession(private val context: Context) {
                             // Observe expiry before processing an event that arrived after the deadline.
                             if (tracker.remainingMs(now) == 0L) publish(tracker.expire(now), now)
                             val next = tracker.signal(signal, now)
+                            if (signal is StreamSignal.State && next.link == Link.STATE) gaveState = true
                             publish(next, now, signal is StreamSignal.State)
                             armWatchdog()
                         }
@@ -121,14 +124,16 @@ class DriveSession(private val context: Context) {
                 } catch (_: IOException) {
                     // A reconnect does not reset the silence timer or the sequence check.
                 }
-                // The stream is closed. Only now may a valid frame on the next connection clear
-                // LINK ERROR, and a heartbeat alone no longer confirms the last state.
+                // The stream is closed. A heartbeat alone no longer confirms the last state, and
+                // only a valid frame on the next stream may clear LINK ERROR.
+                val failed = link?.refusesStream ?: true
                 link?.let { tracker ->
                     val now = SystemClock.elapsedRealtime()
                     publish(tracker.closed(now), now)
                     armWatchdog()
                 }
-                delay(400)
+                // Wait before connecting again, longer after repeated failures.
+                delay(retry.after(good = gaveState && !failed))
             }
         }
     }

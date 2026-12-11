@@ -122,6 +122,28 @@ private inline fun <reified T : Enum<T>> JsonObject.choice(name: String): T {
 
 enum class Link { CONNECTING, STATE, LOST, ERROR }
 
+/**
+ * How long the client waits before it connects again: 250 ms, doubling to 2,000 ms after
+ * repeated failures. A stream that gave a valid state and did not end in LINK ERROR starts the
+ * wait over. The dash uses the same numbers.
+ */
+class RetryWait {
+    private var nextMs = MIN_MS
+
+    /** The wait after a stream ended. [good]: it gave a valid state and no link error. */
+    fun after(good: Boolean): Long {
+        if (good) nextMs = MIN_MS
+        val wait = nextMs
+        nextMs = minOf(nextMs * 2, MAX_MS)
+        return wait
+    }
+
+    companion object {
+        const val MIN_MS = 250L
+        const val MAX_MS = 2_000L
+    }
+}
+
 data class DriveView(val link: Link, val frame: StateFrame? = null, val source: Source = Source.LIVE)
 
 /** An older state and the time the link last confirmed it. Shown only with its age. */
