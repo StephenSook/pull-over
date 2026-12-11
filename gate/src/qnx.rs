@@ -21,7 +21,9 @@ pub fn drop_abilities() -> io::Result<()> {
             io::Error::from_raw_os_error(status)
         )));
     }
-    super::log(format_args!("QNX ability drop succeeded (all denied and locked; network/jailroot kept for nonroot)"));
+    super::log(format_args!(
+        "QNX ability drop succeeded (all denied and locked; network/jailroot kept for nonroot)"
+    ));
     Ok(())
 }
 
