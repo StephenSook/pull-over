@@ -82,6 +82,21 @@ describe('honesty lines', () => {
   });
 });
 
+describe('the hero says what the tests were', () => {
+  const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
+  const TAGLINE =
+    "Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone, even if the car's stereo crashes.";
+  const BENCH = 'Recorded bench tests on a QNX 8.0 guest in QEMU, not a car.';
+
+  it('carries the tagline, with the bench line right under it', () => {
+    expect(home).toContain(`<p class="hero__pitch">${TAGLINE}</p>\n          <p class="hero__bench">${BENCH}</p>`);
+  });
+
+  it('says both in the page description too', () => {
+    expect(home).toMatch(new RegExp(`<meta name="description" content="${TAGLINE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ${BENCH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  });
+});
+
 describe('what the site says about phones matches the phone record', () => {
   const pages = ['index.html', 'app/index.html', 'how/index.html'].map((p) => readFileSync(join(WEB, 'site', p), 'utf8'));
   const how = pages[2]!;
