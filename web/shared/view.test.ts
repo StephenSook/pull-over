@@ -7,6 +7,7 @@ import { GOOD } from './fixtures';
 import { parseSteps, stepObject } from './steps';
 import {
   AI_OFFLINE_NOTICE,
+  REF_LOST_NOTICE,
   ALERT_PULSE_MS,
   announcementOf,
   fmtAge,
@@ -123,7 +124,7 @@ describe('SIREN', () => {
   it('says a trend only when one was measured', () => {
     expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'wail', trend: 'unknown' })).line).toBe('Wail.');
     expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'yelp', trend: 'closer' })).line).toBe('Yelp. Getting closer.');
-    expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'none', trend: 'unknown' })).line).toBe('Emergency vehicle near.');
+    expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'none', trend: 'unknown' })).line).toBe('Siren detected.');
   });
 
   it('steps the alert frame no faster than 3 times per second', () => {
@@ -164,7 +165,9 @@ describe('labels and notices', () => {
     expect(viewOf(stateScreen({ source: 'LIVE' }), { origin: 'QNX 8.0 in QEMU' }).labels).toEqual([]);
   });
   it('shows the AI OFFLINE line in the words the protocol gives', () => {
-    expect(AI_OFFLINE_NOTICE).toBe('AI check offline, warnings still work');
+    expect(AI_OFFLINE_NOTICE).toBe('AI check offline. The audio detector runs without it');
+    expect(REF_LOST_NOTICE).toBe('Stereo reference lost. Using unfiltered input');
+    expect(viewOf(stateScreen({ state: 'LISTENING' })).line).toBe('No siren warning.');
     expect(viewOf(stateScreen({ ai: 'OFFLINE', state: 'SIREN' })).notices).toContain(AI_OFFLINE_NOTICE);
     expect(viewOf(stateScreen({ ai: 'OFF' })).notices).toEqual([]);
   });
