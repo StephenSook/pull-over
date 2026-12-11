@@ -359,8 +359,10 @@ private fun AppScreen(
                         draft = draft.coded(it)
                         error = null
                     },
-                    onUseScan = {
-                        draft = draft.accepted()
+                    onUseScan = { shown ->
+                        // Accept only the question this button was drawn with. If another link
+                        // replaced it before the screen was drawn again, the tap changes nothing.
+                        draft = draft.accepted(shown)
                         error = null
                     },
                     onIgnoreScan = { draft = draft.ignored() },

@@ -27,10 +27,10 @@ class PairingTest {
     }
 
     @Test fun theAddressChangesOnlyWhenThePersonAcceptsTheScan() {
-        val accepted = PairingDraft("http://10.0.0.5:8090").scanned(qr).accepted()
+        val accepted = PairingDraft("http://10.0.0.5:8090").scanned(qr).let { it.accepted(it.asked) }
         assertEquals(PairingDraft("http://192.168.1.20:8090", "A13B"), accepted)
         // Nothing waits: accepting again changes nothing.
-        assertEquals(accepted, accepted.accepted())
+        assertEquals(accepted, accepted.accepted(accepted.asked))
     }
 
     @Test fun ignoringTheScanKeepsTheAddressAndDropsTheProposal() {
@@ -103,7 +103,7 @@ class PairingTest {
         assertEquals("Address from a link" to "Ignore the link", after.proposalHeading to after.ignoreLabel)
         // A scan after it replaces it, and the words go back to the scan's.
         assertEquals("Scanned address" to "Ignore the scan", after.scanned(qr).let { it.proposalHeading to it.ignoreLabel })
-        assertEquals(PairingDraft("http://192.168.1.20:8090", "A13B"), after.accepted())
+        assertEquals(PairingDraft("http://192.168.1.20:8090", "A13B"), after.accepted(after.asked))
         assertEquals(before, after.ignored())
         // With no address yet, the field stays empty and Start drive has nothing to start.
         val empty = checkNotNull(PairingDraft().opened(PairingQr.VIEW, link)).draft
@@ -119,6 +119,28 @@ class PairingTest {
         // Any other way of opening the app is not a link at all.
         assertNull(before.opened("android.intent.action.MAIN", null))
         assertNull(before.opened(PairingQr.VIEW, link, flags = PairingQr.FROM_HISTORY))
+    }
+
+    @Test fun useThisAddressAcceptsOnlyTheQuestionThatWasOnScreen() {
+        fun link(host: String, code: String) = "pullover://pair?url=http%3A%2F%2F$host%3A8090&code=$code"
+        val before = PairingDraft("http://10.0.0.9:8090", "ZZ9")
+        val first = checkNotNull(before.opened(PairingQr.VIEW, link("10.0.0.5", "AB12"))).draft
+        val shown = first.asked
+        assertEquals(Proposal("http://10.0.0.5:8090", "AB12", byLink = true), shown)
+        // A second link comes in while the first question is still on screen.
+        val second = checkNotNull(first.opened(PairingQr.VIEW, link("192.168.1.20", "CD34"))).draft
+        // The button was drawn with the first question. The tap does not accept the second: nothing
+        // changes, and the second question stays for the person to read.
+        assertEquals(second, second.accepted(shown))
+        assertEquals("http://10.0.0.9:8090" to "ZZ9", second.address to second.code)
+        // A tap on the button drawn with the second question accepts it.
+        assertEquals(PairingDraft("http://192.168.1.20:8090", "CD34"), second.accepted(second.asked))
+        // The same address with another code, or from a scan and not a link, is another question.
+        assertEquals(second, second.accepted(Proposal("http://192.168.1.20:8090", "AB12", byLink = true)))
+        assertEquals(second, second.accepted(Proposal("http://192.168.1.20:8090", "CD34", byLink = false)))
+        // A button with no question, or a tap after the question went away, accepts nothing.
+        assertEquals(second, second.accepted(null))
+        assertEquals(before, before.accepted(shown))
     }
 
     @Test fun aStartThatWaitsForThePermissionAnswerStartsTheAddressThatWasTapped() {
@@ -174,7 +196,7 @@ class PairingTest {
         assertEquals("ZZ9", waiting.code)
         assertNull(waiting.proposedCode)
         // The old code belonged to the old car. It never rides to the new one.
-        assertEquals(PairingDraft("http://192.168.1.20:8090", null), waiting.accepted())
+        assertEquals(PairingDraft("http://192.168.1.20:8090", null), waiting.accepted(waiting.asked))
     }
 
     @Test fun saysWhatTheScanAsksForWithAndWithoutACode() {

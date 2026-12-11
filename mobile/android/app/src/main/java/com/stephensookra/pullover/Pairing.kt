@@ -12,6 +12,9 @@ package com.stephensookra.pullover
 /** What a link that opened the app did to the draft, and the reason to show when it was refused. */
 data class OpenedLink(val draft: PairingDraft, val refused: String? = null)
 
+/** One question from a scan or a link: the address and code it asks for, and where it came from. */
+data class Proposal(val address: String, val code: String?, val byLink: Boolean)
+
 data class PairingDraft(
     val address: String = "",
     val code: String? = null,
@@ -44,8 +47,16 @@ data class PairingDraft(
     fun scanned(qr: PairingQr) =
         copy(proposedAddress = qr.address.url, proposedCode = qr.code, proposedByLink = false)
 
-    /** The person pressed Use this address. */
-    fun accepted() = if (proposedAddress == null) this else PairingDraft(proposedAddress, proposedCode)
+    /** The question that waits, as the screen shows it. Null when nothing waits. */
+    val asked get() = proposedAddress?.let { Proposal(it, proposedCode, proposedByLink) }
+
+    /**
+     * The person pressed Use this address. [shown] is the question that button was drawn with.
+     * A link can replace the question before the screen is drawn again, so the press counts only
+     * when the question that waits now is the one the person saw. Otherwise nothing changes.
+     */
+    fun accepted(shown: Proposal?) =
+        if (shown == null || shown != asked) this else PairingDraft(shown.address, shown.code)
 
     /** The person pressed Ignore the scan. */
     fun ignored() = copy(proposedAddress = null, proposedCode = null, proposedByLink = false)

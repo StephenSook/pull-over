@@ -208,7 +208,7 @@ fun PairingScreen(
     draft: PairingDraft,
     onAddress: (String) -> Unit,
     onCode: (String) -> Unit,
-    onUseScan: () -> Unit,
+    onUseScan: (Proposal) -> Unit,
     onIgnoreScan: () -> Unit,
     error: String?,
     replays: List<String>,
@@ -237,7 +237,7 @@ fun PairingScreen(
     // A scanned address waits for a yes or a no. Bring the question into view when it appears.
     val scanBring = remember { BringIntoViewRequester() }
     var scanSize by remember { mutableStateOf(IntSize.Zero) }
-    val proposed = draft.proposedAddress
+    val proposed = draft.asked
     LaunchedEffect(proposed) {
         if (proposed != null) {
             withFrameNanos {}
@@ -291,7 +291,7 @@ fun PairingScreen(
                             .onSizeChanged { scanSize = it }
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     ) {
-                        PoButton("Use this address", onUseScan, Modifier.fillMaxWidth(), primary = true)
+                        PoButton("Use this address", { onUseScan(proposed) }, Modifier.fillMaxWidth(), primary = true)
                         PoButton(draft.ignoreLabel, onIgnoreScan, Modifier.fillMaxWidth())
                     }
                 }
