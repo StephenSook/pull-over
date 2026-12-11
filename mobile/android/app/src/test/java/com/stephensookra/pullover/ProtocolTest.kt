@@ -229,9 +229,11 @@ class ProtocolTest {
         assertEquals(listOf(250L, 500L, 1_000L, 2_000L, 2_000L), List(5) { retry.ended(failed = false) })
         // A stream that kept a state current for 5 s starts the wait over.
         fun stream(start: Long, lastGoodAfterMs: Long, failed: Boolean = false): Long {
-            retry.seen(StreamSignal.Opened, Link.CONNECTING, start)
-            retry.seen(StreamSignal.State(siren), Link.STATE, start + 10)
-            retry.seen(StreamSignal.Heartbeat, Link.STATE, start + 10 + lastGoodAfterMs)
+            retry.seen(Link.CONNECTING, start)
+            retry.seen(Link.STATE, start + 10)
+            // A heartbeat each second, so the link never passes the 1,500 ms LINK LOST deadline.
+            for (after in 1_000L until lastGoodAfterMs step 1_000) retry.seen(Link.STATE, start + 10 + after)
+            retry.seen(Link.STATE, start + 10 + lastGoodAfterMs)
             return retry.ended(failed)
         }
         assertEquals(250L, stream(10_000, 5_000))
@@ -242,23 +244,52 @@ class ProtocolTest {
         assertEquals(250L, stream(120_000, 5_000))
     }
 
+    @Test fun theFiveHealthySecondsMustBeUnbrokenByLinkLost() {
+        val retry = RetryWait()
+        repeat(4) { retry.ended(failed = false) }      // the wait is at 2,000 ms
+        // A frame, then a heartbeat every 2,500 ms: each gap passes the 1,500 ms LINK LOST deadline.
+        // The state was current at 0, 2,500 and 5,000 ms, but never for 5 s in one piece.
+        retry.seen(Link.CONNECTING, 0)
+        retry.seen(Link.STATE, 0)
+        retry.seen(Link.STATE, 2_500)
+        retry.seen(Link.STATE, 5_000)
+        assertEquals(2_000L, retry.ended(failed = false))
+        // A gap of exactly 1,500 ms is LINK LOST too. The count starts again at the heartbeat after it.
+        retry.seen(Link.STATE, 10_000)
+        for (at in 11_000L..14_000L step 1_000) retry.seen(Link.STATE, at)
+        retry.seen(Link.STATE, 15_500)
+        retry.seen(Link.STATE, 16_000)
+        assertEquals(2_000L, retry.ended(failed = false))
+        // After a gap, 5 s of contact with no gap is healthy again: 2,500 to 7,500 ms here.
+        retry.seen(Link.STATE, 20_000)
+        for (at in 22_500L..27_500L step 1_000) retry.seen(Link.STATE, at)
+        assertEquals(250L, retry.ended(failed = false))
+        // LINK ERROR or CONNECTING inside the window starts the count again as well.
+        repeat(3) { retry.ended(failed = false) }      // back at 2,000 ms
+        retry.seen(Link.STATE, 30_000)
+        for (at in 31_000L..33_000L step 1_000) retry.seen(Link.STATE, at)
+        retry.seen(Link.CONNECTING, 33_500)
+        for (at in 34_000L..37_000L step 1_000) retry.seen(Link.STATE, at)
+        assertEquals(2_000L, retry.ended(failed = false))
+    }
+
     @Test fun oneFrameThenAReadTimeoutDoesNotLoopAtTheShortestWait() {
         val retry = RetryWait()
         val waits = List(6) { round ->
             val start = round * 10_000L
-            retry.seen(StreamSignal.Opened, Link.CONNECTING, start)
+            retry.seen(Link.CONNECTING, start)
             // One valid frame, then nothing until the read times out 3 s later.
-            retry.seen(StreamSignal.State(siren), Link.STATE, start + 20)
+            retry.seen(Link.STATE, start + 20)
             retry.ended(failed = false)
         }
         assertEquals(listOf(250L, 500L, 1_000L, 2_000L, 2_000L, 2_000L), waits)
         // Heartbeats that can not confirm a state (LINK ERROR holds, or no state yet) do not count as health.
-        retry.seen(StreamSignal.Opened, Link.ERROR, 100_000)
-        retry.seen(StreamSignal.Heartbeat, Link.ERROR, 100_100)
-        retry.seen(StreamSignal.Heartbeat, Link.ERROR, 109_000)
+        retry.seen(Link.ERROR, 100_000)
+        retry.seen(Link.ERROR, 100_100)
+        retry.seen(Link.ERROR, 109_000)
         assertEquals(2_000L, retry.ended(failed = false))
-        retry.seen(StreamSignal.Opened, Link.CONNECTING, 120_000)
-        retry.seen(StreamSignal.Heartbeat, Link.CONNECTING, 129_000)
+        retry.seen(Link.CONNECTING, 120_000)
+        retry.seen(Link.CONNECTING, 129_000)
         assertEquals(2_000L, retry.ended(failed = false))
     }
 

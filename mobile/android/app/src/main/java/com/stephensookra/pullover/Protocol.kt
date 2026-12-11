@@ -125,19 +125,29 @@ enum class Link { CONNECTING, STATE, LOST, ERROR }
 /**
  * How long the client waits before it connects again: 250 ms, doubling to 2,000 ms after
  * repeated failures. The dash uses the same numbers. The wait starts over only after a stream
- * that kept a state current for 5 s (state frames or heartbeats) and did not end in LINK ERROR.
+ * that kept a state current for 5 s in one piece (state frames or heartbeats, with no LINK LOST
+ * and no LINK ERROR in between) and did not end in LINK ERROR.
  * A failed connection, a read that timed out and a stream that gave one frame all count as failures.
  */
 class RetryWait {
     private var nextMs = MIN_MS
+
+    // The unbroken run of a current state on this stream: where it began and its last contact.
     private var firstStateMs: Long? = null
     private var lastGoodMs: Long? = null
 
-    /** One signal of the current stream, with the link it left behind. */
-    fun seen(signal: StreamSignal, link: Link, nowMs: Long) {
-        if (link != Link.STATE) return
-        if (firstStateMs == null && signal is StreamSignal.State) firstStateMs = nowMs
-        if (firstStateMs != null) lastGoodMs = nowMs
+    /** One signal of the current stream was handled. [link] is what it left on screen. */
+    fun seen(link: Link, nowMs: Long) {
+        val last = lastGoodMs
+        // The 5 s must be in one piece. LINK LOST (1,500 ms with no contact), LINK ERROR and a
+        // stream with no state yet all start the count again.
+        if (link != Link.STATE || (last != null && nowMs - last >= LINK_TIMEOUT_MS)) firstStateMs = null
+        if (link != Link.STATE) {
+            lastGoodMs = null
+            return
+        }
+        if (firstStateMs == null) firstStateMs = nowMs
+        lastGoodMs = nowMs
     }
 
     /** The stream ended. [failed]: it ended in LINK ERROR. Returns the wait before the next one. */

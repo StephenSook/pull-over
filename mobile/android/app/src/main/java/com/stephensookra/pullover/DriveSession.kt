@@ -115,7 +115,7 @@ class DriveSession(private val context: Context) {
                             // Observe expiry before processing an event that arrived after the deadline.
                             if (tracker.remainingMs(now) == 0L) publish(tracker.expire(now), now)
                             val next = tracker.signal(signal, now)
-                            retry.seen(signal, next.link, now)
+                            retry.seen(next.link, now)
                             publish(next, now, signal is StreamSignal.State)
                             armWatchdog()
                         }
