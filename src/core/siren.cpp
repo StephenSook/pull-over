@@ -83,6 +83,23 @@ const char* name(Pattern pattern) noexcept {
 }
 
 SirenFeatures SirenDetector::process(const Samples& input) noexcept {
+  Observation seen;
+  SirenFeatures features = examine(input, seen);
+  history_[next_] = seen;
+  next_ = (next_ + 1) % history_.size();
+  count_ = std::min(count_ + 1, history_.size());
+  if (features.candidate) {
+    features.pattern = pattern();
+  }
+  return features;
+}
+
+SirenFeatures SirenDetector::peek(const Samples& input) noexcept {
+  Observation seen;
+  return examine(input, seen);
+}
+
+SirenFeatures SirenDetector::examine(const Samples& input, Observation& seen) noexcept {
   SirenFeatures features;
   double energy = 0;
   for (const double sample : input) {
@@ -141,12 +158,7 @@ SirenFeatures SirenDetector::process(const Samples& input) noexcept {
     }
   }
 
-  history_[next_] = {features.peak_hz, tonal, fast};
-  next_ = (next_ + 1) % history_.size();
-  count_ = std::min(count_ + 1, history_.size());
-  if (features.candidate) {
-    features.pattern = pattern();
-  }
+  seen = {features.peak_hz, tonal, fast};
   return features;
 }
 

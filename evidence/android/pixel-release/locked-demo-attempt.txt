@@ -1,0 +1,64 @@
+# Locked-phone attempt with the demo drive, 2026-12-11 (UTC). PLAY tapped, then KEYCODE_SLEEP at 18:59:51.5; then about 60 polls of dumpsys power (mWakefulness), dumpsys window (isKeyguardShowing, mCurrentFocus) to 19:00:30.
+18:59:51 mWakefulness=Dozing
+18:59:51 mWakefulness=Dozing
+18:59:52 mWakefulness=Dozing
+18:59:52 mWakefulness=Dozing
+18:59:53 mWakefulness=Dozing
+18:59:53 mWakefulness=Dozing
+18:59:54 mWakefulness=Dozing
+18:59:54 mWakefulness=Dozing
+18:59:55 mWakefulness=Dozing
+18:59:55 mWakefulness=Dozing
+18:59:56 mWakefulness=Dozing
+18:59:57 mWakefulness=Dozing
+18:59:58 mWakefulness=Dozing
+18:59:58 mWakefulness=Dozing
+18:59:59 mWakefulness=Dozing
+19:00:00 mWakefulness=Dozing
+19:00:00 mWakefulness=Dozing
+19:00:01 mWakefulness=Dozing
+19:00:01 mWakefulness=Dozing
+19:00:02 mWakefulness=Dozing
+19:00:02 mWakefulness=Dozing
+19:00:03 mWakefulness=Dozing
+19:00:03 mWakefulness=Dozing
+19:00:04 mWakefulness=Dozing
+19:00:05 mWakefulness=Dozing
+19:00:05 mWakefulness=Dozing
+19:00:06 mWakefulness=Dozing
+19:00:06 mWakefulness=Dozing
+19:00:07 mWakefulness=Dozing
+19:00:08 mWakefulness=Dozing
+19:00:08 mWakefulness=Dozing
+19:00:09 mWakefulness=Dozing
+19:00:15 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:15 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:16 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:17 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:18 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:18 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:19 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:20 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:20 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:21 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:21 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:22 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:23 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:23 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:24 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:25 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:25 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:26 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:27 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:27 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:28 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:29 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:29 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:30 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:30 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:31 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:32 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:32 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:33 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+19:00:34 mWakefulness=Dozing isKeyguardShowing=true focus=Window{140a40f u0 NotificationShade}
+# vibrator_manager after the window: no vibration line of uid 10416 after 13:58:14 EST (the unlocked demo). dumpsys notification: no record of com.stephensookra.pullover.

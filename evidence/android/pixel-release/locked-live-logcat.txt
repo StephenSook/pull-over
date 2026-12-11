@@ -1,0 +1,13 @@
+# logcat lines (adb logcat -d -v time), phone clock EST, filtered to the full-screen-intent wake and this app's AlertActivity, 14:13 to 14:15
+12-11 14:13:24.276 I/PowerGroup( 1968): Waking up power group from Dozing (groupId=0, uid=10262, reason=WAKE_REASON_APPLICATION, details=com.android.systemui:full_screen_intent)...
+12-11 14:13:24.278 I/PowerManagerService( 1968): Waking up from Dozing (uid=10262, reason=WAKE_REASON_APPLICATION, details=com.android.systemui:full_screen_intent)...
+12-11 14:13:24.304 I/ActivityTaskManager( 1968): START u0 {flg=0x30000000 xflg=0x4 cmp=com.stephensookra.pullover/.AlertActivity} with LAUNCH_MULTIPLE from uid 10416 (com.stephensookra.pullover) (realCallingUid=10262) (BAL_ALLOW_NON_APP_VISIBLE_WINDOW [realCal
+12-11 14:13:24.362 I/ActivityTaskManager( 1968): Displayed com.stephensookra.pullover/.AlertActivity for user 0: +72ms
+12-11 14:14:23.490 I/PowerGroup( 1968): Waking up power group from Dozing (groupId=0, uid=10262, reason=WAKE_REASON_APPLICATION, details=com.android.systemui:full_screen_intent)...
+12-11 14:14:23.492 I/PowerManagerService( 1968): Waking up from Dozing (uid=10262, reason=WAKE_REASON_APPLICATION, details=com.android.systemui:full_screen_intent)...
+12-11 14:14:23.540 I/ActivityTaskManager( 1968): START u0 {flg=0x30000000 xflg=0x4 cmp=com.stephensookra.pullover/.AlertActivity} with LAUNCH_MULTIPLE from uid 10416 (com.stephensookra.pullover) (realCallingUid=10262) (BAL_ALLOW_NON_APP_VISIBLE_WINDOW [realCal
+12-11 14:14:23.596 I/ActivityTaskManager( 1968): Displayed com.stephensookra.pullover/.AlertActivity for user 0: +67ms
+12-11 14:15:01.507 I/ActivityTaskManager( 1968): START u0 {flg=0x30000000 xflg=0x4 cmp=com.stephensookra.pullover/.AlertActivity} with LAUNCH_MULTIPLE from uid 10416 (com.stephensookra.pullover) (realCallingUid=10262) (BAL_ALLOW_NON_APP_VISIBLE_WINDOW [realCal
+12-11 14:15:01.550 I/ActivityTaskManager( 1968): Displayed com.stephensookra.pullover/.AlertActivity for user 0: +58ms
+12-11 14:15:14.060 I/ActivityTaskManager( 1968): START u0 {flg=0x30000000 xflg=0x4 cmp=com.stephensookra.pullover/.AlertActivity} with LAUNCH_MULTIPLE from uid 10416 (com.stephensookra.pullover) (realCallingUid=10262) (BAL_ALLOW_NON_APP_VISIBLE_WINDOW [realCal
+12-11 14:15:14.093 I/ActivityTaskManager( 1968): Displayed com.stephensookra.pullover/.AlertActivity for user 0: +56ms

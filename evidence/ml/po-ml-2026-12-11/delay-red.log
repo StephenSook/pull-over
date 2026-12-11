@@ -1,0 +1,17 @@
+# tests/host/test_delay.cpp at 73bb118 with the delay finder's result ignored (src/core/nlms.cpp: 'if (delay_.locked())' -> 'if (false && delay_.locked())'), host clang, 2026-12-11T19:13Z
+~/dev/wt/po-ml/tests/host/test_delay.cpp:138: near
+~/dev/wt/po-ml/tests/host/test_delay.cpp:138: near
+~/dev/wt/po-ml/tests/host/test_delay.cpp:138: near
+~/dev/wt/po-ml/tests/host/test_delay.cpp:138: near
+~/dev/wt/po-ml/tests/host/test_delay.cpp:143: loud.first_siren >= static_cast<long>(kSirenAt) && loud.first_siren <= static_cast<long>(kSirenAt + 8)
+~/dev/wt/po-ml/tests/host/test_delay.cpp:138: near
+~/dev/wt/po-ml/tests/host/test_delay.cpp:153: skipped.bulk == 4800 - tuning::kNlmsLead
+delay=0 bulk=0 aligned=0 song_warnings_after=0 song_warnings_before=0 siren_first=305
+delay=80 bulk=0 aligned=0 song_warnings_after=0 song_warnings_before=0 siren_first=305
+delay=800 bulk=0 aligned=0 song_warnings_after=0 song_warnings_before=1 siren_first=305
+delay=2048 bulk=0 aligned=0 song_warnings_after=0 song_warnings_before=1 siren_first=305
+delay=4800 bulk=0 aligned=0 song_warnings_after=0 song_warnings_before=1 siren_first=305
+delay=11200 bulk=0 aligned=0 song_warnings_after=0 song_warnings_before=1 siren_first=310
+delay=24000 bulk=0 aligned=0 song_warnings_after=0 song_warnings_before=1 siren_first=300
+delay=4800 missed block 250: bulk=0 song_warnings_after=0 active_after=0 removed=2.0 dB (2.0 dB with no block missed)
+rc=1
