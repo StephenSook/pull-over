@@ -112,20 +112,24 @@ int caller_euid(resmgr_context_t* ctp) noexcept {
   return static_cast<int>(info.cred.euid);
 }
 
-// True when the sender of a side request runs as root, or runs as the bridge's uid and sends
-// the key the running bridge wrote into /po_bkey (which only root and pullover can read).
-// The key, not the pid, is the proof: a process that later holds a dead bridge's pid number
-// does not know it, whatever pullover remembers.
+// True when the sender of a side request runs as root, or runs as the bridge's uid, is the
+// process that wrote the key in /po_bkey (which only root and pullover can read), and sends
+// that key. Both are needed: a process that later holds a dead bridge's pid number does not
+// know its key, and a key copied out of a bridge is no use to any other process (nor to
+// anyone once that bridge has died, until its pid number is reused).
 bool side_caller_allowed(resmgr_context_t* ctp, const po::proto::SideRequest& r) noexcept {
   const int euid = caller_euid(ctp);
   if (euid == 0) return true;
   if (euid != static_cast<int>(po::proto::kUserUid) || !g.key) return false;
+  std::int32_t pid = 0;
+  std::uint8_t key[po::proto::kKeyLen];
+  if (!po::proto::key_read(*g.key, pid, key)) return false;  // being rewritten: refused, retry
   unsigned char any = 0, diff = 0;
   for (std::size_t i = 0; i < po::proto::kKeyLen; ++i) {
-    any |= g.key->key[i];
-    diff |= g.key->key[i] ^ r.key[i];
+    any |= key[i];
+    diff |= key[i] ^ r.key[i];
   }
-  return any != 0 && diff == 0;
+  return any != 0 && diff == 0 && pid != 0 && pid == ctp->info.pid;
 }
 
 // True when this PO_UPDATE may change the state. Binds the listener when the writer is the

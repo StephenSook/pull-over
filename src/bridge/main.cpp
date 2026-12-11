@@ -700,13 +700,14 @@ int main(int argc, char** argv) {
     const int rfd = open("/dev/urandom", O_RDONLY);
     const bool got = rfd != -1 && read(rfd, g_key, sizeof g_key) == static_cast<ssize_t>(sizeof g_key);
     if (rfd != -1) close(rfd);
-    proto::BridgeKey* k = got ? po::qnx::open_key(true, false, proto::kStateUid, e) : nullptr;
-    if (k) {
-      std::memcpy(k->key, g_key, sizeof g_key);
-      po::qnx::close_key(k);
-    } else {
+    // The key goes out bound to this pid, as one change (key_publish). Without randomness
+    // the record is set to the all-zero key, so an earlier bridge's key never stays valid.
+    proto::BridgeKey* k = po::qnx::open_key(true, false, proto::kStateUid, e);
+    if (k) proto::key_publish(*k, getpid(), got ? g_key : nullptr);
+    po::qnx::close_key(k);
+    if (!k || !got) {
       std::memset(g_key, 0, sizeof g_key);
-      g.log.error("cannot write the bridge key (errno=%d): side requests will be refused", e);
+      g.log.error("no bridge key (%s, errno=%d): side requests will be refused", got ? "cannot write /po_bkey" : "no randomness", e);
     }
     if (proto::Dir* d = po::qnx::open_dir(true, e)) {
       proto::slot_publish(d->bridge, getpid());

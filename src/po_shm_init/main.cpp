@@ -72,7 +72,7 @@ int main() {
     po::qnx::ShmInfo in{};
     proto::BridgeKey* k = po::qnx::open_key(true, true, proto::kStateUid, e, &in);
     if (k) {
-      std::memset(k->key, 0, sizeof k->key);  // no bridge has started yet
+      proto::key_publish(*k, 0, nullptr);  // no bridge has started yet
       log.info("%s %s: owner uid %u mode %o", proto::kBridgeKey, in.created ? "created" : "exists", in.owner, in.mode);
     } else if (e == EPERM) {
       log.error("ALERT %s already exists with owner uid %u mode %o: refused, left in place; side requests "
