@@ -1,6 +1,7 @@
 #include "core/state.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <iterator>
 
 namespace po::core {
@@ -10,9 +11,16 @@ std::size_t increment_to(std::size_t value, std::size_t limit) noexcept {
   return value < limit ? value + 1 : limit;
 }
 
+// Siren blocks among the last `window` blocks (bit 0 is the newest block).
+std::size_t recent_count(std::uint32_t recent, std::size_t window) noexcept {
+  const std::uint32_t mask = window >= 32 ? ~std::uint32_t{0} : (std::uint32_t{1} << window) - 1;
+  return static_cast<std::size_t>(std::popcount(recent & mask));
+}
+
 AlertMemory unavailable(AlertMemory current, AlertState state) noexcept {
   current.state = state;
   current.candidates = 0;
+  current.recent = 0;
   current.negatives = 0;
   current.silent = 0;
   return current;
@@ -56,6 +64,7 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
   }
   if (current.has_input && block->seq != current.last_seq + 1) {
     current.candidates = 0;
+    current.recent = 0;
     current.negatives = 0;
     current.silent = 0;
   }
@@ -78,23 +87,40 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
 
   const auto raise = std::max<std::size_t>(1, config.raise_blocks);
   const auto fast = std::clamp<std::size_t>(config.fast_raise_blocks, 1, raise);
+  // Dropouts are forgiven only on the cabin residual (the song removed). On the raw mic,
+  // with a song in it, the raise needs `raise` siren blocks in a row, as before.
+  const auto window = input.candidate_from_cabin ? std::clamp<std::size_t>(config.raise_window, raise, 32) : raise;
   const auto clear = std::max<std::size_t>(1, config.clear_blocks);
   const auto hold = std::clamp<std::size_t>(config.hold_blocks, 1, clear);
+  if (!input.judged) {
+    if (current.seen < tuning::kWarmupBlocks) {
+      current.state = AlertState::INCONCLUSIVE;
+    }
+    return current;
+  }
   const AlertState before = current.state;
   const bool was_alert = before == AlertState::SIREN || before == AlertState::CLEARING;
   current.shown = increment_to(current.shown, hold);
-  if (!silent && input.candidate) {
-    current.candidates = increment_to(current.candidates, raise);
+  const bool siren_block = !silent && input.candidate;
+  current.recent = (current.recent << 1) | (siren_block ? 1u : 0u);
+  if (siren_block) {
+    // A warning is raised on a siren block once `required` of the last `window` blocks were
+    // siren blocks: a siren under music drops out of single blocks, and one dropout must not
+    // throw away the blocks already counted.
+    current.candidates = recent_count(current.recent, window);
     current.negatives = 0;
-    const auto required = input.classifier_hint && input.candidate_from_cabin ? fast : raise;
+    // The classifier's hint lowers the raise to `fast` siren blocks in a row, never fewer
+    // in a window: it may only bring forward a warning the DSP is already building.
+    const bool hinted = input.classifier_hint && input.candidate_from_cabin &&
+                        recent_count(current.recent, fast) >= fast;
     if (was_alert) {
       // Back to SIREN from CLEARING only once CLEARING has shown for `hold` blocks.
       current.state = before == AlertState::SIREN || current.shown >= hold ? AlertState::SIREN : AlertState::CLEARING;
     } else {
-      current.state = current.candidates >= required ? AlertState::SIREN : AlertState::LISTENING;
+      current.state = current.candidates >= raise || hinted ? AlertState::SIREN : AlertState::LISTENING;
     }
   } else {
-    current.candidates = 0;
+    current.candidates = recent_count(current.recent, window);
     current.negatives = was_alert ? increment_to(current.negatives, clear) : 0;
     if (!was_alert || current.negatives >= clear) {
       current.state = AlertState::LISTENING;

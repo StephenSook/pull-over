@@ -54,6 +54,7 @@ inline constexpr double kExplainedHz = 90;        // A residual peak this close 
 
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
+inline constexpr std::size_t kRaiseWindowBlocks = 8; // ...counted within the last 8 blocks.
 inline constexpr std::size_t kFastRaiseBlocks = 3; // Reduce delay when the hint and residual agree.
 inline constexpr std::size_t kClearBlocks = 16;   // Ride through brief dropouts; CLEARING shows 8 blocks after the hold.
 inline constexpr std::size_t kHoldBlocks = 8;    // SIREN and CLEARING each show 512 ms before the next change: at most 2 changes a second.

@@ -227,7 +227,8 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   const std::int64_t now = po::qnx::now_ns();
   const bool hint = g.ai_enabled && g.hint_until > now;
   const auto prior = g.alert.state;
-  g.alert = po::core::step(g.alert, &b, now, {g.last.features.candidate, g.last.candidate_from_cabin, hint});
+  g.alert = po::core::step(g.alert, &b, now,
+                           {g.last.features.candidate, g.last.candidate_from_cabin, hint, g.last.judged});
   set_duck();
   g.source = source;
   g.last_block_ns = b.stamp_ns;
