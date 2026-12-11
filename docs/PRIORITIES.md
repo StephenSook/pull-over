@@ -1,0 +1,52 @@
+# Pull Over priorities on QNX
+
+Prototype, not for real-world use.
+
+Every number below is in `src/common/priorities.h`. Each process sets `SCHED_FIFO` itself at start, because SLM starts children round-robin (spike S0, surprise 7). The warning path sits in the unprivileged band 59 to 63 (S0 surprise 3), so it keeps its priorities after the processes drop root.
+
+| Process (thread) | Priority | Policy | Why this level |
+|---|---|---|---|
+| `mic` (main) | 61 | FIFO | Takes each 64 ms block on its timer before anything else can delay it. |
+| `listener` | 60 | FIFO | Decides the warning from each block. Below `mic` so it never starves its own input. |
+| `pullover` | 59 | FIFO | Holds the state the screens read. Never above the decider. |
+| `mic` (network reader) | 40 | FIFO | Fills the jitter buffer for the TCP microphone feed (spike S1 fail path). Only copies bytes. |
+| `bridge` | 35 | FIFO | HTTP state stream to the dash and phones. Never on the warning path. |
+| `floodgen` | 30 | FIFO | The fixed CPU load in the PREREG runs. |
+| `classifier` | 20 | FIFO | The AI helper. It can lower the raise threshold, never decide. |
+| `tunes` | 12 | FIFO | The stereo. Allowed to starve, stall or die. |
+| `tunes` (PCM sender) | 11 | FIFO | Sends the stereo's output to the Mac (S1 fail path). |
+
+`PULLOVER_FLAT=1` (PREREG condition FLAT) puts every process at priority 10 and removes the fixed-priority flag. `PULLOVER_NOFIXED=1` (PREREG flag-only) keeps the designed priorities and removes only the flag.
+
+## Why the listener's channel has `_NTO_CHF_FIXED_PRIORITY`
+
+On a plain QNX channel, the receiving thread runs at the sender's priority while it handles a message or pulse. That is priority inheritance, and it is usually what you want for a server.
+
+The listener is not a server for low-priority work. The classifier (priority 20) sends it hints. On a plain channel, the listener's only thread would drop to 20 while it handles a hint. Then the stereo (12) is still below it, but the bridge (35) and the load generator (30) are above it. A block that arrives at that moment would wait behind work that does not matter for safety.
+
+With `_NTO_CHF_FIXED_PRIORITY`, the listener handles every message and pulse at its own 60, whoever sends it. A low-priority sender can never drag the decision down. Spike S0 probe 1 showed this on the guest: on a fixed-priority channel the handler stayed at its own priority for messages and pulses from a higher or lower sender; on a plain channel it ran at the sender's.
+
+The same channel also has:
+
+- `_NTO_CHF_DISCONNECT`: when the classifier exits or crashes, the listener gets a pulse, shows `ai: OFFLINE` and keeps warning without it.
+- `_NTO_CHF_UNBLOCK`: a client that wants to give up is never held by the listener.
+
+## Where priority inheritance is kept on purpose
+
+`/dev/pullover` and `/dev/mic` are resource managers on plain channels. While `pullover` handles the listener's state update, it runs at the listener's 60. A `pidin` taken during an update shows `pullover` at `60f`, not 59. That is the inheritance working: the state the screens read is updated at the decider's priority. Between updates `pullover` returns to its own 59 (its start log prints `prio=59 set_fifo=0`).
+
+## Checked against `pidin`
+
+`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log`, from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
+
+```
+     pid tid name                      uid prio
+ 2883617   1 mic                      1000  61f
+ 2883617   2 mic                      1000  40f
+     pid tid name                      uid prio
+ 2863131   1 listener                 1000  60f
+     pid tid name                      uid prio
+ 2854941   1 pullover                 1000  60f
+```
+
+`mic` main 61, `mic` network reader 40, `listener` 60, and `pullover` at 60 because it was handling the listener's update when the capture ran (see above).

@@ -200,8 +200,9 @@ int main() {
   g.refgate = !(rg && std::strcmp(rg, "0") == 0);
   const char* ai = std::getenv("PO_AI");
   g.ai_enabled = !(ai && std::strcmp(ai, "0") == 0);
-  const int ce = po::qnx::make_channel(g.ch, _NTO_CHF_FIXED_PRIORITY | _NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK,
-                                       proto::kListenerName);
+  const bool fixed = po::prio::fixed_channel();
+  const int ce = po::qnx::make_channel(
+      g.ch, (fixed ? _NTO_CHF_FIXED_PRIORITY : 0u) | _NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK, proto::kListenerName);
   if (ce != 0) {
     g.log.error("channel/name_attach errno=%d", ce);
     return 1;
@@ -214,8 +215,8 @@ int main() {
   }
   dir->listener.chid.store(g.ch.chid, std::memory_order_relaxed);
   dir->listener.pid.store(getpid(), std::memory_order_release);
-  g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d refgate=%d ai=%d", getpid(), prio, pe, getuid(),
-             g.ch.chid, g.refgate, g.ai_enabled);
+  g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d fixed_priority=%d refgate=%d ai=%d", getpid(), prio,
+             pe, getuid(), g.ch.chid, fixed, g.refgate, g.ai_enabled);
   publish(false, po::qnx::now_ns());
   union {
     _pulse pulse;

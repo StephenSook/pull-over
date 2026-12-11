@@ -31,4 +31,11 @@ inline bool flat() noexcept {
 // The priority a process should use: its designed value, or kFlat under PULLOVER_FLAT=1.
 inline int pick(int designed) noexcept { return flat() ? kFlat : designed; }
 
+// Whether the listener's channel gets _NTO_CHF_FIXED_PRIORITY. Off under FLAT, and off under
+// PULLOVER_NOFIXED=1 (the PREREG flag-only condition: designed priorities, flag removed).
+inline bool fixed_channel() noexcept {
+  const char* v = std::getenv("PULLOVER_NOFIXED");
+  return !flat() && !(v != nullptr && std::strcmp(v, "1") == 0);
+}
+
 } // namespace po::prio
