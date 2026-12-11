@@ -1,9 +1,24 @@
-# The security types our SLM config's components start with when the boot image enforces our
-# policy from boot (tools/build_ifs_po.py --secpol-boot; config/secpol/pullover.policy).
-# <component in config/slm/pullover.xml> <type>. Every component not listed, and every
-# component of the system's own SLM config, gets the type "default", which the policy leaves
-# as it was with no policy.
+# The security types SLM components start with when the boot image enforces our policy from
+# boot (tools/build_ifs_po.py --secpol-boot; config/secpol/pullover.policy).
+#
+# Our SLM config (config/slm/pullover.xml): <component> <type>. Every component must be named,
+# once: the builder and tests/target/lib.sh refuse a missing one rather than guess a type.
+po-shm-init default
+po-pullover default
 po-listener po_listener_t
 po-mic po_mic_t
 po-classifier po_classifier_t
+po-pci default
+po-media default
 po-tunes po_tunes_t
+po-net default
+po-bridge default
+po-gate default
+#
+# The system's own SLM config (the quickstart's slm.cfg plus our po-slm):
+# system <component> <type>, and "system * <type>" for every component not named. Login
+# sessions run in login_t, which may attach no path; everything else in "default".
+system * default
+system console login_t
+system ssh login_t
+system qconn login_t

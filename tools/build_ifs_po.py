@@ -71,20 +71,38 @@ def extracted(name):
         sys.exit(f"build_ifs_po: {name} is not in the quickstart image")
     return p
 
+sysmap = {}
+if secpol_boot:
+    for row in open(f"{work}/po/slm-types.txt"):
+        f = row.split("#", 1)[0].split()
+        if f and f[0] == "system":
+            if len(f) != 3 or f[1] in sysmap:
+                sys.exit(f"build_ifs_po: bad or repeated system row in slm-types.txt: {row.strip()}")
+            sysmap[f[1]] = f[2]
+    if "*" not in sysmap:
+        sys.exit("build_ifs_po: slm-types.txt has no 'system * <type>' row")
+
 out, depth, files, pushes = [], 0, 0, 0
+in_script = False  # inside the boot script block, "[+script] startup-script = {"
 attr = re.compile(r"^((?:\[[^\]]*\]\s*)*)(.*)$")
 for line in src:
     s = line.strip()
     if depth:
-        if secpol_boot and s.startswith("slm -Vvv /proc/boot/slm.cfg"):
+        if secpol_boot and in_script and re.match(r"slm\s.*\s/proc/boot/slm\.cfg\b", s):
             # The policy in force before the system's SLM starts anything (as mkqnximage --secpol
             # does), so every component it starts runs under it from the first.
             out.append('    display_msg "---> Loading the Pull Over security policy"')
             out.append("    secpolpush")
             pushes += 1
+            # The system's SLM itself registers /dev/slm-init: it starts in the system's type
+            # ("system *" in slm-types.txt; "on" is in the image), named rather than left to
+            # inheritance.
+            out.append(line[: len(line) - len(line.lstrip())] + f"on -T {sysmap['*']} " + s)
+            continue
         out.append(line)
         if s == "}":
             depth -= 1
+            in_script = False
         continue
     if s.startswith("[search="):
         out.append(f"[search={target}/x86_64/boot/sys:{target}/x86_64]")
@@ -97,6 +115,7 @@ for line in src:
     if rest.endswith("{"):
         out.append(line)
         depth += 1
+        in_script = "+script" in attrs and rest.split("=")[0].strip() == "startup-script"
         continue
     if "type=link" in attrs or not rest:
         out.append(line)
@@ -120,15 +139,20 @@ if secpol_boot:
     if pushes != 1:
         sys.exit(f"build_ifs_po: found the system SLM start {pushes} times in the boot script, want 1")
     # With a policy in force, SLM starts no component that has no type. The system's own
-    # components (and our po-slm) keep the type "default": the policy's default rules leave them
-    # as they were (config/secpol/pullover.policy).
-    def typed(m):
-        return m.group(0) + "\n    <SLM:type>default</SLM:type>"
-    comps = len(re.findall(r"<SLM:component name=\"[^\"]+\"[^>]*>", slm))
-    slm, n = re.subn(r"<SLM:component name=\"[^\"]+\"[^>]*>", typed, slm)
+    # components (and our po-slm) get theirs from the "system" rows of config/secpol/slm-types.txt.
+    comps = len(re.findall(r"<SLM:component\b", slm))
+    names = re.findall(r'<SLM:component name="([^"]+)"[^>]*>', slm)
+    if len(names) != comps or len(set(names)) != comps:
+        sys.exit(f"build_ifs_po: {comps} system SLM components, {len(names)} with a plain name")
+    unknown = sorted(set(sysmap) - set(names) - {"*"})
+    if unknown:
+        sys.exit(f"build_ifs_po: slm-types.txt names system components that do not exist: {unknown}")
+    slm, n = re.subn(r'(<SLM:component name="([^"]+)"[^>]*>)',
+                     lambda m: m.group(1) + f"\n    <SLM:type>{sysmap.get(m.group(2), sysmap['*'])}</SLM:type>", slm)
     if n != comps or slm.count("<SLM:type>") != comps:
         sys.exit(f"build_ifs_po: typed {n} of {comps} system SLM components")
-    print(f"secpol-boot: policy pushed in the boot script; {n} system SLM components typed default")
+    print(f"secpol-boot: policy pushed in the boot script; {n} system SLM components typed: " +
+          ", ".join(f"{k}={v}" for k, v in sorted(sysmap.items())))
 open(f"{work}/slm.cfg", "w").write(slm)
 
 out += ["", "#############################################", "### Pull Over (tools/build_ifs_po.py)",
@@ -214,26 +238,40 @@ INNER_ARGS: list[str] = []
 SLM_TYPES = ROOT / "config" / "secpol" / "slm-types.txt"
 
 
+def system_type() -> str:
+    """The type of the system's SLM components not named (the "system * <type>" row)."""
+    rows = [r.split("#", 1)[0].split() for r in SLM_TYPES.read_text().splitlines()]
+    found = [r[2] for r in rows if len(r) == 3 and r[:2] == ["system", "*"]]
+    if len(found) != 1:
+        raise SystemExit("build_ifs_po: slm-types.txt needs exactly one 'system * <type>' row")
+    return found[0]
+
+
 def slm_types(xml_text: str) -> str:
-    """Our SLM config with a type for every component: the ones config/secpol/slm-types.txt
-    names get theirs, every other component the type "default" (with a policy in force, SLM
-    starts no component that has none)."""
-    mapping = {}
+    """Our SLM config with a type for every component, from config/secpol/slm-types.txt, which
+    must name each component exactly once (no default by omission: a missing row must not
+    quietly start the stereo in a broad type). With a policy in force, SLM starts no component
+    that has no type."""
+    mapping: dict[str, str] = {}
     for row in SLM_TYPES.read_text().splitlines():
         row = row.split("#", 1)[0].strip()
-        if row:
-            comp, typ = row.split()
-            mapping[comp] = typ
-    names = re.findall(r'<SLM:component name="([^"]+)"[^>]*>', xml_text)
-    unknown = sorted(set(mapping) - set(names))
-    if unknown:
-        raise SystemExit(f"build_ifs_po: {SLM_TYPES.name} names components not in the SLM config: {unknown}")
+        if not row or row.split()[0] == "system":
+            continue
+        parts = row.split()
+        if len(parts) != 2 or parts[0] in mapping:
+            raise SystemExit(f"build_ifs_po: bad or repeated row in {SLM_TYPES.name}: {row!r}")
+        mapping[parts[0]] = parts[1]
+    if len(re.findall(r"<SLM:component\b", xml_text)) != len(re.findall(r'<SLM:component name="[^"]+">', xml_text)):
+        raise SystemExit("build_ifs_po: a component in config/slm/pullover.xml is not in the form <SLM:component name=\"...\">")
+    names = re.findall(r'<SLM:component name="([^"]+)">', xml_text)
+    if sorted(set(names)) != sorted(mapping) or len(names) != len(set(names)):
+        raise SystemExit(f"build_ifs_po: {SLM_TYPES.name} must name each component once: "
+                         f"missing {sorted(set(names) - set(mapping))}, extra {sorted(set(mapping) - set(names))}")
     if "<SLM:type>" in xml_text:
         raise SystemExit("build_ifs_po: config/slm/pullover.xml already has types; they come from slm-types.txt")
-    out = re.sub(r'(<SLM:component name="([^"]+)"[^>]*>)',
-                 lambda m: f"{m.group(1)}\n    <SLM:type>{mapping.get(m.group(2), 'default')}</SLM:type>", xml_text)
-    print("secpol-boot: our SLM components typed " +
-          ", ".join(f"{n}={mapping.get(n, 'default')}" for n in names))
+    out = re.sub(r'(<SLM:component name="([^"]+)">)',
+                 lambda m: f"{m.group(1)}\n    <SLM:type>{mapping[m.group(2)]}</SLM:type>", xml_text)
+    print("secpol-boot: our SLM components typed " + ", ".join(f"{n}={mapping[n]}" for n in names))
     return out
 
 
@@ -286,6 +324,7 @@ def main() -> int:
             tar.add(ROOT / host, arcname=f"po/{Path(host).name}")
         for extra in ("slm-po.xml", "po-files.txt", "po-sdp-files.txt"):
             tar.add(ROOT / "config" / "ifs" / extra, arcname=f"po/{extra}")
+        tar.add(SLM_TYPES, arcname="po/slm-types.txt")
         tar.add(ROOT / "config" / "secpol" / "pullover.policy", arcname="po/pullover.policy")
     sh(f"mkdir -p {WORK}/x && tar -xf - -C {WORK}", stdin=buf.getvalue())
     sh(f"secpolcompile -o {WORK}/po/secpol.bin {WORK}/po/pullover.policy")
@@ -316,6 +355,20 @@ def main() -> int:
         if items:
             print(f"FAIL {what}: {items}")
             bad = True
+    if args.secpol_boot:
+        script = sh(f"strings -n 3 {WORK}/y/proc/boot/startup-script").stdout.decode(errors="replace")
+        push_at, slm_at = script.find("secpolpush"), script.find("/proc/boot/slm.cfg")
+        if push_at == -1 or slm_at == -1 or push_at > slm_at:
+            print(f"FAIL the image's boot script does not push the policy before SLM starts "
+                  f"(secpolpush at {push_at}, slm.cfg at {slm_at})")
+            bad = True
+        elif (f"\n{system_type()}\n" not in script[push_at:slm_at]
+              or sh(f"test -f {WORK}/y/proc/boot/on", check=False).returncode != 0):
+            # strings drops "on" and "-T" (under 3 characters); the type name is what it keeps.
+            print("FAIL the image's boot script does not start SLM through on -T, or on is not in it")
+            bad = True
+        else:
+            print("secpol-boot: the image's boot script runs secpolpush, then starts SLM through on -T")
     if cmp["old_files"] < 60:
         print(f"FAIL read only {cmp['old_files']} quickstart files; the comparison read nothing useful")
         bad = True

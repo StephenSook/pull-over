@@ -2,28 +2,34 @@
 # real-world use.
 #
 # tools/build_ifs_po.py compiles this with secpolcompile into /proc/boot/secpol.bin of our
-# boot image. It is pushed after boot (secpolpush, tests/target/po_q2_secpol.sh), not at boot:
-# once a policy is in force SLM refuses to start any component without a type, and the
-# quickstart system's own components have none (config/ifs/slm-po.xml).
+# boot image. An image built with --secpol-boot pushes it in its boot script, before the system's
+# SLM starts anything, and starts every SLM component in a type (config/secpol/slm-types.txt).
+# An image built without that flag carries it unpushed; tests/target/po_q2_secpol.sh pushes it
+# after boot.
 #
 # Why: the stereo (tunes) and the AI check (classifier) run as the same user (1000), so a
 # user id cannot tell them apart. A type can. The listener, the microphone (mic), the AI check
-# and the stereo run with their own types (on -T). A channel takes the type of the process that
-# made it, so the listener's channel is po_listener_t: mic's type may connect to it (a pulse per
+# and the stereo run with their own types. A channel takes the type of the process that made
+# it, so the listener's channel is po_listener_t: mic's type may connect to it (a pulse per
 # block) and the AI check's type (its hints), the stereo's type may not, so a compromised stereo
 # cannot even reach the listener's code.
 #
-# Everything else on the system runs untyped (the type "default"), as it did with no policy:
-# po_shm_init, pullover, the bridge, the gate and the system's own services. An untyped process
-# gets no ability from a policy, and connecting to a typed channel is an ability
-# (channel_connect), so an untyped process that is not root cannot reach the listener under
-# this policy (for example pullctl doctor run without sudo).
+# The rest: "default" is the system's own services and the parts of our stack that serve a
+# path (po_shm_init, pullover, the bridge, the gate, the media driver and our SLM); login_t is
+# the login sessions (console, ssh, qconn) and everything they start. Both get what QNX gives a
+# process with no policy (below), so they work as before. Only "default" may attach paths: in
+# QNX's policy language a rule that lets a type attach a path also gives that type the pathspace
+# ability as non-root, so with the sessions in "default" any ordinary user could register any
+# path, which with no policy needs root. (On an image that pushes this after boot, a process
+# started before the push has no type and gets no ability from the policy.)
 
 type default;
 type po_listener_t;    # the listener (warning path)
 type po_mic_t;         # the microphone (warning path)
 type po_classifier_t;  # the AI check
 type po_tunes_t;       # the stereo
+type login_t;          # login sessions and what they start
+# (declared last, so the listener's type keeps id 1, which tests/target checks against)
 
 # The custom abilities QNX's own services check (from QNX's abilities list and the SDP's
 # binaries): declared so that a policy can grant them. io-sock checks network/jailroot on every
@@ -49,19 +55,15 @@ ability vfs/pregrow;
 ability vfs/relearn;
 ability vfs/stats-clear;
 
-# With our boot image built with --secpol-boot, this policy is in force from the boot script on,
-# and SLM starts no component without a type: the system's own components (and the untyped
-# parts of our stack) start in the type "default". A process started in a type gets abilities
-# only from the policy, so "default" gets what QNX gives a process with no policy: every
-# ability as root, and the ones QNX does not count as privileged when not root. "unlock" lets a
-# process change its own abilities as it could with no policy: a driver that drops to its own
-# user keeps the abilities it needs that way (devb-eide "cam user=20:20", slogger2 -U, and our
-# own drop to the warning path's priorities); without it, devb-eide and pullover failed at boot.
-# That keeps the
-# rest of the system as it was; it is not a hardening of the system's own services. (QNX's
-# list also names "sandbox", which this SDP's secpolcompile does not know, so it is left out;
-# "dumper" is not on QNX's list, and dumper died at boot without it. io-sock lets a process
-# that is not root use sockets through network/jailroot, which our audio gate needs.)
+# A process started in a type gets abilities only from the policy, so "default" and login_t get
+# what QNX gives a process with no policy: every ability as root, and as non-root the ones QNX
+# does not count as privileged, plus network/jailroot (io-sock's sockets for a process that is
+# not root; our audio gate needs it). "unlock" lets a process change its own abilities as it
+# could with no policy: a driver that drops to its own user keeps the abilities it needs that
+# way (devb-eide "cam user=20:20", slogger2 -U, our warning path's priorities); without it,
+# devb-eide and pullover failed at boot. QNX's list also names "sandbox", which this SDP's
+# secpolcompile does not know; "dumper" is not on QNX's list, and dumper died at boot without
+# it. This keeps the system working as it did; it is not a hardening of its own services.
 allow default self : ability {
     unlock
     able_create able_priv channel_connect child_newapp chroot clockset
@@ -85,14 +87,37 @@ allow default self : ability {
     rconstraint sigev_thread spawn untrusted_exec
     network/jailroot
 };
+allow login_t self : ability {
+    unlock
+    able_create able_priv channel_connect child_newapp chroot clockset
+    confset connection cpumode default_timer_tolerance event fork
+    getid high_resolution_timer hyp interrupt io mac_policy
+    map_fixed mem_add mem_lock mem_peer mem_phys mem_special
+    mountifs msg_queue path_trust pathspace pgrp power
+    priority privreg prot_exec prot_write_and_exec public_channel rconstraint
+    reboot rlimit rlimit_peer rsrcdbmgr schedule
+    server_monitor session setgid settypeid setuid sigev_thread
+    signal spawn spawn_setgid spawn_setuid srandom swap
+    trace umask untrusted_exec wait xprocess_able xprocess_debug
+    xprocess_mem_read xprocess_query dumper fsevmgr/qnxext fsevmgr/recurse iofunc/chown iofunc/dup
+    iofunc/exec iofunc/read io-gpio/all network/admin network/ipsec network/jailroot
+    network/privport network/rawsocket network/reuseport smmu/attach smmu/target vfs/fs-control
+    vfs/mount-blk vfs/pregrow vfs/relearn vfs/stats-clear
+};
+allow login_t self : ability {
+    nonroot
+    fork map_fixed pgrp prot_exec prot_write_and_exec public_channel
+    rconstraint sigev_thread spawn untrusted_exec
+    network/jailroot
+};
 
-# The untyped rest of the system keeps working as it did with no policy: untyped processes may
-# attach any path with every file type secpolcompile knows, and make any process-manager link
-# (allow_link, which also covers linking another process's channel to a path), as they could
-# before. The plain and the prefixed forms are both needed, and "/" itself apart from "/...":
-# with only "/..." pci-server failed at boot, with only the prefixed forms our own SLM instance
-# could not register /dev/slm-po, and without "mount:/" a disk driver cannot attach its mounter
-# (devb-ahci started in the type "default" logged PATH_ATTACH NO_RULE for mount:/).
+# "default" may attach any path with every file type secpolcompile knows, and make any
+# process-manager link. The plain and the prefixed forms are both needed, and "/" itself apart
+# from "/...": with only "/..." pci-server failed at boot, with only the prefixed forms our own
+# SLM instance could not register /dev/slm-po, and without "mount:/" a disk driver cannot attach
+# its mounter (PATH_ATTACH ... NO_RULE path:mount:/ in the kernel trace). No rule lets login_t
+# attach or link anything, as root or not: a server a user starts by hand under sudo needs
+# "on -T default" (tests/target/lib.sh does that).
 allow_attach default {
     /
     /...
@@ -161,6 +186,14 @@ allow_attach po_mic_t /dev/mic;
 allow po_listener_t self : channel connect;
 allow po_mic_t po_listener_t : channel connect;
 allow po_classifier_t po_listener_t : channel connect;
+
+# No connect rule names "default" or login_t, on purpose. Connecting to a channel of the type
+# "default" (every service) needs no rule. A rule "allow X Y : channel connect" turns X's
+# channel_connect into a list of the types named, so it would take away a type's root reach to
+# the typed channels: measured, with "allow default ... : channel connect" in force, root could
+# no longer look up /dev/mic and our SLM's waitfor on it timed out. Without such a rule, a root
+# process of either type keeps its unrestricted channel_connect (sudo pullctl doctor works) and a
+# process that is not root has none, so it reaches only "default" channels.
 
 # The others send pulses to their own channels (their block timers).
 allow po_mic_t self : channel connect;
