@@ -233,15 +233,27 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   for (std::size_t i = 0; i < input.size(); ++i) {
     input[i] = mic.samples[i] / kPcmFullScale;
   }
-  // A gap in the microphone's blocks, by sequence or by time (the ring's blocks then no longer
-  // follow each other in time).
-  const bool gap = have_mic_ && (mic.seq != mic_seq_ + 1 ||
-                                 elapsed_ns(mic.stamp_ns, last_mic_ns_) > 2 * kBlockPeriodNs);
+  // The mic numbers only the blocks it wrote, so a block it missed shows as time, not as a
+  // sequence gap: each whole block period missed (rounded, so jitter is not a gap) is stored
+  // as a missing reference block, which keeps the ring in time with the microphone.
+  constexpr std::size_t kRingBlocks = tuning::kRefRingSamples / kBlockSamples;
+  const std::uint64_t periods = have_mic_
+      ? (elapsed_ns(mic.stamp_ns, last_mic_ns_) + kBlockPeriodNs / 2) / kBlockPeriodNs
+      : 1;
+  const bool gap = have_mic_ && (mic.seq != mic_seq_ + 1 || periods > kRingBlocks);
+  if (!gap && expect_reference_ && periods > 1) {
+    static constexpr Samples kQuiet{};
+    for (std::uint64_t p = 1; p < periods; ++p) {
+      store_reference(nullptr);
+      delay_.add(kQuiet, nullptr);
+    }
+    filter_.restart();
+    residual_.reset();
+  }
   if (gap) {
     raw_.reset();
     residual_.reset();
     filter_.reset();
-    learning_ = tuning::kLearnBlocks;
     // The time line of the stored reference no longer matches the microphone. The delay found
     // (the path from the stereo to the mic) stays; the traces it was found on start again.
     ring_.fill(0);
@@ -300,16 +312,20 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     if (change > tuning::kNlmsLead / 2) {
       bulk_ = target;
       filter_.reset();
-      learning_ = tuning::kLearnBlocks;
-    }
+      }
   }
   result.aligned = bulk_ > 0;
   aligned_.seq = mic.seq;
   aligned_.stamp_ns = mic.stamp_ns;
   if (!aligned_reference(aligned_)) {
     // The song for this block is not in the ring (a missing block, or not stored yet):
-    // judge the raw microphone, as for a lost reference, and restart the filter's history.
+    // judge the raw microphone, as for a lost reference. The filter's history and the
+    // residual's pattern history restart (they would join across the hole), and the hold ages.
     filter_.restart();
+    residual_.reset();
+    if (hold_ > 0) {
+      --hold_;
+    }
     result.ref = RefStatus::OK;
     return result;
   }
@@ -351,15 +367,6 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   result.features = result.residual;
   result.explained = result.residual.candidate && explained(result.residual);
   result.candidate_from_cabin = result.residual.candidate && !result.explained;
-  // Just after the taps were reset (a new gate, a gap, a new song delay) the filter is still
-  // learning the song, and a candidate where the song itself is siren-like is the song: it
-  // counts for nothing. Later it counts as a raw-mic candidate (6 in a row), never a cabin one.
-  if (played > 0 && learning_ > 0) {
-    --learning_;
-    if (result.explained) {
-      result.features.candidate = false;
-    }
-  }
   return result;
 }
 

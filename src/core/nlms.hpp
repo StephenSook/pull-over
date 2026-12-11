@@ -120,7 +120,6 @@ class ResidualGate {
   std::uint64_t ring_written_ = 0;  // samples written (missed blocks are written as zeros)
   std::size_t bulk_ = 0;
   std::size_t hold_ = 0;  // blocks left in which the taps are held
-  std::size_t learning_ = tuning::kLearnBlocks;  // blocks of song left since the taps were reset
   // Working space for process(), kept here and not on the caller's stack.
   Block aligned_{};
   Samples ahead_{};

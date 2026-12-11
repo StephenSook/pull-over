@@ -49,7 +49,6 @@ inline constexpr std::uint64_t kRefGraceBlocks = 2; // Tolerate two misses befor
 inline constexpr double kHeldStep = 0.05;         // Step while held: slow enough not to fit a siren.
 inline constexpr double kHeldQuieter = 100;       // No step while held when the song is 20 dB under
                                                   // what is left.
-inline constexpr std::size_t kLearnBlocks = 16;   // Blocks of song (1 s) the taps get after a reset.
 inline constexpr std::size_t kTapHoldBlocks = 8;  // Keep holding through a siren's dropouts.
 inline constexpr double kExplainedHz = 90;        // A residual peak this close to a siren-like
                                                   // reference peak is the song leaking through.
