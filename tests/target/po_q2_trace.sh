@@ -13,10 +13,11 @@
 # The raw trace (.kev) and traceprinter's text stay in the guest (/tmp/po/q2): they carry the
 # kernel's time stamps, which QNX licence 4.6(i) keeps out of public files. Times are used
 # here only to sort the events; this log has the order and the counts, no times.
-# Pass (exit 0) when tracelogger captured into this run's own file, and the events show
-# "listener SIREN" first, then "pullover SIREN" and "tunes duck on" after it (in either order:
-# the listener sets the duck flag before it publishes the state to pullover, and tunes runs on
-# its own), then "tunes duck off" after "tunes duck on"; and the replay raised SIREN.
+# Pass (exit 0) when tracelogger captured into this run's own file, and one warning shows, with
+# no other "listener SIREN" in between: "listener SIREN" first, then "pullover SIREN" and
+# "tunes duck on" after it (in either order: the listener sets the duck flag before it
+# publishes the state to pullover, and tunes runs on its own), then "tunes duck off" after
+# "tunes duck on"; and the replay raised SIREN.
 . /tmp/po/tests/lib.sh
 
 [ -n "$1" ] && B=$1
@@ -74,19 +75,26 @@ cat $Q/order.txt
 python3 - $Q/order.txt << 'EOF2'
 import sys
 seq = [l.split(" ", 3)[3].strip() for l in open(sys.argv[1]) if l.startswith("ORDER ")]
-def first(name, after):
-    for i in range(after + 1, len(seq)):
-        if seq[i] == name:
-            return i
-    return None
-ls = first("listener SIREN", -1)
-ps = first("pullover SIREN", ls) if ls is not None else None
-on = first("tunes duck on", ls) if ls is not None else None
-off = first("tunes duck off", on) if on is not None else None
-pos = {k: v for k, v in (("listener SIREN", ls), ("pullover SIREN", ps), ("tunes duck on", on),
-                         ("tunes duck off", off))}
-print("TRACE positions: " + ", ".join(f"{k}={'-' if v is None else v + 1}" for k, v in pos.items()))
-sys.exit(0 if None not in pos.values() else 1)
+# One warning: from a "listener SIREN" up to the next one (or the end of the trace).
+starts = [i for i, s in enumerate(seq) if s == "listener SIREN"]
+ok = False
+for k, ls in enumerate(starts):
+    end = starts[k + 1] if k + 1 < len(starts) else len(seq)
+    win = seq[ls + 1:end]
+    def at(name, after=-1):
+        for i, s in enumerate(win):
+            if i > after and s == name:
+                return i
+        return None
+    ps, on = at("pullover SIREN"), at("tunes duck on")
+    off = at("tunes duck off", on) if on is not None else None
+    found = ps is not None and on is not None and off is not None
+    print(f"TRACE warning {k + 1}: listener SIREN at {ls + 1}; pullover SIREN "
+          f"{'-' if ps is None else ls + 2 + ps}, duck on {'-' if on is None else ls + 2 + on}, "
+          f"duck off {'-' if off is None else ls + 2 + off}: {'complete' if found else 'incomplete'}")
+    ok = ok or found
+print(f"TRACE warnings={len(starts)} complete={'yes' if ok else 'no'}")
+sys.exit(0 if ok else 1)
 EOF2
 [ $? -eq 0 ] && pass "our events are in the kernel trace in the expected order" || fail "our events are missing or out of order"
 sudo -n $P source none --mix > /dev/null
