@@ -281,19 +281,33 @@
   .po-dash__main,
   .po-dash[data-shape='arrow-right'] .po-dash__main,
   .po-dash[data-shape='arrow-left'] .po-dash__main {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-    justify-items: center;
+    /* A column: the shape gives way first, so the words never run into the
+       notices when the label row is tall (a replay with two labels). */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 4cqh;
     text-align: center;
   }
   .po-dash__shape,
   .po-dash[data-shape='arrow-right'] .po-dash__shape {
     order: 0;
+    flex: 0 1 34cqh;
     width: 56cqw;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
   }
   .po-dash__shape svg {
-    max-height: 34cqh;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+  .po-dash__text {
+    flex: none;
+    max-width: 100%;
   }
   .po-dash__word {
     font-size: max(22px, 17cqw);
