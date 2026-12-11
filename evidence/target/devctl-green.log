@@ -1,8 +1,8 @@
 # test: tests/target/devctl.sh  tag: green
-# started: 2026-12-11 00:52:10 EST
-# commit: 580a569 (code under test clean)
+# started: 2026-12-11 01:22:11 EST
+# commit: 8136c86 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=77ac0c38002cdc33e120f92ee7f5c64d25095fb7c67f4a976258c27502588029
+# boot image: ifs-po.bin sha256=d29490b8a4f5fae0e3a08c2aad2d519f4540d986668b39e40ef59c49278cdf6f
 # guest command: sh /tmp/po/tests/devctl.sh
 # rc: 0
 
@@ -18,6 +18,6 @@ ok   /dev/pullover SIDE control: whole request: got 0 (No error), want 0 (No err
 ok   /dev/pullover SIDE short: header only: got 77 (Bad message), want 77 (Bad message)
 ok   /dev/mic SOURCE short: header only: got 77 (Bad message), want 77 (Bad message)
 po_devctl verdict bad=0 PASS
-pids pullover, mic before: 90129 90132 after: 90129 90132
-status state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=0 pattern=none ref=NONE ai=ON source=NONE listener=90130 mic=90132 pullover=90129 classifier=90134 tunes=0 hints=0 blocks=0 late=0 dropped=0
+pids pullover, mic before: 94225 94228 after: 94225 94228
+status state=LISTENING block_state=LISTENING mic_seq=453 pattern=none ref=OK ai=ON source=MIXED listener=94226 mic=94228 pullover=94225 classifier=94229 tunes=94230 hints=14 blocks=452 late=0 dropped=0
 DEVCTL verdict rc=0

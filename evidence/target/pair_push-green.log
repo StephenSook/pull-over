@@ -1,0 +1,16 @@
+# test: tests/target/pair_push.py on the host (Mac)  tag: green
+# started: 2026-12-11 01:22:19 EST
+# commit: 8136c86 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=d29490b8a4f5fae0e3a08c2aad2d519f4540d986668b39e40ef59c49278cdf6f
+# run: python3 -I tests/target/pair_push.py
+# rc: 0
+
+watcher started (qnxuser) rc=0
+push pairing code -> /tmp/po/secret/pair-code (root, 0400; not shown) rc=0
+push_pair_code rc=0
+watcher read 220 distinct lines; a copy of the code among them: no
+placed file (mode, owner, group / lines / first line bytes): -r-------- 0 0 1 9
+PASS placed file is root-only, one line of 8 characters
+bridge with the pushed code: 202 {"accepted":true,"reason":"side updated"}
+PAIR_PUSH verdict failed_checks=0 rc=0
