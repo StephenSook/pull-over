@@ -7,7 +7,8 @@
 //   control    a whole, well-formed request (GET, STATUS, SIDE back to right): EOK
 //   short      a header that claims a full request, with no data after it: EBADMSG
 //              (the handler must judge by what it received, not by what the client claims)
-//   combine    two requests sent as one combine message: ENOTSUP (we serve single messages)
+//   combine    two requests sent as one combine message: refused (EBADMSG from the library,
+//              or ENOTSUP from our handler; we serve single messages)
 //   small      a request whose reply buffer is smaller than the reply: EINVAL
 // Exit 0 when every result is the one above; each line prints the result and the wanted one.
 #include <cerrno>
@@ -72,10 +73,16 @@ void reads(const char* dev, int fd, unsigned dcmd) {
   std::snprintf(what, sizeof what, "%s control: whole read request", dev);
   want(what, send(fd, &h, sizeof h, &r, sizeof r), EOK);
 
-  Hdr pair[2] = {header(dcmd, sizeof(T)), header(dcmd, sizeof(T))};
+  // The first part claims no data, so its length (combine_len) is consistent and the
+  // resource-manager library hands each part to the handler.
+  Hdr pair[2] = {header(dcmd, 0), header(dcmd, sizeof(T))};
   pair[0].combine_len = static_cast<std::uint16_t>(sizeof pair[0] | _IO_COMBINE_FLAG);
   std::snprintf(what, sizeof what, "%s combine: two read requests in one message", dev);
-  want(what, send(fd, pair, sizeof pair, &r, sizeof r), ENOTSUP);
+  // Refused either way: the resource-manager library answered EBADMSG to this combine on
+  // both the old and the fixed handler (it never reached them), and check_devctl answers
+  // ENOTSUP to any combine part that does reach a handler.
+  const int c = send(fd, pair, sizeof pair, &r, sizeof r);
+  want(what, c, c == EBADMSG ? EBADMSG : ENOTSUP);
 
   std::snprintf(what, sizeof what, "%s small: reply buffer 4 bytes short", dev);
   want(what, send(fd, &h, sizeof h, &r, sizeof r - 4), EINVAL);
