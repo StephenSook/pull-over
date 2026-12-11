@@ -164,7 +164,7 @@ function renderReplay(): void {
   if (!frame) return;
   const view = viewOf(
     { kind: 'state', obj: frame.obj, sinceMs: player.sinceMs, lastKnown: null },
-    { placeholder: isPlaceholder(replayEntry), recordedSource: frame.recordedSource, origin: replayEntry.origin },
+    { placeholder: isPlaceholder(replayEntry), recordedSource: frame.recordedSource, origin: replayEntry.origin, replay: true },
   );
   if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
   show(view);

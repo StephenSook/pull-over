@@ -1,15 +1,70 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LATE_AFTER_MS as EVIDENCE_LATE_AFTER_MS } from '../site/src/evidence/compute';
 import type { Screen } from './client';
 import { parseStateObject, WARNING_STATES, type StateObject } from './protocol';
 import { GOOD } from './fixtures';
+import { parseReplay } from './replay';
 import {
   AI_OFFLINE_NOTICE,
   ALERT_PULSE_MS,
   announcementOf,
   fmtAge,
   MAX_FLASHES_PER_SECOND,
+  SOUND_LATE_AFTER_MS,
+  soundWord,
   viewOf,
+  type DashView,
 } from './view';
+
+/** Every string a view puts on screen or in Details. */
+function allText(v: DashView): string {
+  return [v.word, v.action, v.line, v.recall, ...v.labels, ...v.notices, ...v.facts.flatMap((f) => [f.k, f.v]), ...v.details.flatMap((d) => [d.k, d.v])]
+    .filter(Boolean)
+    .join(' | ');
+}
+const TIME_READING = /\d\s*(ms|s|min)\b/;
+
+describe('a replay shows no time readings, only words', () => {
+  it('calls sound fresh up to the late-block rule, and late after it', () => {
+    expect(SOUND_LATE_AFTER_MS).toBe(EVIDENCE_LATE_AFTER_MS);
+    expect(soundWord(0)).toBe('fresh');
+    expect(soundWord(SOUND_LATE_AFTER_MS)).toBe('fresh');
+    expect(soundWord(SOUND_LATE_AFTER_MS + 1)).toBe('late');
+  });
+
+  it('puts Sound fresh or late in the facts row, and no ms in Details', () => {
+    const fresh = viewOf(stateScreen({ source: 'REPLAY', age_ms: 64 }), { replay: true });
+    expect(fresh.facts).toContainEqual({ k: 'Sound', v: 'fresh' });
+    const late = viewOf(stateScreen({ source: 'REPLAY', age_ms: 5200, state: 'NO_SOUND' }), { replay: true });
+    expect(late.facts).toContainEqual({ k: 'Sound', v: 'late' });
+    expect(late.details.find((d) => d.k === 'In this state')?.v).toBe('shown live only');
+  });
+
+  it('has no time reading on any state, any notice or in Details', () => {
+    for (const state of WARNING_STATES) {
+      const v = viewOf(stateScreen({ state, source: 'REPLAY', age_ms: 8400, since_ms: 1830, ai: 'OFFLINE', ref: 'LOST' }), { replay: true });
+      expect(allText(v), state).not.toMatch(TIME_READING);
+    }
+  });
+
+  it('has no time reading on any frame of the shipped real run', () => {
+    const text = readFileSync(new URL('../site/public/evidence/replays/wow-siren-under-music.jsonl', import.meta.url), 'utf8');
+    const parsed = parseReplay(text);
+    if (!parsed.ok) throw new Error('replay');
+    for (const f of parsed.frames) {
+      const v = viewOf({ kind: 'state', obj: f.obj, sinceMs: f.obj.since_ms, lastKnown: null }, { replay: true, recordedSource: f.recordedSource, origin: 'QNX 8.0 in QEMU. Recorded sound, not a live mic' });
+      expect(allText(v), `seq ${f.obj.seq}`).not.toMatch(TIME_READING);
+    }
+  });
+
+  it('keeps the readings in live mode, on the screen owner\'s own machine', () => {
+    const v = viewOf(stateScreen({ source: 'LIVE', age_ms: 64, state: 'HELD' }));
+    expect(v.facts).toContainEqual({ k: 'Sound age', v: '64 ms' });
+    expect(v.line).toContain('64 ms');
+    expect(v.details.find((d) => d.k === 'In this state')?.v).toMatch(TIME_READING);
+  });
+});
 
 function obj(over: Partial<StateObject>): StateObject {
   const r = parseStateObject({ ...GOOD, ...over });
