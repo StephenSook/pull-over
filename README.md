@@ -16,7 +16,7 @@ Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.
 - **A real siren under the song is the weak case.** With the song mixed in, a recorded siren met the hit rule (a warning within 8 blocks of the labelled onset) in 3 of 5 normal runs, 3 of 5 flag-only, 2 of 5 FLAT, and 1 of 5 with the stereo gate off. In the normal, flag-only and FLAT misses the warning came after the 8-block window. With the gate off, three runs raised nothing.
 - **Siren alone:** a hit in 25 of 25 runs. **A song with its own siren effect:** 1 false alarm in 20 runs with the stereo gate on, and 10 in 5 runs with it off: the gate reduced the false alarms from the song's own siren, but did not stop them.
 - **Scheduling: a null.** FLAT (the PREREG harness processes at priority 10, with no fixed-priority flag) had no more late or dropped blocks than normal. By the rule we wrote before the runs, we publish the null and lead with fault survival, not scheduling.
-- **The AI helper.** With the AI helper stopped, the mixed-siren clip did not raise a warning in the one filmed run (`evidence/film/po-t4b-20261211T095114Z`); with the AI helper on it did, in both PO-T1 takes (`evidence/film/README.md`). In the other PO-T4 take, SLM restarted the killed AI helper at once, and the clip did not raise a warning then either (`evidence/film/po-t4-20261211T095012Z`). With the AI helper stopped, the siren alone still raised the warning (`evidence/target/classifier-green.log`).
+- **The AI helper.** With the AI helper stopped, the mixed-siren clip did not raise a warning in the one filmed run (`evidence/film/po-t4b-20261211T095114Z`); with the AI helper on it did, in both PO-T1 takes (`evidence/film/README.md`). In the other PO-T4 take, SLM restarted the killed AI helper, and the clip did not raise a warning then either (`evidence/film/po-t4-20261211T095012Z`). With the AI helper stopped, the siren alone still raised the warning (`evidence/target/classifier-green.log`).
 
 The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
 
@@ -43,7 +43,7 @@ Each line names the code and a log of it running on the QNX 8.0 guest. `docs/QNX
   - Rust gate (`gate/`): Rust `nightly-2026-12-11`, target `x86_64-pc-qnx`, built with `-Zbuild-std` and linked with `qcc`, driven by `tools/build_gate_qnx.sh` (it pins the toolchain by its rustc commit).
   - Host: Python 3 for the guest driver and the tests, CMake, Ninja and a C++20 compiler for the host tests, and Node 22.13 or later for `web/`.
 
-QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev`. Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
+QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev` (the version `docs/spikes/R2.md` records for the build box). Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
 
 1. Host tests (no QNX needed):
 
