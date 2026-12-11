@@ -64,7 +64,7 @@ export interface DashView {
 export const ALERT_PULSE_MS = 1000;
 export const MAX_FLASHES_PER_SECOND = 3;
 
-export const AI_OFFLINE_NOTICE = 'AI check offline. The audio detector runs without it';
+export const AI_OFFLINE_NOTICE = 'AI check offline. The sound check is still running.';
 export const REF_LOST_NOTICE = 'Stereo reference lost. Using unfiltered input';
 
 export function fmtAge(ms: number): string {
