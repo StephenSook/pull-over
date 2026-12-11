@@ -391,6 +391,19 @@ bool connect_interruptible(int fd, const sockaddr_in& sa, std::uint32_t gen) noe
   return r == 0;
 }
 
+// Waits up to `us`, but returns as soon as the source request changes from `gen` (Codex
+// round 3): after a failed connect or a closed peer, a new source is taken at once, not
+// after the retry pause.
+void nap(useconds_t us, std::uint32_t gen) noexcept {
+  for (useconds_t waited = 0; waited < us; waited += 20'000) {
+    g_net.mu.lock();
+    const bool changed = g_net.gen != gen;
+    g_net.mu.unlock();
+    if (changed) return;
+    usleep(20'000);
+  }
+}
+
 void* net_main(void*) {
   std::uint32_t seen = ~0u;
   int fd = -1;
@@ -418,7 +431,7 @@ void* net_main(void*) {
       std::snprintf(host, sizeof host, "%s", want);
       char* colon = std::strrchr(host, ':');
       if (!colon) {
-        usleep(500'000);
+        nap(500'000, gen);
         continue;
       }
       *colon = '\0';
@@ -426,7 +439,7 @@ void* net_main(void*) {
       if (!parse_addr(want, sa) || check_net_source(raw ? proto::kMicGate : proto::kMicTcp, want) != 0) {
         // io_devctl refuses these already; never connect to an address that did not parse.
         g.log.error("%s source %s: refused address", raw ? "gate" : "tcp", want);
-        usleep(500'000);
+        nap(500'000, gen);
         continue;
       }
       fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -444,7 +457,7 @@ void* net_main(void*) {
         g.log.error("%s source %s: connect or header failed errno=%d", kind, want, errno);
         if (fd != -1) close(fd);
         fd = -1;
-        usleep(500'000);
+        nap(500'000, gen);
         continue;
       }
       g_net.mu.lock();
@@ -463,7 +476,7 @@ void* net_main(void*) {
         g.log.error("tcp source %s: header source byte %u is neither LIVE nor REPLAY; closed", want, hello[8]);
         close(fd);
         fd = -1;
-        usleep(500'000);
+        nap(500'000, gen);
         continue;
       }
       g.log.info("%s source %s connected (%s)", kind, want, proto::source_name(g_net.src));
@@ -501,7 +514,7 @@ void* net_main(void*) {
       g.log.info("%s source closed n=%d errno=%d", raw ? "gate" : "tcp", static_cast<int>(n), errno);
       close(fd);
       fd = -1;
-      usleep(200'000);
+      nap(200'000, gen);
       continue;
     }
     // Samples are 2 bytes; a read can end inside one. Keep that byte for the next read, so
