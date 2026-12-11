@@ -175,6 +175,9 @@ export function parseReplayIndex(raw: unknown): ReplayIndex | null {
         if (!ch || typeof ch.label !== 'string' || ch.label.trim() === '' || !isSeq(ch.seq)) return null;
         // A chapter is a label and a place. Anything else (a time, say) is refused.
         if (Object.keys(ch).some((k) => k !== 'label' && k !== 'seq')) return null;
+        // Chapters run in the recording's order: a later chapter is a later step.
+        const last = chapters[chapters.length - 1];
+        if (last && ch.seq <= last.seq) return null;
         chapters.push({ label: ch.label, seq: ch.seq });
       }
       entry.chapters = chapters;

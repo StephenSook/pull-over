@@ -99,6 +99,25 @@ describe('the replay index and the shipped step files', () => {
     expect(under.procs.tunes).toBeGreaterThan(0);
   });
 
+  it('the frames beside the bench results on the home page sit under the chapter they show', () => {
+    const first = index!.replays[0]!;
+    const steps = stepsOf(first.file);
+    const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    // data-chapter="0" is beside "Siren under a song": a SIREN step with the stereo alive.
+    // data-chapter="2" is beside "Stereo killed": a SIREN step with the stereo's process gone.
+    const placed = home
+      .split('<li class="moment">')
+      .slice(1)
+      .map((block) => [/<h3 class="display display--l">([^<]+)<\/h3>/.exec(block)?.[1] ?? '', /data-chapter="(\d)"/.exec(block)?.[1]] as const)
+      .filter((p): p is readonly [string, string] => p[1] !== undefined)
+      .map((p) => [p[0], Number(p[1])] as const);
+    expect(placed.map((p) => p[0])).toEqual(['Siren under a song', 'Stereo killed']);
+    const under = steps[indexOfSeq(steps, first.chapters![placed[0]![1]]!.seq)]!;
+    const killed = steps[indexOfSeq(steps, first.chapters![placed[1]![1]]!.seq)]!;
+    expect([under.state, under.ref, under.procs.tunes! > 0]).toEqual(['SIREN', 'OK', true]);
+    expect([killed.state, killed.ref, killed.procs.tunes]).toEqual(['SIREN', 'LOST', 0]);
+  });
+
   it('refuses a chapter or a poster that is not a label and a place', () => {
     const base = { file: 'x.steps.json', title: 'x', placeholder: true };
     expect(parseReplayIndex({ v: 1, replays: [{ ...base, poster: 5, chapters: [{ label: 'A', seq: 5 }] }] })?.replays[0]).toMatchObject({
@@ -109,6 +128,9 @@ describe('the replay index and the shipped step files', () => {
     expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: '', seq: 5 }] }] })).toBeNull();
     expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: 'A', seq: 5, t_ms: 100 }] }] })).toBeNull();
     expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: 'x' }] })).toBeNull();
+    // Out of order, or the same step twice: refused, so a frame can not sit under the wrong heading.
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: 'B', seq: 9 }, { label: 'A', seq: 5 }] }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...base, chapters: [{ label: 'A', seq: 5 }, { label: 'B', seq: 5 }] }] })).toBeNull();
   });
 
   it('every real replay is one QNX boot, in recorded order', () => {

@@ -77,10 +77,10 @@ export async function startHome(chrome: Chrome): Promise<void> {
 
   const steps = loaded.steps;
   const total = steps.length;
-  // A chapter or poster that names no step of this file is dropped, never guessed.
-  const chapters = (entry.chapters ?? [])
-    .map((c) => ({ label: c.label, index: indexOfSeq(steps, c.seq) }))
-    .filter((c) => c.index >= 0);
+  // Every chapter keeps its place in the list, so "the first chapter" is the
+  // same one for the buttons and for the frames. One that names no step of
+  // this file has index -1: it gets no button and no frame, never a guess.
+  const chapters = (entry.chapters ?? []).map((c) => ({ label: c.label, index: indexOfSeq(steps, c.seq) }));
   const posterIndex = entry.poster === undefined ? -1 : indexOfSeq(steps, entry.poster);
 
   // The hero: the poster step on the car screen and in the tall phone layout.
@@ -100,7 +100,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
   // The frames beside the bench results: the chapter each one names.
   for (const el of document.querySelectorAll<HTMLElement>('[data-chapter]')) {
     const c = chapters[Number(el.dataset.chapter)];
-    const s = c ? steps[c.index] : undefined;
+    const s = c && c.index >= 0 ? steps[c.index] : undefined;
     if (s) frame(el, s, entry);
     else el.replaceChildren(h('p', 'bezel__wait', 'This step is not in the replay file.'));
   }
@@ -134,8 +134,12 @@ export async function startHome(chrome: Chrome): Promise<void> {
   new ResizeObserver(fitLabels).observe(track);
   void document.fonts.ready.then(fitLabels);
 
-  const chapterButtons: HTMLButtonElement[] = [];
+  const chapterButtons: (HTMLButtonElement | null)[] = [];
   chapters.forEach((c, i) => {
+    if (c.index < 0) {
+      chapterButtons.push(null);
+      return;
+    }
     const li = h('li', '');
     const b = h('button', 'chapter');
     b.type = 'button';
@@ -149,7 +153,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
     chapterList.append(li);
     chapterButtons.push(b);
   });
-  chapterList.hidden = chapters.length === 0;
+  chapterList.hidden = !chapterButtons.some((b) => b !== null);
 
   let lastNote = '';
   function draw(): void {
@@ -170,11 +174,11 @@ export async function startHome(chrome: Chrome): Promise<void> {
     // The chapter in force is the last one at or before this step.
     let current = -1;
     chapters.forEach((c, i) => {
-      if (c.index <= player.index) current = i;
+      if (c.index >= 0 && c.index <= player.index) current = i;
     });
     chapterButtons.forEach((b, i) => {
-      if (i === current) b.setAttribute('aria-current', 'step');
-      else b.removeAttribute('aria-current');
+      if (i === current) b?.setAttribute('aria-current', 'step');
+      else b?.removeAttribute('aria-current');
     });
   }
   player.onChange(draw);
