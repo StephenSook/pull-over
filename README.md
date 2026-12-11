@@ -6,4 +6,6 @@ Built on QNX 8.0. Prototype, not for real-world use: it runs on QNX in QEMU on a
 
 Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run.
 
+The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
+
 Licence: Apache-2.0. QNX is a trademark of BlackBerry Limited.

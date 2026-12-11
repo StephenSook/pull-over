@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 640" role="img" aria-labelledby="t d">
+  <title id="t">Placeholder for the phone picture</title>
+  <desc id="d">The final picture should show a phone in a car mount with the same pull-over warning on its screen, and marks that show it buzzing.</desc>
+  <!-- PLACEHOLDER. Replace this file with the final phone mockup or a real screen capture of the app. -->
+  <!-- buzz marks -->
+  <path d="M52 200q-26 40 0 80M30 180q-40 60 0 120M368 200q26 40 0 80M390 180q40 60 0 120" fill="none" stroke="#ffd400" stroke-width="10" stroke-linecap="round"/>
+  <!-- mount arm -->
+  <rect x="180" y="500" width="60" height="120" rx="14" fill="#fbf7ea"/>
+  <rect x="120" y="596" width="180" height="36" rx="14" fill="#fbf7ea"/>
+  <!-- phone -->
+  <rect x="96" y="40" width="228" height="470" rx="38" fill="#06102a" stroke="#fbf7ea" stroke-width="6"/>
+  <rect x="112" y="60" width="196" height="430" rx="24" fill="#a80018"/>
+  <rect x="122" y="70" width="176" height="410" rx="16" fill="none" stroke="#ffffff" stroke-width="6"/>
+  <path d="M150 196h64v-40l66 60-66 60v-40h-64z" fill="#ffffff"/>
+  <text x="210" y="340" text-anchor="middle" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="34" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#ffffff">SIREN</text>
+  <text x="210" y="388" text-anchor="middle" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="36" textLength="150" lengthAdjust="spacingAndGlyphs" fill="#ffffff">PULL OVER</text>
+  <text x="210" y="432" text-anchor="middle" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="36" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ffffff">RIGHT</text>
+  <!-- the label that marks this as a placeholder -->
+  <g transform="rotate(-6 210 540)">
+    <rect x="40" y="512" width="340" height="66" rx="12" fill="#fbf7ea" stroke="#0a1633" stroke-width="5"/>
+    <text x="210" y="540" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="19" fill="#0a1633">PLACEHOLDER PICTURE</text>
+    <text x="210" y="564" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="15" fill="#0a1633">Final: the app on a phone in the mount</text>
+  </g>
+</svg>
