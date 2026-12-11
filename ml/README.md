@@ -15,7 +15,7 @@ Tested with Python 3.13.16, torch 2.15.0 (MPS), numpy 2.5.5, scipy 1.18.1, sound
 | step | command | output |
 |---|---|---|
 | 1. download | `python3 -I ml/fetch_data.py sirennet` | `ml/data/raw/sirennet/sireNNet.zip` (sha256 checked) |
-| 1b. our songs | copy the 4 song folders (take1.mp3, take2.mp3, record.json) into `ml/data/raw/own-music/` | checked against `ml/heldout-music.sha256` (held-out songs) |
+| 1b. our songs | copy the 4 song folders (take1.mp3, take2.mp3, record.json) into `ml/data/raw/own-music/`. The audio is not in this repo (rights not yet confirmed); the generation requests and the pins are in `ml/own-music/` | checked against `ml/heldout-music.sha256` (held-out songs) and `ml/own-music/own-music.sha256` (all) |
 | 2. decode, resample, split | `ml/.venv/bin/python -I ml/prepare_data.py` | `ml/data/clean/`, `ml/data/splits.csv`, `ml/heldout.sha256` (must match the committed one) |
 | 3. mixes | `ml/.venv/bin/python -I ml/mix.py` | `ml/data/mixes/` and `manifest.csv` |
 | 4. train | `ml/.venv/bin/python -I ml/train.py --epochs 60 --out ml/runs/B_auc_m15 --select auc --min-ratio-db -15` | `best.pt`, `config.json`, `log.json` in the run folder |

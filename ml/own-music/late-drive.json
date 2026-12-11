@@ -1,0 +1,36 @@
+{
+  "song": "late-drive",
+  "generated": "2026-12-10, Suno V6 through the kie.ai API (ml/DATA-CARD.md section 3)",
+  "request": {
+    "model": "ai-music-api/generate",
+    "input": {
+      "instrumental": false,
+      "custom_mode": true,
+      "model": "V6",
+      "style": "smooth R&B slow jam, warm bass, soft keys, soulful female vocals",
+      "title": "Late Drive",
+      "lyrics": "[Verse]\nStreetlights soft on your face\nLate drive, slow pace\n[Chorus]\nStay with me through the night\nEverything is gonna be alright"
+    }
+  },
+  "service_model": "chirp-hawk",
+  "takes": [
+    {
+      "title": "Late Drive",
+      "model_name": "chirp-hawk",
+      "duration_s": 57.84,
+      "tags": "smooth R&B slow jam, warm bass, soft keys, soulful female vocals"
+    },
+    {
+      "title": "Late Drive",
+      "model_name": "chirp-hawk",
+      "duration_s": 52.36,
+      "tags": "smooth R&B slow jam, warm bass, soft keys, soulful female vocals"
+    }
+  ],
+  "files": {
+    "take1.mp3": "bfff967bc508b166a1c54a5bfdbc5a88362c265fdf4f16f84cfe797ccaf9cc4f",
+    "late-drive_take1.wav": "91b177d34a6dc40f6cbcca7ff0f3057bfe274800ca9c3b43bc7545216706efbb",
+    "take2.mp3": "1315e18c3be887fc39736a366148fde9d51946db82850b19dc2d8ea2e1884bf5",
+    "late-drive_take2.wav": "bd582645eed3776ce9d61c97118fa6b1ee1fe928acdec50208211429d63abbd3"
+  }
+}
