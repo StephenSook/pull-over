@@ -149,7 +149,7 @@ def main(argv: list[str]) -> int:
                 ctx = b.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=2)
                 ctx.add_init_script(MASK)
                 page = ctx.new_page()
-                page.goto(f"http://127.0.0.1:{WEB_PORT}/?theme=night", wait_until="networkidle")
+                page.goto(f"http://127.0.0.1:{WEB_PORT}/?theme=night", wait_until="load")
                 page.wait_for_timeout(3000)  # the dash connects and shows the guest's state
                 frames: list[float] = []
 
