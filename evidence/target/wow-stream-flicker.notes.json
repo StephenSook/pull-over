@@ -1,0 +1,26 @@
+[
+  {
+    "t_ms": 2927,
+    "text": "The stereo plays our own music. The cabin microphone hears it."
+  },
+  {
+    "t_ms": 11550,
+    "text": "A siren 6 dB under the music (recorded clip, REPLAY)."
+  },
+  {
+    "t_ms": 15855,
+    "text": "The siren has passed. Only the music again."
+  },
+  {
+    "t_ms": 19856,
+    "text": "The stereo crashes (kill -9)."
+  },
+  {
+    "t_ms": 30445,
+    "text": "The same siren again. The stereo is gone."
+  },
+  {
+    "t_ms": 34275,
+    "text": "The warning clears."
+  }
+]
