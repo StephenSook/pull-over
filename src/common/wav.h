@@ -8,6 +8,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <vector>
 
 namespace po::wav {
@@ -20,8 +23,20 @@ inline std::uint16_t u16(const unsigned char* p) noexcept { return static_cast<s
 // Returns nullptr on success, or a short reason.
 inline const char* load(const char* path, std::vector<std::int16_t>& out) {
   out.clear();
-  std::FILE* f = std::fopen(path, "rb");
-  if (!f) return "cannot open file";
+  // O_NONBLOCK: opening a FIFO with no writer, or a device, must not block the caller (mic's
+  // only dispatch thread). Only a regular file is read.
+  const int fd = ::open(path, O_RDONLY | O_NONBLOCK);
+  if (fd == -1) return "cannot open file";
+  struct stat st {};
+  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+    ::close(fd);
+    return "not a regular file";
+  }
+  std::FILE* f = ::fdopen(fd, "rb");
+  if (!f) {
+    ::close(fd);
+    return "cannot open file";
+  }
   unsigned char hdr[12];
   const char* err = nullptr;
   unsigned channels = 0;
