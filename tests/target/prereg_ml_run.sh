@@ -30,7 +30,9 @@ start_tunes() {  # start_tunes <case> <song.wav>
     sudo -n slay -f -Q tunes > /dev/null 2>&1
     sleep 1
     nohup sudo -n python3 -c "$DETACH" $B/tunes $2 > $L/tunes.log 2>&1 &
-    sleep 3
+    i=0  # up to 12 s for the stereo's start line (a loaded Mac can take longer than 3 s)
+    while [ $i -lt 12 ] && ! grep -q 'songs=1 ' $L/tunes.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
+    sleep 1
     echo "TUNES case=$1 songs1=$(grep -c 'songs=1 ' $L/tunes.log) pid=$(po_pid tunes)"
 }
 
