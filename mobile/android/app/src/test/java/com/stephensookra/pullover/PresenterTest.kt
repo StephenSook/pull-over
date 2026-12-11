@@ -1,0 +1,241 @@
+package com.stephensookra.pullover
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PresenterTest {
+    private val siren = Protocol.state(sample)
+    private fun frame(warning: Warning) = siren.copy(warning = warning, pattern = Pattern.none, trend = Trend.unknown)
+    private fun screen(frame: StateFrame, memory: LinkMemory = LinkMemory(0, frameAtMs = 0), now: Long = 0) =
+        Presenter.screen(DriveView(Link.STATE, frame, frame.source), memory, now)
+
+    @Test fun everyStateHasItsFixedWordToneAndShape() {
+        val expected = mapOf(
+            Warning.LISTENING to Triple("LISTENING", Tone.CALM, StateShape.RING),
+            Warning.SIREN to Triple("SIREN", Tone.ALERT, StateShape.ARROW_RIGHT),
+            Warning.CLEARING to Triple("CLEARING", Tone.CAUTION, StateShape.FADE),
+            Warning.INCONCLUSIVE to Triple("NOT SURE", Tone.CAUTION, StateShape.DIAMOND),
+            Warning.NO_SOUND to Triple("NO SOUND", Tone.FAULT, StateShape.MUTE),
+            Warning.HELD to Triple("HELD", Tone.FAULT, StateShape.HOLD),
+            Warning.RESTARTING to Triple("RESTARTING", Tone.FAULT, StateShape.RESTART),
+            Warning.STATE_DOWN to Triple("STATE SERVICE DOWN", Tone.FAULT, StateShape.DOWN),
+        )
+        assertEquals(Warning.entries.toSet(), expected.keys)
+        for ((warning, want) in expected) {
+            val view = screen(frame(warning))
+            assertEquals(want, Triple(view.word, view.tone, view.shape))
+            assertEquals(warning == Warning.SIREN, view.alert)
+        }
+    }
+
+    @Test fun fixedLinesMatchTheDash() {
+        assertEquals("No siren heard.", screen(frame(Warning.LISTENING)).line)
+        assertEquals("Siren fading. Keep looking.", screen(frame(Warning.CLEARING)).line)
+        assertEquals("The sound is not clear. Look around.", screen(frame(Warning.INCONCLUSIVE)).line)
+        assertEquals("The mic hears nothing. No warnings now.", screen(frame(Warning.NO_SOUND)).line)
+        assertEquals(
+            "The listener is not answering. Last sound 8.4 s ago.",
+            screen(frame(Warning.HELD).copy(ageMs = 8_400)).line,
+        )
+        assertEquals("The listener is coming back.", screen(frame(Warning.RESTARTING)).line)
+        assertEquals("No warnings on this screen now.", screen(frame(Warning.STATE_DOWN)).line)
+        assertEquals("Emergency vehicle near.", screen(frame(Warning.SIREN)).line)
+        assertEquals("Wail. Getting closer.", screen(siren).line)
+    }
+
+    @Test fun arrowFollowsTheSideSettingAndNothingElse() {
+        // Every pattern and trend gives the same arrow. Only the side setting turns it.
+        for (pattern in Pattern.entries) for (trend in Trend.entries) {
+            val right = screen(siren.copy(pattern = pattern, trend = trend, side = Side.right))
+            val left = screen(siren.copy(pattern = pattern, trend = trend, side = Side.left))
+            assertEquals(StateShape.ARROW_RIGHT, right.shape)
+            assertEquals("PULL OVER RIGHT", right.action)
+            assertEquals(StateShape.ARROW_LEFT, left.shape)
+            assertEquals("PULL OVER LEFT", left.action)
+        }
+        assertNull(screen(frame(Warning.LISTENING)).action)
+    }
+
+    @Test fun nothingOnScreenClaimsADirection() {
+        val words = Warning.entries.flatMap { warning ->
+            Pattern.entries.flatMap { pattern ->
+                Trend.entries.map { trend -> screen(siren.copy(warning = warning, pattern = pattern, trend = trend)) }
+            }
+        }.flatMap { listOfNotNull(it.word, it.line, it.recall) + it.notices + it.facts.map(Fact::name) }
+        for (text in words) {
+            for (banned in listOf("behind", "ahead", "from the", "bearing", "direction", "coming from")) {
+                assertFalse("$text names a direction", text.lowercase().contains(banned))
+            }
+        }
+    }
+
+    @Test fun replayAndMixedAreLabelledOnEveryScreen() {
+        assertEquals(emptyList<String>(), Presenter.labels(Source.LIVE))
+        assertEquals(listOf("REPLAY"), Presenter.labels(Source.REPLAY))
+        assertEquals(listOf("MIXED, song mixed in software"), Presenter.labels(Source.MIXED))
+        assertEquals(listOf("REPLAY, song mixed in software"), Presenter.labels(Source.REPLAY, recordedMixed = true))
+        assertEquals(
+            listOf("REPLAY", "PLACEHOLDER, not a QNX run"), Presenter.labels(Source.REPLAY, placeholder = true),
+        )
+        val memory = LinkMemory(0)
+        for (link in listOf(Link.CONNECTING, Link.LOST, Link.ERROR)) {
+            val view = Presenter.screen(DriveView(link, null, Source.MIXED), memory, 2_000)
+            assertEquals(listOf("MIXED, song mixed in software"), view.labels)
+        }
+        assertEquals(listOf("REPLAY"), screen(siren.copy(source = Source.REPLAY)).labels)
+    }
+
+    @Test fun noticesRideOnTheStateAndNeverReplaceIt() {
+        val view = screen(frame(Warning.LISTENING).copy(ai = Ai.OFFLINE, reference = Reference.LOST))
+        assertEquals("LISTENING", view.word)
+        assertEquals(
+            listOf("AI check offline, warnings still work", "Stereo reference lost, listening on the raw mic"),
+            view.notices,
+        )
+        assertEquals(emptyList<String>(), screen(frame(Warning.LISTENING).copy(ai = Ai.OFF)).notices)
+        assertEquals(
+            listOf(Fact("Sound age", "64 ms"), Fact("AI check", "ON"), Fact("Stereo ref", "OK")),
+            screen(siren).facts,
+        )
+    }
+
+    @Test fun linkScreensSayThePhoneCanNotWarnAndPointAtTheDash() {
+        val lost = Presenter.screen(DriveView(Link.LOST), LinkMemory(1_000), 3_200)
+        assertEquals("LINK LOST", lost.word)
+        assertEquals("No data for 2.2 s. This screen can not warn you now.", lost.line)
+        assertEquals("Watch the dash", lost.reminder)
+        assertEquals(Triple(Tone.LINK, StateShape.UNLINK, false), Triple(lost.tone, lost.shape, lost.alert))
+        val error = Presenter.screen(DriveView(Link.ERROR), LinkMemory(1_000), 3_200)
+        assertEquals("LINK ERROR", error.word)
+        assertEquals("Bad data from the car. This screen can not warn you now.", error.line)
+        assertEquals("Watch the dash", error.reminder)
+        val connecting = Presenter.screen(DriveView(Link.CONNECTING), LinkMemory(0), 0)
+        assertEquals(Triple("CONNECTING", "Looking for the car.", StateShape.DOTS),
+            Triple(connecting.word, connecting.line, connecting.shape))
+        assertNull(connecting.reminder)
+    }
+
+    @Test fun aLostLinkRecallsOnlyAnAlertAndAlwaysWithItsAge() {
+        val tracker = StateLink(0)
+        tracker.state(siren, 100)
+        tracker.heartbeat(600)
+        tracker.expire(2_100)
+        val lost = Presenter.screen(tracker.view, tracker.memory, 9_000)
+        assertEquals("Last heard: SIREN, 8.4 s ago.", lost.recall)
+        assertEquals("No data for 8.4 s. This screen can not warn you now.", lost.line)
+
+        val calm = StateLink(0)
+        calm.state(frame(Warning.LISTENING), 100)
+        calm.expire(1_600)
+        // A stale LISTENING is never shown: it could read as "all clear".
+        assertNull(Presenter.screen(calm.view, calm.memory, 5_000).recall)
+
+        val broken = StateLink(0)
+        broken.state(frame(Warning.CLEARING), 100)
+        broken.error(400)
+        assertEquals("Last heard: CLEARING, 1.9 s ago.", Presenter.screen(broken.view, broken.memory, 2_000).recall)
+    }
+
+    @Test fun serviceStatesShowTheStateBeforeWithItsAge() {
+        val tracker = StateLink(0)
+        tracker.state(siren, 1_000)
+        tracker.state(frame(Warning.RESTARTING).copy(sequence = siren.sequence + 1), 1_200)
+        assertEquals("Last state: SIREN, 2.8 s ago.", Presenter.screen(tracker.view, tracker.memory, 3_800).recall)
+        val fresh = StateLink(0)
+        fresh.state(frame(Warning.STATE_DOWN), 100)
+        assertEquals("Last state not known.", Presenter.screen(fresh.view, fresh.memory, 200).recall)
+    }
+
+    @Test fun agesUseOneFormat() {
+        assertEquals("0 ms", Presenter.age(-5))
+        assertEquals("590 ms", Presenter.age(590))
+        assertEquals("1.0 s", Presenter.age(1_000))
+        assertEquals("8.4 s", Presenter.age(8_449))
+        assertEquals("10.0 s", Presenter.age(9_960))
+        assertEquals("42 s", Presenter.age(42_900))
+        assertEquals("2 min 5 s", Presenter.age(125_000))
+    }
+
+    @Test fun theOngoingNotificationNamesTheStateWithoutAnAge() {
+        assertEquals(
+            NotificationWords("SIREN", "PULL OVER RIGHT. Watch the dash.", null),
+            Presenter.notification(DriveView(Link.STATE, siren, Source.LIVE)),
+        )
+        assertEquals(
+            NotificationWords("LISTENING", "No siren heard.", "REPLAY"),
+            Presenter.notification(DriveView(Link.STATE, frame(Warning.LISTENING), Source.REPLAY)),
+        )
+        assertEquals(
+            NotificationWords("LINK LOST", "Watch the dash. This phone can not warn you now.", null),
+            Presenter.notification(DriveView(Link.LOST)),
+        )
+        assertEquals(
+            NotificationWords("LINK ERROR", "Watch the dash. Bad data from the car.", "MIXED"),
+            Presenter.notification(DriveView(Link.ERROR, null, Source.MIXED)),
+        )
+        for (warning in Warning.entries) {
+            val words = Presenter.notification(DriveView(Link.STATE, frame(warning).copy(ageMs = 8_400)))
+            assertEquals(Presenter.word(warning), words.title)
+            assertFalse("${words.text} carries an age", Regex("[0-9]").containsMatchIn(words.text))
+        }
+    }
+
+    @Test fun aNotificationThatCanNotWarnStartsWithWatchTheDash() {
+        val canNotWarn = listOf(Warning.NO_SOUND, Warning.HELD, Warning.RESTARTING, Warning.STATE_DOWN)
+            .map { DriveView(Link.STATE, frame(it)) } + DriveView(Link.LOST) + DriveView(Link.ERROR)
+        for (view in canNotWarn) {
+            val words = Presenter.notification(view)
+            assertTrue("${words.title}: ${words.text}", words.text.startsWith("Watch the dash."))
+        }
+    }
+
+    @Test fun oneAnnouncementCarriesTheWordTheActionAndTheLabels() {
+        val view = Presenter.screen(
+            DriveView(Link.STATE, siren.copy(source = Source.REPLAY), Source.REPLAY),
+            LinkMemory(0, frameAtMs = 0), 0, placeholder = true,
+        )
+        assertEquals(
+            "SIREN. PULL OVER RIGHT. Wail. Getting closer. REPLAY. PLACEHOLDER, not a QNX run.",
+            view.announcement,
+        )
+    }
+
+    @Test fun theAlertFrameStaysUnderThreeFlashesPerSecond() {
+        val flashesPerSecond = 1_000.0 / Presenter.ALERT_STEP_MS
+        assertTrue(flashesPerSecond <= Presenter.MAX_FLASHES_PER_SECOND)
+        assertEquals(1.0, flashesPerSecond, 0.0)
+    }
+
+    @Test fun fixedStringsUsePlainPunctuationAndTheRequiredWords() {
+        val all = Warning.entries.map { screen(frame(it).copy(ai = Ai.OFFLINE, reference = Reference.LOST)) }
+            .flatMap { listOfNotNull(it.word, it.action, it.line, it.recall, it.reminder) + it.notices + it.labels } +
+            listOf(
+                Presenter.PROTOTYPE_LINE, Presenter.PROTOTYPE_LONG, Presenter.NO_PAIRING_PASSWORD,
+                Presenter.PLACEHOLDER_LABEL, Presenter.CAN_NOT_WARN, Presenter.WATCH_THE_DASH,
+            )
+        for (text in all) {
+            for (banned in "\u2014\u2013\u2018\u2019\u201c\u201d") assertFalse(text, text.contains(banned))
+        }
+        assertTrue(Presenter.PROTOTYPE_LINE.contains("Advisory, not a safety system"))
+        assertTrue(Presenter.PROTOTYPE_LONG.contains("Prototype, not for real-world use"))
+    }
+
+    @Test fun theTwelveShapesAreAllDrawn() {
+        assertEquals(12, StateShape.entries.size)
+        for (shape in StateShape.entries) assertTrue(shape.name, StateShapes.parts(shape).isNotEmpty())
+        // One arrow, mirrored for left: the same parts, so the two sides can never differ in meaning.
+        assertEquals(StateShapes.parts(StateShape.ARROW_RIGHT), StateShapes.parts(StateShape.ARROW_LEFT))
+        assertEquals(listOf(ShapePart.Line("M4 38h50V12l42 38-42 38V62H4z")), StateShapes.parts(StateShape.ARROW_RIGHT))
+        assertTrue(StateShapes.mirrored(StateShape.ARROW_LEFT))
+        assertEquals(listOf(StateShape.ARROW_LEFT), StateShape.entries.filter(StateShapes::mirrored))
+    }
+
+    @Test fun aReplayKeepsTheSourceItWasRecordedWith() {
+        val mixed = Protocol.replay("{\"t_ms\":0," + sample.replace("\"LIVE\"", "\"MIXED\"").trim().drop(1))
+        assertEquals(Source.MIXED, mixed.recorded)
+        assertEquals(Source.REPLAY, mixed.frame.source)
+    }
+}
