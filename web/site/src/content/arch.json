@@ -377,7 +377,7 @@
       "from": "bridge",
       "to": "iphone",
       "kind": "net",
-      "text": "the same stream, in the iOS Simulator",
+      "text": "the state stream, read in a separate test in the iOS Simulator (no SIREN in that test)",
       "proof": [
         {
           "file": "evidence/ios/live-bridge/README.md",

@@ -92,7 +92,7 @@
     {
       "id": "duck-flag",
       "name": "Duck flag in shared memory",
-      "sentence": "While the warning is up, the listener sets a shared flag and the stereo turns its own level down. In the duck check, the blocks the stereo played fell from -15.0 to -29.0 dBFS during the warning and came back to -15.1 dBFS.",
+      "sentence": "While the warning is up, the listener sets a shared flag and the stereo turns its own level down. In the duck check, the median level of the blocks the stereo played fell from -15.0 to -29.0 dBFS during the warning and came back to -15.1 dBFS.",
       "status": "WIRED",
       "evidence": [
         {
@@ -148,7 +148,7 @@
     {
       "id": "boot-image",
       "name": "Our boot image",
-      "sentence": "At power-on our own boot image starts our programs by itself: the warning path, the AI check, the stereo, the dash stream and the gate. On the newer image the warning path loads only from the boot image: with the system disk's driver killed, SLM started a new listener and a recorded siren still raised SIREN.",
+      "sentence": "At power-on our own boot image starts our programs by itself: the warning path, the AI check, the stereo, the dash stream and the gate. On the newer image the warning path's programs and libraries are in the boot image: with the system disk's driver killed, SLM started a new listener and a recorded siren still raised SIREN.",
       "status": "WIRED",
       "evidence": [
         {
@@ -260,7 +260,7 @@
     {
       "id": "secpol",
       "name": "Security policy",
-      "sentence": "A QNX security policy on our image, pushed after boot: the AI check's type may connect to the listener, the stereo's type is refused, and the kernel logs the refusal. It is not in force at boot.",
+      "sentence": "A QNX security policy on our image, pushed after boot by a test: the AI check's type may connect to the listener, the stereo's type is refused, and the kernel logs the refusal. It is not in force at boot.",
       "status": "WIRED",
       "evidence": [
         {
