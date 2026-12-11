@@ -24,6 +24,14 @@ export interface CountedCondition {
   id: string;
   label: string;
   note: string;
+  /** Case labels that differ in this condition, by case id (a case that ran without the stereo, say). */
+  caseLabels?: Record<string, string>;
+  /**
+   * This condition uses no stereo reference, so none can be lost: a 0 in a
+   * reference-lost column is shown as "not in use", never as "not lost". The
+   * recount against the harness totals still reads the 0.
+   */
+  noReference?: boolean;
 }
 
 export const HEADLINE_METRICS = ['hits', 'falseAlarmRuns'] as const;
@@ -120,7 +128,21 @@ export function parseCountedSet(raw: unknown): CountedSet | null {
   const conditions: CountedCondition[] = [];
   for (const c of raw.conditions as unknown[]) {
     if (!rec(c) || !str(c.id) || !str(c.label) || typeof c.note !== 'string') return null;
-    conditions.push({ id: c.id, label: c.label, note: c.note });
+    const cond: CountedCondition = { id: c.id, label: c.label, note: c.note };
+    if (c.caseLabels !== undefined) {
+      if (!rec(c.caseLabels)) return null;
+      const labels: Record<string, string> = {};
+      for (const [k, v] of Object.entries(c.caseLabels)) {
+        if (!cases.some((x) => x.id === k) || !str(v)) return null;
+        labels[k] = v;
+      }
+      cond.caseLabels = labels;
+    }
+    if (c.noReference !== undefined) {
+      if (typeof c.noReference !== 'boolean') return null;
+      cond.noReference = c.noReference;
+    }
+    conditions.push(cond);
   }
   const headlines: CountedHeadline[] = [];
   if (!Array.isArray(raw.headlines)) return null;
@@ -187,7 +209,9 @@ export function projectRuns(sourceText: string, cases: readonly CountedCase[], d
   for (const col of head) {
     if (!keep.includes(col) && !dropped.includes(col)) return { ok: false, error: `source column ${col} is neither kept nor dropped` };
   }
-  const idx = head.map((col, i) => (keep.includes(col) ? i : -1)).filter((i) => i >= 0);
+  if (new Set(head).size !== head.length) return { ok: false, error: 'the source names a column twice' };
+  // The copy's columns are in the cases' order, whatever order the source has them in.
+  const idx = keep.map((col) => head.indexOf(col));
   const out: string[] = [];
   for (const [n, line] of lines.entries()) {
     const cells = line.split(',');
@@ -210,13 +234,15 @@ export function projectSummary(sourceText: string, cases: readonly CountedCase[]
     }
     const m = /^([^:\s]+): (.*)$/.exec(line);
     if (!m) return { ok: false, error: `line ${n + 1}: not a totals line` };
-    const kept: string[] = [];
+    const fields = new Map<string, string>();
     for (const kv of m[2]!.split(/\s+/)) {
       const k = kv.split('=')[0] ?? '';
-      if (keep.has(k)) kept.push(kv);
+      if (fields.has(k)) return { ok: false, error: `line ${n + 1}: total ${k} is given twice` };
+      if (keep.has(k)) fields.set(k, kv);
       else if (!dropped.includes(k)) return { ok: false, error: `line ${n + 1}: total ${k} is neither kept nor dropped` };
     }
-    out.push(`${m[1]!}: ${kept.join(' ')}`);
+    // Totals in the cases' order too.
+    out.push(`${m[1]!}: ${[...keep].filter((k) => fields.has(k)).map((k) => fields.get(k)!).join(' ')}`);
   }
   return { ok: true, text: `${out.join('\n')}\n` };
 }
@@ -354,8 +380,11 @@ export function parseSummary(text: string): Map<string, Map<string, number>> | n
     for (const kv of m[2]!.split(/\s+/)) {
       const [k, v] = kv.split('=');
       if (!k || v === undefined || !/^\d+$/.test(v)) return null;
+      // A total given twice, or a condition listed twice, is refused: the later one would win unseen.
+      if (fields.has(k)) return null;
       fields.set(k, Number(v));
     }
+    if (out.has(m[1]!)) return null;
     out.set(m[1]!, fields);
   }
   return out.size === 0 ? null : out;

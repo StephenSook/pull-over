@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { marksOf } from '../pages/evidence';
 import { parseManifest, wilson } from './compute';
 import {
   compareWithSummary,
@@ -136,6 +137,7 @@ describe('the PREREG set, against numbers recounted here from the source file', 
 describe('reading a copy', () => {
   const set = sets[0]!;
   const good = readFileSync(new URL(set.runs.file, PUBLIC), 'utf8');
+  const raw = (): Record<string, unknown> => (JSON.parse(readFileSync(new URL('manifest.json', PUBLIC), 'utf8')) as { counted: Record<string, unknown>[] }).counted[0]!;
 
   it('refuses a changed header, a stray condition, a doubled run and a bad cell', () => {
     expect(parseCountedRuns(good.replace('c1_hit', 'c1_lead'), set)).toMatchObject({ ok: false });
@@ -159,6 +161,41 @@ describe('reading a copy', () => {
     expect(projectRuns(src, cases, [])).toEqual({ ok: false, error: 'source column new_thing is neither kept nor dropped' });
     expect(projectRuns(src, cases, ['new_thing'])).toEqual({ ok: true, text: 'cond,run,c1_hit\nnormal,1,1\n' });
     expect(projectRuns('cond,run,c1_lead\nnormal,1,5\n', [{ id: 'c1', label: 'x', hit: 'c1_lead' }], [])).toMatchObject({ ok: false });
+  });
+
+  it('writes the copy in the cases\' order, whatever order the source has its columns in', () => {
+    const cases = [{ id: 'c1', label: 'x', hit: 'c1_hit', early: 'c1_early' }];
+    const a = projectRuns('cond,run,c1_hit,c1_early\nnormal,1,1,0\n', cases, []);
+    const b = projectRuns('c1_early,run,cond,c1_hit\n0,1,normal,1\n', cases, []);
+    expect(a).toEqual({ ok: true, text: 'cond,run,c1_hit,c1_early\nnormal,1,1,0\n' });
+    expect(b).toEqual(a);
+    // And the reader takes what the writer makes.
+    expect(parseCountedRuns(b.ok ? b.text : '', { cases, conditions: [{ id: 'normal', label: 'n', note: '' }] })).toMatchObject({ ok: true });
+    expect(projectRuns('cond,run,c1_hit,c1_hit,c1_early\nnormal,1,1,1,0\n', cases, [])).toMatchObject({ ok: false });
+    expect(projectSummary('normal: c1_early=0 runs=1 c1_hits=1\n', cases, [])).toEqual({ ok: true, text: 'normal: runs=1 c1_hits=1 c1_early=0\n' });
+  });
+
+  it('refuses totals given twice, in the copy and in the source', () => {
+    expect(parseSummary('normal: runs=5 c3_hits=999 c3_hits=3\n')).toBeNull();
+    expect(parseSummary('normal: runs=5 c3_hits=3\nnormal: runs=5 c3_hits=4\n')).toBeNull();
+    expect(parseSummary('normal: runs=5 c3_hits=3\n')?.get('normal')?.get('c3_hits')).toBe(3);
+    expect(projectSummary('normal: runs=5 c1_hits=5 c1_hits=4\n', [{ id: 'c1', label: 'x', hit: 'c1_hit' }], [])).toMatchObject({ ok: false });
+  });
+
+  it('a condition with no reference in use says so, and a case that ran differently has its own name', () => {
+    const off = set.conditions.find((c) => c.id === 'REFGATE=0')!;
+    const kill = set.conditions.find((c) => c.id === 'stereo-kill')!;
+    expect(off.noReference).toBe(true);
+    expect(kill.caseLabels?.c3).toMatch(/no stereo/);
+    const c4 = { id: 'c4', label: 'x', hit: 'c4_hit', refLost: 'c4_ref_lost' };
+    const o = { case: 'c4', hit: true, early: null, falseAlarms: null, refLost: false };
+    expect(marksOf(c4, o, true).map((m) => m.word)).toEqual(['HIT', 'NO REF IN USE']);
+    expect(marksOf(c4, o).map((m) => m.word)).toEqual(['HIT', 'REF NOT LOST']);
+    expect(marksOf(c4, { ...o, refLost: true }, true).map((m) => m.word)).toEqual(['HIT', 'REF LOST']);
+    expect(marksOf(c4, { ...o, hit: null, refLost: null }).map((m) => m.word)).toEqual(['N/A']);
+    const one = raw();
+    expect(parseCountedSet({ ...one, conditions: [{ id: 'x', label: 'x', note: '', caseLabels: { nope: 'y' } }], headlines: [] })).toBeNull();
+    expect(parseCountedSet({ ...one, conditions: [{ id: 'x', label: 'x', note: '', noReference: 'yes' }], headlines: [] })).toBeNull();
   });
 
   it('refuses a manifest entry with a path outside counted/, a short hash or an unknown headline', () => {

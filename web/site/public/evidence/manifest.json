@@ -5,7 +5,7 @@
     {
       "id": "prereg",
       "title": "25 counted runs",
-      "lede": "5 conditions, 5 runs each, in a fixed order. The pass rules were written before any of them.",
+      "lede": "5 conditions, 5 runs each, in a fixed order. A run plays up to four cases. The pass rules were written before any of them.",
       "platform": "QNX 8.0 (our image on the 805r1 quickstart) in QEMU 11.1.4 under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro",
       "sound": "Recorded sound (REPLAY, MIXED), not a live mic",
       "runs": {
@@ -68,7 +68,7 @@
         {
           "id": "FLAT",
           "label": "Flat priorities",
-          "note": "Every process at priority 10. Filter on."
+          "note": "The test's processes at priority 10, and no fixed-priority flag. Filter on."
         },
         {
           "id": "flag-only",
@@ -78,12 +78,16 @@
         {
           "id": "REFGATE=0",
           "label": "Filter off",
-          "note": "No stereo reference is in use, so none can be lost."
+          "note": "The filter is off, so no stereo reference is in use and none can be lost.",
+          "noReference": true
         },
         {
           "id": "stereo-kill",
           "label": "Stereo killed",
-          "note": "The stereo is killed after case 2 and stays dead. Case 4 has nothing to cut."
+          "note": "The stereo is killed after case 2 and stays dead. Case 3 runs with no song, and case 4 has nothing to cut.",
+          "caseLabels": {
+            "c3": "Recorded siren, no stereo"
+          }
         }
       ],
       "headlines": [
@@ -100,7 +104,7 @@
           ]
         },
         {
-          "label": "Siren under a song",
+          "label": "Siren under a song, normal runs",
           "case": "c3",
           "metric": "hits",
           "conditions": [

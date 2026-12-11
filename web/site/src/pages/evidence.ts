@@ -28,6 +28,7 @@ import {
   totalsFor,
   type CaseOutcome,
   type CountedCase,
+  type CountedCondition,
   type CountedRun,
   type CountedSet,
 } from '../evidence/counted';
@@ -157,7 +158,7 @@ interface Mark {
 }
 
 /** The words for one case of one run. */
-export function marksOf(c: CountedCase, o: CaseOutcome): Mark[] {
+export function marksOf(c: CountedCase, o: CaseOutcome, noReference = false): Mark[] {
   const marks: Mark[] = [];
   if (c.hit) {
     if (o.hit === null) marks.push({ kind: 'na', word: 'N/A' });
@@ -169,7 +170,11 @@ export function marksOf(c: CountedCase, o: CaseOutcome): Mark[] {
     else if (o.falseAlarms === 0) marks.push({ kind: 'quiet', word: 'QUIET' });
     else marks.push({ kind: 'alarm', word: `${o.falseAlarms} FALSE ALARM${o.falseAlarms === 1 ? '' : 'S'}` });
   }
-  if (c.refLost && o.refLost !== null) marks.push(o.refLost ? { kind: 'lost', word: 'REF LOST' } : { kind: 'kept', word: 'REF NOT LOST' });
+  if (c.refLost && o.refLost !== null) {
+    if (o.refLost) marks.push({ kind: 'lost', word: 'REF LOST' });
+    // With no reference in use there is nothing to lose: say that, not "not lost".
+    else marks.push(noReference ? { kind: 'na', word: 'NO REF IN USE' } : { kind: 'kept', word: 'REF NOT LOST' });
+  }
   return marks;
 }
 
@@ -184,7 +189,13 @@ function markEl(m: Mark): HTMLElement {
   return el;
 }
 
+/** A case's name in one condition: its own, unless the condition says it ran differently there. */
+function caseLabel(c: CountedCase, cond: CountedCondition | undefined): string {
+  return cond?.caseLabels?.[c.id] ?? c.label;
+}
+
 function runTile(run: CountedRun, set: CountedSet): HTMLElement {
+  const cond = set.conditions.find((x) => x.id === run.cond);
   const li = h('li', 'run');
   li.append(h('p', 'run__n', `Run ${run.run}`));
   const list = h('ul', 'run__cases');
@@ -193,8 +204,8 @@ function runTile(run: CountedRun, set: CountedSet): HTMLElement {
     const row = h('li', 'run__case');
     const n = h('span', 'run__k', String(i + 1));
     n.setAttribute('aria-hidden', 'true');
-    row.append(n, h('span', 'vh', `${c.label}: `));
-    for (const m of marksOf(c, o)) row.append(markEl(m));
+    row.append(n, h('span', 'vh', `${caseLabel(c, cond)}: `));
+    for (const m of marksOf(c, o, cond?.noReference === true)) row.append(markEl(m));
     list.append(row);
   });
   li.append(list);
@@ -209,18 +220,19 @@ function ofText(k: number, n: number): string {
 function conditionTotals(runs: readonly CountedRun[], set: CountedSet, cond: string): HTMLElement {
   const dl = h('dl', 'totals');
   const totals = totalsFor(runs, set.cases, [cond]);
+  const condition = set.conditions.find((x) => x.id === cond);
   set.cases.forEach((c, i) => {
     const t = totals[i]!;
     const parts: string[] = [];
     if (t.hits) parts.push(t.hits.n === 0 ? 'n/a' : `${ofText(t.hits.k, t.hits.n)} hit`);
     if (t.early && t.early.k > 0) parts.push(`${t.early.k} early`);
     if (t.falseAlarms) parts.push(t.falseAlarms.n === 0 ? 'n/a' : `${t.falseAlarms.count} false alarm${t.falseAlarms.count === 1 ? '' : 's'}`);
-    if (t.refLost && t.refLost.n > 0) parts.push(`reference lost in ${ofText(t.refLost.k, t.refLost.n)}`);
+    if (t.refLost && t.refLost.n > 0) parts.push(condition?.noReference ? 'no reference in use' : `reference lost in ${ofText(t.refLost.k, t.refLost.n)}`);
     const row = h('div', '');
     const dt = h('dt', '');
     const k = h('span', 'run__k', String(i + 1));
     k.setAttribute('aria-hidden', 'true');
-    dt.append(k, c.label);
+    dt.append(k, caseLabel(c, condition));
     row.append(dt, h('dd', '', parts.join(', ')));
     dl.append(row);
   });
@@ -331,12 +343,14 @@ async function countedSection(set: CountedSet): Promise<HTMLElement> {
     li.append(markEl(m), ` ${text}`);
     words.append(li);
   }
-  key.append(h('p', 'gridkey__h', 'Each run plays four cases, in this order'), cases, words);
+  key.append(h('p', 'gridkey__h', `A run plays up to ${set.cases.length} cases, in this order`), cases, words);
   box.append(key);
 
   // The grid: one row per condition, one tile per run.
   const summary = parseSummary(summaryText);
   const recount = summary ? compareWithSummary(runs, set, summary) : null;
+  // A totals file that can not be read is said out loud: no silent "nothing to compare".
+  if (!summary) box.append(notice('The harness totals could not be read', 'The runs below are counted here, but they are not compared with the harness totals.'));
   const grid = h('div', 'rungrid');
   for (const cond of set.conditions) {
     const row = h('section', 'cond');

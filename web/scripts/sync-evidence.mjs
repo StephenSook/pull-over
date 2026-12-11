@@ -52,7 +52,9 @@ function copyRuns(text, set) {
   const keep = kept(set.cases);
   for (const k of keep) if (!head.includes(k)) fail(`${set.source.runs} has no column ${k}`);
   for (const col of head) if (!keep.includes(col) && !set.drop.includes(col)) fail(`${set.source.runs}: column ${col} is neither kept nor dropped`);
-  const idx = head.map((col, i) => (keep.includes(col) ? i : -1)).filter((i) => i >= 0);
+  if (new Set(head).size !== head.length) fail(`${set.source.runs} names a column twice`);
+  // The copy's columns are in the cases' order, whatever order the source has them in.
+  const idx = keep.map((col) => head.indexOf(col));
   return `${lines.map((line, n) => {
     const cells = line.split(',');
     if (cells.length !== head.length) fail(`${set.source.runs} line ${n + 1}: ${cells.length} cells, the header has ${head.length}`);
@@ -69,13 +71,15 @@ function copySummary(text, set) {
     if (line.startsWith('#')) return void out.push(line);
     const m = /^([^:\s]+): (.*)$/.exec(line);
     if (!m) fail(`${set.source.summary} line ${n + 1}: not a totals line`);
-    const fields = m[2].split(/\s+/).filter((kv) => {
+    const fields = new Map();
+    for (const kv of m[2].split(/\s+/)) {
       const k = kv.split('=')[0];
-      if (keep.includes(k)) return true;
-      if (!set.drop.includes(k)) fail(`${set.source.summary} line ${n + 1}: total ${k} is neither kept nor dropped`);
-      return false;
-    });
-    out.push(`${m[1]}: ${fields.join(' ')}`);
+      if (fields.has(k)) fail(`${set.source.summary} line ${n + 1}: total ${k} is given twice`);
+      if (keep.includes(k)) fields.set(k, kv);
+      else if (!set.drop.includes(k)) fail(`${set.source.summary} line ${n + 1}: total ${k} is neither kept nor dropped`);
+    }
+    // Totals in the cases' order too.
+    out.push(`${m[1]}: ${keep.filter((k) => fields.has(k)).map((k) => fields.get(k)).join(' ')}`);
   });
   return `${out.join('\n')}\n`;
 }
