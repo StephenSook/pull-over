@@ -1,6 +1,6 @@
 # test: tests/target/kat.sh  tag: green
-# started: 2026-12-10 20:35:04 EST
-# commit: c0337c3 (code under test clean)
+# started: 2026-12-10 20:49:43 EST
+# commit: 6a40e49 (code under test clean)
 # guest command: sh /tmp/po/tests/kat.sh
 # rc: 0
 

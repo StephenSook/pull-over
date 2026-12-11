@@ -1,0 +1,25 @@
+# test: po_slot on the host (Mac)  tag: green
+# started: 2026-12-10 20:49:00 EST
+# commit: 6a40e49 (code under test clean)
+# compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+# build: c++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -Isrc -Iml/export tests/target/po_slot.cpp -o build-host/po_slot
+# run: build-host/po_slot
+# rc: 0
+
+PASS empty slot admits nobody
+PASS a published generation is never 0
+PASS the published pid with its generation binds
+PASS the right pid with another generation is refused
+PASS another pid with the published generation is refused
+PASS the death of pid 100 clears its slot
+PASS reuse: a new process with pid 100 and the old generation is refused
+PASS a second death report for 100 changes nothing
+PASS a new classifier gets a new generation
+PASS a late death report for the old pid does not clear the new classifier
+PASS the new classifier still binds after the late report
+PASS the new pid with the old generation is refused
+PASS the replaced classifier's death does not clear its successor
+PASS the successor binds
+PASS the generation skips 0 when it wraps
+PASS pid 0 or below never clears
+SLOT verdict failed=0 rc=0

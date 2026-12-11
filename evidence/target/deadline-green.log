@@ -1,16 +1,16 @@
 # test: tests/target/deadline.sh  tag: green
-# started: 2026-12-10 20:23:14 EST
-# commit: 098bdb6 (code under test clean)
+# started: 2026-12-10 20:51:02 EST
+# commit: 6a40e49 (code under test clean)
 # guest command: sh /tmp/po/tests/deadline.sh
 # rc: 0
 
-pullover pid=26468382: SIGSTOP
+pullover pid=51425310: SIGSTOP
 late: open returned fd=-1 errno=4 (Interrupted function call) expired=1
 case late rc=0
 short: 20 of 20 bounded opens gave ETIMEDOUT
 case short rc=0
 drop: close_bounded returned 0 errno=0
 case drop rc=0
-pullover pid=26468382: SIGCONT
-status state=NO_SOUND block_state=INCONCLUSIVE age_ms=9559 mic_seq=3735 pattern=none ref=NONE ai=OFFLINE source=NONE listener=26517538 mic=26517539 pullover=26468382 classifier=0 tunes=0
+pullover pid=51425310: SIGCONT
+status state=NO_SOUND block_state=INCONCLUSIVE age_ms=9518 mic_seq=7212 pattern=none ref=NONE ai=OFFLINE source=NONE listener=51474466 mic=51474467 pullover=51425310 classifier=0 tunes=0 hints=0
 DEADLINE verdict late_rc=0 short_rc=0 drop_rc=0 rc=0
