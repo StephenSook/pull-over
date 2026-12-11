@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import secrets
 import shutil
 import tempfile
@@ -124,6 +125,18 @@ def git(*args: str) -> str:
 CODE_PATHS = ("src", "Makefile.qnx", "ml/export", "config", "tests/target")
 
 
+# State ages and gap lengths our processes print are timings of a run on QNX: the QNX
+# licence (4.6(i)) keeps such figures out of public files, so every log is redacted here.
+REDACT = ((re.compile(r"\b(age_ms|since_ms)=\d+"), r"\1=<redacted>"),
+          (re.compile(r"\bno block for \d+ ms\b"), "no block for <redacted> ms"))
+
+
+def redact(text: str) -> str:
+    for pattern, repl in REDACT:
+        text = pattern.sub(repl, text)
+    return text
+
+
 def code_state() -> str:
     return "dirty" if git("status", "--porcelain", "--", *CODE_PATHS) else "clean"
 
@@ -187,7 +200,7 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
         f"# test: {name} on the host (Mac){'  tag: ' + tag if tag else ''}\n# started: {started}\n"
         f"# commit: {git('rev-parse', '--short', 'HEAD')} (code under test {code_state()})\n"
         f"# compiler: {version}\n# build: {' '.join(cc)}\n"
-        f"# run: build-host/{name}{' ml/export/kat.bin <clips>' if kat else ''}\n# rc: {rc}\n\n{out}"
+        f"# run: build-host/{name}{' ml/export/kat.bin <clips>' if kat else ''}\n# rc: {rc}\n\n{redact(out)}"
     )
     print(out[-2500:])
     print(f"{stem}: rc={rc} log={log.relative_to(ROOT)}")
@@ -209,7 +222,7 @@ def host_py(name: str, tag: str | None) -> int:
     log.write_text(
         f"# test: tests/target/{name}.py on the host (Mac){'  tag: ' + tag if tag else ''}\n"
         f"# started: {started}\n# commit: {head} (code under test {dirty})\n{qemu_header()}"
-        f"# run: python3 -I tests/target/{name}.py\n# rc: {rc}\n\n{out}"
+        f"# run: python3 -I tests/target/{name}.py\n# rc: {rc}\n\n{redact(out)}"
     )
     print(out[-3000:])
     print(f"{name}: rc={rc} log={log.relative_to(ROOT)}")
@@ -233,7 +246,7 @@ def run(test: str, tag: str | None, timeout: int) -> int:
     log.write_text(
         f"# test: tests/target/{test}.sh{'  tag: ' + tag if tag else ''}\n"
         f"# started: {started}\n# commit: {head} (code under test {dirty})\n{qemu_header()}"
-        f"# guest command: {cmd}\n# rc: {rc}\n\n{out}"
+        f"# guest command: {cmd}\n# rc: {rc}\n\n{redact(out)}"
     )
     print(out[-3000:])
     print(f"{test}: rc={rc} log={log.relative_to(ROOT)}")
