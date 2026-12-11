@@ -26,6 +26,7 @@ struct SettingsView: View {
                     sideCard.entrance(0)
                     carCard.entrance(1)
                     alertsCard.entrance(2)
+                    privacyCard.entrance(3)
                     VStack(alignment: .leading, spacing: Space.s8) {
                         Text(Presenter.prototypeLong)
                         Text("The car decides every warning. This phone is a second sense and is never on the safety path.")
@@ -121,6 +122,20 @@ struct SettingsView: View {
             Button("Feel the siren pattern") { session.haptics.preview() }
                 .buttonStyle(PosterButtonStyle(kind: .paper))
                 .disabled(!session.haptics.isSupported || session.display.isLiveSiren)
+        }
+    }
+
+    private var privacyCard: some View {
+        PosterCard {
+            Text("Privacy").cardHeading()
+            Text(AppLinks.privacySummary)
+                .font(.poBody)
+            Link("Privacy policy", destination: AppLinks.privacyPolicy)
+                .buttonStyle(PosterButtonStyle(kind: .paper))
+                .accessibilityHint("Opens the privacy policy in Safari")
+            Link("Get help", destination: AppLinks.support)
+                .buttonStyle(PosterButtonStyle(kind: .dashed))
+                .accessibilityHint("Opens the support page in Safari")
         }
     }
 

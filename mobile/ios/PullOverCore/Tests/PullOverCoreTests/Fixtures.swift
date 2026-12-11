@@ -21,14 +21,23 @@ enum Fixture {
 
     static let heartbeat = LinkInput.item(.comment("hb"))
 
-    /// The app's bundled placeholder replay, read from the source tree.
-    static var placeholderReplayURL: URL {
+    /// mobile/ios in the source tree, independent of the test runner's cwd.
+    static var iosRoot: URL {
         URL(fileURLWithPath: #filePath) // mobile/ios/PullOverCore/Tests/PullOverCoreTests/Fixtures.swift
             .deletingLastPathComponent() // -> PullOverCoreTests
             .deletingLastPathComponent() // -> Tests
             .deletingLastPathComponent() // -> PullOverCore
             .deletingLastPathComponent() // -> ios
-            .appending(path: "PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl")
+    }
+
+    /// The app's bundled resources, read from the source tree.
+    static var appResourcesURL: URL {
+        iosRoot.appending(path: "PullOver/Resources")
+    }
+
+    /// The app's bundled demo drive, read from the source tree.
+    static var demoDriveURL: URL {
+        appResourcesURL.appending(path: "\(DemoDrive.resourceName).jsonl")
     }
 }
 

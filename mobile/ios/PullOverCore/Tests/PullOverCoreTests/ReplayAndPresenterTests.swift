@@ -39,28 +39,6 @@ struct ReplayTests {
         let gaps = zip(timeline.dropFirst(), timeline).map { $0.tMs - $1.tMs }
         #expect(gaps.allSatisfy { $0 < LinkMonitor.silenceLimitMs })
     }
-
-    @Test func thePlaceholderFilePlaysThroughTheMonitorWithoutAnError() throws {
-        let text = try String(contentsOf: Fixture.placeholderReplayURL, encoding: .utf8)
-        let lines = try ReplayFile.parse(text)
-        #expect(lines.count > 10)
-        var monitor = LinkMonitor()
-        monitor.start(atMs: 0)
-        monitor.handle(.connectionOpened, atMs: 0)
-        var states: Set<WarningState> = []
-        for entry in ReplayFile.timeline(lines) {
-            monitor.handle(.item(entry.item), atMs: entry.tMs)
-            let display = monitor.display(atMs: entry.tMs)
-            guard case .live(let info) = display else {
-                Issue.record("not live at \(entry.tMs): \(display)")
-                return
-            }
-            #expect(info.object.source == .replay)
-            #expect(info.object.bootID == "PLACEHOLDER")
-            states.insert(info.object.state)
-        }
-        #expect(states.isSuperset(of: [.listening, .siren, .clearing]))
-    }
 }
 
 @Suite("Plain words on screen")
@@ -225,6 +203,15 @@ struct PresenterTests {
         #expect(Presenter.sourceChips(source: nil).isEmpty)
         #expect(Presenter.sourceChips(source: .replay) == ["REPLAY"])
         #expect(Presenter.sourceChips(source: .mixed) == ["MIXED, song mixed in software"])
+        // NONE: no input is selected. The web dash says "No input" too.
+        #expect(StateSource(rawValue: "NONE") == .noInput)
+        #expect(Presenter.sourceLabel(.noInput) == "No input")
+        #expect(Presenter.sourceChips(source: .noInput) == ["No input"])
+        #expect(SirenEpisodeRecord.storedSourceLabel("NONE") == "No input")
+        // VoiceOver: a missing input is not a replay, so it is not "not live data".
+        #expect(Presenter.spokenChips(["No input"]) == "No input.")
+        #expect(Presenter.spokenChips(["REPLAY", "Recorded QNX run"]) == "REPLAY. Recorded QNX run. Not live data.")
+        #expect(Presenter.spokenChips(["MIXED, song mixed in software"]) == "MIXED, song mixed in software. Not live data.")
         #expect(Presenter.sourceChips(source: .replay, placeholder: true) == ["REPLAY", "PLACEHOLDER, not a QNX run"])
     }
 

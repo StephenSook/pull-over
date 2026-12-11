@@ -68,6 +68,8 @@ public enum Presenter {
     public static let refLostNotice = "Stereo reference lost, listening on the raw mic"
     public static let placeholderLabel = "PLACEHOLDER, not a QNX run"
     public static let mixedSuffix = "song mixed in software"
+    /// Source NONE: no input is selected. The same words as the dash.
+    public static let noInputLabel = "No input"
     public static let canNotWarn = "This screen can not warn you now."
     public static let prototypeLine = "Prototype. Advisory, not a safety system."
     public static let prototypeLong = "Prototype, not for real-world use. Advisory, not a safety system."
@@ -203,22 +205,38 @@ public enum Presenter {
         switch source {
         case .replay: "REPLAY"
         case .mixed: "MIXED"
+        case .noInput: noInputLabel
         case .live, nil: nil
         }
     }
 
     /// The source chips for the label row. REPLAY and MIXED are labelled on
-    /// every screen that shows them; a placeholder replay says so too.
-    public static func sourceChips(source: StateSource?, placeholder: Bool = false, recalled: Bool = false) -> [String] {
+    /// every screen that shows them; a placeholder replay says so too, and the
+    /// bundled demo drive names where it was recorded.
+    public static func sourceChips(
+        source: StateSource?, placeholder: Bool = false, recalled: Bool = false, recordedRun: Bool = false
+    ) -> [String] {
         var chips: [String] = []
         switch source {
         case .replay: chips.append("REPLAY")
         case .mixed: chips.append("MIXED, \(mixedSuffix)")
+        case .noInput: chips.append(noInputLabel)
         case .live: if recalled && !placeholder { chips.append("LIVE") }
         case nil: break
         }
-        if placeholder { chips.append(placeholderLabel) }
+        if placeholder {
+            chips.append(placeholderLabel)
+        } else if recordedRun, source == .replay {
+            chips.append(DemoDrive.chip)
+        }
         return chips
+    }
+
+    /// What VoiceOver reads for a chip row. "Not live data." is added unless
+    /// the only chip says no input is selected, which is live state, not a replay.
+    public static func spokenChips(_ chips: [String]) -> String {
+        let text = chips.joined(separator: ". ") + "."
+        return chips.allSatisfy { $0 == noInputLabel } ? text : text + " Not live data."
     }
 
     public static func stateWord(_ state: WarningState) -> String {

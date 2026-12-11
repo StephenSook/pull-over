@@ -131,14 +131,14 @@ final class AppModel {
               let text = try? String(contentsOf: url, encoding: .utf8),
               let lines = try? ReplayFile.parse(text)
         else { return nil }
-        return DemoReplay(lines: lines, isPlaceholder: DemoReplay.resourceName.hasPrefix("PLACEHOLDER"))
+        return DemoReplay(lines: lines, isPlaceholder: DemoReplay.resourceName.uppercased().contains("PLACEHOLDER"))
     }
 }
 
 struct DemoReplay {
-    /// The bundled replay. Today a placeholder; replaced by a recording of a
-    /// real QNX run before any store submission (see mobile/ios/README.md).
-    static let resourceName = "PLACEHOLDER-ios-replay-not-a-real-run"
+    /// The bundled replay: the recorded dash stream of a real QNX run
+    /// (`DemoDrive` in PullOverCore names its source and pins its hash).
+    static let resourceName = DemoDrive.resourceName
 
     let lines: [ReplayLine]
     let isPlaceholder: Bool

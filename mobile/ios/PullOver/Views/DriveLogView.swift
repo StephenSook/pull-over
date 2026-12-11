@@ -107,13 +107,18 @@ private struct EpisodeCard: View {
                 name: episode.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute().second()),
                 value: Presenter.duration(ms: episode.durationMs)
             )
-            StatusPill(text: episode.linkStayedLive ? "Link live" : linkProblem, isOn: episode.linkStayedLive)
+            if showsLink {
+                StatusPill(text: episode.linkStayedLive ? "Link live" : linkProblem, isOn: episode.linkStayedLive)
+            }
             Text(endText)
                 .font(.poSmall)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
+
+    /// A replay has no link to a car: its rows show no link status.
+    private var showsLink: Bool { SirenEpisodeRecord.showsLinkStatus(episode.source) }
 
     private var linkProblem: String {
         switch SirenEpisodeRecord.EndReason(storageValue: episode.endReason) {
@@ -128,6 +133,7 @@ private struct EpisodeCard: View {
         case .driveEnded: "The drive ended."
         case .linkLost: "The link was lost during the siren."
         case .linkError: "Bad data arrived during the siren."
+        case nil where !showsLink: "The replay played this siren."
         case nil: episode.linkStayedLive ? "The link stayed live." : "The link did not stay live."
         }
     }
@@ -142,7 +148,7 @@ private struct EpisodeCard: View {
         }
         parts.append(episode.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
         parts.append("lasted \(Presenter.duration(ms: episode.durationMs))")
-        parts.append(episode.linkStayedLive ? "Link live" : linkProblem)
+        if showsLink { parts.append(episode.linkStayedLive ? "Link live" : linkProblem) }
         parts.append(endText)
         return parts.joined(separator: ". ")
     }
