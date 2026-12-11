@@ -97,6 +97,9 @@ This makes a picture of every page and every dash state at 1440 by 900 and 390 b
 
 `vercel.json` builds `site/dist` with the project root set to `web/`. Nothing here deploys by itself.
 
+- Deploy from `web/` to the dedicated Vercel project `pull-over-web` only. Before every `vercel --prod`, check that `web/.vercel/project.json` names `pull-over-web`. The dash ships inside the site at `/dash/`, so there is one project.
+- Until submission day the site is closed to search engines: `site/public/robots.txt` says `Disallow: /` and `vercel.json` sends `X-Robots-Tag: noindex, nofollow`. To open it, change `Disallow: /` to `Allow: /` and delete the `X-Robots-Tag` line, then deploy. `tests/robots.test.ts` fails if only one of the two changes.
+
 ## Licences of what ships
 
 - Fonts: Barlow Condensed, Inter Tight and Caveat, all SIL Open Font License 1.1.
