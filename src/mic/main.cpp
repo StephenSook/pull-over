@@ -27,6 +27,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <string>
@@ -83,6 +84,10 @@ constexpr std::size_t kJitterPrefill = 2048;  // two blocks before the first liv
 // a feed that went quiet must not keep making blocks for up to a second.
 constexpr std::size_t kJitterMax = 4096;              // 256 ms
 constexpr std::int64_t kNetQuietNs = 250'000'000;
+// No sample older than this (since it arrived) goes into a block: each sample keeps its
+// arrival time, and older ones are dropped before a block is taken, so a block stamped
+// "now" never carries audio that waited in the buffer.
+constexpr std::int64_t kNetMaxAgeNs = 256'000'000;
 
 struct Net {
   po::qnx::PiMutex mu;
@@ -96,6 +101,7 @@ struct Net {
   std::uint64_t bytes = 0;
   std::uint32_t src = proto::kSrcLive;
   std::int64_t last_rx_ns = 0;  // when the newest samples arrived
+  std::int64_t when[kJitterCap] = {};  // when each sample in buf arrived
   std::uint64_t stale = 0;      // samples dropped as too old
 };
 Net g_net;
@@ -169,6 +175,11 @@ bool take_net(Block& b, std::uint32_t& source) noexcept {
     g_net.head = (g_net.head + g_net.size) % kJitterCap;
     g_net.size = 0;
     g_net.primed = false;
+  }
+  while (g_net.size > 0 && now - g_net.when[g_net.head] > kNetMaxAgeNs) {
+    g_net.head = (g_net.head + 1) % kJitterCap;  // too old to be judged as current
+    --g_net.size;
+    ++g_net.stale;
   }
   if (!g_net.primed && g_net.size >= kJitterPrefill) g_net.primed = true;
   const bool ok = g_net.primed && g_net.size >= kBlockSamples;
@@ -252,6 +263,39 @@ int on_tick(message_context_t*, int, unsigned, void*) {
   return 0;
 }
 
+// connect() that gives up after 2 s, or as soon as the source request changes (gen), so a
+// peer that never answers cannot keep the worker from a new source.
+bool connect_interruptible(int fd, const sockaddr_in& sa, std::uint32_t gen) noexcept {
+  const int fl = fcntl(fd, F_GETFL);
+  fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+  int r = connect(fd, reinterpret_cast<const sockaddr*>(&sa), sizeof sa);
+  if (r == -1 && errno == EINPROGRESS) {
+    for (int slice = 0; slice < 20; ++slice) {
+      g_net.mu.lock();
+      const bool changed = g_net.gen != gen;
+      g_net.mu.unlock();
+      if (changed) {
+        errno = ECANCELED;
+        return false;
+      }
+      pollfd pf{fd, POLLOUT, 0};
+      const int pr = poll(&pf, 1, 100);
+      if (pr == 1) {
+        int err = 0;
+        socklen_t len = sizeof err;
+        getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len);
+        r = err == 0 ? 0 : -1;
+        errno = err;
+        break;
+      }
+      if (pr == -1 && errno != EINTR) break;
+    }
+    if (r == -1 && errno == EINPROGRESS) errno = ETIMEDOUT;
+  }
+  fcntl(fd, F_SETFL, fl);  // blocking again: the header read uses its receive timeout
+  return r == 0;
+}
+
 void* net_main(void*) {
   std::uint32_t seen = ~0u;
   int fd = -1;
@@ -299,7 +343,7 @@ void* net_main(void*) {
       has_carry = false;
       unsigned char hello[9] = {};
       const char* kind = raw ? "gate" : "tcp";
-      if (fd == -1 || connect(fd, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == -1 ||
+      if (fd == -1 || !connect_interruptible(fd, sa, gen) ||
           (!raw && (recv(fd, hello, sizeof hello, MSG_WAITALL) != static_cast<ssize_t>(sizeof hello) ||
                     std::memcmp(hello, "POPCM001", 8) != 0))) {
         g.log.error("%s source %s: connect or header failed errno=%d", kind, want, errno);
@@ -353,6 +397,7 @@ void* net_main(void*) {
     if (has_carry) carry = bytes[total - 1];
     std::int16_t chunk[512];
     std::memcpy(chunk, bytes, count * 2);
+    const std::int64_t arrived = po::qnx::now_ns();
     g_net.mu.lock();
     for (std::size_t i = 0; i < count; ++i) {
       if (g_net.size == kJitterMax) {  // more than 256 ms waiting: drop the oldest sample
@@ -361,9 +406,10 @@ void* net_main(void*) {
         ++g_net.stale;
       }
       g_net.buf[(g_net.head + g_net.size) % kJitterCap] = chunk[i];
+      g_net.when[(g_net.head + g_net.size) % kJitterCap] = arrived;
       ++g_net.size;
     }
-    g_net.last_rx_ns = po::qnx::now_ns();
+    g_net.last_rx_ns = arrived;
     g_net.bytes += static_cast<std::uint64_t>(n);
     g_net.mu.unlock();
   }
