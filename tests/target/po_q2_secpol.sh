@@ -20,9 +20,10 @@
 # Pass (exit 0) when: the policy was pushed; the warning path and the AI check run in their
 # types and the listener judges blocks (LISTENING, ai=ON, po_secpol connect=ok as
 # po_classifier_t); po_secpol as po_tunes_t, user 1000, is refused (connect=refused, an errno
-# other than ENOENT); the kernel trace holds a channel_connect DENY event for po_secpol and
-# none for mic (mic's pulses reach the listener); and a recorded siren raises SIREN with the
-# policy in force.
+# other than ENOENT); the kernel trace holds a channel_connect DENY event for that po_secpol
+# process and the listener's type (type id 1, the second type the policy declares) and none
+# for mic (mic's pulses reach the listener); and a recorded siren raises SIREN with the policy
+# in force.
 # After a push the policy stays until reboot, and SLM then refuses to start any component that
 # has no type (config/ifs/slm-po.xml), so reboot the guest after this test.
 . /tmp/po/tests/lib.sh
@@ -110,9 +111,11 @@ sudo -n chmod 644 $Q/secpol.txt
 sed -E -n 's/^t:0x[0-9a-f]+ CPU:[0-9]+ +//p' $Q/secpol.txt | sed -E 's/ +/ /g' | grep "^SEC " > $Q/sec.txt
 echo "security events: $(wc -l < $Q/sec.txt | tr -d ' '), DENY: $(grep -c DENY $Q/sec.txt)"
 grep "DENY" $Q/sec.txt | sed -E 's/addr:0x[0-9a-f]+//' | sort | uniq -c | head -12
+spid=$(sed -n 's/^secpol pid=\([0-9]*\) .*/\1/p' $Q/as-tunes.txt | head -1)
 if [ "$mode" = push ]; then
-    grep "DENY" $Q/sec.txt | grep "CHANNEL_CONNECT" | grep -v -q "pid:$mpid " && pass "the kernel logged the refused connection" || \
-        fail "no channel_connect DENY event in the kernel trace"
+    grep "DENY" $Q/sec.txt | grep "pid:${spid:-none} " | grep "CHANNEL_CONNECT" | grep -q "start:0x0*1 " && \
+        pass "the kernel logged the refused connection (po_secpol pid $spid, the listener's type)" || \
+        fail "no channel_connect DENY event for po_secpol (pid ${spid:-none}) in the kernel trace"
     grep "DENY" $Q/sec.txt | grep "CHANNEL_CONNECT" | grep -q "pid:$mpid " && fail "mic was refused a connection to the listener" || \
         pass "mic's pulses reach the listener (no channel_connect DENY for mic)"
 fi
