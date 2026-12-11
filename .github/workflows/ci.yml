@@ -106,3 +106,26 @@ jobs:
         run: >-
           python3 -m pytest -q tests/host/test_framed_send.py
           tests/host/test_gate_e2e.py tests/host/test_gate_connect_e2e.py
+  ios-core:
+    name: iOS core (swift test)
+    # Pinned image and Xcode, never -latest: the package needs Swift 6.
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: mobile/ios/PullOverCore
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 16.4 (Swift 6.1)
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app && swift --version
+      - name: Run PullOverCore tests
+        # The exit code is swift test's own; the summary line must show at
+        # least 100 tests, so a run that tests nothing can not pass.
+        run: |
+          status=0
+          swift test > swift-test.log 2>&1 || status=$?
+          tail -n 80 swift-test.log
+          summary=$(grep -E "Test run with [0-9]+ tests" swift-test.log | tail -n 1 || true)
+          echo "summary: ${summary:-none}"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          count=$(printf '%s\n' "$summary" | sed -nE 's/.*Test run with ([0-9]+) tests.*/\1/p')
+          if [ -z "$count" ] || [ "$count" -lt 100 ]; then echo "expected at least 100 tests, got ${count:-none}"; exit 1; fi
