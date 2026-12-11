@@ -27,15 +27,18 @@ import com.google.mlkit.vision.common.InputImage
 
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
-fun QrScanner(onCode: (PairingQr) -> Unit, onError: (String) -> Unit) {
+fun QrScanner(onCode: (PairingQr) -> Unit, onError: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val code = rememberUpdatedState(onCode)
     val reportError = rememberUpdatedState(onError)
-    val previewView = remember { PreviewView(context) }
+    // A TextureView preview, so the rounded card it sits in can clip it.
+    val previewView = remember {
+        PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
+    }
     AndroidView(
         factory = { previewView },
-        modifier = Modifier.fillMaxWidth().height(240.dp)
+        modifier = modifier.fillMaxWidth().height(240.dp)
             .semantics { contentDescription = "Camera preview for the dash QR" },
     )
     DisposableEffect(owner, previewView) {
@@ -66,13 +69,15 @@ fun QrScanner(onCode: (PairingQr) -> Unit, onError: (String) -> Unit) {
                         }
                         for (barcode in task.result.orEmpty()) {
                             val raw = barcode.rawValue ?: continue
-                            val pairing = runCatching { PairingQr.parse(raw) }.getOrNull()
+                            val read = runCatching { PairingQr.parse(raw) }
+                            val pairing = read.getOrNull()
                             if (pairing != null) {
                                 finished = true
                                 code.value(pairing)
                                 break
                             }
-                            reportError.value("This QR does not match a local car address and code.")
+                            // The reason comes from the same rule as a typed address.
+                            reportError.value(read.exceptionOrNull()?.message ?: PairingQr.NOT_A_CAR)
                         }
                     }
             }

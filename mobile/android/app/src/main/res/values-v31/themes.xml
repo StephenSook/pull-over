@@ -1,0 +1,9 @@
+<resources>
+    <!-- Android 12 and later draw the splash: the mark on the splash ground, no extra motion. -->
+    <style name="AppTheme" parent="Base.AppTheme">
+        <item name="android:windowBackground">@color/window_ground</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_ground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/splash_ground</item>
+    </style>
+</resources>

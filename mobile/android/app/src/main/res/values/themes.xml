@@ -1,0 +1,15 @@
+<resources>
+    <style name="Base.AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/brand_ink</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <!-- Before Android 12 the window background is the splash: the mark on the splash ground. -->
+    <style name="AppTheme" parent="Base.AppTheme">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+    </style>
+    <!-- The siren alert opens on the alert ground, so the lock screen never shows a pale frame first. -->
+    <style name="AlertTheme" parent="Base.AppTheme">
+        <item name="android:windowBackground">@color/alert_red</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
