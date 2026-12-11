@@ -76,6 +76,7 @@ struct State {
   bool told_absent = false;
   std::int64_t retry_at = 0;
   std::int64_t last_hint = 0;
+  std::uint32_t gen = 0;  // our generation in /po_dir; sent in hello
   std::uint64_t windows = 0, sirens = 0, hints = 0, gaps = 0;
 } g;
 
@@ -107,7 +108,7 @@ void connect(std::int64_t now) noexcept {
     g.retry_at = now + kRetryNs;
     return;
   }
-  const proto::HintMsg hello{proto::kMsgHello, 0, 0, 0};
+  const proto::HintMsg hello{proto::kMsgHello, 0, 0, g.gen};
   const int e = send(hello);
   if (e != 0) {
     g.log.info("listener refused hello errno=%d", e);
@@ -238,8 +239,7 @@ int main() {
       }
       return 1;
     }
-    dir->classifier.chid.store(g.ch.chid, std::memory_order_relaxed);
-    dir->classifier.pid.store(getpid(), std::memory_order_release);
+    g.gen = proto::slot_publish(dir->classifier, getpid());
     po::qnx::close_dir(dir);
   }
   const int dr = po::qnx::drop_privileges(kUserUid, nullptr, "/dev/classifier_probe", g.log);

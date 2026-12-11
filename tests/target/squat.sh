@@ -1,7 +1,9 @@
 # Planted attack: an ordinary process says hello to the listener before the real
 # classifier starts, then sends siren hints. Pass: the real classifier still binds
 # (pullctl shows its pid, ai=ON) and every message from the squatter is refused, so none
-# of its hints can reach the fusion rule.
+# of its hints can reach the fusion rule. Then the real classifier is killed: the listener
+# must clear its /po_dir entry (pid 0), so a process that later reuses that pid cannot bind
+# (the guest cannot force pid reuse; tests/target/po_slot.cpp checks that case).
 . /tmp/po/tests/lib.sh
 
 po_stop
@@ -33,11 +35,20 @@ touch $L/squat_go
 wait $sp
 sq=$?
 cat $L/squat.log
+echo "== kill -9 the real classifier pid=$cpid"
+$B/po_squat --show-slot
+sudo -n kill -9 $cpid
+sleep 1
+slot=$($B/po_squat --show-slot)
+echo "$slot"
+cleared=1
+echo "$slot" | grep -q "pid=0 " && cleared=0
+echo "slot cleared after death -> rc=$cleared"
 echo "== listener log"
 grep -i "classifier\|hello" $L/listener.log | tail -6
 sudo -n $B/pullctl source none > /dev/null
 po_stop
 rc=1
-[ $bound -eq 0 ] && [ $sq -eq 0 ] && rc=0
-echo "SQUAT verdict classifier_bound_rc=$bound squatter_rc=$sq rc=$rc"
+[ $bound -eq 0 ] && [ $sq -eq 0 ] && [ $cleared -eq 0 ] && rc=0
+echo "SQUAT verdict classifier_bound_rc=$bound squatter_rc=$sq slot_cleared_rc=$cleared rc=$rc"
 exit $rc

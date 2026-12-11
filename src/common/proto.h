@@ -2,6 +2,7 @@
 // messages and devctl commands. QNX only; the portable core never includes this file.
 #pragma once
 
+#include "common/slot.h"
 #include "core/audio.hpp"
 
 #include <atomic>
@@ -96,14 +97,15 @@ struct DirEntry {
   std::atomic<std::int32_t> pid;
   std::atomic<std::int32_t> chid;
 };
-// classifier.pid: the one classifier the listener accepts. The classifier writes it while
-// still root, unmaps /po_dir, then drops to uid 1000, so it keeps no write access; an
-// ordinary process cannot name itself here.
+// classifier: the one classifier the listener accepts (pid and generation, common/slot.h).
+// The classifier publishes it while still root, unmaps /po_dir, then drops to uid 1000, so
+// it keeps no write access; an ordinary process cannot name itself here. The listener
+// clears the slot when procmgr reports that pid dead.
 struct Dir {
   std::uint32_t magic;
   DirEntry listener;
   DirEntry tunes;
-  DirEntry classifier;
+  ClassifierSlot classifier;
 };
 
 inline constexpr int kPulseBlock = _PULSE_CODE_MINAVAIL + 1;  // mic -> listener: a block is in the ring
@@ -118,7 +120,8 @@ struct HintMsg {
   std::uint16_t type;     // kMsgHint or kMsgHello
   std::uint16_t siren;    // 1 when the window margin is above the model threshold
   std::int32_t margin;    // logit[1] - logit[0]
-  std::uint64_t mic_seq;  // newest mic block inside the judged window
+  std::uint64_t mic_seq;  // hint: newest mic block inside the judged window;
+                          // hello: the generation published in /po_dir (common/slot.h)
 };
 
 // ---- /dev/pullover ---------------------------------------------------------------------

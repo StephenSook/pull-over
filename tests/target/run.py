@@ -4,6 +4,7 @@
   python3 -I tests/target/run.py push                 binaries, scripts and clips to /tmp/po
   python3 -I tests/target/run.py run <test> [--tag T]  run tests/target/<test>.sh in the guest
   python3 -I tests/target/run.py host-kat [--tag T]    build po_kat with the Mac's c++ and run it
+  python3 -I tests/target/run.py host-test <name> [--tag T]  the same for tests/target/<name>.cpp
 
 `run` writes evidence/target/<test>[-<tag>].log: the git commit and whether the tree was
 dirty, the guest command, the rc tools/guest.py returned (the script's own exit code; 124
@@ -74,16 +75,29 @@ def code_state() -> str:
 
 def host_kat(tag: str | None) -> int:
     """The KAT on the Mac: the same po_kat.cpp and sirennet.hpp the guest runs."""
-    exe = ROOT / "build-host" / "po_kat"
+    return host_test("po_kat", tag, kat=True)
+
+
+def host_test(name: str, tag: str | None, kat: bool = False) -> int:
+    """Build tests/target/<name>.cpp with the Mac's c++ and run it; log to evidence/."""
+    src = ROOT / "tests" / "target" / f"{name}.cpp"
+    if not src.exists():
+        print(f"no such test: {src}")
+        return 2
+    exe = ROOT / "build-host" / name
     exe.parent.mkdir(exist_ok=True)
     cc = ["c++", "-std=c++20", "-O2", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-ffp-contract=off",
-          "-Isrc", "-Iml/export", "tests/target/po_kat.cpp", "-o", str(exe.relative_to(ROOT))]
+          "-Isrc", "-Iml/export", f"tests/target/{name}.cpp", "-o", str(exe.relative_to(ROOT))]
     p = subprocess.run(cc, cwd=ROOT, capture_output=True, text=True)
     version = subprocess.run(["c++", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
     out = p.stdout + p.stderr
     rc = p.returncode
     started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
-    if rc == 0:
+    if rc == 0 and not kat:
+        q = subprocess.run([str(exe)], cwd=ROOT, capture_output=True, text=True)
+        out += q.stdout + q.stderr
+        rc = q.returncode
+    elif rc == 0:
         with tempfile.TemporaryDirectory() as d:
             for name, src in CLIPS.items():
                 if src.exists():
@@ -91,15 +105,16 @@ def host_kat(tag: str | None) -> int:
             q = subprocess.run([str(exe), "ml/export/kat.bin", d], cwd=ROOT, capture_output=True, text=True)
             out += q.stdout.replace(d, "<clips>") + q.stderr
             rc = q.returncode
-    log = ROOT / "evidence" / "target" / f"kat-host{'-' + tag if tag else ''}.log"
+    stem = "kat-host" if kat else f"{name}-host"
+    log = ROOT / "evidence" / "target" / f"{stem}{'-' + tag if tag else ''}.log"
     log.write_text(
-        f"# test: po_kat on the host (Mac){'  tag: ' + tag if tag else ''}\n# started: {started}\n"
+        f"# test: {name} on the host (Mac){'  tag: ' + tag if tag else ''}\n# started: {started}\n"
         f"# commit: {git('rev-parse', '--short', 'HEAD')} (code under test {code_state()})\n"
         f"# compiler: {version}\n# build: {' '.join(cc)}\n"
-        f"# run: build-host/po_kat ml/export/kat.bin <clips>\n# rc: {rc}\n\n{out}"
+        f"# run: build-host/{name}{' ml/export/kat.bin <clips>' if kat else ''}\n# rc: {rc}\n\n{out}"
     )
     print(out[-2500:])
-    print(f"kat-host: rc={rc} log={log.relative_to(ROOT)}")
+    print(f"{stem}: rc={rc} log={log.relative_to(ROOT)}")
     return rc
 
 
@@ -133,6 +148,8 @@ def main(argv: list[str]) -> int:
         return 2
     if argv[0] == "push":
         return push()
+    if argv[0] == "host-test" and len(argv) >= 2:
+        return host_test(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "host-kat":
         return host_kat(argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "run" and len(argv) >= 2:

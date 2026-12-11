@@ -14,7 +14,7 @@ LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
 HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/classifier/*.hpp ml/export/*.h)
 
 PROCS := po_shm_init mic listener pullover pullctl classifier
-TESTS := po_forge po_deadline po_kat po_squat
+TESTS := po_forge po_deadline po_kat po_squat po_slot
 BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
 LDLIBS := -lslog2 -lsocket -lm
 

@@ -263,9 +263,11 @@ void on_tick() noexcept {
   publish(false, now);
 }
 
-// Hello is accepted only from the pid that /po_dir names as the classifier. Only root can
-// write that entry (the classifier writes it while still root at start), so an ordinary
-// process, even one with the classifier's uid, cannot take the place. Anything else gets
+// Hello is accepted only from the pid that /po_dir names as the classifier, carrying the
+// generation published with it (common/slot.h). Only root can write that entry (the
+// classifier writes it while still root at start), so an ordinary process, even one with
+// the classifier's uid, cannot take the place; when procmgr reports the classifier dead we
+// clear the entry, so a process that later reuses its pid finds nothing. Anything else gets
 // EPERM and one log line (at most one per pid every 10 s). The bound connection keeps the
 // place until it disconnects (the classifier died or let go); only then can another pid
 // that /po_dir names bind. Hints count only from the bound connection, only when fresh,
@@ -275,7 +277,7 @@ void on_message(int rcvid, const proto::HintMsg& m, const _msg_info& info) noexc
   const std::int64_t now = po::qnx::now_ns();
   if (m.type == proto::kMsgHello) {
     const int listed = g.dir ? g.dir->classifier.pid.load(std::memory_order_acquire) : 0;
-    if (listed <= 0 || info.pid != listed) {
+    if (!g.dir || !proto::slot_admits(g.dir->classifier, info.pid, static_cast<std::uint32_t>(m.mic_seq))) {
       if (info.pid != g.refused_hello_pid || now - g.refused_hello_logged >= 10'000'000'000) {
         g.log.info("hello from pid=%d refused: /po_dir names classifier pid=%d", info.pid, listed);
         g.refused_hello_pid = info.pid;
@@ -334,6 +336,11 @@ int main() {
   // Started as root: /po_dir is writable only by root, and this mapping stays writable after
   // the drop. Now become the warning-path uid, the same as mic's, and lock the dangerous
   // abilities.
+  // Death notices (registered while root, as pullover does): a dead classifier's /po_dir
+  // entry is cleared so its pid cannot be reused to bind. Without them hello still needs the
+  // pid and generation, so we log and carry on: the warning path does not depend on the AI.
+  const int we = po::qnx::watch_deaths(g.ch.self_coid, proto::kPulseDeath, prio);
+  if (we != 0) g.log.error("death watch errno=%d: a dead classifier's slot stays until the next start", we);
   const int dr = po::qnx::drop_privileges(proto::kWarnUid, nullptr, "/dev/listener_probe", g.log);
   if (dr != 0) {
     g.log.error("privilege drop failed rc=%d", dr);
@@ -364,6 +371,11 @@ int main() {
           break;
         case proto::kPulseTick:
           on_tick();
+          break;
+        case proto::kPulseDeath:
+          if (g.dir && proto::slot_clear_if(g.dir->classifier, buf.pulse.value.sival_int)) {
+            g.log.info("classifier pid=%d died: its /po_dir entry is cleared", buf.pulse.value.sival_int);
+          }
           break;
         case _PULSE_CODE_DISCONNECT:
           if (buf.pulse.scoid == g.ai_scoid) {
