@@ -61,7 +61,7 @@ def main() -> int:
     print(f"watcher read {len(hashes)} distinct lines; a copy of the code among them: {'YES' if leaked else 'no'}")
     bad += leaked
     rc, out = harness.guest("run", "sudo -n ls -ln /tmp/po/secret/pair-code | awk '{print $1, $3, $4}'; "
-                            "sudo -n wc -l < /tmp/po/secret/pair-code; sudo -n head -1 /tmp/po/secret/pair-code | wc -c")
+                            "sudo -n sh -c 'wc -l < /tmp/po/secret/pair-code; head -1 /tmp/po/secret/pair-code | wc -c'")
     print("placed file (mode, owner, group / lines / first line bytes):", " ".join(out.split()))
     parts = out.split()
     ok_file = len(parts) >= 5 and parts[0] == "-r--------" and parts[1] == "0" and parts[3] == "1" and parts[4] == "9"
