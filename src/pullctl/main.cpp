@@ -99,13 +99,17 @@ void print_view(const proto::StateView& v, const char* tag) {
   if (stale_state(v.state)) {
     std::snprintf(age, sizeof age, " age_ms=%llu", static_cast<unsigned long long>(v.age_ms));
   }
+  // blocks, late and dropped are counts of our own program's work (PREREG's definitions),
+  // not timing figures.
   std::printf("%s state=%s block_state=%s%s mic_seq=%llu pattern=%s ref=%s ai=%s source=%s "
-              "listener=%d mic=%d pullover=%d classifier=%d tunes=%d hints=%llu\n",
+              "listener=%d mic=%d pullover=%d classifier=%d tunes=%d hints=%llu blocks=%llu late=%llu "
+              "dropped=%llu\n",
               tag, proto::pub_name(v.state), proto::pub_name(v.block_state), age,
               static_cast<unsigned long long>(v.mic_seq),
               proto::pattern_name(v.pattern), proto::ref_name(v.ref), proto::ai_name(v.ai),
               source_text(v.source), v.pid_listener, v.pid_mic, v.pid_pullover, v.pid_classifier, v.pid_tunes,
-              static_cast<unsigned long long>(v.hints));
+              static_cast<unsigned long long>(v.hints), static_cast<unsigned long long>(v.blocks),
+              static_cast<unsigned long long>(v.late), static_cast<unsigned long long>(v.dropped));
 }
 
 int status_code(unsigned state) {
