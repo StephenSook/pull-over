@@ -90,6 +90,10 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 - On a real iPhone: the Time Sensitive Notifications capability must be on for the App ID, the local network prompt appears at the first drive, and the camera prompt at the first scan.
 - Not tested on a physical iPhone yet: haptics feel, camera scanning, lock-screen alert timing, Dynamic Island, the local network prompt, and a live link to a bridge on another machine.
 
+## Release
+
+`RELEASE.md` holds the App Store build, the upload command, the listing text, the review notes and the pre-submission audit. `PRIVACY.md` is the privacy policy the app and the listing link to. App Store screenshots come from the opt-in UI test `PullOverUITests/AppStoreScreenshots.swift` (run it with `TEST_RUNNER_PO_SCREENSHOTS=1`); `ReviewerPathUITests` runs on every test run.
+
 ## Screenshots
 
 No screenshots are kept in the repository. Debug builds take launch arguments that open any screen or state for a capture (`PullOver/Debug/DebugLaunch.swift` lists them), for example:
