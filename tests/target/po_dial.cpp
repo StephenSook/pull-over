@@ -3,7 +3,7 @@
 //   po_dial none | gate | deny:<ability> | allow:<ability>
 //
 // none          no change (the control)
-// gate          the Rust gate's flag word (gate/src/qnx_flags.c): deny every ability, lock
+// gate          the Rust gate's drop (gate/src/qnx_flags.c): deny and lock all but network/jailroot
 // deny:<name>   deny and lock one ability, keep the rest
 // allow:<name>  allow that one to nonroot, deny and lock every other
 // Then socket() and connect() to 10.0.2.2:7071, where nothing listens during the test:
@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
   const std::string_view what = argv[1];
   int rc = 0;
   if (what == "gate") {
-    rc = procmgr_ability(0, pogate_deny_and_lock);
+    rc = pogate_drop_abilities();
   } else if (what.starts_with("deny:") || what.starts_with("allow:")) {
     const bool allow = what.starts_with("allow:");
     const char* name = argv[1] + (allow ? 6 : 5);

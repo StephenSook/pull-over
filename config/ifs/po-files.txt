@@ -8,4 +8,5 @@ pullctl build-qnx/po/pullctl 0555
 classifier build-qnx/po/classifier 0555
 tunes build-qnx/po/tunes 0555
 bridge build-qnx/po/bridge 0555
+pogate build-qnx/po/pogate 0555
 pullover.xml config/slm/pullover.xml 0444

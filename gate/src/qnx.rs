@@ -4,23 +4,24 @@ use std::io;
 #[cfg(pogate_qnx)]
 #[allow(unsafe_code)]
 pub fn drop_abilities() -> io::Result<()> {
-    use std::ffi::{c_int, c_uint};
+    use std::ffi::c_int;
 
     unsafe extern "C" {
-        fn procmgr_ability(pid: c_int, ability: c_uint, ...) -> c_int;
-        static pogate_deny_and_lock: c_uint;
+        // gate/src/qnx_flags.c: deny and lock every ability except io-sock's
+        // network/jailroot, kept for nonroot so the gate can open its socket.
+        fn pogate_drop_abilities() -> c_int;
     }
 
-    // SAFETY: The SDK supplies the unsigned flag word with the end marker.
-    // PID 0 selects this process. This flag word takes no extra arguments.
-    let status = unsafe { procmgr_ability(0, pogate_deny_and_lock) };
+    // SAFETY: A C function with no arguments that only calls procmgr_ability_lookup and
+    // procmgr_ability for this process; it returns 0 or an errno value.
+    let status = unsafe { pogate_drop_abilities() };
     if status != 0 {
         return Err(io::Error::other(format!(
-            "QNX procmgr_ability failed: {}",
+            "QNX ability drop failed: {}",
             io::Error::from_raw_os_error(status)
         )));
     }
-    super::log(format_args!("QNX procmgr_ability succeeded"));
+    super::log(format_args!("QNX ability drop succeeded (all denied and locked; network/jailroot kept for nonroot)"));
     Ok(())
 }
 

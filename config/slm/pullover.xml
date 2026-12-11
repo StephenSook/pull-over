@@ -1,6 +1,7 @@
 <!--
   Pull Over on QNX under SLM: the warning path (pullover, listener, mic), the AI check
-  (classifier), the stereo (tunes) and the state stream for the dash and phones (bridge).
+  (classifier), the stereo (tunes), the state stream for the dash and phones (bridge) and
+  the Rust audio gate (pogate).
   Prototype, not for real-world use.
 
   Our boot image starts this from /proc/boot under our own SLM instance (/dev/slm-po,
@@ -11,7 +12,7 @@
   Each starts as root, takes what needs root, then drops to its own uid
   (docs/PRIORITIES.md). SLM restarts a component that dies, except the stereo (below).
 
-  Each component depends only on po-shm-init (the bridge also on po-net). They find each
+  Each component depends only on po-shm-init (the bridge and the gate also on po-net). They find each
   other at run time and handle a peer's restart themselves, so a restart of one (for
   example the listener) must not restart the others: a restarted mic would lose its
   source. Nothing on the warning path depends on the network, the AI check or the stereo.
@@ -75,6 +76,21 @@
        settings request gets 403 and the stream still runs. -->
   <SLM:component name="po-bridge">
     <SLM:command>/proc/boot/bridge</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:depend>po-net</SLM:depend>
+  </SLM:component>
+
+  <!-- The Rust audio gate (uid 1000, priority 40 round-robin, set by SLM because the gate
+       does not set its own policy). It dials the Mac (10.0.2.2 under QEMU), checks each frame
+       and forwards only the PCM to mic on 127.0.0.1:7072 (pullctl source gate). Before it
+       reads a byte it denies and locks every ability except io-sock's network/jailroot,
+       which it keeps for nonroot so it can dial (gate/src/qnx_flags.c). Off the warning
+       path: if it dies, mic runs dry and the screens say NO SOUND until SLM restarts it. -->
+  <SLM:component name="po-gate">
+    <SLM:command>/proc/boot/pogate</SLM:command>
+    <SLM:args>--connect 10.0.2.2:7071 --forward-port 7072</SLM:args>
+    <SLM:user>1000:1000</SLM:user>
+    <SLM:priority>40</SLM:priority>
     <SLM:depend>po-shm-init</SLM:depend>
     <SLM:depend>po-net</SLM:depend>
   </SLM:component>

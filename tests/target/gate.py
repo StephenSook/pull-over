@@ -11,11 +11,14 @@ reader on 127.0.0.1:7072. mic reads it (`pullctl source gate`), labelled REPLAY:
 is a recorded clip.
 
   1. Ability drop, by effect. The gate drops its abilities before it prints "ready", so its
-     own "before" cannot be read. po_abil applies the gate's own flag word
+     own "before" cannot be read. po_abil applies the gate's own drop
      (gate/src/qnx_flags.c, compiled in) with pauses: its `pidin abilities` table before the
-     drop equals a plain qnxuser process's, after the drop it differs, and the gate's table
-     equals po_abil's after-drop table. po_abil's fork works before the drop and gets EPERM
-     after it, also after asking procmgr_ability to allow fork again (the lock).
+     drop equals a plain qnxuser process's, after the drop every ability is denied and
+     locked except io-sock's network/jailroot (allowed for nonroot only, locked), and the
+     gate's table equals po_abil's after-drop table. po_abil runs as qnxuser and as root.
+     After the drop fork, setuid, setgid, spawn, mmap with PROT_EXEC and a priority raise
+     above 63 are refused, fork stays refused after asking procmgr_ability to allow it (the
+     lock), and socket() works as nonroot and is refused as root.
   2. Dial after the lock: the gate starts while nothing listens on the Mac. Its dials fail,
      reconnects counts them, and the gate keeps running.
   3. The sender starts: frames reach mic through the gate and the listener raises SIREN. The
@@ -185,13 +188,31 @@ def main() -> int:
     bad += check("table read for baseline, helper and gate", len(t0) > 40 and len(t_after) > 40 and len(t_gate) > 40)
     bad += check("helper before the drop equals a plain qnxuser process", t_before == t0)
     bad += check("the drop changes the table", bool(changed))
-    bad += check("every ability denied and locked after the drop",
-                 bool(t_after) and all(v[:3] == "--L" for v in t_after.values()))
+    jail = t_after.get("network/jailroot", "")
+    print(f"network/jailroot {t_before.get('network/jailroot')} -> {jail}")
+    bad += check("every ability but network/jailroot denied and locked after the drop",
+                 bool(t_after) and all(v[:3] == "--L" for k, v in t_after.items() if k != "network/jailroot"))
+    bad += check("network/jailroot allowed for nonroot only, locked", jail[:3] == "-NL")
     bad += check("the gate's table equals the helper's after the drop", t_gate == t_after)
     abil = guest("cat $L/abil.log")
     bad += check("fork before the drop works (control)", "fork before drop: ok" in abil)
     bad += check("fork after the drop gets EPERM", "fork after drop: errno=1 " in abil)
     bad += check("fork after asking to re-allow it still gets EPERM (locked)", "fork after re-allow: errno=1 " in abil)
+    for what in ("spawn", "mmap exec"):
+        bad += check(f"{what} before the drop works (control)", f"{what} before drop: errno=0 " in abil)
+        bad += check(f"{what} after the drop is refused", re.search(rf"^{what} after drop: errno=[1-9]", abil, re.M) is not None)
+    for what in ("setuid", "setgid", "priority raise"):
+        bad += check(f"{what} after the drop is refused", re.search(rf"^{what} after drop: errno=[1-9]", abil, re.M) is not None)
+    bad += check("socket after the drop works as nonroot (network/jailroot kept)", "socket after drop: errno=0 " in abil)
+    bad += check("po_abil verdict PASS as qnxuser", "po_abil verdict PASS" in abil)
+    root = guest("sudo -n $B/po_abil 0 0; echo root_abil_rc=$?")
+    print(root)
+    for what in ("setuid", "setgid", "priority raise"):
+        bad += check(f"as root, {what} before the drop works (control)", f"{what} before drop (child): errno=0 " in root)
+    for what in ("fork", "spawn", "mmap exec", "setuid", "setgid", "priority raise", "socket"):
+        bad += check(f"as root, {what} after the drop is refused",
+                     re.search(rf"^{what} after drop: errno=[1-9]", root, re.M) is not None)
+    bad += check("po_abil verdict PASS as root", "po_abil verdict PASS" in root and "root_abil_rc=0" in root)
     bad += check("gate runs as uid 1000", re.search(r"\b1000\b", " ".join(gate_lines)) is not None)
 
     print("\n== 2. dial after the lock (nothing listens on the Mac yet) ==")
