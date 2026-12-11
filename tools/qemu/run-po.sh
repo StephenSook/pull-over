@@ -24,8 +24,12 @@ if [ -f qemu.pid ] && kill -0 "$(cat qemu.pid)" 2>/dev/null; then echo "already 
 python3 -I -c 'import os
 for f in ("serial.sock","monitor.sock","qemu.pid"):
     if os.path.exists(f): os.remove(f)'
-SSH_PORT=${PO_SSH_PORT:-2222}
-HTTP_PORT=${PO_HTTP_PORT:-8090}
+# The po guest's forwards (the dash reads its state stream on Mac port 8090); another guest
+# sets its own ports.
+NETDEV="user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080"
+if [ -n "${PO_SSH_PORT:-}${PO_HTTP_PORT:-}" ]; then
+  NETDEV="user,id=net0,hostfwd=tcp:127.0.0.1:${PO_SSH_PORT:-2222}-:22,hostfwd=tcp:127.0.0.1:${PO_HTTP_PORT:-8090}-:8080"
+fi
 MEDIA=${PO_MEDIA:-media.img}
 MEDIA_ARGS=()
 if [ "$MEDIA" != none ] && [ -f "$MEDIA" ]; then
@@ -36,7 +40,7 @@ fi
 qemu-system-x86_64 \
   -smp "${PO_SMP:-4}" -cpu max -m "${PO_MEM:-4G}" \
   -drive file=overlay.qcow2,if=ide,id=drv0 \
-  -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22,hostfwd=tcp:127.0.0.1:$HTTP_PORT-:8080" \
+  -netdev "$NETDEV" \
   -device "virtio-net-pci,netdev=net0,mac=${PO_MAC:-52:54:00:cf:bf:01}" \
   -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
   ${MEDIA_ARGS[@]+"${MEDIA_ARGS[@]}"} \
