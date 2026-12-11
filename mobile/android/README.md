@@ -33,6 +33,7 @@ To request a different side, open **Settings** during a drive and tap **Request 
 ## Limits
 
 - Use the car's IPv4 address or .local name; link-local IPv6 needs an interface and is not supported on Android.
+- A pairing link is kept out of the app's Recents entry only when it comes the normal way, by a tap or a scan, through the link screen. The main screen is open to other apps, because the launcher must start it. Another app that names the main screen directly can attach a pairing link to that start. The app does not read such a link. A source review found that Android 12 can still keep it, code included, with the Recents entry on disk. This is accepted for the prototype. It was found in review and not tested on a phone.
 
 ## Design
 
