@@ -56,7 +56,12 @@ using po::core::kBlockSamples;
 
 constexpr unsigned kUserUid = 1000;      // proto.h: tunes runs as user 1000
 constexpr char kDefaultDir[] = "/tmp/po/tunes";
-constexpr float kDuckGain = 0.2f;        // about -14 dB while the warning is up
+// About -14 dB while the warning is up. Only the duck test's red run builds a mutant with
+// another value (-DPO_TUNES_DUCK_GAIN=1.0f: no duck, tests/target/po_q2_duck.sh).
+#ifndef PO_TUNES_DUCK_GAIN
+#define PO_TUNES_DUCK_GAIN 0.2f
+#endif
+constexpr float kDuckGain = PO_TUNES_DUCK_GAIN;
 constexpr std::size_t kSinkBlocks = 16;  // about 1 s queued for the Mac sink
 constexpr std::uint64_t kRetryBlocks = 32;  // --stream: blocks between tries after a failure
 
