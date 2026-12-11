@@ -51,7 +51,7 @@ describe('a ?bridge= link is only a proposal', () => {
     expect(r.cfg.mode).toBe('replay');
     expect(r.cfg.bridge).toBe('http://192.168.1.5:8090');
     expect(r.proposal).toEqual({ check: { ok: true, url: 'http://10.0.0.66:8090', code: null } });
-    expect(toStored(r.cfg, r.savedBridge)).not.toContain('10.0.0.66');
+    expect(toStored(r.cfg, r.savedBridge, r.savedReplay)).not.toContain('10.0.0.66');
   });
 
   it('with nothing saved, the default address stays in use until Setup confirms', () => {
@@ -77,8 +77,8 @@ describe('a ?bridge= link is only a proposal', () => {
     const savedBridge = c.persist ? c.bridge : r.savedBridge;
     expect(cfg.bridge).toBe('http://10.0.0.66:8090');
     expect(differsFromDefault(cfg.bridge, DEFAULT)).toBe(true);
-    expect(toStored(cfg, savedBridge)).not.toContain('10.0.0.66');
-    expect(JSON.parse(toStored(cfg, savedBridge))).toMatchObject({ bridge: DEFAULT, mode: 'live' });
+    expect(toStored(cfg, savedBridge, '')).not.toContain('10.0.0.66');
+    expect(JSON.parse(toStored(cfg, savedBridge, ''))).toMatchObject({ bridge: DEFAULT, mode: 'live' });
   });
 
   it('an address typed in Setup (not from a link) may be saved', () => {
@@ -119,6 +119,13 @@ describe('saved values and defaults', () => {
     const saved = JSON.stringify({ mode: 'replay', bridge: 'http://192.168.1.5:8090', replay: 'older-run.steps.json', theme: 'night' });
     expect(resolveConfig(env({ search: '?replay=1', stored: saved })).cfg.replay).toBe('');
     expect(resolveConfig(env({ search: '', stored: saved })).cfg.replay).toBe('older-run.steps.json');
+    // The link changes this page only. Saving afterwards (the theme button does) keeps what Setup chose.
+    const linked = resolveConfig(env({ search: '?replay=1', stored: saved }));
+    expect(linked.savedReplay).toBe('older-run.steps.json');
+    expect(JSON.parse(toStored(linked.cfg, linked.savedBridge, linked.savedReplay))).toMatchObject({ replay: 'older-run.steps.json' });
+    const named = resolveConfig(env({ search: '?replay=other.steps.json', stored: saved }));
+    expect(named.cfg.replay).toBe('other.steps.json');
+    expect(JSON.parse(toStored(named.cfg, named.savedBridge, named.savedReplay))).toMatchObject({ replay: 'older-run.steps.json' });
   });
 });
 
@@ -139,6 +146,6 @@ describe('pairing contract', () => {
     expect(qr).toBe(`${url}/?pair=a-B`);
     const r = resolveConfig(env({ search: `?bridge=${encodeURIComponent(qr)}` }));
     expect(r.proposal?.check).toEqual({ ok: true, url, code: 'a-B' });
-    expect(toStored(r.cfg, r.savedBridge)).not.toContain('a-B');
+    expect(toStored(r.cfg, r.savedBridge, r.savedReplay)).not.toContain('a-B');
   });
 });
