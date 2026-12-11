@@ -5,6 +5,7 @@
   python3 -I tests/target/prereg2.py pin             write tests/target/prereg2_clips.sha256 (once, then commit)
   python3 -I tests/target/prereg2.py run [--out D]   the counted runs: 4 conditions x 5 runs, fixed order
   python3 -I tests/target/prereg2.py rescore D       score D/raw.log again (same scorer, no guest)
+  python3 -I tests/target/prereg2.py audit D         check the evidence behind each case (prints, counts nothing)
 
 `run` refuses unless the amendment and the pins are committed and unchanged, the code under
 test is clean, every clip matches its pin and the output folder is new. It builds the QNX
@@ -463,6 +464,39 @@ def rescore(out_dir: Path) -> int:
     return 0
 
 
+def audit(out_dir: Path) -> int:
+    """A check of the evidence behind each scored case, printed, never changing a count: the AI
+    check's state at the case's start, and whether every listener line inside the case's
+    window shows the source the case needs (MIXED for c3 and r2, REPLAY for c1, r1, ca, cb)."""
+    raw = (out_dir / "raw.log").read_text()
+    need = {"c1": "REPLAY", "c3": "MIXED", "r1": "REPLAY", "r2": "MIXED", "ca": "REPLAY", "cb": "REPLAY"}
+    bad = 0
+    for m in re.finditer(r"^===== (\S+) run (\d+) rc=(\d+)\n(.*?)(?=^===== |\Z)", raw, re.M | re.S):
+        cond, k, text = m.group(1), m.group(2), m.group(4)
+        sec = sections(text)
+        want_ai = "ON" if SETTINGS[cond][1] == "1" else "OFF"
+        lines = sec.get("trans", "")
+        notes = []
+        for case, src in need.items():
+            win = replay_window(sec.get(case, ""))
+            if win is None:
+                notes.append(f"{case}:no-window")
+                continue
+            srcs = [s2 for seq, s2 in re.findall(r"^seq=(\d+) \S+ -> \S+ .*\bsource=([A-Z]+)", lines, re.M)
+                    if win[0] <= int(seq) <= win[1]]
+            if not srcs:
+                notes.append(f"{case}:no-listener-line")
+            elif any(x != src for x in srcs):
+                notes.append(f"{case}:source{sorted(set(srcs))}")
+            ai = field(sec.get(case, ""), r" ai=([A-Z]+)")
+            if ai is not None and ai != want_ai:
+                notes.append(f"{case}:ai={ai}")
+        bad += bool(notes)
+        print(f"{cond} run {k}: {'ok' if not notes else ' '.join(notes)}")
+    print(f"runs with a note: {bad}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] == ["make"]:
         for name, digest in sorted(make().items()):
@@ -479,6 +513,8 @@ def main(argv: list[str]) -> int:
         return run(out)
     if argv[:1] == ["rescore"] and len(argv) == 2:
         return rescore(ROOT / argv[1])
+    if argv[:1] == ["audit"] and len(argv) == 2:
+        return audit(ROOT / argv[1])
     print(__doc__)
     return 2
 
