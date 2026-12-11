@@ -18,6 +18,8 @@ jobs:
         run: python3 tools/check_repo.py
       - name: No banned QNX APIs, no timing fields in public files
         run: python3 tools/check_banned_api.py
+      - name: Every WIRED row in docs/QNX-MAP.md names a committed, non-empty log
+        run: python3 tools/check_map.py
       - name: No AI co-author trailers in history
         run: |
           python3 - <<'PY'
