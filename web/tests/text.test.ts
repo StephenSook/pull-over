@@ -82,7 +82,7 @@ describe('honesty lines', () => {
   });
 
   it('the shipped replay is marked as a placeholder in its name and its index entry', () => {
-    const index = JSON.parse(readFileSync(join(WEB, 'site', 'public', 'evidence', 'replays', 'index.json'), 'utf8')) as {
+    const index = JSON.parse(readFileSync(join(WEB, 'site', 'public', 'replays', 'index.json'), 'utf8')) as {
       replays: { file: string; placeholder: boolean }[];
     };
     for (const r of index.replays) {
