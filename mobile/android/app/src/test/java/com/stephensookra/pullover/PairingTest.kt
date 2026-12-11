@@ -3,7 +3,9 @@ package com.stephensookra.pullover
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class PairingTest {
     private val qr = PairingQr.parse("http://192.168.1.20:8090/?pair=A13B")
@@ -52,10 +54,26 @@ class PairingTest {
         assertEquals("B77", after.proposedCode)
     }
 
-    @Test fun survivesASaveAndRestoreWithTheProposalStillWaiting() {
-        val draft = PairingDraft("http://10.0.0.5:8090", "ZZ9").scanned(qr)
-        assertEquals(draft, PairingDraft.fromList(draft.toList()))
-        assertEquals(PairingDraft(), PairingDraft.fromList(PairingDraft().toList()))
+    @Test fun thePairingCodeIsNeverPutInSavedStateOrStorage() {
+        // Saved state outlives the app's process. The code is a secret: it stays in memory only.
+        val sources = File("src/main/java/com/stephensookra/pullover").walk().filter { it.extension in setOf("kt", "java") }.toList()
+        assertTrue("main sources found: ${sources.size}", sources.size >= 12)
+        val lines = sources.flatMap { file -> file.readLines().map { "${file.name}: ${it.trim()}" } }
+        val saved = lines.filter { "rememberSaveable" in it && "import " !in it }
+        // The scan sees the saved state the app does use, so an empty result below means something.
+        assertTrue("saved state lines found: ${saved.size}", saved.size >= 3)
+        val secret = Regex("draft|code|pairing|proposal", RegexOption.IGNORE_CASE)
+        assertEquals(emptyList<String>(), saved.filter { secret.containsMatchIn(it.substringAfter(": ")) })
+        assertEquals(
+            emptyList<String>(),
+            lines.filter { Regex("Saver\\b|SavedStateHandle|onSaveInstanceState").containsMatchIn(it) },
+        )
+        // The draft has no list or bundle form to save.
+        assertEquals(emptyList<String>(), PairingDraft::class.java.declaredMethods.map { it.name }.filter { it in setOf("toList", "fromList") })
+        // The one thing written to preferences is the car address.
+        val written = lines.filter { ".putString(" in it }
+        assertEquals(1, written.size)
+        assertTrue(written.single(), "putString(\"address\", address.url)" in written.single())
     }
 
     @Test fun checkingTheFieldShowsTheAddressTheLinkWillUse() {

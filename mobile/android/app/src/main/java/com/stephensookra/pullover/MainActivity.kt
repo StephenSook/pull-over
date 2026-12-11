@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,22 +44,42 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 
+/**
+ * The pairing screen's text, kept in memory while the screen exists. It survives a screen turn
+ * and is gone when the app's process ends. It is never put in saved state: the pairing code is
+ * a secret and must not outlive the process.
+ */
+class PairingModel : ViewModel() {
+    var draft by mutableStateOf(PairingDraft())
+
+    /** False until the first screen has put the saved car address in the draft. */
+    var started = false
+}
+
 class MainActivity : ComponentActivity() {
     private val drive get() = (application as PullOverApp).drive
+    private val pairing by lazy { ViewModelProvider(this)[PairingModel::class.java] }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("pairing", MODE_PRIVATE)
+        if (!pairing.started) {
+            pairing.started = true
+            val saved = PairingDraft(prefs.getString("address", "").orEmpty())
+            // A scanned address waits in the draft as a proposal. Only the person's press puts it in use.
+            pairing.draft = debugScan()?.let(saved::scanned) ?: saved
+        }
         setContent {
             PullOverTheme {
                 AppScreen(
                     drive = drive,
-                    savedAddress = prefs.getString("address", "").orEmpty(),
-                    debugScan = debugScan(),
+                    pairing = pairing,
                     startDrive = { address, code ->
                         DriveService.start(this, address, code)
                         prefs.edit().putString("address", address.url).apply()
@@ -129,11 +148,6 @@ class AlertActivity : ComponentActivity() {
 
 enum class Tab { Drive, Log, Settings }
 
-private val PairingDraftSaver = listSaver<PairingDraft, String?>(
-    save = { it.toList() },
-    restore = { PairingDraft.fromList(it) },
-)
-
 /** The words and shapes for the current view. Ages on screen tick on while the view stays the same. */
 @Composable
 private fun rememberScreen(drive: DriveSession, view: DriveView): ScreenView {
@@ -168,8 +182,7 @@ private fun AlertControls(palette: StatePalette, leaveLabel: String, onLeave: ()
 @Composable
 private fun AppScreen(
     drive: DriveSession,
-    savedAddress: String,
-    debugScan: PairingQr?,
+    pairing: PairingModel,
     startDrive: (CarAddress, String?) -> Unit,
     endDrive: () -> Unit,
 ) {
@@ -181,10 +194,8 @@ private fun AppScreen(
     var scanning by rememberSaveable { mutableStateOf(false) }
     var showDetails by rememberSaveable { mutableStateOf(false) }
     val carAddress by drive.carAddress.collectAsStateWithLifecycle()
-    // A scanned address waits in the draft as a proposal. Only the person's press puts it in use.
-    var draft by rememberSaveable(stateSaver = PairingDraftSaver) {
-        mutableStateOf(PairingDraft(savedAddress).let { if (debugScan != null) it.scanned(debugScan) else it })
-    }
+    // Held in memory, not in saved state: the draft can hold the pairing code.
+    var draft by pairing::draft
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val replays = remember {
         context.assets.list("replays").orEmpty().filter { it.endsWith(".jsonl") }.sorted()

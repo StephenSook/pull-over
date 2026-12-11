@@ -5,6 +5,9 @@ package com.stephensookra.pullover
  * Start drive uses. A scan never changes it: the scanned address waits in `proposedAddress`
  * until the person presses Use this address. `code` is the pairing code for the address in
  * use: scanned with it, or typed from the car screen. Only settings requests need it.
+ *
+ * The draft has no saved form on purpose. The code is a secret, so the draft lives in memory
+ * (PairingModel) and is never put in saved state, which outlives the app's process.
  */
 data class PairingDraft(
     val address: String = "",
@@ -49,10 +52,4 @@ data class PairingDraft(
 
     /** Start drive checked the field. Show the address the way the car link will use it. */
     fun checked(car: CarAddress) = copy(address = car.url)
-
-    fun toList(): List<String?> = listOf(address, code, proposedAddress, proposedCode)
-
-    companion object {
-        fun fromList(saved: List<String?>) = PairingDraft(saved[0].orEmpty(), saved[1], saved[2], saved[3])
-    }
 }
