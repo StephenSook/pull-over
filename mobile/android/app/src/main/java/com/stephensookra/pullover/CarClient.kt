@@ -328,7 +328,8 @@ private fun BufferedSource.eventLine(): String? {
 internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSignal) -> Boolean) {
     var event = ""
     val data = StringBuilder()
-    // UTF-8 bytes of every line since the last dispatch, the current line included.
+    // UTF-8 bytes of every event line since the last dispatch, the current line included. A
+    // comment line is a heartbeat, not part of an event, so it is not counted.
     var eventBytes = 0L
     try {
         while (true) {
@@ -338,6 +339,10 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
                 // No line end within the line limit: the car is sending more than any state needs.
                 signal(StreamSignal.Error)
                 return
+            }
+            if (line.startsWith(':')) {
+                if (!signal(StreamSignal.Heartbeat)) return
+                continue
             }
             eventBytes += line.utf8Size() + 1
             if (eventBytes > MAX_SSE_EVENT_BYTES) {
@@ -364,10 +369,6 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
                 }
                 event = ""
                 data.clear()
-                continue
-            }
-            if (line.startsWith(':')) {
-                if (!signal(StreamSignal.Heartbeat)) return
                 continue
             }
             val value = line.substringAfter(':', "").removePrefix(" ")

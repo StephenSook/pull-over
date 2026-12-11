@@ -517,6 +517,21 @@ class CarClientTest {
         )
     }
 
+    @Test fun commentHeartbeatsDoNotCountTowardTheEventLimit() {
+        val state = StreamSignal.State(Protocol.state(sample))
+        val valid = "event: state\ndata: ${flat(sample)}\n\n"
+        // 80 comment lines of 1,000 bytes with no blank line between them: 80 KB, over the 64 KiB
+        // event limit. A comment is a heartbeat, not part of an event.
+        val comments = (": " + "h".repeat(998) + "\n").repeat(80)
+        assertEquals(List(80) { StreamSignal.Heartbeat } + state, readAll(comments + valid))
+        // Comments between the lines of one event do not use up that event's budget either.
+        val padded = "event: state\n" + comments + "data: ${flat(sample)}\n\n"
+        assertEquals(List(80) { StreamSignal.Heartbeat } + state, readAll(padded))
+        // A comment line is still held to the line limit.
+        val long = ": " + "h".repeat(MAX_SSE_LINE_BYTES.toInt()) + "\n"
+        assertEquals(listOf(StreamSignal.Error), readAll(long + valid))
+    }
+
     private fun readAll(stream: String): List<StreamSignal> {
         val signals = mutableListOf<StreamSignal>()
         runBlocking { readEvents(Buffer().writeUtf8(stream)) { signals.add(it) } }
