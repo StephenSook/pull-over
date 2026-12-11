@@ -10,4 +10,53 @@ Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.
 
 The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
 
+## Build and run
+
+- **QNX version:** QNX 8.0. We build with QNX SDP 8.0 (free with a QNX Everywhere licence). In the guest, `uname` reports `QNX localhost 8.0.0 x86pc`.
+- **Target:** QEMU, x86_64. The QNX 8.0 x86_64 QEMU quickstart image from the SDP, with our own boot image (`ifs-po.bin`), booted by `qemu-system-x86_64` under TCG with 4 vCPUs and 4 GB on a Mac. It has not been run on hardware.
+- **Toolchain:**
+  - C++ processes and on-target tests: `q++ -Vgcc_ntox86_64_cxx -std=c++20 -D_QNX_SOURCE` (GCC 12.2, from the SDP), driven by `Makefile.qnx`.
+  - Boot image: `mkifs` and `dumpifs` from the SDP, driven by `tools/build_ifs_po.py`. It starts from the quickstart's own buildfile and adds our files (`config/ifs/po-files.txt`) and our SLM instance (`config/ifs/slm-po.xml`, `config/slm/pullover.xml`).
+  - Rust gate (`gate/`): Rust `nightly-2026-12-11`, target `x86_64-pc-qnx`, built with `-Zbuild-std` and linked with `qcc`, driven by `tools/build_gate_qnx.sh` (it pins the toolchain by its rustc commit).
+  - Host: Python 3 for the guest driver and the tests, CMake, Ninja and a C++20 compiler for the host tests, and Node 22.13 or later for `web/`.
+
+QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev`. Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
+
+1. Host tests (no QNX needed):
+
+   ```sh
+   cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release
+   cmake --build build-host
+   ctest --test-dir build-host --output-on-failure
+   ```
+
+2. Build for QNX, in a Linux x86_64 shell with the SDP and this checkout:
+
+   ```sh
+   source ~/qnx800/qnxsdp-env.sh
+   make -f Makefile.qnx -j8
+   tools/build_gate_qnx.sh
+   cp gate/target/x86_64-pc-qnx/release/pogate build-qnx/po/pogate
+   ```
+
+3. Build the boot image. Run this where `build-qnx/po/` is in the checkout and the `qnx-dev` container is up. It sends our files into the container and runs `mkifs` there, against the quickstart image in `$HOME/qnx800/images/qemu/qemu/output`, then checks that every quickstart file is still in our image:
+
+   ```sh
+   python3 -I tools/build_ifs_po.py --out <guest folder>/ifs-po.bin
+   ```
+
+4. Boot. Copy `tools/qemu/run-po.sh` into the guest folder as `run.sh`, next to `ifs-po.bin` and `overlay.qcow2` (a copy-on-write overlay over the quickstart disk image), and run it. The serial console is `serial.sock` in that folder, and the guest's state stream is forwarded to `127.0.0.1:8090`.
+
+5. Run the checks on the guest. Put `QNX_GUEST_SOCK` (the path of `serial.sock`) and the guest login in `.private/guest.env` (gitignored), then:
+
+   ```sh
+   python3 -I tests/target/run.py push
+   python3 -I tests/target/run.py run doctor
+   python3 -I tests/target/run.py host-py wow
+   ```
+
+   `doctor` checks every process after a cold boot. `wow` is the stereo-kill run. Each writes its log to `evidence/target/`. The sound clips are built by the steps in `ml/README.md`.
+
+The phone apps are in `mobile/ios/` and `mobile/android/`, each with its own README.
+
 Licence: Apache-2.0. QNX is a trademark of BlackBerry Limited.
