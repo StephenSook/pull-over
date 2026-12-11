@@ -120,8 +120,8 @@ private struct IdleView: View {
     private func demoCard(_ replay: DemoReplay) -> some View {
         PosterCard {
             Text("Demo drive").cardHeading()
-            SourceChipRow(chips: Presenter.sourceChips(source: .replay, placeholder: replay.isPlaceholder))
-            Text("A replay you can watch without a car.")
+            SourceChipRow(chips: Presenter.sourceChips(source: .replay, placeholder: replay.isPlaceholder, recordedRun: true))
+            Text(replay.isPlaceholder ? "A replay you can watch without a car." : DemoDrive.origin)
                 .font(.poBody)
             Button("Play demo drive") {
                 session.startDemo(replay)
@@ -162,7 +162,7 @@ private struct DetailsSheet: View {
                 if let object = session.latestObject {
                     PosterCard {
                         Text("From the car").cardHeading()
-                        ForEach(Presenter.details(object), id: \.self) { fact in
+                        ForEach(Presenter.details(object, replay: session.isDemo), id: \.self) { fact in
                             FactRow(name: fact.name, value: fact.value)
                         }
                     }
@@ -176,6 +176,15 @@ private struct DetailsSheet: View {
                     PosterCard {
                         Text("Link").cardHeading()
                         FactRow(name: "Address", value: pairing.displayAddress)
+                    }
+                }
+
+                if session.isDemo, !session.isPlaceholder {
+                    PosterCard {
+                        Text("Replay source").cardHeading()
+                        ForEach(DemoDrive.facts, id: \.self) { fact in
+                            FactRow(name: fact.name, value: fact.value)
+                        }
                     }
                 }
             }

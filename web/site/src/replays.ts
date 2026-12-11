@@ -1,22 +1,11 @@
-/**
- * Loading replay files for the site. The list ships as public/replays/index.json; real runs
- * under public/evidence/replays/, placeholders under public/samples/replays/.
- */
-import {
-  parseReplay,
-  parseReplayIndex,
-  REPLAY_INDEX,
-  replayPath,
-  type ReplayEntry,
-  type ReplayFrame,
-} from '../../shared/replay';
+/** Loading replay files for the site. The list and the files ship under public/evidence/replays/. */
+import { parseReplay, parseReplayIndex, type ReplayEntry, type ReplayFrame } from '../../shared/replay';
 
-/** Site URL of a replay file. */
-export const replayUrl = (entry: ReplayEntry): string => `/${replayPath(entry)}`;
+export const REPLAY_DIR = '/evidence/replays/';
 
 export async function loadReplayIndex(): Promise<ReplayEntry[] | null> {
   try {
-    const res = await fetch(`/${REPLAY_INDEX}`, { redirect: 'error', cache: 'no-cache' });
+    const res = await fetch(`${REPLAY_DIR}index.json`, { redirect: 'error', cache: 'no-cache' });
     if (!res.ok) return null;
     return parseReplayIndex(await res.json())?.replays ?? null;
   } catch {
@@ -31,7 +20,7 @@ export type LoadedReplay =
 export async function loadReplay(entry: ReplayEntry): Promise<LoadedReplay> {
   let text: string;
   try {
-    const res = await fetch(replayUrl(entry), { redirect: 'error', cache: 'no-cache' });
+    const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-cache' });
     if (!res.ok) return { ok: false, reason: `Could not load ${entry.file}.` };
     text = await res.text();
   } catch {

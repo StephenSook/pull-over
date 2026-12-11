@@ -348,6 +348,14 @@ main > :nth-child(7) {
   line-height: 0.95;
   text-transform: uppercase;
 }
+.card__sub {
+  margin: 1.4rem 0 0.4rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
 .card__row {
   display: flex;
   flex-wrap: wrap;
@@ -404,6 +412,20 @@ main > :nth-child(7) {
 .status--wired::before {
   border-radius: 0.1rem;
   background: currentColor;
+}
+/* Commit and log links under a WIRED piece. Log paths are long: let them wrap. */
+.proof {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+/* The two links in a row are separated by words, not by a gap. */
+.proof .link + .link {
+  margin-left: 0;
 }
 .legend {
   display: grid;
@@ -805,6 +827,9 @@ html[data-loading='inner'] .sticker,
 }
 .seg + .seg {
   border-left: 0.16rem solid var(--ink-deep);
+}
+.seg--tight span {
+  visibility: hidden;
 }
 /* A pattern for each tone, so the timeline is not read by colour alone. */
 .seg[data-tone='calm'] {

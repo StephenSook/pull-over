@@ -13,7 +13,7 @@ LINK_STATES = {"CONNECTING", "LIVE", "LOST", "ERROR"}
 class ContractVectorsTest(unittest.TestCase):
     def test_shared_vectors(self):
         data = json.loads((CONTRACT / "vectors.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(data), {"pairing", "addresses", "base_frame", "frames", "links"})
+        self.assertEqual(set(data), {"pairing", "addresses", "base_frame", "frames", "links", "should_links"})
         readme = (CONTRACT / "README.md").read_text(encoding="utf-8")
         reasons = set(re.findall(r"^\| `([a-z_]+)` \|", readme, flags=re.MULTILINE))
         used_reasons = set()
@@ -54,9 +54,21 @@ class ContractVectorsTest(unittest.TestCase):
             if "after" in row:
                 self.assertEqual(row["after"], "valid")
 
+        # Every source value the protocol lists is accepted on the wire; anything else is not.
+        row = re.search(r"^\| `source` \| ([^|]+) \|", protocol, flags=re.MULTILINE)
+        self.assertIsNotNone(row)
+        listed = set(re.findall(r"`([A-Z]+)`", row.group(1)))
+        self.assertEqual(listed, {"LIVE", "REPLAY", "MIXED", "NONE"})
+        accepted = {"REPLAY"} | {r["set"]["source"] for r in frames.values()
+                                 if r.get("expect") == "LIVE" and "source" in r.get("set", {})}
+        self.assertTrue({"NONE"} <= accepted, "a frame with source NONE must be accepted")
+        self.assertEqual(frames["unknown_source"], {"set": {"source": "OTHER"}, "expect": "ERROR"})
+
         self.assertTrue(data["links"])
+        self.assertTrue(data["should_links"])
+        self.assertFalse(set(data["links"]) & set(data["should_links"]))
         arguments = {"frame": "frame", "http_status": "status", "content_type": "content_type"}
-        for events in data["links"].values():
+        for events in list(data["links"].values()) + list(data["should_links"].values()):
             self.assertTrue(events)
             previous = 0
             for event in events:

@@ -294,10 +294,10 @@ Warning screen (the dash, and the phone alert screen):
 | Line | One short sentence |
 | Recall | An older state, always with its age: "Last state: SIREN, 590 ms ago." |
 | Notices | Circled "i" plus a sentence: AI check offline, stereo reference lost |
-| Facts row | Sound age, AI check, Stereo ref. Small, at the bottom |
+| Facts row | Sound age, AI check, Stereo ref. Small, at the bottom. In a replay: "Sound: fresh" or "Sound: late" instead of the age (late after 2 block periods, 128 ms, the late-block rule in `docs/PREREG.md`) |
 | Frame | Section 1.2 |
 | Car address line | Shown whenever the address in use is not the default one |
-| Bottom bar | Details, Pair phone, theme, Setup, and the line "Prototype. Advisory, not a safety system." |
+| Bottom bar | Details, Pair phone, theme, Setup, and the line "Prototype, not for real-world use. Advisory only." |
 
 ## 7. Words
 
@@ -307,10 +307,11 @@ Warning screen (the dash, and the phone alert screen):
 - The same word for the same thing, everywhere: siren, warning, dash, phone, stereo, mic, AI check, replay.
 - State words are fixed. Do not reword them per platform.
 - No em dashes, no en dashes, no curly quotes. A test in `web/tests/text.test.ts` enforces this for the web.
-- Every public surface carries both lines: "Prototype, not for real-world use." and "Advisory, not a safety system."
+- Every public surface carries both lines: "Prototype, not for real-world use." and an advisory line. The site says "Advisory, not a safety system."; the dash, where space is short, says "Advisory only."
 - Any replayed, recorded, mixed or simulated input is labelled where it is shown: REPLAY, "REPLAY, song mixed in software", "MIXED, song mixed in software", "PLACEHOLDER, not a QNX run".
 - Numbers come from data. Never type a result into copy.
 - Ages use one format (`fmtAge`): under 1 s as "590 ms", under 10 s as "8.4 s", under 60 s as "42 s", then "2 min 5 s".
+- A replay shows no time readings. Times in a recording were taken on QNX under QEMU and would read as QNX timing on a public page, so the replay says "Sound: fresh" or "Sound: late", Details says "In this state: shown live only", and HELD says "Sound is late." Live mode, on the screen owner's own machine, keeps the readings. A test in `web/shared/view.test.ts` checks every frame of the shipped run.
 
 Fixed strings (source: `web/shared/view.ts`):
 
@@ -371,7 +372,7 @@ These beat every style choice above.
 12. Night theme is the default in a car. Day theme is for bright light. The alert looks the same in both.
 13. A link can never point the screen at another car address by itself. The person confirms a new address in Setup, only local and private network addresses are accepted, and the address in use is shown whenever it is not the default.
 14. Sound is never the only channel. Pull Over is built for drivers who do not hear it.
-15. The screen says "Prototype. Advisory, not a safety system." at all times.
+15. The screen says "Prototype, not for real-world use. Advisory only." at all times.
 
 ## 10. Checklist for the app lanes
 

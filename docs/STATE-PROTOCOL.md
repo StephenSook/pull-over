@@ -16,6 +16,9 @@ The bridge compares the code in constant time.
 A wrong or missing code gets 401 after a 1 second delay.
 A correct code always passes the pairing check.
 If the bridge has no pairing code set, every settings request gets 403.
+The bridge can answer a settings request with 429 for up to 1 second after wrong codes. The wrong codes can come from any device, and the 429 can come even to a correct code.
+Clients SHOULD wait 1 second after a 429 and send that request once more. After a second 429, they show "The car is busy. Try again in a second."
+Clients never send a settings request again by themselves after 401 or 403.
 
 Clients accept codes of 1 to 32 characters from `[A-Za-z0-9-]`.
 Generated codes use eight characters from an unambiguous uppercase alphabet.
@@ -84,7 +87,7 @@ Every field in the table is required, including `procs` and `qnx`. Clients ignor
 | `ref` | `OK`, `LOST`, `NONE` | the stereo reference used to remove the music's own sounds; `LOST` means detection runs on the raw microphone (fails toward the alert) |
 | `ai` | `ON`, `OFF`, `OFFLINE` | the classifier helper; `OFFLINE` shows "AI check offline, warnings still work" |
 | `side` | `right`, `left` | which way to pull over (country rule) |
-| `source` | `LIVE`, `REPLAY`, `MIXED` | `REPLAY` and `MIXED` are labelled on every screen that shows them |
+| `source` | `LIVE`, `REPLAY`, `MIXED`, `NONE` | `REPLAY` and `MIXED` are labelled on every screen that shows them. `NONE` means no input is selected (the microphone process has no source); clients show it as "No input" |
 | `procs` | object with nonnegative integer values | process ids, so a restart is visible as a new id |
 | `qnx` | string | `uname` of the guest |
 
@@ -100,6 +103,9 @@ Show LINK ERROR for any of these:
 - A lower `seq` with the same `boot_id`.
 - The same `boot_id` and `seq` with different values in the state table.
 - A non-200 response to a state read, a `/state` Content-Type other than `text/event-stream`, or a redirect.
+
+A client SHOULD also show LINK ERROR for a frame with a `boot_id` that the client saw replaced by another `boot_id`.
+A boot that ended does not come back, so such a frame is old or replayed data. The `should_links` vectors cover this rule.
 
 On the web dash, `redirect: 'error'` blocks redirects, but the browser reports both a blocked redirect and an unreachable bridge as a `TypeError` before headers arrive, so a fetch failure before headers counts as no data toward LINK LOST.
 

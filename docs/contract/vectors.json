@@ -361,6 +361,18 @@
       "omit": "source",
       "expect": "ERROR"
     },
+    "source_none": {
+      "set": {
+        "source": "NONE"
+      },
+      "expect": "LIVE"
+    },
+    "unknown_source": {
+      "set": {
+        "source": "OTHER"
+      },
+      "expect": "ERROR"
+    },
     "missing_procs": {
       "omit": "procs",
       "expect": "ERROR"
@@ -610,6 +622,49 @@
         "type": "frame",
         "expect": "LIVE",
         "frame": "valid"
+      }
+    ]
+  },
+  "should_links": {
+    "retired_boot": [
+      {
+        "at_ms": 0,
+        "type": "open",
+        "expect": "CONNECTING"
+      },
+      {
+        "at_ms": 10,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "valid"
+      },
+      {
+        "at_ms": 20,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "new_boot"
+      },
+      {
+        "at_ms": 30,
+        "type": "frame",
+        "expect": "ERROR",
+        "frame": "valid"
+      },
+      {
+        "at_ms": 40,
+        "type": "close",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 50,
+        "type": "open",
+        "expect": "ERROR"
+      },
+      {
+        "at_ms": 60,
+        "type": "frame",
+        "expect": "LIVE",
+        "frame": "new_boot"
       }
     ]
   }

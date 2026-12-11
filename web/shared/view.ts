@@ -2,9 +2,21 @@
  * Turns a Screen into the words and shapes the driver sees. State is never
  * shown by colour alone: every screen has a word, a shape and a tone.
  */
+import { LATE_AFTER_MS } from './blocks';
 import type { Screen } from './client';
 import type { Source, WarningState } from './protocol';
 import { PLACEHOLDER_LABEL } from './replay';
+
+/**
+ * A replay shows how fresh the sound was as a word, never as a time: times on
+ * a recording were taken on QNX under QEMU, and on a public page they would
+ * read as QNX timing. The rule is the late-block rule (2 block periods).
+ */
+export const SOUND_LATE_AFTER_MS = LATE_AFTER_MS;
+
+export function soundWord(ageMs: number): 'fresh' | 'late' {
+  return ageMs <= SOUND_LATE_AFTER_MS ? 'fresh' : 'late';
+}
 
 export type Tone = 'calm' | 'alert' | 'caution' | 'fault' | 'link';
 export type Shape =
@@ -87,14 +99,27 @@ export interface ViewOptions {
   placeholder?: boolean;
   /** What `source` said when a replayed run was recorded. */
   recordedSource?: Source;
+  /** Where a real replay was recorded. Shown next to REPLAY on every frame. */
+  origin?: string;
+  /** A recording is being played: show freshness as words, no time readings. */
+  replay?: boolean;
 }
 
 function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
   const labels: string[] = [];
   if (source === 'REPLAY') {
-    labels.push(opts.recordedSource === 'MIXED' ? 'REPLAY, song mixed in software' : 'REPLAY');
+    labels.push(
+      opts.recordedSource === 'MIXED'
+        ? 'REPLAY, song mixed in software'
+        : opts.recordedSource === 'NONE'
+          ? 'REPLAY, no input'
+          : 'REPLAY',
+    );
+    if (opts.origin) labels.push(opts.origin);
   } else if (source === 'MIXED') {
     labels.push('MIXED, song mixed in software');
+  } else if (source === 'NONE') {
+    labels.push('No input');
   }
   else if (recall && !opts.placeholder) labels.push('LIVE');
   if (opts.placeholder) labels.push(PLACEHOLDER_LABEL);
@@ -166,14 +191,15 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
   if (obj.ai === 'OFFLINE') notices.push(AI_OFFLINE_NOTICE);
   if (obj.ref === 'LOST') notices.push(REF_LOST_NOTICE);
 
+  const replay = opts.replay === true;
   const facts: Fact[] = [
-    { k: 'Sound age', v: fmtAge(obj.age_ms) },
+    replay ? { k: 'Sound', v: soundWord(obj.age_ms) } : { k: 'Sound age', v: fmtAge(obj.age_ms) },
     { k: 'AI check', v: obj.ai },
     { k: 'Stereo ref', v: obj.ref },
   ];
   const details: Fact[] = [
     { k: 'State', v: obj.state },
-    { k: 'In this state', v: fmtAge(screen.sinceMs) },
+    { k: 'In this state', v: replay ? 'shown live only' : fmtAge(screen.sinceMs) },
     { k: 'Seq', v: String(obj.seq) },
     { k: 'Boot', v: obj.boot_id },
     { k: 'Source', v: obj.source },
@@ -241,7 +267,9 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
         tone: 'fault',
         shape: 'hold',
         word: 'HELD',
-        line: `The listener is not answering. Last sound ${fmtAge(obj.age_ms)} ago.`,
+        line: replay
+          ? `The listener is not answering. Sound is ${soundWord(obj.age_ms)}.`
+          : `The listener is not answering. Last sound ${fmtAge(obj.age_ms)} ago.`,
       };
     case 'RESTARTING':
       return {

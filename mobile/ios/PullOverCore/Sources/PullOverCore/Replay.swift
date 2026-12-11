@@ -70,3 +70,31 @@ public enum ReplayFile {
         return out
     }
 }
+
+/// The demo drive the app bundles: the dash stream of one real run of the car
+/// computer (QNX 8.0 in QEMU on a Mac), saved as the Mac received it from the
+/// bridge's `GET /state`. It is `evidence/replays/wow-siren-under-music.jsonl`
+/// from commit 7395026, unchanged. No sound in that run came from a microphone:
+/// songs we generated for the test, played by the stereo process and mixed into
+/// the microphone input in software, and a recorded ambulance siren mixed 6 dB
+/// under one of those songs, replayed inside the guest. The first four objects
+/// say `"source": "LIVE"` although nothing live was connected (a label defect
+/// on the QNX side); the player sets every object to REPLAY, so no frame of
+/// this recording is ever shown as LIVE.
+public enum DemoDrive {
+    /// The file name in the app bundle, without `.jsonl`.
+    public static let resourceName = "wow-siren-under-music"
+    /// SHA-256 of the bundled file. A test checks the file against it.
+    public static let sha256 = "8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649"
+    /// Shown beside REPLAY on every screen while the demo drive plays.
+    public static let chip = "Recorded QNX run"
+    /// Where the recording came from, for the demo card.
+    public static let origin = "A recorded run of the car computer: QNX 8.0 in QEMU on a Mac. All sound came from files, not a microphone."
+    /// The source facts for the Details sheet.
+    public static let facts: [ScreenFact] = [
+        ScreenFact("Recorded from", "QNX 8.0 in QEMU on a Mac"),
+        ScreenFact("Recorded on", "Dec 11, 2026, 04:07 UTC"),
+        ScreenFact("Sound", "Files, not a microphone: songs we generated and a recorded siren"),
+        ScreenFact("File", "\(resourceName).jsonl"),
+    ]
+}

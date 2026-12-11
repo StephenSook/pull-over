@@ -14,15 +14,40 @@
         android:name=".PullOverApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:icon="@drawable/ic_pullover"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security"
-        android:theme="@style/AppTheme">
-        <activity android:name=".AlertActivity" android:exported="false" />
-        <activity android:name=".MainActivity" android:exported="true">
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme"
+        tools:targetApi="33">
+        <activity android:name=".AlertActivity" android:exported="false"
+            android:theme="@style/AlertTheme" />
+        <activity android:name=".MainActivity" android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- A pairing link, pullover://pair?url=...&code=..., opens the pairing screen with the
+             same question as a scan. The person still presses Use this address.
+             The link holds the pairing code, and Android keeps a task's first intent in the Recents
+             data on disk. So the link goes to this screen and never to MainActivity: it has a task of
+             its own, is in no Recents entry, is never saved, shows no window and closes at once. -->
+        <activity android:name=".PairLinkActivity" android:exported="true"
+            android:autoRemoveFromRecents="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:persistableMode="persistNever"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pullover" android:host="pair" />
             </intent-filter>
         </activity>
         <service android:name=".DriveService" android:exported="false"

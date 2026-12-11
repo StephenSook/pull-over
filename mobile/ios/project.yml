@@ -15,7 +15,7 @@ settings:
     DEVELOPMENT_TEAM: Y8XVCMLQCZ
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     TARGETED_DEVICE_FAMILY: "1"
 packages:
@@ -70,6 +70,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.pullover
         PRODUCT_NAME: PullOver
+        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
   PullOverLiveActivity:
@@ -99,7 +100,21 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.pullover.LiveActivity
         PRODUCT_NAME: PullOverLiveActivity
+        TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+  PullOverUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PullOverUITests
+    dependencies:
+      - target: PullOver
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.pullover.UITests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PullOver
 schemes:
   PullOver:
     build:
@@ -111,5 +126,6 @@ schemes:
       config: Debug
       targets:
         - package: PullOverCore/PullOverCoreTests
+        - PullOverUITests
     archive:
       config: Release

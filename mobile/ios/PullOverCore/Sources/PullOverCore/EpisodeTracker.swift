@@ -42,6 +42,18 @@ public struct SirenEpisodeRecord: Sendable, Equatable {
     public var isPlaceholder = false
     public var storageSource: String { isPlaceholder ? "PLACEHOLDER" : source.rawValue }
 
+    /// Whether a log row shows the link status. A replay has no link to a
+    /// car, so its rows never say "Link live".
+    public static func showsLinkStatus(_ storedSource: String) -> Bool {
+        storedSource != StateSource.replay.rawValue && storedSource != "PLACEHOLDER"
+    }
+
+    /// The log row's value beside the start time: how long the siren lasted,
+    /// or "Replayed" for a replay, which shows no time readings.
+    public static func loggedLength(storedSource: String, durationMs: Int) -> String {
+        showsLinkStatus(storedSource) ? Presenter.duration(ms: durationMs) : "Replayed"
+    }
+
     public static func storedSourceLabel(_ value: String) -> String? {
         if value == "PLACEHOLDER" { return Presenter.placeholderLabel }
         return Presenter.sourceLabel(StateSource(rawValue: value))

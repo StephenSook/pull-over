@@ -16,9 +16,7 @@ import {
   isPlaceholder,
   parseReplay,
   parseReplayIndex,
-  REPLAY_INDEX,
   ReplayPlayer,
-  replayPath,
   type ReplayEntry,
 } from '../../shared/replay';
 import { fmtAge, viewOf, type DashView, type Fact } from '../../shared/view';
@@ -36,8 +34,7 @@ import {
 } from './config';
 import { connect, requestSide, type Transport } from './transport';
 
-// Replay paths are relative: the dash runs next to the bridge or under /dash/ on the site.
-const PUBLIC = './';
+const REPLAY_DIR = './evidence/replays/';
 const REFRESH_MS = 250;
 
 const DEFAULT_BRIDGE = defaultBridgeFor(location.hostname);
@@ -167,21 +164,21 @@ function renderReplay(): void {
   if (!frame) return;
   const view = viewOf(
     { kind: 'state', obj: frame.obj, sinceMs: player.sinceMs, lastKnown: null },
-    { placeholder: isPlaceholder(replayEntry), recordedSource: frame.recordedSource },
+    { placeholder: isPlaceholder(replayEntry), recordedSource: frame.recordedSource, origin: replayEntry.origin, replay: true },
   );
   if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
   show(view);
   rpToggle.textContent = player.playing ? 'Pause' : 'Play';
   rpPos.textContent = `${fmtAge(player.positionMs)} of ${fmtAge(player.durationMs)}`;
-  extraDetails = [
-    { k: 'Replay file', v: replayEntry.file },
-    { k: 'Recorded source', v: frame.recordedSource },
-  ];
+  // The recorded `source` field is not shown raw: in the real run the first
+  // objects say LIVE with nothing connected (a known bridge defect). The chips
+  // above say what the sound was, from the replay list.
+  extraDetails = [{ k: 'Replay file', v: replayEntry.file }];
 }
 
 async function loadIndex(): Promise<ReplayEntry[]> {
   try {
-    const res = await fetch(`${PUBLIC}${REPLAY_INDEX}`, { redirect: 'error', cache: 'no-store' });
+    const res = await fetch(`${REPLAY_DIR}index.json`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) return [];
     return parseReplayIndex(await res.json())?.replays ?? [];
   } catch {
@@ -201,7 +198,7 @@ async function startReplay(): Promise<void> {
   replayEntry = entry;
   let text: string;
   try {
-    const res = await fetch(`${PUBLIC}${replayPath(entry)}`, { redirect: 'error', cache: 'no-store' });
+    const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) throw new Error(String(res.status));
     text = await res.text();
   } catch {

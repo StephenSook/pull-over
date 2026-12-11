@@ -183,14 +183,34 @@ export class ReplayPlayer {
   }
 }
 
-/** One entry of public/replays/index.json. */
+/** Where a real run's file came from in the repository. */
+export interface ReplayRecorded {
+  /** Full 40-character commit that holds the file. */
+  commit: string;
+  /** The file at that commit, from the repository root. */
+  path: string;
+  /** The run log of the same run, from the repository root. */
+  log: string;
+}
+
+/** One entry of public/evidence/replays/index.json. */
 export interface ReplayEntry {
   file: string;
   title: string;
   /** True for hand-made files. Shown on screen as "PLACEHOLDER, not a QNX run". */
   placeholder: boolean;
+  /**
+   * Where and how a real run was recorded, as a short label. Required unless
+   * the entry is a placeholder, and shown on every replayed frame.
+   */
+  origin?: string;
+  /** Lower-case hex SHA-256 of the file, so a page can check it. */
+  sha256?: string;
+  recorded?: ReplayRecorded;
   /** Short captions tied to recording time. They ship with the run, never with the code. */
   notes?: { t_ms: number; text: string }[];
+  /** What is known to be wrong in the recording, said next to the file. */
+  caveats?: string[];
 }
 
 export interface ReplayIndex {
@@ -199,20 +219,6 @@ export interface ReplayIndex {
 }
 
 export const PLACEHOLDER_LABEL = 'PLACEHOLDER, not a QNX run';
-
-/**
- * Where replay files live, relative to the site's public folder. Real QNX runs go in
- * evidence/replays/ and nothing else does; hand-made placeholders go in samples/replays/.
- * The index lists both and sits outside evidence/.
- */
-export const REPLAY_INDEX = 'replays/index.json';
-export const RUN_DIR = 'evidence/replays/';
-export const SAMPLE_DIR = 'samples/replays/';
-
-/** Path of a replay file relative to the public folder: placeholders under samples/. */
-export function replayPath(entry: Pick<ReplayEntry, 'file' | 'placeholder'>): string {
-  return (isPlaceholder(entry) ? SAMPLE_DIR : RUN_DIR) + entry.file;
-}
 
 /** A replay is a placeholder if the index says so or its name does. */
 export function isPlaceholder(entry: Pick<ReplayEntry, 'file' | 'placeholder'>): boolean {
@@ -237,7 +243,29 @@ export function parseReplayIndex(raw: unknown): ReplayIndex | null {
         notes.push({ t_ms: y.t_ms, text: y.text });
       }
     }
-    replays.push({ file: x.file, title: x.title, placeholder: x.placeholder === true, notes });
+    const entry: ReplayEntry = { file: x.file, title: x.title, placeholder: x.placeholder === true, notes };
+    if (x.origin !== undefined) {
+      if (typeof x.origin !== 'string' || x.origin.trim() === '') return null;
+      entry.origin = x.origin;
+    }
+    // A real run is never shown without saying where it was recorded.
+    if (!isPlaceholder(entry) && entry.origin === undefined) return null;
+    if (x.sha256 !== undefined) {
+      if (typeof x.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(x.sha256)) return null;
+      entry.sha256 = x.sha256;
+    }
+    if (x.recorded !== undefined) {
+      const rec = x.recorded as Record<string, unknown> | null;
+      const isPath = (p: unknown): p is string => typeof p === 'string' && /^[\w-]+(\/[\w.-]+)+$/.test(p) && !p.includes('..');
+      if (!rec || typeof rec.commit !== 'string' || !/^[0-9a-f]{40}$/.test(rec.commit)) return null;
+      if (!isPath(rec.path) || !isPath(rec.log)) return null;
+      entry.recorded = { commit: rec.commit, path: rec.path, log: rec.log };
+    }
+    if (x.caveats !== undefined) {
+      if (!Array.isArray(x.caveats) || !(x.caveats as unknown[]).every((c) => typeof c === 'string' && c !== '')) return null;
+      entry.caveats = x.caveats as string[];
+    }
+    replays.push(entry);
   }
   return { v: 1, replays };
 }

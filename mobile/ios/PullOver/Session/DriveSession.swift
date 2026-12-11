@@ -73,10 +73,15 @@ final class DriveSession {
     /// The source chips. Shown on every screen while there are any.
     var sourceChips: [String] {
         guard isActive else { return [] }
-        return Presenter.sourceChips(source: shownSource, placeholder: isPlaceholder, recalled: screen.recall != nil && screen.tone == .link)
+        return Presenter.sourceChips(
+            source: shownSource, placeholder: isPlaceholder,
+            recalled: screen.recall != nil && screen.tone == .link, recordedRun: isDemo
+        )
     }
 
-    var screen: ScreenText { Presenter.screen(for: display, nowMs: nowMs, lastAccepted: monitor.current) }
+    /// A demo drive is a replay: its screens say how fresh the sound was in
+    /// words and show no time readings from the recording.
+    var screen: ScreenText { Presenter.screen(for: display, nowMs: nowMs, lastAccepted: monitor.current, replay: isDemo) }
 
     // MARK: - Starting and stopping
 
@@ -232,7 +237,7 @@ final class DriveSession {
                 notifier.postSiren(side: object.side, sourceLabel: sourceLabel)
             }
             AccessibilityNotification.Announcement(Presenter.liveScreen(
-                LiveInfo(object: object, receivedAtMs: 0), nowMs: nowMs
+                LiveInfo(object: object, receivedAtMs: 0), nowMs: nowMs, replay: isDemo
             ).accessibilityLabel).post()
         } else if wasSiren, !isSiren {
             haptics.stopSiren()
@@ -241,8 +246,8 @@ final class DriveSession {
             }
         }
         // VoiceOver hears every change of meaning, not only the siren.
-        let before = Presenter.screen(for: previous, nowMs: nowMs).key
-        let after = Presenter.screen(for: next, nowMs: nowMs)
+        let before = Presenter.screen(for: previous, nowMs: nowMs, replay: isDemo).key
+        let after = Presenter.screen(for: next, nowMs: nowMs, replay: isDemo)
         if !(isSiren && !wasSiren), before != after.key {
             AccessibilityNotification.Announcement(after.accessibilityLabel).post()
         }
@@ -259,16 +264,16 @@ final class DriveSession {
     }
 
     private func contentState() -> PullOverActivityAttributes.ContentState {
-        Self.activityContent(text: screen, display: display, sourceLabel: sourceLabel, isPlaceholder: isPlaceholder)
+        Self.activityContent(text: screen, display: display, sourceLabel: sourceLabel, isPlaceholder: isPlaceholder, replay: isDemo)
     }
 
     /// What the Live Activity shows for a screen.
     static func activityContent(
-        text: ScreenText, display: LinkDisplay, sourceLabel: String?, isPlaceholder: Bool
+        text: ScreenText, display: LinkDisplay, sourceLabel: String?, isPlaceholder: Bool, replay: Bool = false
     ) -> PullOverActivityAttributes.ContentState {
         var age: String?
         if case .live(let info) = display {
-            age = "Sound age \(Presenter.duration(ms: info.object.ageMs))"
+            age = Presenter.activityAge(info.object, replay: replay)
         }
         return PullOverActivityAttributes.ContentState(
             word: text.word, action: text.action, line: text.recall.map { "\(text.line) \($0)" } ?? text.line,

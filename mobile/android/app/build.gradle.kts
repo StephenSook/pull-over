@@ -21,6 +21,8 @@ android {
     }
 
     buildFeatures { compose = true }
+    // The screen tests draw real screens on the JVM (Robolectric), so they need the app's resources.
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     sourceSets.getByName("main").assets.directories.add("../../shared")
 
     buildTypes {
@@ -37,6 +39,15 @@ kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
+}
+
+// The unit tests read these repository files directly. Name them as inputs, so a change to one of
+// them runs the tests again. Without this Gradle calls the tests up to date and shows the old result.
+tasks.withType<Test>().configureEach {
+    inputs.file("../../../docs/contract/vectors.json")
+    inputs.dir("../../shared/replays")
+    inputs.file("src/main/AndroidManifest.xml")
+    inputs.file("build.gradle.kts")
 }
 
 dependencies {
@@ -60,4 +71,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    // Screen tests: touch a drawn screen on the JVM, with no phone.
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
 }

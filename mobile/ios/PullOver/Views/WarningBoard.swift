@@ -108,7 +108,7 @@ struct WarningBoard<Controls: View>: View {
             .padding(.horizontal, 4 * m.u)
             .padding(.top, 3 * m.u)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(chips.joined(separator: ". ") + ". Not live data.")
+            .accessibilityLabel(Presenter.spokenChips(chips))
             .accessibilitySortPriority(2)
         }
     }

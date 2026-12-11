@@ -98,7 +98,8 @@ struct ActivityGallery: View {
     ) -> PullOverActivityAttributes.ContentState {
         let display = LinkDisplay.live(LiveInfo(object: object, receivedAtMs: 0))
         return DriveSession.activityContent(
-            text: Presenter.screen(for: display, nowMs: 0), display: display, sourceLabel: sourceLabel, isPlaceholder: placeholder
+            text: Presenter.screen(for: display, nowMs: 0, replay: sourceLabel != nil), display: display,
+            sourceLabel: sourceLabel, isPlaceholder: placeholder, replay: sourceLabel != nil
         )
     }
 

@@ -1,0 +1,801 @@
+{
+ "about": "Records taken from the Pixel (adb) during the live bridge test. All times are the Mac's UTC clock unless a line says phone clock.",
+ "phone_clock_check": {
+  "phone_date": "2026-12-11 00:25:34.215 EST",
+  "mac_utc_at_return": "2026-12-11T05:25:32.332+00:00",
+  "note": "The phone clock was about 1.9 s ahead of the Mac clock. Vibration lines below use the phone clock."
+ },
+ "first_words_on_screen": {
+  "utc": "2026-12-11T05:13:27.680+00:00",
+  "words": [
+   "JOIN THE CAR NETWORK",
+   "Connect this phone to the car computer's local network.",
+   "FIND THE CAR",
+   "SCAN DASH QR",
+   "http://localhost:8090",
+   "Car address. http://192.168.1.10:8090",
+   "DRIVE",
+   "LOG",
+   "SETTINGS"
+  ]
+ },
+ "siren_1_words_on_screen": [
+  {
+   "utc": "2026-12-11T05:20:19.674+00:00",
+   "words": [
+    "REPLAY",
+    "SIREN",
+    "Emergency vehicle near.",
+    "Sound age",
+    "56 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "Prototype. Advisory, not a safety system."
+   ]
+  }
+ ],
+ "words_on_screen_all": [
+  {
+   "utc": "2026-12-11T05:13:27.680+00:00",
+   "words": [
+    "JOIN THE CAR NETWORK",
+    "Connect this phone to the car computer's local network.",
+    "FIND THE CAR",
+    "SCAN DASH QR",
+    "http://localhost:8090",
+    "Car address. http://192.168.1.10:8090",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:13:50.356+00:00",
+   "words": [
+    "JOIN THE CAR NETWORK",
+    "Connect this phone to the car computer's local network.",
+    "FIND THE CAR",
+    "SCAN DASH QR",
+    "http://localhost:8090 GT GT GT GT",
+    "Car address. http://192.168.1.10:8090",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:14:14.082+00:00",
+   "words": [
+    "JOIN THE CAR NETWORK",
+    "Connect this phone to the car computer's local network.",
+    "FIND THE CAR",
+    "SCAN DASH QR",
+    "http://localhost:8090",
+    "Car address. http://192.168.1.10:8090",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:14:36.667+00:00",
+   "words": [
+    "NO PASSWORD TO READ",
+    "Anyone on this network can read the state. Changing settings needs the code on the car screen.",
+    "START THE DRIVE",
+    "The dash shows every warning, with or without this phone.",
+    "START DRIVE",
+    "DEMO DRIVE",
+    "Try the live screen and the vibration from a recording file. A demo stays in the app.",
+    "PLACEHOLDER, NOT A QNX RUN",
+    "A hand-made example. It holds no measured output.",
+    "PLAY PLACEHOLDER REPLAY",
+    "Prototype, not for real-world use. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:14:40.289+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "35 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:15:02.845+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "39 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:15:25.338+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "52 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:15:47.818+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "96 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:16:10.412+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "72 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:16:33.007+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "100 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:16:55.454+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "108 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:17:17.965+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "55 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:17:40.375+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "48 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:18:02.872+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "48 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:18:25.484+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "23 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:18:47.953+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "14 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:19:10.630+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "16 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:19:33.170+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "45 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:19:55.810+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "48 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:16.174+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "81 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:19.674+00:00",
+   "words": [
+    "REPLAY",
+    "SIREN",
+    "Emergency vehicle near.",
+    "Sound age",
+    "56 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "Prototype. Advisory, not a safety system."
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:22.781+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "112 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:26.337+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "71 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:29.593+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "101 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:34.707+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "57 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:38.123+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "56 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:41.439+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "69 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:44.766+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "98 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:48.018+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "96 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:20:51.447+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "58 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:21:14.026+00:00",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "51 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  }
+ ],
+ "siren_2_screenshots": [
+  {
+   "asked_utc": "2026-12-11T05:25:02.301+00:00",
+   "saved_utc": "2026-12-11T05:25:02.816+00:00",
+   "screenshot": "fast-003-SIREN-052502301.png"
+  },
+  {
+   "asked_utc": "2026-12-11T05:25:03.099+00:00",
+   "saved_utc": "2026-12-11T05:25:03.698+00:00",
+   "screenshot": "fast-003-SIREN-052503099.png"
+  },
+  {
+   "asked_utc": "2026-12-11T05:25:03.698+00:00",
+   "saved_utc": "2026-12-11T05:25:04.155+00:00",
+   "screenshot": "fast-003-SIREN-052503698.png"
+  }
+ ],
+ "vibrations_of_this_app_this_hour": [
+  "12-11 00:20:20.351 |   effect |    cancelled_by_user | duration:  1318ms | start: 00:20:20.360 | end: 00:20:21.670 | scale:      NONE (1.00) | adaptiveScale=1.00 | flags:    0 | usage: ALARM | com.stephensookra.pullover (uid=10415, deviceId=0) | reason: null | played: Stereo{vibrator(id=0): [Step=650ms(amplitude=1.00, startTime=-1),Step=220ms(amplitude=0.00, startTime=-1),Step=650ms(amplitude=1.00, startTime=-1),Step=450ms(amplitude=0.00, startTime=-1)], repeat=0} | original: [Step=0ms(amplitude=0.00, startTime=-1),Step=650ms(amplitude=1.00, startTime=-1),Step=220ms(amplitude=0.00, startTime=-1),Step=650ms(amplitude=1.00, startTime=-1),Step=450ms(amplitude=0.00, startTime=-1)], repeat=0",
+  "12-11 00:25:04.074 |   effect |    cancelled_by_user | duration:  1807ms | start: 00:25:04.083 | end: 00:25:05.881 | scale:      NONE (1.00) | adaptiveScale=1.00 | flags:    0 | usage: ALARM | com.stephensookra.pullover (uid=10415, deviceId=0) | reason: null | played: Stereo{vibrator(id=0): [Step=650ms(amplitude=1.00, startTime=-1),Step=220ms(amplitude=0.00, startTime=-1),Step=650ms(amplitude=1.00, startTime=-1),Step=450ms(amplitude=0.00, startTime=-1)], repeat=0} | original: [Step=0ms(amplitude=0.00, startTime=-1),Step=650ms(amplitude=1.00, startTime=-1),Step=220ms(amplitude=0.00, startTime=-1),Step=650ms(amplitude=1.00, startTime=-1),Step=450ms(amplitude=0.00, startTime=-1)], repeat=0"
+ ],
+ "notification_of_this_app_after_the_sirens": [
+  "NotificationRecord(0x029e5228: pkg=com.stephensookra.pullover user=UserHandle{0} id=1 tag=null importance=2 key=0|com.stephensookra.pullover|1|null|10415: Notification(channel=drive shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOIN",
+  "android.title=String (LISTENING)",
+  "android.subText=String (MIXED)",
+  "android.text=String (No siren heard.)"
+ ],
+ "drive_log_after_the_sirens": [
+  "DRIVE LOG",
+  "Siren episodes this phone saw.",
+  "WAIL",
+  "REPLAY",
+  "Dec 11, 2026 12:25 AM",
+  "1.8 s observed",
+  "WAIL",
+  "REPLAY",
+  "Dec 11, 2026 12:20 AM",
+  "1.3 s observed"
+ ],
+ "direct_run_no_relay": [
+  {
+   "utc": "2026-12-11T05:25:59.529+00:00",
+   "event": "end the relayed drive",
+   "ended": true
+  },
+  {
+   "utc": "2026-12-11T05:26:01.119+00:00",
+   "event": "service after end",
+   "running": false,
+   "relay_lines": 1881
+  },
+  {
+   "utc": "2026-12-11T05:26:01.161+00:00",
+   "event": "adb reverse now direct",
+   "out": "",
+   "list": "UsbFfs tcp:8090 tcp:8090"
+  },
+  {
+   "utc": "2026-12-11T05:26:09.904+00:00",
+   "event": "address in the field before start",
+   "words": [
+    "http://localhost:8090"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:26:19.646+00:00",
+   "event": "direct stream: words on screen",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "40 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ],
+   "service": true
+  },
+  {
+   "utc": "2026-12-11T05:26:28.165+00:00",
+   "event": "direct stream after 9 s: words on screen",
+   "words": [
+    "MIXED, SONG MIXED IN SOFTWARE",
+    "LISTENING",
+    "No siren heard.",
+    "Sound age",
+    "27 ms",
+    "AI check",
+    "ON",
+    "Stereo ref",
+    "OK",
+    "END DRIVE",
+    "DETAILS",
+    "Prototype. Advisory, not a safety system.",
+    "DRIVE",
+    "LOG",
+    "SETTINGS"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:26:28.165+00:00",
+   "event": "relay log lines during the direct run",
+   "before": 1881,
+   "after": 1881
+  },
+  {
+   "utc": "2026-12-11T05:26:43.380+00:00",
+   "event": "direct stream: details",
+   "words": [
+    "Close sheet",
+    "Drag handle",
+    "DETAILS",
+    "Raw facts from the car.",
+    "State",
+    "LISTENING",
+    "In this state",
+    "1 min 36 s",
+    "Side",
+    "right",
+    "Seq",
+    "742260",
+    "Boot",
+    "df8174a8",
+    "Source",
+    "MIXED",
+    "System",
+    "QNX qnxqemu 8.0.0 x86pc",
+    "pid classifier",
+    "4771862",
+    "pid listener",
+    "4771859",
+    "pid mic",
+    "4771860",
+    "pid pullover",
+    "4771854"
+   ]
+  },
+  {
+   "utc": "2026-12-11T05:26:57.708+00:00",
+   "event": "end the direct drive",
+   "ended": true
+  },
+  {
+   "utc": "2026-12-11T05:26:59.006+00:00",
+   "event": "service after end",
+   "running": false
+  },
+  {
+   "utc": "2026-12-11T05:26:59.037+00:00",
+   "event": "remove adb reverse",
+   "out": "",
+   "list": ""
+  }
+ ]
+}
