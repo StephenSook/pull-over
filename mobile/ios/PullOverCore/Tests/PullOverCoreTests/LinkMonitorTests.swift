@@ -114,7 +114,7 @@ struct LinkMonitorTests {
         #expect(text.recall == nil)
     }
 
-    @Test func aClosedConnectionIsLostAtOnceAndNeedsAFreshState() {
+    @Test func aClosedConnectionNeedsAFreshState() {
         var monitor = opened()
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 7)), atMs: 100)
         monitor.handle(.connectionClosed("reset"), atMs: 200)
@@ -123,12 +123,7 @@ struct LinkMonitorTests {
         monitor.handle(.connectionOpened, atMs: 700)
         monitor.handle(Fixture.heartbeat, atMs: 750)
         // Heartbeats alone on a new connection do not bring back the old state.
-        guard case .lost(let info) = monitor.display(atMs: 760) else {
-            Issue.record("live without a fresh state")
-            return
-        }
-        #expect(info.reconnecting)
-        #expect(Presenter.screen(for: monitor.display(atMs: 760), nowMs: 760).notices == ["Reconnecting"])
+        #expect(monitor.display(atMs: 760) == .connecting)
 
         // The bridge re-sends its latest object (same seq): that confirms it.
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 7)), atMs: 800)
@@ -205,8 +200,8 @@ struct LinkMonitorTests {
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 1)), atMs: 100)
         monitor.handle(Fixture.stateItem(Fixture.json(seq: 5, state: "SIREN")), atMs: 200)
         #expect(monitor.display(atMs: 200).isLiveSiren)
-        // Same seq, different body: treated as the same object, not a change.
-        monitor.handle(Fixture.stateItem(Fixture.json(seq: 5, state: "LISTENING")), atMs: 300)
+        // The identical frame confirms the existing SIREN.
+        monitor.handle(Fixture.stateItem(Fixture.json(seq: 5, state: "SIREN")), atMs: 300)
         #expect(monitor.display(atMs: 300).isLiveSiren)
         #expect(monitor.current?.receivedAtMs == 200)
         #expect(monitor.current?.confirmedAtMs == 300)

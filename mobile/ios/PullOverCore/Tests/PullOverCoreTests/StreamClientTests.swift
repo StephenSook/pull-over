@@ -11,6 +11,7 @@ final class MockBridgeProtocol: URLProtocol, @unchecked Sendable {
         var contentType: String
         var chunks: [Data]
         var contentLength: Int? = nil
+        var expectedAuthorization: String? = nil
     }
 
     private static let lock = NSLock()
@@ -32,6 +33,12 @@ final class MockBridgeProtocol: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         guard let url = request.url, let script = Self.lock.withLock({ Self.scripts[url.path] }) else {
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+            return
+        }
+        let authorization = request.value(forHTTPHeaderField: "Authorization")
+        if (request.httpMethod == "GET" && authorization != nil)
+            || (script.expectedAuthorization != nil && authorization != script.expectedAuthorization) {
+            client?.urlProtocol(self, didFailWithError: URLError(.userAuthenticationRequired))
             return
         }
         let response = HTTPURLResponse(
@@ -58,6 +65,26 @@ actor InputLog {
 
 @Suite("Stream client against an in-process mock bridge")
 struct StreamClientTests {
+    @Test func settingsRequireCodeAndSendItOnlyOnThePost() async {
+        let base = URL(string: "http://mock.invalid:8090/auth")!
+        let session = MockBridgeProtocol.session()
+        let bare = BridgeRequests(pairing: PairingInfo(baseURL: base, code: nil), session: session)
+        #expect(await bare.requestSide(.left) == .pairingCodeNeeded)
+
+        let paired = BridgeRequests(pairing: PairingInfo(baseURL: base, code: "a-B"), session: session)
+        MockBridgeProtocol.set(.init(
+            status: 202, contentType: "application/json",
+            chunks: [Data(#"{"accepted":true}"#.utf8)], expectedAuthorization: "Bearer a-B"
+        ), forPath: "/auth/settings")
+        MockBridgeProtocol.set(.init(
+            status: 200, contentType: "application/json",
+            chunks: [Data(#"{"v":1,"boot_id":"test","uptime_ms":5}"#.utf8)]
+        ), forPath: "/auth/health")
+        #expect(await paired.requestSide(.left) == .accepted(reason: nil))
+        let health = try? await paired.health().get()
+        #expect(health?.bootID == "test")
+    }
+
     private func client(path: String) -> StateStreamClient {
         StateStreamClient(stateURL: URL(string: "http://mock.invalid\(path)")!, session: MockBridgeProtocol.session())
     }
@@ -81,7 +108,7 @@ struct StreamClientTests {
         let body = "event: state\ndata: \(Fixture.json(seq: 1))\n\n: hb\n\nevent: state\r\ndata: \(Fixture.json(seq: 2, state: "SIREN", pattern: "wail"))\r\n\r\n"
         MockBridgeProtocol.set(.init(status: 200, contentType: "text/event-stream; charset=utf-8", chunks: chunks(body, sizes: [7, 1, 13, 3])), forPath: "/a/state")
         let log = InputLog()
-        let heard = await client(path: "/a/state").connectOnce { await log.append($0) }
+        let heard = await client(path: "/a/state").connectOnce { await log.append($0); return true }
         let inputs = await log.inputs
         #expect(heard)
         #expect(inputs == [
@@ -108,7 +135,7 @@ struct StreamClientTests {
     @Test func non200IsReportedAsAnHTTPStatus() async {
         MockBridgeProtocol.set(.init(status: 404, contentType: "text/plain", chunks: [Data("nope".utf8)]), forPath: "/b/state")
         let log = InputLog()
-        let heard = await client(path: "/b/state").connectOnce { await log.append($0) }
+        let heard = await client(path: "/b/state").connectOnce { await log.append($0); return true }
         #expect(!heard)
         #expect(await log.inputs == [.httpStatus(404)])
     }
@@ -116,7 +143,7 @@ struct StreamClientTests {
     @Test func aWrongContentTypeIsAProtocolFault() async {
         MockBridgeProtocol.set(.init(status: 200, contentType: "application/json", chunks: [Data(Fixture.json(seq: 1).utf8)]), forPath: "/c/state")
         let log = InputLog()
-        _ = await client(path: "/c/state").connectOnce { await log.append($0) }
+        _ = await client(path: "/c/state").connectOnce { await log.append($0); return true }
         #expect(await log.inputs == [.protocolFault("Not an event stream")])
     }
 
@@ -124,7 +151,7 @@ struct StreamClientTests {
         let body = "event: state\ndata: {\"v\":1,\"seq\":\n\n"
         MockBridgeProtocol.set(.init(status: 200, contentType: "text/event-stream", chunks: [Data(body.utf8)]), forPath: "/d/state")
         let log = InputLog()
-        _ = await client(path: "/d/state").connectOnce { await log.append($0) }
+        _ = await client(path: "/d/state").connectOnce { await log.append($0); return true }
         var monitor = LinkMonitor()
         monitor.start(atMs: 0)
         for input in await log.inputs { monitor.handle(input, atMs: 10) }
@@ -137,7 +164,7 @@ struct StreamClientTests {
         let body = "event: state\n" + String(repeating: line, count: 256)
         MockBridgeProtocol.set(.init(status: 200, contentType: "text/event-stream", chunks: chunks(body, sizes: [4_096, 1_000])), forPath: "/big/state")
         let log = InputLog()
-        let heard = await client(path: "/big/state").connectOnce { await log.append($0) }
+        let heard = await client(path: "/big/state").connectOnce { await log.append($0); return true }
         let inputs = await log.inputs
         #expect(!heard)
         #expect(inputs == [.connectionOpened, .protocolFault("An event was too large")])
@@ -149,7 +176,7 @@ struct StreamClientTests {
 
     @Test func anUnreachableBridgeIsAClosedConnection() async {
         let log = InputLog()
-        _ = await client(path: "/no-script/state").connectOnce { await log.append($0) }
+        _ = await client(path: "/no-script/state").connectOnce { await log.append($0); return true }
         let inputs = await log.inputs
         #expect(inputs.count == 1)
         guard case .connectionClosed = inputs.first else {
@@ -161,7 +188,7 @@ struct StreamClientTests {
     @Test func settingsAndHealthGoThroughTheRightEndpoints() async {
         MockBridgeProtocol.set(.init(status: 202, contentType: "application/json", chunks: [Data("{\"accepted\":false,\"reason\":\"warning active\"}".utf8)]), forPath: "/settings")
         MockBridgeProtocol.set(.init(status: 200, contentType: "application/json", chunks: [Data("{\"v\":1,\"boot_id\":\"b7f3\",\"uptime_ms\":5}".utf8)]), forPath: "/health")
-        let pairing = PairingInfo(baseURL: URL(string: "http://mock.invalid:8080")!, code: nil)
+        let pairing = PairingInfo(baseURL: URL(string: "http://mock.invalid:8080")!, code: "a-B")
         let requests = BridgeRequests(pairing: pairing, session: MockBridgeProtocol.session())
         #expect(await requests.requestSide(.left) == .refused(reason: "warning active"))
         #expect(await requests.health() == .success(HealthInfo(v: 1, bootID: "b7f3", uptimeMs: 5)))
@@ -172,7 +199,7 @@ struct StreamClientTests {
 struct ReplyCapTests {
     /// Each test uses its own path prefix, so tests can run side by side.
     private func requests(_ prefix: String, maxReplyBytes: Int = BridgeRequests.defaultMaxReplyBytes) -> BridgeRequests {
-        let pairing = PairingInfo(baseURL: URL(string: "http://mock.invalid:8080/\(prefix)")!, code: nil)
+        let pairing = PairingInfo(baseURL: URL(string: "http://mock.invalid:8080/\(prefix)")!, code: "a-B")
         return BridgeRequests(pairing: pairing, session: MockBridgeProtocol.session(), maxReplyBytes: maxReplyBytes)
     }
 

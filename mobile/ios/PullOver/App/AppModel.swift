@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PullOverCore
+import Security
 import SwiftData
 
 /// App-wide state: the paired car, the drive session and the drive log store.
@@ -19,22 +20,29 @@ final class AppModel {
     private static let pairingKey = "pairing.v1"
 
     init() {
-        if let data = defaults.data(forKey: Self.pairingKey),
-           let saved = try? JSONDecoder().decode(PairingInfo.self, from: data) {
-            // The address rule is checked again on every launch. A saved car
-            // that fails it is forgotten, and the app starts as not paired.
-            if let checked = PairingParser.recheck(saved) {
-                pairing = checked
-            } else {
-                defaults.removeObject(forKey: Self.pairingKey)
-            }
-        }
         do {
             container = try ModelContainer(for: SirenEpisode.self, configurations: ModelConfiguration(isStoredInMemoryOnly: Self.logInMemory))
         } catch {
             // The log could not be opened on disk: keep it in memory and say so.
             logStoreProblem = "The drive log could not be opened, so it is not being saved."
             container = try! ModelContainer(for: SirenEpisode.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        }
+        if let data = defaults.data(forKey: Self.pairingKey),
+           let saved = try? JSONDecoder().decode(PairingInfo.self, from: data) {
+            // The address rule is checked again on every launch. A saved car
+            // that fails it is forgotten, and the app starts as not paired.
+            let addressOnly = PairingInfo(baseURL: saved.baseURL, code: nil)
+            if var checked = PairingParser.recheck(addressOnly) {
+                checked.code = readCode(for: checked)
+                if let oldCode = saved.code, PairingParser.isValidCode(oldCode), checked.code == nil {
+                    checked.code = oldCode
+                    storeCode(for: checked)
+                }
+                pairing = checked
+                if saved.code != nil { persistAddress(addressOnly) }
+            } else {
+                defaults.removeObject(forKey: Self.pairingKey)
+            }
         }
         let context = container.mainContext
         session.onEpisodeClosed = { record in
@@ -54,16 +62,59 @@ final class AppModel {
     }
 
     func savePairing(_ info: PairingInfo) {
-        pairing = info
-        if let data = try? JSONEncoder().encode(info) {
-            defaults.set(data, forKey: Self.pairingKey)
+        if let previous = pairing, previous.baseURL != info.baseURL {
+            SecItemDelete(codeQuery(for: previous) as CFDictionary)
         }
+        storeCode(for: info)
+        pairing = info
+        persistAddress(PairingInfo(baseURL: info.baseURL, code: nil))
     }
 
     func forgetPairing() {
         if case .live = session.mode { session.stop() }
+        if let pairing { SecItemDelete(codeQuery(for: pairing) as CFDictionary) }
         pairing = nil
         defaults.removeObject(forKey: Self.pairingKey)
+    }
+
+    private func persistAddress(_ addressOnly: PairingInfo) {
+        if let data = try? JSONEncoder().encode(addressOnly) {
+            defaults.set(data, forKey: Self.pairingKey)
+        }
+    }
+
+    private func codeQuery(for pairing: PairingInfo) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.stephensookra.pullover.pairing",
+            kSecAttrAccount as String: pairing.baseURL.absoluteString,
+        ]
+    }
+
+    private func readCode(for pairing: PairingInfo) -> String? {
+        var query = codeQuery(for: pairing)
+        query[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data, let code = String(data: data, encoding: .utf8),
+              PairingParser.isValidCode(code)
+        else { return nil }
+        return code
+    }
+
+    private func storeCode(for pairing: PairingInfo) {
+        var query = codeQuery(for: pairing)
+        guard let code = pairing.code else {
+            SecItemDelete(query as CFDictionary)
+            return
+        }
+        let data = Data(code.utf8)
+        let update = [kSecValueData as String: data]
+        if SecItemUpdate(query as CFDictionary, update as CFDictionary) == errSecItemNotFound {
+            query[kSecValueData as String] = data
+            query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(query as CFDictionary, nil)
+        }
     }
 
     /// pullover://pair?url=...&code=... opens the pairing screen pre-filled.
@@ -71,13 +122,8 @@ final class AppModel {
     /// that is not private still opens the screen, which says it is refused.
     func handle(url: URL) -> Bool {
         guard url.scheme?.lowercased() == "pullover" else { return false }
-        switch PairingParser.check(url.absoluteString) {
-        case .success, .failure(.notPrivate):
-            pendingPairingText = url.absoluteString
-            return true
-        case .failure(.notAnAddress):
-            return false
-        }
+        pendingPairingText = url.absoluteString
+        return true
     }
 
     func loadDemoReplay() -> DemoReplay? {

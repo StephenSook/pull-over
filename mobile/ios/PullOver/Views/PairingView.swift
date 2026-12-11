@@ -22,9 +22,7 @@ struct PairingView: View {
 
     enum CheckResult: Equatable {
         case paired(String)
-        case invalid
-        /// The address, for display. It is not this phone or a private network.
-        case notPrivate(String)
+        case refused(PairingProblem)
         case noAnswer(String)
     }
 
@@ -55,7 +53,7 @@ struct PairingView: View {
                     }
                     QRScanPanel { scanned in
                         fill(from: scanned)
-                        Task { await check() }
+                        if !address.isEmpty { Task { await check() } }
                     }
                     .frame(height: 200)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.button))
@@ -67,15 +65,15 @@ struct PairingView: View {
                         NumberBadge(number: 2)
                         Text("Or type the address").cardHeading()
                     }
-                    TextField("192.168.1.20:8080", text: $address)
+                    TextField("192.168.1.20:8090", text: $address)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.URL)
                         .textFieldStyle(PosterFieldStyle())
                         .accessibilityLabel("Car address")
-                    TextField("Code, if the dash shows one", text: $code)
-                        .textInputAutocapitalization(.characters)
+                    SecureField("Code, if the dash shows one", text: $code)
+                        .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textFieldStyle(PosterFieldStyle())
                         .accessibilityLabel("Pairing code, optional")
@@ -97,11 +95,7 @@ struct PairingView: View {
                     .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty || checking)
                 }
 
-                NoticeBox(heading: "No pairing password") {
-                    Text("Protocol v1 has no pairing check. Anyone on this network can read the state.")
-                }
-
-                Text("The phone only reads from the car. It never controls the warning.")
+                Text("The phone can read without a code. The car controls the warning.")
                     .font(.poSmall)
                     .foregroundStyle(theme.text)
             }
@@ -133,13 +127,9 @@ struct PairingView: View {
             NoticeBox(heading: "Paired") {
                 Text(text)
             }
-        case .invalid:
-            NoticeBox(heading: "Not an address") {
-                Text("Use an address like 192.168.1.20:8080.")
-            }
-        case .notPrivate(let shown):
-            NoticeBox(heading: "Not a private address") {
-                Text("\(shown) is refused. Only this phone or a private network address is accepted, like 192.168.1.20:8080.")
+        case .refused(let problem):
+            NoticeBox(heading: "Pairing refused") {
+                Text(problem.message)
             }
         case .noAnswer(let text):
             NoticeBox(heading: "No answer") {
@@ -160,16 +150,13 @@ struct PairingView: View {
     private func fill(from text: String) {
         switch PairingParser.check(text) {
         case .success(let info):
-            address = info.displayAddress
+            address = info.baseURL.absoluteString
             code = info.code ?? ""
-        case .failure(.notPrivate(let shown)):
-            // Show what the link or code asked for, and that it is refused.
-            address = shown
+        case .failure(let problem):
+            address = ""
             code = ""
             candidate = nil
-            result = .notPrivate(shown)
-        case .failure(.notAnAddress):
-            address = text
+            result = .refused(problem)
         }
     }
 
@@ -178,12 +165,8 @@ struct PairingView: View {
         switch PairingParser.check(address, typedCode: code) {
         case .success(let checked):
             info = checked
-        case .failure(.notPrivate(let shown)):
-            result = .notPrivate(shown)
-            candidate = nil
-            return
-        case .failure(.notAnAddress):
-            result = .invalid
+        case .failure(let problem):
+            result = .refused(problem)
             candidate = nil
             return
         }
@@ -195,7 +178,7 @@ struct PairingView: View {
         switch health {
         case .success(let reply):
             model.savePairing(info)
-            let codeText = info.code.map { " Code \($0)." } ?? ""
+            let codeText = info.code == nil ? " \(PairingInfo.settingsCodeNeeded)." : ""
             result = .paired("\(info.displayAddress). Car computer up \(Presenter.duration(ms: reply.uptimeMs)).\(codeText)")
         case .failure(.unreachable):
             result = .noAnswer("Nothing at \(info.displayAddress).")

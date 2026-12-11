@@ -2,12 +2,6 @@ import Foundation
 
 // The client rules from docs/STATE-PROTOCOL.md as a pure state machine.
 // Time is passed in (monotonic milliseconds) so tests drive it directly.
-//
-// 1. No event or heartbeat for 1,500 ms: LINK LOST. Never keep showing the
-//    last state as if live, and never show a stale clear.
-// 2. Malformed JSON or an unknown `v`: LINK ERROR.
-// 3. `seq` going backwards without a new `boot_id`: LINK ERROR.
-// 4. STATE_DOWN and RESTARTING: the last known state only with its age.
 
 /// What the stream transport reports to the monitor.
 public enum LinkInput: Sendable, Equatable {
@@ -23,10 +17,20 @@ public enum LinkInput: Sendable, Equatable {
     case protocolFault(String)
 }
 
+enum StreamResponse {
+    static func fault(status: Int, contentType: String?) -> LinkInput? {
+        guard status == 200 else { return .httpStatus(status) }
+        let mediaType = contentType?.split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false).first?
+            .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return mediaType == "text/event-stream" ? nil : .protocolFault("Not an event stream")
+    }
+}
+
 public enum LinkError: Sendable, Equatable {
     case malformed(String)
     case unsupportedVersion(Int?)
     case sequenceWentBackwards(from: Int, to: Int)
+    case sequenceContentChanged
     case httpStatus(Int)
     case protocolFault(String)
 }
@@ -114,14 +118,13 @@ public struct LinkMonitor: Sendable {
 
     private var startedAtMs = 0
     private var lastHeardMs: Int?
-    private var connectionUp = false
     private var connectionGeneration = 0
     private var awaitingState = true
     private var lastKnown: LastKnownState?
     private var error: LinkError?
     private var errorGeneration = 0
-    private var bootID: String?
-    private var lastSeq: Int?
+    /// The transport must close this connection when it receives a fault.
+    public var streamFailed: Bool { error != nil && errorGeneration == connectionGeneration }
 
     public init() {}
 
@@ -139,21 +142,18 @@ public struct LinkMonitor: Sendable {
         guard isRunning else { return }
         switch input {
         case .connectionOpened:
-            connectionUp = true
             connectionGeneration += 1
             awaitingState = true
         case .connectionClosed:
-            connectionUp = false
             awaitingState = true
         case .httpStatus(let code):
-            connectionUp = false
             awaitingState = true
             latch(.httpStatus(code))
         case .protocolFault(let reason):
-            connectionUp = false
             awaitingState = true
             latch(.protocolFault(reason))
         case .item(let item):
+            guard !streamFailed else { return }
             lastHeardMs = now
             if case .event(let event) = item, Self.stateEventTypes.contains(event.type) {
                 receiveState(event.data, at: now)
@@ -169,20 +169,15 @@ public struct LinkMonitor: Sendable {
         if let error { return .error(error) }
         let heard = lastHeardMs ?? startedAtMs
         let silent = now - heard >= Self.silenceLimitMs
-        guard let current else {
-            if silent {
-                return .lost(LostInfo(lastHeardMs: lastHeardMs, lastObject: nil, reconnecting: false, silentSinceMs: heard))
-            }
-            return .connecting
-        }
-        if silent || !connectionUp || awaitingState {
+        if silent {
             return .lost(LostInfo(
-                lastHeardMs: lastHeardMs,
-                lastObject: current.object,
-                reconnecting: connectionUp && awaitingState && !silent,
+                lastHeardMs: current?.confirmedAtMs ?? lastHeardMs,
+                lastObject: current?.object,
+                reconnecting: false,
                 silentSinceMs: heard
             ))
         }
+        guard !awaitingState, let current else { return .connecting }
         let outageContext = current.object.state.isOutage ? lastKnown : nil
         return .live(LiveInfo(object: current.object, receivedAtMs: current.receivedAtMs, lastKnown: outageContext))
     }
@@ -199,6 +194,7 @@ public struct LinkMonitor: Sendable {
     }
 
     private mutating func latch(_ reason: LinkError) {
+        awaitingState = true
         error = reason
         errorGeneration = connectionGeneration
     }
@@ -216,28 +212,25 @@ public struct LinkMonitor: Sendable {
             object = parsed
         }
 
-        // After an error, only a valid state on a newer connection clears it.
-        if error != nil {
-            guard connectionGeneration > errorGeneration else { return }
-        }
-
-        if let bootID, object.bootID == bootID, let lastSeq {
+        if let current, current.object.bootID == object.bootID {
+            let lastSeq = current.object.seq
             if object.seq < lastSeq {
                 latch(.sequenceWentBackwards(from: lastSeq, to: object.seq))
                 return
             }
             if object.seq == lastSeq {
-                // The same object again (for example the first event on a new
-                // connection). It confirms the current state.
+                guard current.object == object else {
+                    latch(.sequenceContentChanged)
+                    return
+                }
                 error = nil
                 awaitingState = false
-                if var state = current {
-                    state.confirmedAtMs = now
-                    current = state
-                }
+                var confirmed = current
+                confirmed.confirmedAtMs = now
+                self.current = confirmed
                 return
             }
-        } else if bootID != nil {
+        } else if current != nil {
             restartCount += 1
         }
 
@@ -247,8 +240,6 @@ public struct LinkMonitor: Sendable {
         if let previous = current, !previous.object.state.isOutage, previous.object.state != object.state {
             lastKnown = LastKnownState(object: previous.object, atMs: previous.confirmedAtMs)
         }
-        bootID = object.bootID
-        lastSeq = object.seq
         current = AcceptedState(object: object, receivedAtMs: now, confirmedAtMs: now)
         awaitingState = false
     }

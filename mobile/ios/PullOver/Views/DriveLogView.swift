@@ -99,7 +99,7 @@ private struct EpisodeCard: View {
                 if let pattern = SirenPattern(rawValue: episode.pattern), pattern != .none {
                     BrandChip(text: Presenter.patternWord(pattern))
                 }
-                if let label = Presenter.sourceLabel(StateSource(rawValue: episode.source)) {
+                if let label = SirenEpisodeRecord.storedSourceLabel(episode.source) {
                     BrandChip(text: label)
                 }
             }
@@ -137,7 +137,7 @@ private struct EpisodeCard: View {
         if let pattern = SirenPattern(rawValue: episode.pattern), pattern != .none {
             parts.append(Presenter.patternWord(pattern))
         }
-        if let label = Presenter.sourceLabel(StateSource(rawValue: episode.source)) {
+        if let label = SirenEpisodeRecord.storedSourceLabel(episode.source) {
             parts.append("\(label), not live data")
         }
         parts.append(episode.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))

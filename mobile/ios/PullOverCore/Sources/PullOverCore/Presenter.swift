@@ -77,7 +77,7 @@ public enum Presenter {
     public static let alertStepMs = 1_000
     public static let maxFlashesPerSecond = 3
 
-    public static func screen(for display: LinkDisplay, nowMs: Int) -> ScreenText {
+    public static func screen(for display: LinkDisplay, nowMs: Int, lastAccepted: AcceptedState? = nil) -> ScreenText {
         switch display {
         case .idle:
             return make(
@@ -108,9 +108,13 @@ public enum Presenter {
                 notices: info.reconnecting ? ["Reconnecting"] : [], reminder: watchTheDash
             )
         case .error(let error):
+            let recall = lastAccepted.flatMap { last in
+                guard recallOnLinkScreen.contains(last.object.state) else { return nil as String? }
+                return "Last heard: \(stateWord(last.object.state)), \(ago(ms: nowMs - last.confirmedAtMs))."
+            }
             return make(
                 key: "LINK_ERROR", tone: .link, shape: .error, word: "LINK ERROR",
-                line: "Bad data from the car. \(canNotWarn)",
+                line: "Bad data from the car. \(canNotWarn)", recall: recall,
                 facts: [ScreenFact("Error", linkErrorReason(error))], reminder: watchTheDash
             )
         case .live(let info):
@@ -183,11 +187,9 @@ public enum Presenter {
             ScreenFact("Boot", object.bootID),
             ScreenFact("Source", object.source.rawValue),
         ]
-        if let qnx = object.qnx { out.append(ScreenFact("System", qnx)) }
-        if let procs = object.procs {
-            for (name, pid) in procs.sorted(by: { $0.key < $1.key }) {
-                out.append(ScreenFact("pid \(name)", String(pid)))
-            }
+        out.append(ScreenFact("System", object.qnx))
+        for (name, pid) in object.procs.sorted(by: { $0.key < $1.key }) {
+            out.append(ScreenFact("pid \(name)", String(pid)))
         }
         return out
     }
@@ -207,12 +209,13 @@ public enum Presenter {
 
     /// The source chips for the label row. REPLAY and MIXED are labelled on
     /// every screen that shows them; a placeholder replay says so too.
-    public static func sourceChips(source: StateSource?, placeholder: Bool = false) -> [String] {
+    public static func sourceChips(source: StateSource?, placeholder: Bool = false, recalled: Bool = false) -> [String] {
         var chips: [String] = []
         switch source {
         case .replay: chips.append("REPLAY")
         case .mixed: chips.append("MIXED, \(mixedSuffix)")
-        case .live, nil: break
+        case .live: if recalled && !placeholder { chips.append("LIVE") }
+        case nil: break
         }
         if placeholder { chips.append(placeholderLabel) }
         return chips
@@ -262,6 +265,7 @@ public enum Presenter {
         case .unsupportedVersion(let v):
             if let v { "Unknown protocol version \(v)" } else { "No protocol version" }
         case .sequenceWentBackwards: "Messages arrived out of order"
+        case .sequenceContentChanged: "The same message number carried different data"
         case .httpStatus(let code): "Car computer answered HTTP \(code)"
         case .protocolFault(let reason): reason
         }

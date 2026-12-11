@@ -11,6 +11,7 @@ public enum SettingsRequest {
 }
 
 public enum SettingsAnswer: Sendable, Equatable {
+    case pairingCodeNeeded
     case accepted(reason: String?)
     case refused(reason: String?)
     case unexpectedStatus(Int)
