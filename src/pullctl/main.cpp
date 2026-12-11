@@ -396,8 +396,17 @@ int cmd_doctor() {
           "listener, mic and pullover are running", detail);
     std::printf("INFO the AI check (optional): %s pid=%d\n", alive(v.pid_classifier) ? "running" : "offline",
                 v.pid_classifier);
-    std::printf("INFO the stereo (optional): %s pid=%d ref=%s\n", alive(v.pid_tunes) ? "running" : "not running",
-                v.pid_tunes, proto::ref_name(v.ref));
+    // The state carries the stereo's pid only while the listener is using its reference,
+    // which it judges with each microphone block; the ring's own writer pid says whether
+    // tunes runs even before any sound comes in.
+    int e = 0;
+    int tpid = 0;
+    if (const proto::Ring* r = po::qnx::open_ring(proto::kRefRing, e)) {
+      tpid = r->h.writer_pid.load(std::memory_order_relaxed);
+      po::qnx::close_ring(r);
+    }
+    std::printf("INFO the stereo (optional): %s ring_writer=%d ref=%s\n", alive(tpid) ? "running" : "not running",
+                tpid, proto::ref_name(v.ref));
   }
   check(listening(8080), "the dash stream (bridge) accepts connections", "127.0.0.1:8080");
   std::printf("DOCTOR failed_checks=%d\n", bad);
