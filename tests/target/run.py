@@ -5,6 +5,7 @@
   python3 -I tests/target/run.py run <test> [--tag T]  run tests/target/<test>.sh in the guest
   python3 -I tests/target/run.py host-kat [--tag T]    build po_kat with the Mac's c++ and run it
   python3 -I tests/target/run.py host-test <name> [--tag T]  the same for tests/target/<name>.cpp
+  python3 -I tests/target/run.py host-py <name> [--tag T]    run tests/target/<name>.py on the Mac
 
 `run` writes evidence/target/<test>[-<tag>].log: the git commit and whether the tree was
 dirty, the guest command, the rc tools/guest.py returned (the script's own exit code; 124
@@ -118,6 +119,28 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
     return rc
 
 
+def host_py(name: str, tag: str | None) -> int:
+    """Run tests/target/<name>.py on the Mac (it drives the guest itself); log to evidence/."""
+    script = ROOT / "tests" / "target" / f"{name}.py"
+    if not script.exists():
+        print(f"no such test: {script}")
+        return 2
+    started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
+    head = git("rev-parse", "--short", "HEAD")
+    dirty = code_state()
+    q = subprocess.run([sys.executable, "-I", str(script)], cwd=ROOT, capture_output=True, text=True)
+    out, rc = q.stdout + q.stderr, q.returncode
+    log = ROOT / "evidence" / "target" / f"{name}{'-' + tag if tag else ''}.log"
+    log.write_text(
+        f"# test: tests/target/{name}.py on the host (Mac){'  tag: ' + tag if tag else ''}\n"
+        f"# started: {started}\n# commit: {head} (code under test {dirty})\n"
+        f"# run: python3 -I tests/target/{name}.py\n# rc: {rc}\n\n{out}"
+    )
+    print(out[-3000:])
+    print(f"{name}: rc={rc} log={log.relative_to(ROOT)}")
+    return rc
+
+
 def run(test: str, tag: str | None, timeout: int) -> int:
     script = ROOT / "tests" / "target" / f"{test}.sh"
     if not script.exists():
@@ -150,6 +173,8 @@ def main(argv: list[str]) -> int:
         return push()
     if argv[0] == "host-test" and len(argv) >= 2:
         return host_test(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None)
+    if argv[0] == "host-py" and len(argv) >= 2:
+        return host_py(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "host-kat":
         return host_kat(argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "run" and len(argv) >= 2:

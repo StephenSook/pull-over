@@ -53,6 +53,13 @@ po_start_tunes() {
     while [ $i -lt 10 ] && ! grep -q "tunes pid=" $L/tunes.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
 }
 
+# po_start_bridge: the HTTP state stream on port 8080 (the Mac sees it as 8090).
+po_start_bridge() {
+    nohup sudo -n python3 -c "$DETACH" $B/bridge > $L/bridge.log 2>&1 &
+    i=0
+    while [ $i -lt 10 ] && ! grep -q "bridge pid=" $L/bridge.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
+}
+
 show_prio() {
     for n in mic listener pullover; do
         sudo -n pidin -p $n -F "%a %b %N %U %p"
