@@ -121,11 +121,23 @@ print("E. right code with a stream open and 15 requests without a code held:", r
 bad += "202" not in right
 time.sleep(2)
 
-got_f = [request(wrong, "127.0.0.6")]
-time.sleep(0.85)
-got_f += at_once([(wrong, p) for p in ("127.0.0.7", "127.0.0.8", "127.0.0.9")])
-time.sleep(0.25)
-got_f += at_once([(wrong, p) for p in ("127.0.0.10", "127.0.0.11", "127.0.0.2", "127.0.0.3")])
+# Sent on a timetable without waiting for answers (a wrong code's answer comes after 1 s).
+plan = [(0.0, "127.0.0.6")] + [(0.85, p) for p in ("127.0.0.7", "127.0.0.8", "127.0.0.9")] + \
+       [(1.1, p) for p in ("127.0.0.10", "127.0.0.11", "127.0.0.2", "127.0.0.3")]
+got_f = [None] * len(plan)
+t0 = time.monotonic()
+
+
+def at(i, when, peer):
+    time.sleep(max(0.0, t0 + when - time.monotonic()))
+    got_f[i] = request(wrong, peer)
+
+
+ts = [threading.Thread(target=at, args=(i, w, p)) for i, (w, p) in enumerate(plan)]
+for t in ts:
+    t.start()
+for t in ts:
+    t.join()
 last7 = got_f[1:]
 compared = sum("401" in g for g in last7)
 print("F. wrong codes compared among the last 7 (sent within 0.25 s):", compared)

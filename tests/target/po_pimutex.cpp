@@ -62,7 +62,7 @@ void* holder(void* arg) {
   int policy = 0;
   sched_param now{};
   pthread_getschedparam(pthread_self(), &policy, &now);
-  r->seen = now.sched_priority;
+  r->seen = now.sched_curpriority;  // the running priority; sched_priority is the base one
   r->lock->unlock();
   return nullptr;
 }
