@@ -17,8 +17,11 @@ The recipe, so the image can be rebuilt (nothing from QNX is in this repo; licen
     (/dev/slm-po) on /proc/boot/pullover.xml. It does not wait for the root file system:
     everything the alert stack loads is in the boot image.
  4. Add our files (config/ifs/po-files.txt) and the SDP files we need
-    (config/ifs/po-sdp-files.txt: libc++ for the alert stack, the media disk driver) to
-    /proc/boot, and run mkifs.
+    (config/ifs/po-sdp-files.txt: libc++ for the alert stack, the media disk driver,
+    secpolpush) to /proc/boot. Compile our security policy (config/secpol/pullover.policy)
+    with the SDP's secpolcompile into /proc/boot/secpol.bin, the one place secpolpush and the
+    rest of the system look for it (it is pushed after boot, not at boot; slm-po.xml says why).
+    Run mkifs.
  5. Extract our image too and compare it with the quickstart's, entry by entry: every
     quickstart file and link must still be there with the same content. ELF program headers
     are compared with p_paddr zeroed, because mkifs writes each file's place in the image
@@ -126,6 +129,9 @@ for row in open(f"{work}/po/po-sdp-files.txt"):
         sys.exit(f"build_ifs_po: {full} is not in the SDP")
     out.append(f"[uid=0 gid=0 perms={perms}] {name}={full}")
     files += 1
+out += ["", "### Our security policy, compiled from config/secpol/pullover.policy",
+        f"[uid=0 gid=0 perms=0444] secpol.bin={work}/po/secpol.bin"]
+files += 1
 open(f"{work}/ifs-po.build", "w").write("\n".join(out) + "\n")
 print(f"buildfile lines={len(out)} files={files}")
 '''
@@ -216,7 +222,9 @@ def main() -> int:
             tar.add(ROOT / host, arcname=f"po/{Path(host).name}")
         for extra in ("slm-po.xml", "po-files.txt", "po-sdp-files.txt"):
             tar.add(ROOT / "config" / "ifs" / extra, arcname=f"po/{extra}")
+        tar.add(ROOT / "config" / "secpol" / "pullover.policy", arcname="po/pullover.policy")
     sh(f"mkdir -p {WORK}/x && tar -xf - -C {WORK}", stdin=buf.getvalue())
+    sh(f"secpolcompile -o {WORK}/po/secpol.bin {WORK}/po/pullover.policy")
     sh(f"dumpifs -x -d {WORK}/x {QUICKSTART}/ifs.bin >/dev/null 2>&1; test -f {WORK}/x/proc/boot/slm.cfg")
     r = sh(f"python3 -I - {WORK} {QUICKSTART}", stdin=INNER.encode())
     print(r.stdout.decode().strip())
@@ -227,7 +235,7 @@ def main() -> int:
 
     sh(f"rm -rf {WORK}/y && mkdir {WORK}/y && (dumpifs -x -d {WORK}/y {WORK}/ifs-po.bin >/dev/null 2>&1; true)")
     cmp = json.loads(sh(f"python3 -I - {WORK}/x {WORK}/y", stdin=COMPARE.encode()).stdout)
-    ours = {f"proc/boot/{r[0]}" for r in rows + sdp_rows}
+    ours = {f"proc/boot/{r[0]}" for r in rows + sdp_rows} | {"proc/boot/secpol.bin"}
     changed = [n for n in cmp["changed"] if n not in MAY_DIFFER]
     print(f"compare: quickstart entries={cmp['old']} files={cmp['old_files']} added={cmp['added']}")
     print(f"compare: changed (allowed)={[n for n in cmp['changed'] if n in MAY_DIFFER]}")

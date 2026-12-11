@@ -1,0 +1,121 @@
+# Pull Over: the security policy of our boot image (QNX secpol). Prototype, not for
+# real-world use.
+#
+# tools/build_ifs_po.py compiles this with secpolcompile into /proc/boot/secpol.bin of our
+# boot image. It is pushed after boot (secpolpush, tests/target/po_q2_secpol.sh), not at boot:
+# once a policy is in force SLM refuses to start any component without a type, and the
+# quickstart system's own components have none (config/ifs/slm-po.xml).
+#
+# Why: the stereo (tunes) and the AI check (classifier) run as the same user (1000), so a
+# user id cannot tell them apart. A type can. The listener, the microphone (mic), the AI check
+# and the stereo run with their own types (on -T). A channel takes the type of the process that
+# made it, so the listener's channel is po_listener_t: mic's type may connect to it (a pulse per
+# block) and the AI check's type (its hints), the stereo's type may not, so a compromised stereo
+# cannot even reach the listener's code.
+#
+# Everything else on the system runs untyped (the type "default"), as it did with no policy:
+# po_shm_init, pullover, the bridge, the gate and the system's own services. An untyped process
+# gets no ability from a policy, and connecting to a typed channel is an ability
+# (channel_connect), so an untyped process that is not root cannot reach the listener under
+# this policy (for example pullctl doctor run without sudo).
+
+type default;
+type po_listener_t;    # the listener (warning path)
+type po_mic_t;         # the microphone (warning path)
+type po_classifier_t;  # the AI check
+type po_tunes_t;       # the stereo
+
+# io-sock checks this ability on every socket call of a process that is not root; mic reads the
+# audio gate over a local socket.
+ability network/jailroot;
+
+# The untyped rest of the system keeps working as it did with no policy. The policy is
+# pushed early in boot, before the system's own services (pci-server, the disk drivers,
+# io-sock) attach their paths, so untyped processes may attach any path with every file type
+# secpolcompile knows. Both are needed: with only "/..." pci-server failed at boot, and with
+# only the prefixed forms our own SLM instance could not register /dev/slm-po.
+allow_attach default {
+    /...
+    all+:/...
+    link+:/...
+    pipe+:/...
+    shmem+:/...
+    mqueue+:/...
+    mq+:/...
+    socket+:/...
+    sem+:/...
+    photon+:/...
+    dumper+:/...
+    mount+:/...
+    tymem+:/...
+};
+allow_link default /...;
+
+# The listener publishes its name and mic its device; each channel has its process's type.
+allow_attach po_listener_t /dev/name/local/po_listener;
+allow_attach po_mic_t /dev/mic;
+# No rule for any other path: after it drops to its user, the listener checks that it can no
+# longer attach one (/dev/listener_probe) and the policy refuses it (src/qnx/ability.cpp).
+
+# Who may connect to the listener's channel: the listener itself (its own pulses), mic (a
+# pulse every block) and the AI check (its hints). No rule names po_tunes_t: the stereo may not.
+allow po_listener_t self : channel connect;
+allow po_mic_t po_listener_t : channel connect;
+allow po_classifier_t po_listener_t : channel connect;
+
+# The others send pulses to their own channels (their block timers).
+allow po_mic_t self : channel connect;
+allow po_classifier_t self : channel connect;
+allow po_tunes_t self : channel connect;
+
+# The abilities each typed process uses, measured from a kernel trace of its start with
+# security events on (tracelogger -a, untyped, before this policy): while root, its own user
+# and group (and group 0, which setgroups checks), a public channel, and on the warning path
+# its priority (69 or 70), the right to change its own abilities (each keeps its priority
+# range after the drop, src/qnx/ability.cpp) and, for mic, attaching /dev/mic. After the drop
+# to their own users they keep a public channel, the warning path its priority range, and
+# mic its sockets. Everything else they lock away themselves.
+allow po_listener_t self : ability {
+    setuid:1001
+    setgid:0,1001
+    priority:69
+    able_priv
+    public_channel
+};
+allow po_listener_t self : ability {
+    nonroot
+    priority:1-69
+    public_channel
+};
+allow po_mic_t self : ability {
+    setuid:1001
+    setgid:0,1001
+    priority:70
+    pathspace
+    able_priv
+    public_channel
+};
+allow po_mic_t self : ability {
+    nonroot
+    priority:1-70
+    public_channel
+    network/jailroot
+};
+allow po_classifier_t self : ability {
+    setuid:1000
+    setgid:0,1000
+    public_channel
+};
+allow po_classifier_t self : ability {
+    nonroot
+    public_channel
+};
+allow po_tunes_t self : ability {
+    setuid:1000
+    setgid:0,1000
+    public_channel
+};
+allow po_tunes_t self : ability {
+    nonroot
+    public_channel
+};

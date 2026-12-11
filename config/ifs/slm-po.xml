@@ -12,6 +12,12 @@
   too, so our logs have somewhere to go. (clear="login": with the default, SLM added our
   LD_LIBRARY_PATH after the boot script's, and the boot script's, which names /system/lib, won.)
 
+  Our security policy (/proc/boot/secpol.bin, from config/secpol/pullover.policy) is in the
+  boot image but is not pushed at boot: once a policy is in force, SLM refuses to start any
+  component that has no security type, and the quickstart system's own components (pci-server,
+  the disk drivers, io-sock, the console) have none, so the system did not boot when we
+  pushed it here. tests/target/po_q2_secpol.sh pushes it after boot instead.
+
   It is started once and not repaired: the alert stack's own restarts happen inside
   /dev/slm-po, and an on-target test can stop the whole stack and run its own copy
   (tests/target/lib.sh po_stop).

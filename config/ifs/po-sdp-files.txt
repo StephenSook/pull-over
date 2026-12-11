@@ -10,3 +10,6 @@ po-lib/libc++.so.2 usr/lib/libc++.so.2.0 0555
 # The stereo's media disk driver (AHCI). Its libraries (libcam, libpci, libsecpol, io-blk.so,
 # cam-disk.so, fs-qnx6.so) are already in the quickstart boot image.
 devb-ahci sbin/devb-ahci 0555
+# Pushes our security policy (/proc/boot/secpol.bin) into the kernel. Not run at boot
+# (config/ifs/slm-po.xml says why); tests/target/po_q2_secpol.sh runs it after boot.
+secpolpush bin/secpolpush 0555
