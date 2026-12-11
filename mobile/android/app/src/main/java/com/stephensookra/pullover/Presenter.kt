@@ -50,6 +50,16 @@ object Presenter {
     const val REF_LOST_NOTICE = "Stereo reference lost, listening on the raw mic"
     const val PLACEHOLDER_LABEL = "PLACEHOLDER, not a QNX run"
 
+    /** The words for source NONE: the car has no input selected. */
+    const val NO_INPUT_LABEL = "No input"
+
+    /** The short word for a source that is not LIVE, for a notification. Null for LIVE. */
+    fun sourceWord(source: Source): String? = when (source) {
+        Source.LIVE -> null
+        Source.REPLAY, Source.MIXED -> source.name
+        Source.NONE -> NO_INPUT_LABEL
+    }
+
     /** Where the bundled recorded run was made, and that its sound was recorded. */
     const val RECORDED_DETAIL =
         "QNX 8.0 guest in QEMU on a Mac. A recorded clip was played into the guest, not a live microphone."
@@ -129,6 +139,7 @@ object Presenter {
         when (source) {
             Source.REPLAY -> labels += if (recordedMixed) "REPLAY, $MIXED_SUFFIX" else "REPLAY"
             Source.MIXED -> labels += "MIXED, $MIXED_SUFFIX"
+            Source.NONE -> labels += NO_INPUT_LABEL
             Source.LIVE -> Unit
         }
         if (recording != null) labels += recording
@@ -165,7 +176,7 @@ object Presenter {
      * where it can not warn starts with "Watch the dash": a closed notification shows one line.
      */
     fun notification(view: DriveView): NotificationWords {
-        val label = view.source.name.takeIf { view.source != Source.LIVE }
+        val label = sourceWord(view.source)
         val frame = view.frame
         val (word, text) = when {
             view.link == Link.CONNECTING -> "CONNECTING" to "Looking for the car."

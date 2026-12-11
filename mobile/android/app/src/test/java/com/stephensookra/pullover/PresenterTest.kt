@@ -88,6 +88,29 @@ class PresenterTest {
         assertEquals(listOf("REPLAY"), screen(siren.copy(source = Source.REPLAY)).labels)
     }
 
+    @Test fun aStateWithNoInputSelectedSaysNoInput() {
+        // source NONE: the car has no input selected. The words are "No input", never the raw value.
+        assertEquals(listOf("No input"), Presenter.labels(Source.NONE))
+        assertEquals("No input", Presenter.sourceWord(Source.NONE))
+        assertNull(Presenter.sourceWord(Source.LIVE))
+        assertEquals("REPLAY" to "MIXED", Presenter.sourceWord(Source.REPLAY) to Presenter.sourceWord(Source.MIXED))
+        val memory = LinkMemory(0, frameAtMs = 0)
+        for (warning in Warning.entries) {
+            val view = Presenter.screen(DriveView(Link.STATE, frame(warning).copy(source = Source.NONE), Source.NONE), memory, 0)
+            assertEquals(warning.name, listOf("No input"), view.labels)
+            // The label never replaces the state: the word and its line are the same as with a live source.
+            val live = Presenter.screen(DriveView(Link.STATE, frame(warning), Source.LIVE), memory, 0)
+            assertEquals(warning.name, live.word to live.line, view.word to view.line)
+        }
+        assertEquals(
+            NotificationWords("NO SOUND", "Watch the dash. The mic hears nothing. No warnings now.", "No input"),
+            Presenter.notification(DriveView(Link.STATE, frame(Warning.NO_SOUND).copy(source = Source.NONE), Source.NONE)),
+        )
+        // The drive log keeps the same words.
+        assertEquals("No input", Presenter.logSource(Source.NONE))
+        assertEquals(listOf("No input"), Presenter.logLabels(Presenter.logSource(Source.NONE)))
+    }
+
     @Test fun aRecordedQnxRunNamesItsRecordingOnEveryScreenAndInTheLog() {
         val name = "Recorded QNX run: wow-siren-under-music"
         assertEquals(name, Presenter.recordedLabel("wow-siren-under-music.jsonl"))

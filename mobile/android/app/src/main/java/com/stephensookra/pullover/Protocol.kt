@@ -17,7 +17,8 @@ enum class Trend { closer, passing, steady, unknown }
 enum class Reference { OK, LOST, NONE }
 enum class Ai { ON, OFF, OFFLINE }
 enum class Side { right, left }
-enum class Source { LIVE, REPLAY, MIXED }
+/** Where the sound comes from. NONE: no input is selected on the car, shown as "No input". */
+enum class Source { LIVE, REPLAY, MIXED, NONE }
 
 data class StateFrame(
     val sequence: Long,

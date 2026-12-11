@@ -184,7 +184,7 @@ class DriveAlert(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE,
         )
         // A word and the one action, in the words of the dash. The phone is never the safety path.
-        val sourceLabel = if (frame.source == Source.LIVE) "" else "${frame.source.name} | "
+        val sourceLabel = Presenter.sourceWord(frame.source)?.let { "$it | " }.orEmpty()
         val text = "${Presenter.action(frame.side)}. ${Presenter.WATCH_THE_DASH}."
         val notification = NotificationCompat.Builder(context, ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_pullover)
