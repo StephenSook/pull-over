@@ -1,16 +1,16 @@
 # Pull Over for iPhone: App Store release
 
-Status on 11 Dec 2026: build 2 is archived, exported and checked. It is **not uploaded and not submitted**. Only Stephen uploads it, submits it for review and picks the release option. Build 1 was never uploaded; it is set aside in `~/dev/_release/pull-over/superseded-build-1/` and must not be used.
+Status on 11 Dec 2026: **build 3 is the one to upload.** It is archived, exported and checked, and it is **not uploaded and not submitted**. Only Stephen uploads it, submits it for review and picks the release option. Builds 1 and 2 were never uploaded; they are set aside in `~/dev/_release/pull-over/superseded-build-1/` and `superseded-build-2/` and must not be used.
 
 ## 1. The build
 
 | Item | Value |
 |---|---|
-| Version and build | **0.1.0 (2)** |
-| Code | commit `3a4bcff` on `lane/ios-release-2`. Later commits change only this file |
-| Archive | `~/dev/_release/pull-over/PullOver-0.1.0-2.xcarchive` (this Mac only, not in the repo), created 11 Dec 2026 01:18 EST |
-| App Store IPA | `~/dev/_release/pull-over/export-appstore-2/PullOver.ipa`, 1,820,734 bytes, SHA-256 `532df008b065cb25a8126cc460fc6b452d8aa5f43237618ec71932875a9f62a3` |
-| Development IPA, same archive | `~/dev/_release/pull-over/export-development-2/PullOver.ipa` (for a physical iPhone; its executable without the signature is byte-identical to the App Store one) |
+| Version and build | **0.1.0 (3)** |
+| Code | commit `b6f995c` on `lane/ios-release-3`. Later commits change only this file |
+| Archive | `~/dev/_release/pull-over/PullOver-0.1.0-3.xcarchive` (this Mac only, not in the repo), created 11 Dec 2026 05:03 EST |
+| App Store IPA | `~/dev/_release/pull-over/export-appstore-3/PullOver.ipa`, 1,820,759 bytes, SHA-256 `1c4c43763f60432c2fd2f7e386acc525fe64d31a1953d0e990a3cfb3760bf644` |
+| Development IPA, same archive | `~/dev/_release/pull-over/export-development-3/PullOver.ipa` (for a physical iPhone; its executable without the signature is byte-identical to the App Store one) |
 | Toolchain | Xcode 27.2 (27B52), iOS 27.2 SDK, minimum iOS 18.0, arm64, iPhone only (`UIDeviceFamily` [1] in the app and the extension) |
 | Signing | Apple Distribution (team Y8XVCMLQCZ), "iOS Team Store Provisioning Profile" for the app and the Live Activity extension. Entitlements: time-sensitive notifications; `get-task-allow` false |
 | Bundle ids | `com.stephensookra.pullover`, `com.stephensookra.pullover.LiveActivity` (both registered by Xcode on 11 Dec 2026) |
@@ -20,10 +20,10 @@ Rebuild the same way:
 ```
 cd mobile/ios
 xcodebuild archive -project PullOver.xcodeproj -scheme PullOver -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath ~/dev/_release/pull-over/PullOver-0.1.0-2.xcarchive \
+  -destination 'generic/platform=iOS' -archivePath ~/dev/_release/pull-over/PullOver-0.1.0-3.xcarchive \
   -allowProvisioningUpdates
 cd ~/dev/_release/pull-over
-xcodebuild -exportArchive -archivePath PullOver-0.1.0-2.xcarchive -exportPath export-appstore-2 \
+xcodebuild -exportArchive -archivePath PullOver-0.1.0-3.xcarchive -exportPath export-appstore-3 \
   -exportOptionsPlist ExportOptions-appstore.plist -allowProvisioningUpdates
 ```
 
@@ -38,7 +38,8 @@ xcodebuild -exportArchive -archivePath PullOver-0.1.0-2.xcarchive -exportPath ex
 - The only URLs in the binary are the privacy policy and the support page.
 - `codesign --verify --deep --strict` passes on this Mac.
 - `UIDeviceFamily` is [1] (iPhone) in the app and the extension. An earlier archive said [1, 2]; fixed in 2930734.
-- `CFBundleVersion` is 2 in the app and the extension.
+- `CFBundleVersion` is 3 in the app and the extension.
+- The notices read "AI check offline. The audio detector runs without it" and "Stereo reference lost. Using unfiltered input"; "warnings still work" and "raw mic" are not in the binary.
 - The words "safety system" are not in either binary; "Advisory only" is.
 
 ## 2. Before Stephen uploads
@@ -52,8 +53,8 @@ xcodebuild -exportArchive -archivePath PullOver-0.1.0-2.xcarchive -exportPath ex
 ```
 cd ~/dev/_release/pull-over
 ASC_ISSUER_ID="$(security find-generic-password -s asc-issuer-id -w)"
-xcrun altool --validate-app -f export-appstore-2/PullOver.ipa --api-key 2V4MZFQBMF --api-issuer "$ASC_ISSUER_ID"
-xcrun altool --upload-app -f export-appstore-2/PullOver.ipa --api-key 2V4MZFQBMF --api-issuer "$ASC_ISSUER_ID"
+xcrun altool --validate-app -f export-appstore-3/PullOver.ipa --api-key 2V4MZFQBMF --api-issuer "$ASC_ISSUER_ID"
+xcrun altool --upload-app -f export-appstore-3/PullOver.ipa --api-key 2V4MZFQBMF --api-issuer "$ASC_ISSUER_ID"
 ```
 
    Check the exit code and the "No errors uploading" line. An accepted upload is not a processed build: wait until the build shows in App Store Connect (TestFlight tab) as ready, then select it on the version page.
@@ -76,7 +77,7 @@ Write nothing in the listing that the fact sheet does not support. In particular
 | Copyright | 2026 Stephen Sookra |
 | App Privacy | Data Not Collected |
 | Content rights | Yes, it contains third-party content, and you have the rights: two fonts (Barlow Condensed, Inter Tight) under SIL OFL 1.1, with their licence files in the app. The demo drive is our own recording |
-| Export compliance | Build 2 sets `ITSAppUsesNonExemptEncryption` to NO in the Info.plist. App Store Connect's response is not recorded here. The app uses only encryption built into iOS (no HTTPS of its own at all) |
+| Export compliance | Build 3 sets `ITSAppUsesNonExemptEncryption` to NO in the Info.plist. App Store Connect's response is not recorded here. The app uses only encryption built into iOS (no HTTPS of its own at all) |
 | Sign-in | Not required |
 
 Keywords (100 max, 88 used):
@@ -139,14 +140,14 @@ Contact for App Review: Stephen's name, email and phone in international format 
 
 ## 4. Screenshots
 
-Taken from build 2 (Debug, same code as the archive, commit `3a4bcff`) by `PullOverUITests/AppStoreScreenshots.swift`, which waits for each state of the real demo drive and then takes the screenshot. Kept outside the repo in `~/dev/_release/pull-over/screenshots/`.
+Screenshot 04 was retaken from build 3 (Debug, same code as the archive, commit `b6f995c`), because it shows the stereo notice whose words changed. The other six were taken from build 2 (commit `3a4bcff`); build 3 changes nothing they show (the recording never has the AI check offline). All were taken by `PullOverUITests/AppStoreScreenshots.swift`, which waits for each state of the real demo drive and then takes the screenshot. Kept outside the repo in `~/dev/_release/pull-over/screenshots/`.
 
 | File | 6.9-inch (1320 x 2868, iPhone 18 Pro Max) | 6.5-inch (1284 x 2778, iPhone 14 Plus) |
 |---|---|---|
 | `01-home.png`: pair or play the demo, "Prototype, not for real-world use" | yes | yes |
 | `02-demo-listening.png`: LISTENING with REPLAY and "Recorded QNX run" | yes | yes |
 | `03-siren.png`: SIREN, PULL OVER RIGHT | yes | yes |
-| `04-siren-stereo-gone.png`: SIREN again after the stereo reference was lost. The screen's wording is "Stereo reference lost, listening on the raw mic", which means unfiltered input. The input was a recorded clip, not a microphone | yes | yes |
+| `04-siren-stereo-gone.png` (build 3): SIREN again after the stereo reference was lost, with the notice "Stereo reference lost. Using unfiltered input". The input was a recorded clip, not a microphone | yes | yes |
 | `05-details.png`: Details with the replay source | yes | yes |
 | `06-settings.png`: Settings | yes | yes |
 | `07-drive-log.png`: the drive log after the demo, each siren labelled REPLAY and "Replayed" | yes | yes |
@@ -166,7 +167,7 @@ xcrun xcresulttool export attachments --path <result>.xcresult --output-path <fo
 
 ## 5. Pre-submission audit
 
-Checked against the pre-submission checklist on 11 Dec 2026, then again after a Codex claims audit of this file and PRIVACY.md, and again for build 2. The test cases are committed. The simulator, physical-device and signing checks below were run on this Mac and have no committed run receipt, and App Store Connect's responses are not recorded. 56 items: PASS 28, FAIL then FIXED 9 (items 2, 3, 7, 9, 20, 21, 54, 55, 56; item 21 is fixed by item 2's change), N/A 11, ACCEPTED 1, OPEN 7 (decisions or steps for Stephen, section 7).
+Checked against the pre-submission checklist on 11 Dec 2026, then again after a Codex claims audit of this file and PRIVACY.md, and again for builds 2 and 3. The test cases are committed. The simulator, physical-device and signing checks below were run on this Mac and have no committed run receipt, and App Store Connect's responses are not recorded. 57 items: PASS 28, FAIL then FIXED 10 (items 2, 3, 7, 9, 20, 21, 54, 55, 56, 57; item 21 is fixed by item 2's change), N/A 11, ACCEPTED 1, OPEN 7 (decisions or steps for Stephen, section 7).
 
 | # | Item | Result | Evidence |
 |---|---|---|---|
@@ -198,8 +199,8 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 | 26 | Personal data to a third-party AI | N/A | the app sends nothing to any AI service |
 | 27 | In-app purchases | N/A | free, none |
 | 28 | User-generated content | N/A | none |
-| 29 | Distribution build settings | PASS | 0.1.0 (2), Release, Xcode 27.2, iOS 27.2 SDK, `get-task-allow` false, distribution-signed, `codesign --verify` passes (checked on this Mac, no committed receipt) |
-| 30 | The exact archived build on a physical iPhone (HR260) | OPEN | build 2 is installed on Stephen's iPhone; Stephen does the cold launch (section 6) |
+| 29 | Distribution build settings | PASS | 0.1.0 (3), Release, Xcode 27.2, iOS 27.2 SDK, `get-task-allow` false, distribution-signed, `codesign --verify` passes (checked on this Mac, no committed receipt) |
+| 30 | The exact archived build on a physical iPhone (HR260) | OPEN | build 3 is installed on Stephen's iPhone; Stephen does the cold launch on build 3 (section 6) |
 | 31 | VoiceOver labels | PASS | the warning is one VoiceOver element with the state word, action, line and notices (`WarningBoard.swift`, `main`); chip rows and buttons are labelled; the UI tests reach the controls they use (Play demo drive, Details, Close, End demo drive, Pair with a car, Car address, Check and pair, Cancel, Settings, Privacy policy, Get help) by their labels |
 | 32 | Dynamic Type | PASS | brand screens use the type scale; the warning screen scales its small text up to a cap (`BoardMetrics.textScale`) |
 | 33 | Never colour alone | PASS | every state has a word, a shape and a tone (`WarningBoard.swift` header, `StateShapes.swift`) |
@@ -226,23 +227,25 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 | 54 | Privacy policy matches the code | FIXED | five statements corrected after a Codex claims audit: backups, the code sent to the car, Keychain after deletion, what works without each permission, what the log stores (e07d8dc) |
 | 55 | Fact sheet: millisecond figures from the recording | FIXED | a demo drive shows no time reading: "Sound: fresh/late" (late uses the PREREG late-block rule, as `web/shared/blocks.ts`), Details "shown live only", log rows "Replayed", Live Activity "Sound: fresh/late" (d49f057, 4792976; `ReplayWordsTests` checks every frame of the shipped run). A live drive keeps the readings |
 | 56 | Fact sheet: "safety system" | FIXED | the app says "Advisory only." (b69e2d6; `PresenterTests.theAdvisoryLineIsAdvisoryOnly`); not in the binary |
+| 57 | Notices promise only what is true | FIXED | a filmed run showed that with the AI helper stopped, a siren mixed under music raised no warning. The notices are now the web dash's words: "AI check offline. The audio detector runs without it" and "Stereo reference lost. Using unfiltered input" (931255a, b6f995c; `aiOfflineAndRefLostAreNoticesNotStates` fails on "warnings still work" or "raw mic"); neither old phrase is in the build 3 binary |
 
 ## 6. Physical iPhone
 
-These are notes from the session on this Mac, not committed run records. The committed record does not establish a completed physical build-2 run, a live QNX connection, or App Store Connect's response.
+These are notes from the session on this Mac, not committed run records. The committed record does not establish a completed physical build-3 run, a live QNX connection, or App Store Connect's response.
 
 - 11 Dec 2026 00:12 EST: a development copy of an earlier build of this app installed on Stephen's iPhone 17 Pro (iOS 27.2.1, over the local network), cold-launched, and was still running 8 s later.
-- 01:28 EST: the development re-export of **build 2** (its executable without the signature is byte-identical to the App Store IPA's) is installed on that iPhone, with no earlier copy and no saved data. The phone reports Pull Over 0.1.0 (2). Its launch was refused because the phone was locked.
-- **Stephen does the HR260 check on build 2, not build 1:** unlock the iPhone, open Pull Over, tap Play demo drive, watch it reach SIREN and "Demo drive finished", and feel the haptic pattern. Write the result here.
+- 01:28 EST: build 2's development copy was installed; it was never launched (phone locked). Build 2 is superseded.
+- 05:09 EST: the development re-export of **build 3** (its executable without the signature is byte-identical to the App Store IPA's) replaced it on that iPhone, with no saved data. The phone reports Pull Over 0.1.0 (3). Its launch was refused because the phone was locked.
+- **Stephen does the HR260 check on build 3, not on builds 1 or 2:** unlock the iPhone, open Pull Over, tap Play demo drive, watch it reach SIREN and "Demo drive finished", and feel the haptic pattern. Write the result here.
 - Not yet checked on a physical iPhone: haptics feel, camera scanning, the Lock Screen alert, the Dynamic Island, the local network prompt, and any link to the car computer. The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
 
 ## 7. What Stephen still has to decide or do
 
-Decided for you by the coordinator: a demo drive shows no millisecond figures (it says "Sound: fresh" or "Sound: late"), and the app says "Advisory only." instead of "Advisory, not a safety system." Everything below is yours.
+Decided for you by the coordinator: a demo drive shows no millisecond figures (it says "Sound: fresh" or "Sound: late"); the app says "Advisory only." instead of "Advisory, not a safety system."; and the two notices use the web dash's words ("AI check offline. The audio detector runs without it", "Stereo reference lost. Using unfiltered input"). Everything below is yours.
 
-1. **Check build 2 on your iPhone.** Unlock it, open Pull Over and play the demo drive (section 6). Do this before you upload.
+1. **Check build 3 on your iPhone.** It is already installed. Unlock the phone, open Pull Over and play the demo drive (section 6). Do this before you upload.
 2. **Make the app record.** In App Store Connect, add a new iOS app: name Pull Over, language English (U.S.), bundle ID `com.stephensookra.pullover`, SKU `pullover-ios`.
-3. **Upload build 2.** Run the two commands in section 2. Use `export-appstore-2`, never the build 1 folder.
+3. **Upload build 3.** Run the two commands in section 2. Use `export-appstore-3`, never a superseded folder.
 4. **Pick the release option.** We recommend "Manually release this version", so the app goes live only when you choose.
 5. **Support link.** Is the GitHub issues page fine, or do you want an email address there?
 6. **France.** Leave France out of the countries? We recommend yes, because the app declares no export encryption.
