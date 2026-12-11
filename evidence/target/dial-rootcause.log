@@ -1,0 +1,54 @@
+# test: tests/target/dial.sh  tag: rootcause
+# started: 2026-12-10 22:09:37 EST
+# commit: ea242d9 (code under test clean)
+# guest command: sh /tmp/po/tests/dial.sh
+# rc: 0
+
+po_dial none uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial gate uid=1000 procmgr_ability rc=0
+  socket: errno=1 (Operation not permitted)
+po_dial deny:spawn uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:fork uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:prot_exec uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:pgrp uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:map_fixed uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:rconstraint uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:public_channel uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:runstate_burst uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:prot_write_and_exec uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:untrusted_exec uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:sigev_thread uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:channel_connect uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:connection uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+po_dial deny:network/jailroot uid=1000 procmgr_ability rc=0
+  socket: errno=1 (Operation not permitted)
+po_dial allow:network/jailroot uid=1000 procmgr_ability rc=0
+  socket: ok; connect: Connection refused
+== abilities nonroot holds by default (a plain qnxuser process)
+                  spawn  RN--
+                   fork  RN--
+              prot_exec  RN--
+                   pgrp  RN--
+              map_fixed  RN--
+            rconstraint  RN--
+         public_channel  RN--
+         runstate_burst  RN--
+    prot_write_and_exec  RN--
+         untrusted_exec  RN--
+           sigev_thread  RN--
+       network/jailroot  RN--
+DIAL verdict unexpected=0 rc=0
