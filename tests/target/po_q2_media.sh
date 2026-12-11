@@ -37,7 +37,7 @@ echo "== mode=$mode"
 if [ "$mode" != boot ]; then
     po_stop
     # The media driver, as the boot image starts it (config/slm/pullover.xml po-media).
-    sudo -n /proc/boot/devb-ahci cam pnp,user=20:20 disk name=media blk automount=media0:/media:qnx6 > $L/devb-ahci.log 2>&1
+    sudo -n $(po_t po-media) /proc/boot/devb-ahci cam pnp,user=20:20 disk name=media blk automount=media0:/media:qnx6 > $L/devb-ahci.log 2>&1
 fi
 i=0
 while [ $i -lt 20 ] && [ ! -d /media/tunes ]; do sleep 1; i=$((i + 1)); done
@@ -54,9 +54,9 @@ if [ "$mode" = boot ]; then
 else
     po_start
     if [ "$mode" = loaded ]; then
-        nohup sudo -n python3 -c "$DETACH" $B/tunes /media/tunes > $L/tunes.log 2>&1 &
+        nohup sudo -n python3 -c "$DETACH" $(po_t po-tunes) $B/tunes /media/tunes > $L/tunes.log 2>&1 &
     else
-        nohup sudo -n python3 -c "$DETACH" $B/tunes --stream /media/tunes > $L/tunes.log 2>&1 &
+        nohup sudo -n python3 -c "$DETACH" $(po_t po-tunes) $B/tunes --stream /media/tunes > $L/tunes.log 2>&1 &
     fi
     sleep 4
 fi

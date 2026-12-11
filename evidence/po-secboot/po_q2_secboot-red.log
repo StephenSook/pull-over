@@ -1,0 +1,90 @@
+# test: tests/target/po_q2_secboot.sh  tag: red
+# started: 2026-12-11 16:04:50 EST
+# commit: 3099137 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=a5dc3b4401ea87f0b8d8cb0723def285907205476304457504808605f4cb7ebe
+# guest command: sh /tmp/po/tests/po_q2_secboot.sh
+# rc: 1
+
+== is a policy in force? (secpol -Q; nothing is pushed here)
+ls: /proc/boot/secpol-boot: No such file or directory
+policy id:0
+FAIL no policy in force (secpol -Q rc=0)
+FAIL the boot image's listener does not run in po_listener_t
+FAIL the boot image's mic does not run in po_mic_t
+FAIL the boot image's classifier does not run in po_classifier_t
+FAIL the boot image's tunes does not run in po_tunes_t
+== the system's own services and our stack
+running procnto-smp-instr x1
+running slogger2 x1
+running pci-server x1
+running devb-eide x1
+running devc-ser8250 x1
+running io-sock x1
+running random x1
+running pipe x1
+running dumper x1
+running devc-pty x1
+running mqueue x1
+running fsevmgr x1
+running slm x2
+running pullover x1
+running listener x1
+running mic x1
+running classifier x1
+running tunes x1
+running bridge x1
+running pogate x1
+running devb-ahci x1
+== which type: the login session and a system service
+   20484 -                proc/boot/pci-server                                                             
+   40972 -                proc/boot/devb-eide                                                              
+   90131 -                system/bin/io-sock                                                               
+  163865 -                system/bin/qconn                                                                 
+  622627 -                usr/bin/sshd                                                                     
+FAIL this test's login shell is not in login_t
+FAIL usr/bin/sshd is not in login_t
+FAIL system/bin/qconn is not in login_t
+PASS devb-eide runs in default
+== the warning path: a recorded song, then a recorded siren
+status state=LISTENING block_state=LISTENING mic_seq=48 pattern=none ref=OK ai=ON source=REPLAY listener=28679 mic=28681 pullover=28678 classifier=28682 tunes=28683 hints=0 blocks=47 late=0 dropped=0
+PASS LISTENING on the song (source rc=0)
+PASS the AI check reaches the listener (ai=ON)
+event seq=54 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=61 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+== the policy: the AI check's type and the stereo's type, both user 1000
+on: Not supported (/tmp/po/bin/po_secpol)
+FAIL the AI check's type was not let through
+on: Not supported (/tmp/po/bin/po_secpol)
+FAIL the stereo's type was not refused
+FAIL no channel_connect DENY event for po_secpol (pid none; tracelogger rc=0)
+== a login user (not root, type login_t) cannot register a path
+attach path=/dev/po_secboot_probe uid=1000 euid=1000 result=refused errno=1 (Operation not permitted)
+PASS an ordinary user cannot attach a path (EPERM, not root), as with no policy
+on: Not supported (/tmp/po/bin/po_attach)
+FAIL control: the probe could not attach as root in default (rc=1)
+root in login_t: attach path=/dev/po_secboot_root uid=0 euid=0 result=ok errno=0 (-) (printed, not checked)
+== tools through sudo
+PASS sudo pidin works
+PASS sudo slog2info works
+INFO the stereo (optional): running ring_writer=28683 ref=OK
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS sudo pullctl doctor passes
+== pullctl doctor without sudo (printed, not checked)
+pullctl doctor as qnxuser rc=0
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=28678
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PO_Q2_SECBOOT failed_checks=12

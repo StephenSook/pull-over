@@ -1,0 +1,13 @@
+# build: python3 -I tools/build_ifs_po.py --out <po-b guest dir>/ifs-po-sb.bin --gate-port 7272 --secpol-boot
+# commit: a9a9493 (code under test clean); the later commit 3099137 changes only
+# tests/target/po_q2_secboot.sh, which is not in the image
+# the guest copies ifs-po-sb.bin to ifs-po.bin before it boots; the logs' headers give the same SHA-256
+
+gate: this image's gate dials Mac port 7272
+secpol-boot: our SLM components typed po-shm-init=default, po-pullover=default, po-listener=po_listener_t, po-mic=po_mic_t, po-classifier=po_classifier_t, po-pci=default, po-media=default, po-tunes=po_tunes_t, po-net=default, po-bridge=default, po-gate=default
+secpol-boot: policy pushed in the boot script; 24 system SLM components typed: *=default, console=login_t, qconn=login_t, ssh=login_t
+buildfile lines=316 files=77
+compare: quickstart entries=107 files=69 added=['proc/boot/bridge', 'proc/boot/classifier', 'proc/boot/devb-ahci', 'proc/boot/listener', 'proc/boot/mic', 'proc/boot/po-lib/libc++.so.2', 'proc/boot/po_shm_init', 'proc/boot/pogate', 'proc/boot/pullctl', 'proc/boot/pullover', 'proc/boot/pullover.xml', 'proc/boot/secpol-boot', 'proc/boot/secpol.bin', 'proc/boot/secpolpush', 'proc/boot/tunes']
+compare: changed (allowed)=['proc/boot/procnto-smp-instr', 'proc/boot/slm.cfg', 'proc/boot/startup-script']
+secpol-boot: the image's boot script runs secpolpush, then starts SLM through on -T
+wrote <po-b guest dir>/ifs-po-sb.bin bytes=21062696 sha256=ebe7711783f3004a90c1d02ecb4996573254e48e985d9d6b2f2e5f8f0fb5040f

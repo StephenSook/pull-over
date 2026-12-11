@@ -1,0 +1,23 @@
+# The first serial-console lines of each cold boot (QEMU serial log, carriage returns removed).
+# Green: the image built with --secpol-boot (boot-image.log). Red: the same image built without
+# it (boot-image-red.log). Both images print 'Unable to start "uname" (2)': the quickstart's
+# boot script runs uname, which is not in the boot image; it is not caused by the policy.
+
+== green
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Loading the Pull Over security policy
+Startup complete
+Unable to start "uname" (2)
+
+== red
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+Startup complete
+Unable to start "uname" (2)
