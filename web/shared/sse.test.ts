@@ -23,11 +23,17 @@ describe('SseParser', () => {
     expect(p.push('data: x\n\n')).toEqual([{ kind: 'event', event: 'message', data: 'x' }]);
   });
 
+  it('requires a data field and emits an explicitly empty data field', () => {
+    const p = new SseParser();
+    expect(p.push('event: state\n\n')).toEqual([]);
+    expect(p.push('event: state\ndata:\n\n')).toEqual([{ kind: 'event', event: 'state', data: '' }]);
+  });
+
   it('says which messages carry a state object', () => {
     expect(carriesState({ kind: 'event', event: 'state', data: '{}' })).toBe(true);
     expect(carriesState({ kind: 'event', event: 'message', data: '{}' })).toBe(true);
     expect(carriesState({ kind: 'event', event: 'heartbeat', data: '{}' })).toBe(false);
-    expect(carriesState({ kind: 'event', event: 'state', data: '' })).toBe(false);
+    expect(carriesState({ kind: 'event', event: 'state', data: '' })).toBe(true);
     expect(carriesState({ kind: 'comment', text: 'hb' })).toBe(false);
   });
 });
