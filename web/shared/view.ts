@@ -94,7 +94,13 @@ export interface ViewOptions {
 function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
   const labels: string[] = [];
   if (source === 'REPLAY') {
-    labels.push(opts.recordedSource === 'MIXED' ? 'REPLAY, song mixed in software' : 'REPLAY');
+    labels.push(
+      opts.recordedSource === 'MIXED'
+        ? 'REPLAY, song mixed in software'
+        : opts.recordedSource === 'NONE'
+          ? 'REPLAY, no input'
+          : 'REPLAY',
+    );
     if (opts.origin) labels.push(opts.origin);
   } else if (source === 'MIXED') {
     labels.push('MIXED, song mixed in software');

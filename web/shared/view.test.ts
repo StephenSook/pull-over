@@ -83,6 +83,7 @@ describe('labels and notices', () => {
     expect(viewOf(stateScreen({ source: 'REPLAY' }), { recordedSource: 'MIXED' }).labels).toEqual([
       'REPLAY, song mixed in software',
     ]);
+    expect(viewOf(stateScreen({ source: 'REPLAY' }), { recordedSource: 'NONE' }).labels).toEqual(['REPLAY, no input']);
   });
   it('labels a placeholder on every state', () => {
     for (const state of WARNING_STATES) {
