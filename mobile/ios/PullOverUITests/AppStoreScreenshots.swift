@@ -65,10 +65,10 @@ final class AppStoreScreenshots: XCTestCase {
     /// three demo drives.
     func testSecondSirenWithTheStereoGone() {
         let second = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "SIREN", "raw mic")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "SIREN", "unfiltered input")).firstMatch
         for _ in 0..<3 {
             launch(["-po-memory-log", "-po-drive", "demo"])
-            XCTAssertTrue(any("label CONTAINS %@", "raw mic").waitForExistence(timeout: 45))
+            XCTAssertTrue(any("label CONTAINS %@", "unfiltered input").waitForExistence(timeout: 45))
             if second.waitForExistence(timeout: 4) {
                 shoot("04-siren-stereo-gone")
                 return
