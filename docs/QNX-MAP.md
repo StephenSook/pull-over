@@ -8,7 +8,7 @@ This map lists each QNX 8.0 feature Pull Over uses, the file and function that h
   - WIRED: built, the code is in the repo, and a committed log in `evidence/` shows it ran. The row then links the commit and the log.
   - CUT: dropped. The row says why.
 - A row moves to WIRED only with its commit link and its evidence log.
-- The commit in a row is where that code was introduced. Each log's own header names the commit and the boot image it ran on. The final functional runs (`wow-green.log`, `gate-green.log`, `prio_busy-green.log`, `doctor-green.log`, `c3-green.log`) name code `4b53e46` and image `6795d121`.
+- The commit in a row is where that code was introduced. Each log's own header names the commit and, when known, the boot image it ran on; older logs lack the boot image (`evidence/target/README.md`). The final functional runs (`wow-green.log`, `gate-green.log`, `prio_busy-green.log`, `doctor-green.log`, `c3-green.log`) name code `4b53e46` and image `6795d121`.
 
 ## Map
 

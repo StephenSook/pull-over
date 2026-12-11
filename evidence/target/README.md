@@ -2,7 +2,7 @@
 
 Prototype, not for real-world use.
 
-Each `.log` here is one run of a test in `tests/target/`, written by `tests/target/run.py`. Its header names the commit, whether the code under test was committed, the QEMU command and the SHA-256 of the boot image.
+Each `.log` here is one run of a test in `tests/target/`, written by `tests/target/run.py`. Its header names the commit and whether the code under test was committed, and, when known, the QEMU command and the SHA-256 of the boot image. Older logs, written before `run.py` recorded those two fields, and the logs of tests run on the Mac lack them: 19 of the logs here (for example `c3-red.log`, `deadline-green.log`, `forge-green.log`, `kat-host-green.log`).
 
 No timing figures of a run on QNX are published here (QNX licence 4.6(i)): since 664da5c, `run.py` replaces the state ages (`age_ms`, `since_ms`) and gap lengths (`no block for N ms`) in every log it writes with `<redacted>`, and c0d7127 did the same by hand to the logs already in the tree. Older commits in the git history still hold raw values of those ages and gaps; they measure how fresh our own software's data was, not QNX's performance.
 
