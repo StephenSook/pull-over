@@ -41,4 +41,17 @@
     <SLM:depend>po-shm-init</SLM:depend>
     <SLM:waitfor wait="pathname">/dev/mic</SLM:waitfor>
   </SLM:component>
+
+  <!-- The Rust audio gate (uid 1000, priority 40 round-robin, set by SLM because the gate
+       does not set its own policy). It dials the Mac (10.0.2.2 under QEMU), checks each frame
+       and forwards only the PCM to mic on 127.0.0.1:7072 (pullctl source gate). It drops and
+       locks every ability before it reads a byte. Off the warning path: if it dies, mic
+       runs dry and the screens say NO SOUND until SLM restarts it. -->
+  <SLM:component name="po-gate">
+    <SLM:command>/proc/boot/pogate</SLM:command>
+    <SLM:args>--connect 10.0.2.2:7071 --forward-port 7072</SLM:args>
+    <SLM:user>1000:1000</SLM:user>
+    <SLM:priority>40</SLM:priority>
+    <SLM:depend>po-shm-init</SLM:depend>
+  </SLM:component>
 </SLM:system>
