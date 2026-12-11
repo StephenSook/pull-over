@@ -384,7 +384,11 @@ function askAboutProposal(): void {
 applyTheme();
 // Live mode starts at once: it must not wait for the replay list.
 if (cfg.mode === 'live') start();
-else showAddress();
+else {
+  // Lay the replay screen out now, so nothing jumps when the file arrives.
+  showAddress();
+  replayBar.hidden = false;
+}
 void loadIndex().then((list) => {
   replayIndex = list;
   if (cfg.mode === 'replay') start();

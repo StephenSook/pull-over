@@ -67,7 +67,7 @@ body {
 }
 
 .btn {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 1rem;
   border: 2px solid currentColor;
   border-radius: 0.6rem;
@@ -198,7 +198,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  min-height: 44px;
+  min-height: 48px;
 }
 .setup .field {
   display: grid;
@@ -209,7 +209,7 @@ body {
 .setup input[type='url'],
 .setup select {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 0.75rem;
   border: 2px solid currentColor;
   border-radius: 0.6rem;
