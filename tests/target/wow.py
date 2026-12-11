@@ -20,7 +20,9 @@ Inputs, all recorded, labelled where shown:
 In order, in one run:
   1. tunes is running and the cabin hears it: the stream shows LISTENING, ref OK and
      procs.tunes = tunes' pid (no warning for music alone);
-  2. the siren-under-music clip raises SIREN on /dev/pullover (pullctl) and on the stream;
+  2. the siren-under-music clip raises SIREN on /dev/pullover (pullctl's event lines while
+     the clip plays) and on the stream; the clip's siren ends before the clip does, so the
+     state after its last block is reported, not checked (pullctl's --expect verdict);
   3. back to the stereo alone: the stream shows LISTENING again;
   4. tunes is killed with kill -9; it is gone and nothing restarts it;
   5. the same clip again raises SIREN on /dev/pullover and on the stream, with ref LOST and
@@ -153,6 +155,11 @@ def mark(text: str) -> None:
     print(f"-- mark: {text}")
 
 
+def raised(out: str) -> int:
+    """SIREN events pullctl replay read from /dev/pullover while the clip played."""
+    return len(re.findall(r"^event seq=\d+ state=SIREN\b", out, re.M))
+
+
 def field(text: str, key: str) -> str:
     m = re.findall(rf"\b{key}=(\S+)", text)
     return m[-1] if m else ""
@@ -215,9 +222,10 @@ def main() -> int:
     mark("A siren 6 dB under the music (recorded clip, REPLAY).")
     out = guest(REPLAY)
     print(out)
-    ok_dev = field(out, "replay_rc") == "0" and field(out, "final") == "SIREN"
-    check("/dev/pullover: SIREN (pullctl replay --expect SIREN rc 0)", ok_dev,
-          f"replay_rc={field(out, 'replay_rc')} final={field(out, 'final')}")
+    ok_dev = raised(out) >= 1
+    check("/dev/pullover: SIREN while the clip played (pullctl's event lines)", ok_dev,
+          f"siren_events={raised(out)} (reported: state after the clip's last block={field(out, 'final')}, "
+          f"replay_rc={field(out, 'replay_rc')})")
     siren1 = s.wait_for(lambda x: x["state"] == "SIREN", seq0, 20)
     print("stream:", show(siren1))
     ok_stream = check("the stream: SIREN", siren1 is not None)
@@ -267,9 +275,10 @@ def main() -> int:
     mark("The same siren again. The stereo is gone.")
     out = guest(REPLAY + "; sudo -n pidin -p tunes -F '%a' | grep -v pid | wc -l | tr -d ' ' | sed 's/^/tunes_procs=/'")
     print(out)
-    ok_dev = field(out, "replay_rc") == "0" and field(out, "final") == "SIREN"
-    check("/dev/pullover: SIREN again (pullctl replay --expect SIREN rc 0)", ok_dev,
-          f"replay_rc={field(out, 'replay_rc')} final={field(out, 'final')}")
+    ok_dev = raised(out) >= 1
+    check("/dev/pullover: SIREN again while the clip played (pullctl's event lines)", ok_dev,
+          f"siren_events={raised(out)} (reported: state after the clip's last block={field(out, 'final')}, "
+          f"replay_rc={field(out, 'replay_rc')})")
     check("the stereo is still gone", field(out, "tunes_procs") == "0", f"tunes_procs={field(out, 'tunes_procs')}")
     siren2 = s.wait_for(lambda x: x["state"] == "SIREN", seq1, 20)
     print("stream:", show(siren2))
