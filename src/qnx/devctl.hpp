@@ -25,7 +25,10 @@ inline int check_devctl(const resmgr_context_t* ctp, const io_devctl_t* msg, std
       ctp->size != static_cast<std::size_t>(ctp->info.msglen)) {
     return ENOTSUP;
   }
-  if (msg->i.nbytes < in) return EINVAL;
+  // Lengths must match exactly: the client's declared data is the command's size (the larger
+  // of what it sends and what it gets back), and it sent exactly the header and that data.
+  if (msg->i.nbytes != (in > out ? in : out)) return EINVAL;
+  if (static_cast<std::size_t>(ctp->info.srcmsglen) != sizeof msg->i + msg->i.nbytes) return EINVAL;
   const std::size_t have = ctp->size >= sizeof msg->i ? ctp->size - sizeof msg->i : 0;
   if (have < in) return EBADMSG;
   const std::size_t head = sizeof msg->i > sizeof msg->o ? sizeof msg->i : sizeof msg->o;
