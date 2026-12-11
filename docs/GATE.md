@@ -101,12 +101,15 @@ Both languages check the shared frames in `tests/data/gate/`.
 
 ## QNX ability drop
 
-**UNTESTED ON QNX.** After binding the PCM output and any producer listener,
-the QNX build asks `procmgr_ability()` to deny and lock all unlocked abilities
-in both domains. The gate starts serving only if the call succeeds. The host
-build logs that it skipped the call.
+After binding the PCM output and any producer listener, the QNX build asks
+`procmgr_ability()` to deny and lock its unlocked abilities in both domains,
+except io-sock's `network/jailroot`, which it keeps for a non-root user so it
+can dial out (`gate/src/qnx_flags.c`). The gate starts serving only if the
+call succeeds. The host build logs that it skipped the call.
 
 The QNX build reads the flag values from the installed QNX 8.0 SDK header.
 The build script uses the SDK's x86_64 C compiler for that one constant.
-A guest run must verify that the gate can dial the host sender and forward PCM
-after the ability drop.
+QNX guest tests verified the outbound-connect gate after the ability drop,
+including a reconnect after the sender was killed and an SLM restart
+(`evidence/target/gate-green.log`). They do not establish standalone
+listen-mode behaviour on QNX.

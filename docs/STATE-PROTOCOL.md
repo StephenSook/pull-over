@@ -1,22 +1,22 @@
 # State protocol (QNX bridge to dash and phones), version 1
 
-The QNX `bridge` process serves the warning state. QNX decides and shows the warning even when no client is connected.
+The QNX `bridge` process serves the warning state. QNX can decide the warning without a connected client. The dash and the phones need a working connection and bridge to show the current state.
 
 ## Port
 
 The bridge listens on HTTP port 8080 inside the QNX guest.
-QEMU forwards Mac port 8090 to guest port 8080.
-Clients connect to the Mac. The default client port is 8090.
+The launcher (`tools/qemu/run-po.sh`) forwards Mac loopback port 8090 (127.0.0.1 only) to guest port 8080.
+Clients connect to the Mac, or to a forward bound to an address they can reach. The default client port is 8090.
 
 ## Pairing
 
 Reading state needs no code. Never send a pairing code on a GET request.
 Clients send `Authorization: Bearer <code>` on `POST /settings`.
 The bridge compares the code in constant time.
-A wrong or missing code gets 401 after a 1 second delay.
-A correct code always passes the pairing check.
+A wrong or missing code normally gets 401 after a 1 second hold. The answer can be immediate, to keep a connection slot free.
+A correct code passes the pairing check when it is compared. It can still get 429 while the cap is active (below).
 If the bridge has no pairing code set, every settings request gets 403.
-The bridge can answer a settings request with 429 for up to 1 second after wrong codes. The wrong codes can come from any device, and the 429 can come even to a correct code.
+The bridge can answer a settings request with 429 for up to 1 second after wrong codes. The wrong codes can come from any device, the 429 can come even to a correct code, and repeated wrong codes can renew it.
 Clients SHOULD wait 1 second after a 429 and send that request once more. After a second 429, they show "The car is busy. Try again in a second."
 Clients never send a settings request again by themselves after 401 or 403.
 
@@ -47,7 +47,7 @@ Allow only these hosts:
 Refuse any other host with a plain reason.
 
 ## Endpoints
-- `GET /state` : Server-Sent Events stream (`text/event-stream`). One `state` event on every change and a heartbeat at least every 500 ms.
+- `GET /state` : Server-Sent Events stream (`text/event-stream`). One `state` event on every change, and named `heartbeat` events at the bridge's configured interval.
 - `GET /state.json` : the latest state object once (for polling clients and tests).
 - `GET /health` : `200 ok` with a JSON body `{"v":1,"boot_id":"...","uptime_ms":N}`.
 - `POST /settings` : a request, never a command. Body `{"v":1,"side":"right"|"left"}`. Reply `202` with `{"accepted":true|false,"reason":"..."}`. QNX may refuse (for example while a warning is active). `429` ("too many wrong codes; try again in a second") can come even with the right code, for up to a second after wrong codes from any device (all devices behind the QEMU forward share one address): wait a second and send again. Inside the guest, `pullover` takes side requests only from root and from the bridge (the process that wrote the key in `/po_bkey`, sending that key) (`docs/SECURITY.md`).
@@ -77,19 +77,19 @@ Every field in the table is required, including `procs` and `qnx`. Clients ignor
 | Field | Values | Meaning |
 |---|---|---|
 | `v` | 1 | protocol version; clients refuse other versions and show LINK ERROR |
-| `seq` | nonnegative integer | increases by one per state object from this boot; a client that sees it go backwards without a new `boot_id` shows LINK ERROR |
+| `seq` | nonnegative integer | increases with each emitted state object and is reinitialized when the bridge starts. A client that sees it go backwards without a new `boot_id` shows LINK ERROR |
 | `boot_id` | nonempty string | changes when `pullover` restarts |
 | `state` | `INCONCLUSIVE`, `LISTENING`, `SIREN`, `CLEARING`, `NO_SOUND`, `HELD`, `RESTARTING`, `STATE_DOWN` | the warning state decided on QNX |
 | `since_ms` | nonnegative integer | time in the current state |
-| `age_ms` | nonnegative integer | time since the last real audio block; never hidden |
+| `age_ms` | nonnegative integer | a protocol field: time since the last real audio block. Public replay displays use freshness words instead of the number |
 | `pattern` | `wail`, `yelp`, `hilo`, `none` | siren pattern heard |
-| `trend` | `closer`, `passing`, `steady`, `unknown` | from loudness and pitch over time; `unknown` unless measured |
+| `trend` | `closer`, `passing`, `steady`, `unknown` | reserved. The current bridge always sends `unknown` |
 | `ref` | `OK`, `LOST`, `NONE` | the stereo reference used to remove the music's own sounds; `LOST` means detection runs on the raw microphone (fails toward the alert) |
 | `ai` | `ON`, `OFF`, `OFFLINE` | the classifier helper; `OFFLINE` shows "AI check offline, warnings still work" |
 | `side` | `right`, `left` | which way to pull over (country rule) |
 | `source` | `LIVE`, `REPLAY`, `MIXED`, `NONE` | `REPLAY` and `MIXED` are labelled on every screen that shows them. `NONE` means no input is selected (the microphone process has no source); clients show it as "No input" |
 | `procs` | object with nonnegative integer values | process ids, so a restart is visible as a new id |
-| `qnx` | string | `uname` of the guest |
+| `qnx` | string | selected `uname` fields of the guest (system, node, release, machine) |
 
 ## Link rules
 
@@ -115,11 +115,11 @@ Only the first valid state frame on a new stream clears LINK ERROR.
 
 ## Display rules
 
-- For SIREN, show a full-screen alert and the arrow for `side`. Use strong phone haptics. Flash at most three times per second.
+- For SIREN, show a full-screen alert and the arrow for `side` (the pull-over side setting, not a direction to the siren). Use strong phone haptics. Flash at most three times per second.
 - For STATE_DOWN or RESTARTING, show the last known state only with its age.
 - Keep the source label on a recalled alert during a link fault. Use REPLAY, LIVE, MIXED or PLACEHOLDER.
 - Keep PLACEHOLDER on each saved drive-log entry from placeholder demo data.
 - Label displayed replay and mixed input. Show the bridge's answer to a settings request.
 
 ## Replay files
-`evidence/replays/*.jsonl` hold recorded state objects from real QNX runs, one per line, each with an added `t_ms` field (time from the start of the recording). The demo drive in the phone apps and the site replays play these and set `source` to `REPLAY`.
+`evidence/replays/*.jsonl` hold recorded state objects from QNX runs, one per line, in their recorded order. The archived files still carry an added `t_ms` field (the Mac's receive time from the start of the recording) and the bridge's `since_ms` and `age_ms`. The demo drive in the phone apps and the site replays play these and set `source` to `REPLAY`.

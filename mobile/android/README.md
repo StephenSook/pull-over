@@ -1,10 +1,10 @@
 # Pull Over for Android
 
-The phone shows warnings from the QNX car computer. QNX decides the warning and displays it on the dash even when the phone is off. Pull Over is a prototype for QNX in QEMU. Use it for bench testing only.
+The phone shows warnings from the QNX car computer. QNX decides the warning independently of the phone, and the dash displays it while the bridge is reachable. Pull Over is a prototype for QNX in QEMU. Use it for bench testing only. A Pixel 10 bench test read the bridge over USB (`evidence/android/README.md`). QR pairing, settings writes and locked-screen behaviour were outside that run.
 
 ## Run a drive
 
-1. Connect the phone to the car computer's local network. In Pull Over, scan the dash QR or enter its HTTP address. Include the port if it differs from 8090, the port the QEMU guest's bridge is forwarded to on the host.
+1. Bench setup only. Use a bridge address the phone can reach. The default QEMU forward listens only on the Mac (127.0.0.1:8090), so the bench test used USB with `adb reverse`. In Pull Over, scan the dash QR or enter that address. Include the port if it differs from 8090.
 2. Tap **Start drive**. Allow notifications to get alerts when the app is in the background. On Android 14 or later, use **Settings > Full-screen alert access** if you want Android to open the alert on a locked screen. Android may use a heads-up notification while the phone is in use or if full-screen access is off.
 3. Tap **End drive** in the app or the ongoing notification when finished. Check **Drive log** for the start, observed duration, pattern and source of each siren episode.
 
@@ -18,7 +18,7 @@ A code has 1 to 32 letters, digits or hyphens. A scan never changes the car addr
 
 A `pullover://pair` link tapped or scanned outside the app opens the app too. The link goes to a small screen with no window. That screen is in no Recents entry and is never saved. It hands what the link asks to the pairing screen in memory and closes, so the link and its code are not the intent of the app's Recents entry, which Android keeps on disk. The app treats the link as a scan: the address and code wait under **Address from a link** until you tap **Use this address** or **Ignore the link**. If a second link comes in while a question is on screen, a tap on the old button accepts nothing: the new question shows, and it needs its own tap. The same holds for a press that is still held when the question changes: its release accepts nothing. A link never puts an address in use and never starts a drive by itself. A link the app can not read changes nothing and shows the reason. Any app or web page on the phone can open such a link, so check the address on the dash before you accept it.
 
-Reading the state needs no code: anyone on the network can read it, so use a trusted local network. Changing a setting needs the code. The app sends it as `Authorization: Bearer <code>` on every `POST /settings` and never on `GET /state`. It keeps the code in memory and does not save it: not in preferences, not in the drive log and not in saved screen state. A code typed or scanned on the pairing screen survives a screen turn and is gone when the app's process ends. A new address drops the code, so a code never rides to another car.
+Reading the state needs no code: anyone who can reach the bridge can read it, so use a trusted local network. Changing a setting needs the code. The app sends it as `Authorization: Bearer <code>` on every `POST /settings` and never on `GET /state`. It keeps the code in memory and does not save it: not in preferences, not in the drive log and not in saved screen state. A code typed or scanned on the pairing screen survives a screen turn and is gone when the app's process ends. A new address drops the code, so a code never rides to another car.
 
 To request a different side, open **Settings** during a drive and tap **Request left** or **Request right**. The screen shows the bridge's answer, including its reason. With no code the two buttons are off and the screen says **Pair with the code on the car screen to change settings.** If the car answers 401 (wrong or missing code) or 403 (no code set on the car), the screen says so in plain words under **Not changed**. The alert arrow follows the side in the state stream.
 
@@ -45,20 +45,20 @@ The app follows the shared design reference, `web/DESIGN.md` (first pushed at `b
 - State changes are cuts. One thing moves on the warning screen: the white alert frame, which steps once per second. With **Remove animations** on, the frame stays solid and the pairing entrance does not play.
 - Type: Barlow Condensed 800 for display and Inter Tight for text, both bundled in `res/font` under the SIL Open Font License 1.1 (licence texts in `assets/licenses`). Caveat is not bundled: the reference keeps hand notes for the website.
 - The state word and the action are sized from the screen, so they stay the largest things at any font scale. Other warning-screen text follows the font scale up to 1.5. Brand screens follow the font scale fully and scroll.
-- The ongoing notification names the current state in words. The siren notification says **SIREN** and **PULL OVER RIGHT. Watch the dash.** The phone is never the safety path.
+- The ongoing notification names the current state in words. The siren notification says **SIREN** and the configured side (**PULL OVER RIGHT** or **PULL OVER LEFT**), then **Watch the dash.** The phone is not on the warning path.
 - The app icon is our own mark (a turn-right arrow on Signal) with a one-colour layer for themed icons. The splash shows the same mark.
 
 ## Demo drive
 
-Use **Play wow-siren-under-music** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it.
+Use **Play wow-siren-under-music** to try the same display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it.
 
 The bundled file is a recorded state stream of a real QNX run. It is a byte-for-byte copy of `evidence/replays/wow-siren-under-music.jsonl` from commit `7395026` on `lane/qnx-core`, kept in `mobile/shared/replays/`. A unit test checks its SHA-256 (`ReplayAssetTest`). The run was made on a QNX 8.0 guest in QEMU on a Mac. A recorded clip was played into the guest, not a live microphone. The demo picker says so before the file plays.
 
-- Every demo screen carries a **REPLAY** label on every frame, and **Recorded QNX run: wow-siren-under-music** beside it.
+- The replay warning screen labels the recording **REPLAY**, with **Recorded QNX run: wow-siren-under-music** beside it.
 - A frame recorded with the song mixed in software says **REPLAY, song mixed in software**.
 - The drive log keeps the same labels: a siren episode saved from this demo is listed with **REPLAY** and **Recorded QNX run: wow-siren-under-music**.
 - The app shows every replayed frame as **REPLAY**, whatever source word the file holds. The first four objects in this file say `"source": "LIVE"` although no live microphone was connected. That is a label defect of the QNX build that made the recording. The file is not changed; the app does not show that word.
-- In this recording the stereo is stopped part way through. The frames after that still say `"ref": "OK"`, so the demo shows **Stereo ref OK** until the next clip starts. That is what the QNX build sent.
+- In this recording the test kills the stereo part way through. The recording reports `"ref": "OK"` until the second clip begins, then reports `"ref": "LOST"`, so the demo shows **Stereo ref OK** until then. That is what the QNX build sent.
 
 A file whose name starts with `PLACEHOLDER` is a hand-made example, not a recorded run. It says **PLACEHOLDER, not a QNX run** on screen and in the drive log, and it never gets the recorded-run label. No placeholder file is bundled now. Entries saved by an earlier build hold only the source word.
 
@@ -90,4 +90,4 @@ ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
 
 Enter passwords at the signing prompt. Keep the keystore in private storage.
 
-Before a release, test a real dash QR, a live QNX stream, TalkBack with large text, and the vibration and notification behavior on a locked phone. Test with full-screen access both enabled and disabled.
+Done so far: a Pixel 10 bench test read the QNX bridge over USB and logged a vibration for each of two warnings (`evidence/android/README.md`). Before a release, still test a real dash QR, settings writes with the pairing code, a live QNX stream over a network instead of USB, TalkBack with large text, and the vibration and notification behavior on a locked phone. Test with full-screen access both enabled and disabled.
