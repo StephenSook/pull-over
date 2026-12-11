@@ -7,6 +7,9 @@
 #   part 2, REFGATE=0: the listener judges the raw microphone. Pass: SIREN is raised, and
 #           tunes logs the duck while the warning is up.
 #   part 3 (reported, not part of the C4 pass rule): gate on, a real siren clip plus the song.
+#   part 4, the stereo crashes: tunes is killed with -9 while the siren clip plays mixed
+#           with the song. Pass: the reference shows LOST (detection falls back to the raw
+#           microphone) and SIREN is still raised.
 . /tmp/po/tests/lib.sh
 SONG=/tmp/po/tunes/city-lights-siren_take1.wav
 
@@ -52,8 +55,28 @@ run_part both "wav $C/siren.wav --loop"
 r3=$(raises both)
 echo "part 3 siren_raises=$r3 (reported only)"
 
+echo "== part 4: the stereo crashes (kill -9 tunes) while the siren clip plays"
+po_stop
+po_start
+po_start_tunes $SONG
+sudo -n $B/pullctl source wav $C/siren.wav --mix --loop > /dev/null
+sleep 2
+tp=$(po_pid tunes)
+echo "killing tunes pid=$tp"
+sudo -n kill -9 $tp
+sleep 1
+$B/pullctl watch 20 > $L/c4_crash.txt
+cat $L/c4_crash.txt
+$B/pullctl status
+r4=$(raises crash)
+alive=1
+[ -z "$(po_pid tunes)" ] && alive=0
+p4=1
+[ $alive -eq 0 ] && grep -q "ref=LOST" $L/c4_crash.txt && grep -q "state=SIREN" $L/c4_crash.txt && p4=0
+echo "part 4 tunes_gone=$((1 - alive)) ref_lost_seen=$(grep -c 'ref=LOST' $L/c4_crash.txt) siren_seen=$(grep -c 'state=SIREN' $L/c4_crash.txt) -> rc=$p4"
+
 po_stop
 rc=1
-[ $p1 -eq 0 ] && [ $p2 -eq 0 ] && rc=0
-echo "C4 verdict gate_on_rc=$p1 refgate0_rc=$p2 rc=$rc (part 3 siren_raises=$r3, reported)"
+[ $p1 -eq 0 ] && [ $p2 -eq 0 ] && [ $p4 -eq 0 ] && rc=0
+echo "C4 verdict gate_on_rc=$p1 refgate0_rc=$p2 stereo_crash_rc=$p4 rc=$rc (part 3 siren_raises=$r3, reported)"
 exit $rc
