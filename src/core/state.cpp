@@ -21,6 +21,7 @@ AlertMemory unavailable(AlertMemory current, AlertState state) noexcept {
   current.state = state;
   current.candidates = 0;
   current.recent = 0;
+  current.cabin = 0;
   current.negatives = 0;
   current.silent = 0;
   return current;
@@ -65,6 +66,7 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
   if (current.has_input && block->seq != current.last_seq + 1) {
     current.candidates = 0;
     current.recent = 0;
+    current.cabin = 0;
     current.negatives = 0;
     current.silent = 0;
   }
@@ -85,11 +87,10 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
     return current;
   }
 
-  const auto raise = std::max<std::size_t>(1, config.raise_blocks);
+  constexpr std::size_t kBits = 32;  // AlertMemory::recent and ::cabin
+  const auto raise = std::clamp<std::size_t>(config.raise_blocks, 1, kBits);
   const auto fast = std::clamp<std::size_t>(config.fast_raise_blocks, 1, raise);
-  // Dropouts are forgiven only on the cabin residual (the song removed). On the raw mic,
-  // with a song in it, the raise needs `raise` siren blocks in a row, as before.
-  const auto window = input.candidate_from_cabin ? std::clamp<std::size_t>(config.raise_window, raise, 32) : raise;
+  const auto window = std::clamp<std::size_t>(config.raise_window, raise, kBits);
   const auto clear = std::max<std::size_t>(1, config.clear_blocks);
   const auto hold = std::clamp<std::size_t>(config.hold_blocks, 1, clear);
   if (!input.judged) {
@@ -102,17 +103,20 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
   const bool was_alert = before == AlertState::SIREN || before == AlertState::CLEARING;
   current.shown = increment_to(current.shown, hold);
   const bool siren_block = !silent && input.candidate;
+  const bool cabin_block = siren_block && input.candidate_from_cabin;
   current.recent = (current.recent << 1) | (siren_block ? 1u : 0u);
+  current.cabin = (current.cabin << 1) | (cabin_block ? 1u : 0u);
+  // `raise` siren blocks in a row (any source), as before; or, on the cabin residual (the
+  // song removed), `raise` cabin siren blocks among the last `window`: a siren under music
+  // drops out of single blocks, and one dropout must not throw away the blocks counted.
+  const std::size_t in_a_row = recent_count(current.recent, raise);
+  const std::size_t in_window = cabin_block ? recent_count(current.cabin, window) : 0;
+  current.candidates = std::max(in_a_row, in_window);
   if (siren_block) {
-    // A warning is raised on a siren block once `required` of the last `window` blocks were
-    // siren blocks: a siren under music drops out of single blocks, and one dropout must not
-    // throw away the blocks already counted.
-    current.candidates = recent_count(current.recent, window);
     current.negatives = 0;
-    // The classifier's hint lowers the raise to `fast` siren blocks in a row, never fewer
-    // in a window: it may only bring forward a warning the DSP is already building.
-    const bool hinted = input.classifier_hint && input.candidate_from_cabin &&
-                        recent_count(current.recent, fast) >= fast;
+    // The classifier's hint lowers the raise to `fast` cabin siren blocks in a row, never
+    // fewer, never raw ones: it may only bring forward a warning the DSP is already building.
+    const bool hinted = input.classifier_hint && cabin_block && recent_count(current.cabin, fast) >= fast;
     if (was_alert) {
       // Back to SIREN from CLEARING only once CLEARING has shown for `hold` blocks.
       current.state = before == AlertState::SIREN || current.shown >= hold ? AlertState::SIREN : AlertState::CLEARING;
@@ -120,7 +124,6 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
       current.state = current.candidates >= raise || hinted ? AlertState::SIREN : AlertState::LISTENING;
     }
   } else {
-    current.candidates = recent_count(current.recent, window);
     current.negatives = was_alert ? increment_to(current.negatives, clear) : 0;
     if (!was_alert || current.negatives >= clear) {
       current.state = AlertState::LISTENING;

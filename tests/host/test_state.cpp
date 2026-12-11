@@ -96,7 +96,8 @@ void availability() {
 
 void consecutive_and_config() {
   AlertMemory alert;
-  const AlertConfig config{4, 2, 2};
+  // raise 6, fast 2, clear 2: the hint, not the DSP's own count, raises below.
+  const AlertConfig config{6, 2, 2};
   for (std::size_t seq = 0; seq < 8; ++seq) {
     alert = frame(alert, seq);
   }
@@ -106,12 +107,15 @@ void consecutive_and_config() {
   CHECK(alert.candidates == 1);
   alert = frame(alert, 11, {true, false, true}, false, config);
   CHECK(alert.state == AlertState::LISTENING);
+  // The hint counts cabin siren blocks only: a raw-mic block between them breaks the run.
   alert = frame(alert, 12, {true, true, true}, false, config);
+  CHECK(alert.state == AlertState::LISTENING);
+  alert = frame(alert, 13, {true, true, true}, false, config);
   CHECK(alert.state == AlertState::SIREN);
   // The hold is capped at clear_blocks: with clear 2, SIREN goes straight to LISTENING.
-  alert = frame(alert, 13, {}, false, config);
-  CHECK(alert.state == AlertState::SIREN);
   alert = frame(alert, 14, {}, false, config);
+  CHECK(alert.state == AlertState::SIREN);
+  alert = frame(alert, 15, {}, false, config);
   CHECK(alert.state == AlertState::LISTENING);
 }
 
