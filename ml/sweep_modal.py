@@ -184,8 +184,11 @@ if modal is not None:
         tr.load_pcm = pack.load_pcm  # calibration's CPU Sampler reads clips from the pack
         out = sl.run_trial(pack, cfg, seed, torch.device("cuda"), log=lambda m: print(f"[{tag}] {m}", flush=True))
         out["gpu"] = torch.cuda.get_device_name(0)
-        out["torch"] = torch.__version__
+        out["torch"] = str(torch.__version__)  # a plain str: the local side has no torch to unpickle TorchVersion
         out["container_seconds"] = round(time.time() - t0, 1)
+        ckpt = out.pop("full_ckpt")
+        out = json.loads(json.dumps(out))  # plain types only: the local side has no torch or numpy
+        out["full_ckpt"] = ckpt
         return out
 
     @app.local_entrypoint()
@@ -243,7 +246,7 @@ if modal is not None:
                         note(f"done {tag}: FA_loso {out['FA_loso']:.4f} AUC {out['AUC']:.4f} R12 {out['R12']:.4f} "
                              f"T {out['full']['T']} {out['container_seconds']:.0f}s; spent ${spent_estimate():.3f}")
                     except Exception as e:  # noqa: BLE001 - recorded, and charged at local wall time
-                        est = record_cost(tag, time.time() - t_sub, False)
+                        est = record_cost(f"{tag}__failed_{int(time.time())}", time.time() - t_sub, False)  # kept apart from a later retry
                         note(f"FAILED {tag}: {type(e).__name__}: {e}; charged ${est:.3f} (local wall time)")
         note(f"phase {phase} finished; estimated total ${spent_estimate():.3f}; stopped by guard: {stopped}")
 
