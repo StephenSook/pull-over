@@ -284,7 +284,7 @@ fun PairingScreen(
                 PoButton("Scan dash QR", onScan, Modifier.fillMaxWidth())
                 if (proposed != null) {
                     Notice(
-                        heading = "Scanned address",
+                        heading = draft.proposalHeading,
                         body = draft.proposal,
                         modifier = Modifier
                             .bringIntoViewRequester(scanBring)
@@ -292,7 +292,7 @@ fun PairingScreen(
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     ) {
                         PoButton("Use this address", onUseScan, Modifier.fillMaxWidth(), primary = true)
-                        PoButton("Ignore the scan", onIgnoreScan, Modifier.fillMaxWidth())
+                        PoButton(draft.ignoreLabel, onIgnoreScan, Modifier.fillMaxWidth())
                     }
                 }
                 Column(

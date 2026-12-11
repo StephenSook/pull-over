@@ -59,6 +59,16 @@ class PairingModel : ViewModel() {
 
     /** False until the first screen has put the saved car address in the draft. */
     var started = false
+
+    /** A pairing link opened the app. Set until the screen has shown its question or its refusal. */
+    var opened by mutableStateOf<OpenedLink?>(null)
+
+    /** An intent started or reached the screen. A pairing link becomes a proposal, as a scan does. */
+    fun open(action: String?, data: String?, flags: Int) {
+        val link = draft.opened(action, data, flags) ?: return
+        draft = link.draft
+        opened = link
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -75,6 +85,8 @@ class MainActivity : ComponentActivity() {
             // A scanned address waits in the draft as a proposal. Only the person's press puts it in use.
             pairing.draft = debugScan()?.let(saved::scanned) ?: saved
         }
+        // A screen made again after a turn keeps its intent. Read the link only on a fresh start.
+        if (savedInstanceState == null) intent?.let { pairing.open(it.action, it.dataString, it.flags) }
         setContent {
             PullOverTheme {
                 AppScreen(
@@ -91,6 +103,13 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** The app was already open when a pairing link was tapped or scanned outside it. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pairing.open(intent.action, intent.dataString, intent.flags)
     }
 
     override fun onStop() {
@@ -204,6 +223,18 @@ private fun AppScreen(
     fun start(value: CarAddress) {
         error = runCatching { startDrive(value, draft.code) }.exceptionOrNull()?.let {
             "Could not start the drive. Open Pull Over and try again."
+        }
+    }
+
+    // A pairing link opened the app: go to the pairing screen, where its question or its refusal shows.
+    // During a drive the warning screen stays; the question waits for the pairing screen.
+    val opened = pairing.opened
+    LaunchedEffect(opened) {
+        if (opened != null) {
+            scanning = false
+            tab = Tab.Drive
+            error = opened.refused
+            pairing.opened = null
         }
     }
 

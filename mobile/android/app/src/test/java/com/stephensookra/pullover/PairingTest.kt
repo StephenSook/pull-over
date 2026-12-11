@@ -54,6 +54,73 @@ class PairingTest {
         assertEquals("B77", after.proposedCode)
     }
 
+    @Test fun readsAPairingLinkFromTheIntentThatOpenedTheApp() {
+        val link = "pullover://pair?url=http%3A%2F%2F192.168.1.20%3A8090&code=A13B"
+        fun PairingQr?.asked() = this?.let { it.address.url to it.code }
+        assertEquals("http://192.168.1.20:8090" to "A13B", PairingQr.opened(PairingQr.VIEW, link).asked())
+        assertEquals(
+            qr.asked(),
+            PairingQr.opened(PairingQr.VIEW, "pullover://pair?code=A13B&url=http%3A%2F%2F192.168.1.20%3A8090").asked(),
+        )
+        // Not a fresh view of a pullover link: the app opens as usual.
+        assertNull(PairingQr.opened("android.intent.action.MAIN", link))
+        assertNull(PairingQr.opened(null, link))
+        assertNull(PairingQr.opened(PairingQr.VIEW, null))
+        assertNull(PairingQr.opened(PairingQr.VIEW, link, flags = PairingQr.FROM_HISTORY or 0x10000000))
+        // Only the pairing link is read from outside the app, never a bare web address.
+        assertNull(PairingQr.opened(PairingQr.VIEW, "http://192.168.1.20:8090/?pair=A13B"))
+        // A link the app can not use is refused with the reason, by the same rules as a scan.
+        val refused = mapOf(
+            "pullover://pair?url=http%3A%2F%2F8.8.8.8%3A8090&code=A13B" to CarAddress.NOT_LOCAL,
+            "pullover://pair?url=https%3A%2F%2F192.168.1.20%3A8090&code=A13B" to CarAddress.NO_HTTPS,
+            "pullover://pair?url=http%3A%2F%2F192.168.1.20%3A8090" to PairingQr.BAD_CODE,
+            "pullover://pair?url=http%3A%2F%2F192.168.1.20%3A8090&code=bad%20code" to PairingQr.BAD_CODE,
+            "pullover://pair?url=192.168.1.20&code=A13B" to PairingQr.NOT_A_PAIRING_LINK,
+            "pullover://pair?url=http%3A%2F%2F192.168.1.20%3A8090&code=A13B&start=1" to PairingQr.NOT_A_PAIRING_LINK,
+            "pullover://start?url=http%3A%2F%2F192.168.1.20%3A8090&code=A13B" to PairingQr.NOT_A_PAIRING_LINK,
+            "pullover://pair" to PairingQr.NOT_A_PAIRING_LINK,
+            "pullover:pair?url=x" to PairingQr.NOT_A_PAIRING_LINK,
+        )
+        for ((bad, reason) in refused) {
+            val error = assertThrows(bad, IllegalArgumentException::class.java) { PairingQr.opened(PairingQr.VIEW, bad) }
+            assertEquals(bad, reason, error.message)
+        }
+    }
+
+    @Test fun aPairingLinkIsAProposalAndNeverPairsByItself() {
+        val link = "pullover://pair?url=http%3A%2F%2F192.168.1.20%3A8090&code=A13B"
+        val before = PairingDraft("http://10.0.0.5:8090", code = "ZZ9")
+        val opened = before.opened(PairingQr.VIEW, link)
+        // The same as a scan: the address and code in use do not change. The link waits for a yes.
+        assertEquals(OpenedLink(before.scanned(qr).copy(proposedByLink = true)), opened)
+        val after = checkNotNull(opened).draft
+        assertEquals(listOf("http://10.0.0.5:8090", "ZZ9"), listOf(after.address, after.code))
+        assertEquals("http://10.0.0.5:8090", after.car().url)
+        assertEquals(
+            "The link asks for http://192.168.1.20:8090, with the code A13B. It is not in use. Check it on the dash.",
+            after.proposal,
+        )
+        assertEquals("Address from a link" to "Ignore the link", after.proposalHeading to after.ignoreLabel)
+        // A scan after it replaces it, and the words go back to the scan's.
+        assertEquals("Scanned address" to "Ignore the scan", after.scanned(qr).let { it.proposalHeading to it.ignoreLabel })
+        assertEquals(PairingDraft("http://192.168.1.20:8090", "A13B"), after.accepted())
+        assertEquals(before, after.ignored())
+        // With no address yet, the field stays empty and Start drive has nothing to start.
+        val empty = checkNotNull(PairingDraft().opened(PairingQr.VIEW, link)).draft
+        assertEquals("", empty.address)
+        assertThrows(IllegalArgumentException::class.java) { empty.car() }
+
+        // A link the app can not read changes nothing and says why.
+        val waiting = before.scanned(qr)
+        assertEquals(
+            OpenedLink(waiting, CarAddress.NOT_LOCAL),
+            waiting.opened(PairingQr.VIEW, "pullover://pair?url=http%3A%2F%2F8.8.8.8&code=A13B"),
+        )
+        // Any other way of opening the app is not a link at all.
+        assertNull(before.opened("android.intent.action.MAIN", null))
+        assertNull(before.opened(PairingQr.VIEW, link, flags = PairingQr.FROM_HISTORY))
+    }
+
     @Test fun thePairingCodeIsNeverPutInSavedStateOrStorage() {
         // Saved state outlives the app's process. The code is a secret: it stays in memory only.
         val sources = File("src/main/java/com/stephensookra/pullover").walk().filter { it.extension in setOf("kt", "java") }.toList()

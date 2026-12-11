@@ -9,11 +9,16 @@ package com.stephensookra.pullover
  * The draft has no saved form on purpose. The code is a secret, so the draft lives in memory
  * (PairingModel) and is never put in saved state, which outlives the app's process.
  */
+/** What a link that opened the app did to the draft, and the reason to show when it was refused. */
+data class OpenedLink(val draft: PairingDraft, val refused: String? = null)
+
 data class PairingDraft(
     val address: String = "",
     val code: String? = null,
     val proposedAddress: String? = null,
     val proposedCode: String? = null,
+    /** The waiting proposal came from a link that opened the app, not from the app's own scanner. */
+    val proposedByLink: Boolean = false,
 ) {
     /**
      * The person typed in the address field. A code belongs to one car, so a new address drops
@@ -24,21 +29,26 @@ data class PairingDraft(
     /** The person typed in the code field. */
     fun coded(text: String) = copy(code = text.ifEmpty { null })
 
-    /** What the scanned QR asks for, in words. Null when no scan waits. */
+    /** What the scanned QR or the opened link asks for, in words. Null when nothing waits. */
     val proposal: String?
         get() = proposedAddress?.let { address ->
             val code = proposedCode?.let { "with the code $it" } ?: "with no code, so settings stay locked"
-            "The QR asks for $address, $code. It is not in use. Check it on the dash."
+            "${if (proposedByLink) "The link" else "The QR"} asks for $address, $code. It is not in use. Check it on the dash."
         }
 
+    /** The heading over the question, and the button that says no. */
+    val proposalHeading get() = if (proposedByLink) "Address from a link" else "Scanned address"
+    val ignoreLabel get() = if (proposedByLink) "Ignore the link" else "Ignore the scan"
+
     /** A QR was read. Nothing is in use yet. A second scan replaces the first. */
-    fun scanned(qr: PairingQr) = copy(proposedAddress = qr.address.url, proposedCode = qr.code)
+    fun scanned(qr: PairingQr) =
+        copy(proposedAddress = qr.address.url, proposedCode = qr.code, proposedByLink = false)
 
     /** The person pressed Use this address. */
     fun accepted() = if (proposedAddress == null) this else PairingDraft(proposedAddress, proposedCode)
 
     /** The person pressed Ignore the scan. */
-    fun ignored() = copy(proposedAddress = null, proposedCode = null)
+    fun ignored() = copy(proposedAddress = null, proposedCode = null, proposedByLink = false)
 
     /**
      * The check behind Start drive. Returns the car to read, or throws with the reason to show:
@@ -48,6 +58,17 @@ data class PairingDraft(
         val car = CarAddress.parse(address)
         if (code != null && !PairingQr.isCode(code)) throw IllegalArgumentException(PairingQr.BAD_CODE)
         return car
+    }
+
+    /**
+     * A link opened the app (see PairingQr.opened). A pairing link is treated as a scan: its
+     * address waits as a proposal until the person presses Use this address. A link the app
+     * can not read changes nothing and comes back with the reason. Null: not a pairing link.
+     */
+    fun opened(action: String?, data: String?, flags: Int = 0): OpenedLink? = try {
+        PairingQr.opened(action, data, flags)?.let { OpenedLink(scanned(it).copy(proposedByLink = true)) }
+    } catch (error: IllegalArgumentException) {
+        OpenedLink(this, error.message)
     }
 
     /** Start drive checked the field. Show the address the way the car link will use it. */

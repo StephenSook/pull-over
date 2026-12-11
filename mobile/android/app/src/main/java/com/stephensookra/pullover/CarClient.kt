@@ -147,6 +147,11 @@ data class PairingQr(val address: CarAddress, val code: String?) {
     companion object {
         const val NOT_A_CAR = "This QR is not a car address."
         const val BAD_CODE = "A pairing code has 1 to 32 letters, digits or hyphens."
+        const val NOT_A_PAIRING_LINK = "This link is not a Pull Over pairing link."
+        const val VIEW = "android.intent.action.VIEW"
+
+        /** Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY: the app was reopened from the recent apps list. */
+        const val FROM_HISTORY = 0x00100000
         private val codeForm = Regex("[A-Za-z0-9-]{1,32}")
 
         fun isCode(text: String) = codeForm.matches(text)
@@ -161,6 +166,24 @@ data class PairingQr(val address: CarAddress, val code: String?) {
             val query = text.substring(mark + 1)
             if (!query.startsWith("pair=")) throw IllegalArgumentException(NOT_A_CAR)
             return PairingQr(CarAddress.parse(text.substring(0, mark)), code(query.removePrefix("pair=")))
+        }
+
+        /**
+         * What a link that opened the app asks for. [action], [data] and [flags] are the
+         * intent's. Null when the intent is not a fresh view of a `pullover:` link: the app
+         * then opens as usual. Throws with the reason when the link is not one the app reads.
+         * The result is a proposal, like a scan. Nothing here puts an address in use.
+         */
+        fun opened(action: String?, data: String?, flags: Int = 0): PairingQr? {
+            if (action != VIEW || data == null || flags and FROM_HISTORY != 0) return null
+            val text = data.trim()
+            // Only the pairing link is read from outside the app, never a bare web address.
+            if (!text.startsWith("pullover:", ignoreCase = true)) return null
+            return try {
+                link(text)
+            } catch (error: IllegalArgumentException) {
+                throw if (error.message == NOT_A_CAR) IllegalArgumentException(NOT_A_PAIRING_LINK) else error
+            }
         }
 
         private fun link(text: String): PairingQr {
