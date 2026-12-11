@@ -81,6 +81,9 @@ object Presenter {
         "The car did not accept the code. End the drive and pair again with the code on the car screen."
     const val NO_CODE_ON_CAR = "The car has no pairing code set, so it takes no settings requests."
 
+    /** The car answered 429 twice: it takes no settings requests for a moment after wrong codes. */
+    const val CAR_BUSY = "The car is busy. Try again in a second."
+
     /** The alert frame steps once per period: one flash a second, under the protocol limit of three. */
     const val ALERT_STEP_MS = 1_000L
     const val MAX_FLASHES_PER_SECOND = 3

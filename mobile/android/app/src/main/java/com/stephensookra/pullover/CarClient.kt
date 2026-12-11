@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -216,6 +217,12 @@ class SettingsDenied(message: String) : IOException(message)
 
 internal const val SETTINGS_REPLY_TOO_LARGE = "The settings reply was too large."
 
+/** The wait before the one retry of a settings request that the car answered with 429. */
+internal const val BUSY_RETRY_MS = 1_000L
+
+/** The car answered a settings request with 429: it takes none for a moment. */
+private class CarBusy : IOException("The car answered 429")
+
 sealed interface StreamSignal {
     /** The car answered 200 with an event stream. Nothing has been read from it yet. */
     data object Opened : StreamSignal
@@ -284,7 +291,26 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
         }
     }
 
-    suspend fun settings(side: Side): SettingsReply {
+    /**
+     * Asks the car to change the side. The car can answer 429 for up to a second after wrong
+     * codes from any device, even to the right code. Then the request is sent once more after
+     * [BUSY_RETRY_MS], and a second 429 ends it with [Presenter.CAR_BUSY]. No other answer is
+     * asked again: a refused code (401) or a car with no code (403) would only be refused again.
+     * [pause] waits before the one retry.
+     */
+    suspend fun settings(side: Side, pause: suspend (Long) -> Unit = { delay(it) }): SettingsReply =
+        try {
+            settingsOnce(side)
+        } catch (_: CarBusy) {
+            pause(BUSY_RETRY_MS)
+            try {
+                settingsOnce(side)
+            } catch (_: CarBusy) {
+                throw SettingsDenied(Presenter.CAR_BUSY)
+            }
+        }
+
+    private suspend fun settingsOnce(side: Side): SettingsReply {
         val body = """{"v":1,"side":"${side.name}"}""".toRequestBody("application/json".toMediaType())
         val http = client.newBuilder().callTimeout(5, TimeUnit.SECONDS).build()
         // No code, no request: the car would refuse it, and a refusal there is not an answer.
@@ -296,6 +322,7 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
                     202 -> Unit
                     401 -> throw SettingsDenied(Presenter.CODE_NOT_ACCEPTED)
                     403 -> throw SettingsDenied(Presenter.NO_CODE_ON_CAR)
+                    429 -> throw CarBusy()
                     else -> throw ProtocolError("QNX returned HTTP ${response.code}")
                 }
                 val source = response.body?.source() ?: throw ProtocolError("Empty settings reply")
