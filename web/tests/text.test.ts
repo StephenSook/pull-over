@@ -105,14 +105,15 @@ describe('what the site says about phones matches the phone record', () => {
     for (const page of pages) expect(page).not.toMatch(/not yet tested with the QNX car/i);
   });
 
-  it('/how/ names the Android test, says the iPhone is not yet tested, and links the record at a fixed commit', () => {
-    expect(how).toMatch(/Android phone over USB/);
+  it('/how/ names the Android bench test as it was (one clip, twice, over USB), says the iPhone is not yet tested, and links the record', () => {
+    expect(how).toContain('a Pixel 10 read the QNX stream over USB');
+    expect(how).toContain('the same recorded clip played twice');
     expect(how).toContain('iPhone not yet tested with QNX');
     expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/README\.md/);
   });
 
-  it('every page that says Android was tested also says the iPhone was not', () => {
-    for (const page of pages.filter((p) => p.includes('Android phone over USB'))) {
+  it('every page that names the Pixel test also says the iPhone was not tested with QNX', () => {
+    for (const page of pages.filter((p) => p.includes('Pixel 10'))) {
       expect(page).toContain('iPhone not yet tested with QNX');
     }
   });
