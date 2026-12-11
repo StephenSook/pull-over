@@ -19,6 +19,11 @@ wait_dev() {
 
 # po_start [VAR=value ...]: the extra variables go to the listener (for example REFGATE=0).
 po_start() {
+    # Root makes the shared-memory objects first, as the boot image does.
+    if ! sudo -n $B/po_shm_init > $L/shm_init.log 2>&1; then
+        echo "FAIL po_shm_init refused:"
+        cat $L/shm_init.log
+    fi
     nohup sudo -n $B/pullover > $L/pullover.log 2>&1 &
     wait_dev /dev/pullover || echo "FAIL /dev/pullover did not appear"
     nohup sudo -n env "$@" $B/listener > $L/listener.log 2>&1 &

@@ -75,13 +75,13 @@ unsigned decide(std::int64_t now) noexcept {
 // The listener pid in /po_dir, or 0 when /po_dir is missing, untrusted or empty.
 int published_listener() noexcept {
   int e = 0;
-  unsigned owner = ~0u, mode = 0;
-  const po::proto::Dir* d = po::qnx::open_dir(false, e, &owner, &mode);
+  po::qnx::ShmInfo in{};
+  const po::proto::Dir* d = po::qnx::open_dir(false, e, &in);
   if (!d) {
-    if (e == EPERM && owner != g.dir_warned_owner) {
-      g.log.error("ALERT /po_dir is owned by uid %u mode %o, not root-only: no writer will be accepted", owner,
-                  mode);
-      g.dir_warned_owner = owner;
+    if (e == EPERM && in.owner != g.dir_warned_owner) {
+      g.log.error("ALERT /po_dir is owned by uid %u mode %o, not root-only: no writer will be accepted", in.owner,
+                  in.mode);
+      g.dir_warned_owner = in.owner;
     }
     return 0;
   }

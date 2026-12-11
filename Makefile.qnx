@@ -13,7 +13,7 @@ QNX_SRC  := $(wildcard src/qnx/*.cpp)
 LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
 HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h ml/export/*.h)
 
-PROCS := mic listener pullover pullctl
+PROCS := po_shm_init mic listener pullover pullctl
 TESTS := po_forge
 BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
 LDLIBS := -lslog2 -lsocket -lm

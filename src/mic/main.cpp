@@ -351,9 +351,15 @@ int main() {
   const int pe = po::qnx::set_fifo(g.prio);
   g.log.init("mic");
   int err = 0;
-  g.ring = po::qnx::create_ring(proto::kMicRing, err);
+  po::qnx::ShmInfo in{};
+  g.ring = po::qnx::create_ring(proto::kMicRing, err, &in);
   if (!g.ring) {
-    g.log.error("create_ring %s errno=%d", proto::kMicRing, err);
+    if (err == EPERM) {
+      g.log.error("ALERT %s is owned by uid %u mode %o, not root-only: refusing to write it", proto::kMicRing,
+                  in.owner, in.mode);
+    } else {
+      g.log.error("create_ring %s errno=%d (start mic as root)", proto::kMicRing, err);
+    }
     return 1;
   }
   g.ring->h.writer_pid.store(getpid());

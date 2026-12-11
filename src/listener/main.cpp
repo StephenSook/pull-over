@@ -48,6 +48,8 @@ struct Listener {
   const proto::Ring* mic = nullptr;
   const proto::Ring* ref = nullptr;
   std::int64_t next_ref_try = 0;
+  bool mic_warned = false;
+  bool ref_warned = false;
   bool refgate = true;
   bool ai_enabled = true;
   std::optional<po::core::ResidualGate> gate;
@@ -106,12 +108,26 @@ void publish(bool from_block, std::int64_t now) noexcept {
   }
 }
 
+// An untrusted ring (not root-owned, or writable by others) is never read: one ALERT, then
+// the listener behaves as if the ring were absent.
+void alert_untrusted(const char* name, int e, const po::qnx::ShmInfo& in, bool& warned) noexcept {
+  if (e == EPERM && !warned) {
+    g.log.error("ALERT %s is owned by uid %u mode %o, not root-only: not reading it", name, in.owner, in.mode);
+    warned = true;
+  }
+}
+
 void ensure_rings(std::int64_t now) noexcept {
   int e = 0;
-  if (!g.mic) g.mic = po::qnx::open_ring(proto::kMicRing, e);
+  po::qnx::ShmInfo in{};
+  if (!g.mic) {
+    g.mic = po::qnx::open_ring(proto::kMicRing, e, &in);
+    alert_untrusted(proto::kMicRing, e, in, g.mic_warned);
+  }
   if (!g.ref && now >= g.next_ref_try) {
-    g.ref = po::qnx::open_ring(proto::kRefRing, e);
+    g.ref = po::qnx::open_ring(proto::kRefRing, e, &in);
     g.next_ref_try = now + 1'000'000'000;
+    alert_untrusted(proto::kRefRing, e, in, g.ref_warned);
     if (g.ref) g.log.info("stereo reference ring found (tunes pid=%d)", g.ref->h.writer_pid.load());
   }
 }

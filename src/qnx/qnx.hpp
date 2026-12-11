@@ -70,17 +70,26 @@ class PulseTimer {
 };
 
 // ---- shm.cpp ---------------------------------------------------------------------------
+// /po_dir, /po_mic and /po_ref are owned by root, mode 0644, and made by po_shm_init at
+// boot before any other process starts. Writers open them while still root. An object
+// owned by anyone else, or writable by group or others, is refused with err = EPERM and
+// left in place (never replaced); the caller raises the alert. `info` reports the owner,
+// the mode and whether this call created the object.
+struct ShmInfo {
+  unsigned owner = ~0u;
+  unsigned mode = 0;
+  bool created = false;  // made by this call (O_EXCL)
+  bool fresh = false;    // smaller than the expected size before this call
+};
 // The writer creates the ring (or reopens it after a restart and continues its sequence).
-// An existing object owned by anyone other than root or the caller is unlinked and made
-// again, so a process that created the name first cannot keep a writable mapping of it.
-proto::Ring* create_ring(const char* name, int& err) noexcept;
-// A reader maps an existing ring read-only. Null with err = ENOENT if it does not exist yet.
-const proto::Ring* open_ring(const char* name, int& err) noexcept;
+proto::Ring* create_ring(const char* name, int& err, ShmInfo* info = nullptr) noexcept;
+// A reader maps an existing ring read-only. Null with err = ENOENT if it does not exist yet,
+// EAGAIN if nobody initialised it, EPERM if root does not own it.
+const proto::Ring* open_ring(const char* name, int& err, ShmInfo* info = nullptr) noexcept;
 void close_ring(const proto::Ring* r) noexcept;
-// The small /po_dir table: owner root, mode 0644. The listener opens it for writing while
-// still root; mic and pullover map it read-only. Any other owner, or group or other write
-// permission, is refused with err = EPERM (the object's owner and mode are reported).
-proto::Dir* open_dir(bool writable, int& err, unsigned* owner = nullptr, unsigned* mode = nullptr) noexcept;
+// The small /po_dir table. The listener opens it for writing while still root; mic and
+// pullover map it read-only.
+proto::Dir* open_dir(bool writable, int& err, ShmInfo* info = nullptr) noexcept;
 void close_dir(const proto::Dir* d) noexcept;
 
 // ---- slog2.cpp -------------------------------------------------------------------------
