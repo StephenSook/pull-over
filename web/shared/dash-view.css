@@ -25,6 +25,12 @@
   line-height: 1.15;
   box-shadow: inset var(--po-frame);
 }
+/* Before the first screen (a replay file still loading), show nothing rather
+   than empty rows that jump when the first frame fills them. Live mode draws
+   CONNECTING at once, so it is never in this state for long. */
+.po-dash:not([data-screen]) > * {
+  visibility: hidden;
+}
 .po-dash *,
 .po-dash *::before,
 .po-dash *::after {
