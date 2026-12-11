@@ -341,9 +341,15 @@ fun PairingScreen(
                     BodyText("Try the live screen and the vibration from a recording file. A demo stays in the app.")
                     for (asset in replays) {
                         val placeholder = asset.startsWith("PLACEHOLDER")
+                        val recorded = Presenter.recordedLabel(asset)
                         if (placeholder) {
                             PlaceholderChip()
                             BodyText("A hand-made example. It holds no measured output.")
+                        }
+                        if (recorded != null) {
+                            // A recorded run says where it came from before it plays.
+                            LabelChip(recorded, brand.text, brand.ground)
+                            BodyText(Presenter.RECORDED_DETAIL)
                         }
                         PoButton(
                             if (placeholder) "Play placeholder replay" else "Play ${asset.removeSuffix(".jsonl")}",
@@ -440,6 +446,7 @@ fun SettingsScreen(drive: DriveSession, mode: Source?, view: DriveView?) {
     val reply by drive.settings.collectAsStateWithLifecycle()
     val placeholder by drive.placeholder.collectAsStateWithLifecycle()
     val recordedMixed by drive.recordedMixed.collectAsStateWithLifecycle()
+    val recording by drive.recording.collectAsStateWithLifecycle()
     val carAddress by drive.carAddress.collectAsStateWithLifecycle()
     val paired by drive.paired.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -453,7 +460,7 @@ fun SettingsScreen(drive: DriveSession, mode: Source?, view: DriveView?) {
                 verticalArrangement = Arrangement.spacedBy(Space.s8),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                for (label in Presenter.labels(view.source, recordedMixed = recordedMixed)) {
+                for (label in Presenter.labels(view.source, recordedMixed = recordedMixed, recording = recording)) {
                     LabelChip(label, brand.text, brand.ground)
                 }
                 if (placeholder) PlaceholderChip()

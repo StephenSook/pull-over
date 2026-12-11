@@ -1,0 +1,264 @@
+{
+ "checks": [
+  {
+   "utc": "2026-12-11T05:35:29.614+00:00",
+   "check": "01 the system routes pullover://pair to the link screen only",
+   "pass": true,
+   "note": ""
+  },
+  {
+   "utc": "2026-12-11T05:36:00.731+00:00",
+   "check": "02 the picker names the recorded run and where it was made",
+   "pass": true,
+   "note": "['RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC', 'QNX 8.0 guest in QEMU on a Mac. A recorded clip was played into the guest, not a live microphone.', 'PLAY WOW-SIREN-UNDER-MUSIC']"
+  },
+  {
+   "utc": "2026-12-11T05:36:00.731+00:00",
+   "check": "03 no placeholder file is offered",
+   "pass": true,
+   "note": ""
+  },
+  {
+   "utc": "2026-12-11T05:36:00.731+00:00",
+   "check": "04 the saved car address is unchanged",
+   "pass": true,
+   "note": ""
+  },
+  {
+   "utc": "2026-12-11T05:36:26.916+00:00",
+   "check": "05 at font scale 2.0 the label and the play button are still on the page",
+   "pass": true,
+   "note": ""
+  },
+  {
+   "utc": "2026-12-11T05:36:38.246+00:00",
+   "check": "06 the first frames show REPLAY (the file says LIVE there) and the recording's name",
+   "pass": true,
+   "note": "['REPLAY', 'RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC', 'NO SOUND', 'The mic hears nothing. No warnings now.', 'Sound age']"
+  },
+  {
+   "utc": "2026-12-11T05:36:41.524+00:00",
+   "check": "07 a frame recorded as MIXED shows REPLAY, song mixed in software, and the name",
+   "pass": true,
+   "note": "['REPLAY, SONG MIXED IN SOFTWARE', 'RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC', 'LISTENING', 'No siren heard.', 'Sound age']"
+  },
+  {
+   "utc": "2026-12-11T05:36:48.040+00:00",
+   "check": "08 the recorded siren shows SIREN with REPLAY and the name",
+   "pass": false,
+   "note": "['REPLAY', 'RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC', 'NOT SURE', 'The sound is not clear. Look around.', 'Sound age', '25 ms']"
+  },
+  {
+   "utc": "2026-12-11T05:36:59.114+00:00",
+   "check": "09 after the stereo is stopped the demo still says Stereo ref OK, as the recording does",
+   "pass": true,
+   "note": "['REPLAY, SONG MIXED IN SOFTWARE', 'RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC', 'NO SOUND', 'The mic hears nothing. No warnings now.', 'Sound age', '2.4 s', 'AI check', 'ON', 'Stereo ref', 'OK', 'END DEMO', 'DETAILS']"
+  },
+  {
+   "utc": "2026-12-11T05:37:41.954+00:00",
+   "check": "10 the demo ends by itself and the pairing page is back",
+   "pass": true,
+   "note": "['PULL OVER', 'PAIR WITH THE CAR', 'Scan the QR on the dash, or type the car address.']"
+  },
+  {
+   "utc": "2026-12-11T05:37:47.402+00:00",
+   "check": "11 the drive log's newest rows carry REPLAY and the recording's name",
+   "pass": true,
+   "note": "['PATTERN UNKNOWN', 'REPLAY', 'RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC', 'Dec 11, 2026 12:37 AM', '302 ms observed', 'WAIL', 'REPLAY', 'RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC', 'Dec 11, 2026 12:37 AM', '801 ms observed']"
+  },
+  {
+   "utc": "2026-12-11T05:37:47.576+00:00",
+   "check": "12 the demo vibrated for its sirens",
+   "pass": true,
+   "note": "3 new vibration lines"
+  },
+  {
+   "utc": "2026-12-11T05:38:05.552+00:00",
+   "check": "13 source NONE from a mock is accepted and labelled No input",
+   "pass": true,
+   "note": "['NO INPUT', 'NO SOUND', 'The mic hears nothing. No warnings now.', 'Sound age', '40 ms', 'AI check']"
+  },
+  {
+   "utc": "2026-12-11T05:38:05.873+00:00",
+   "check": "14 the notification says No input",
+   "pass": true,
+   "note": "['android.title=String (NO SOUND)', 'android.subText=String (No input)', 'android.text=String (Watch the dash. The mic hears nothing. No warnings now.)']"
+  },
+  {
+   "utc": "2026-12-11T05:38:05.873+00:00",
+   "check": "15 the phone only read the mock: no settings request",
+   "pass": true,
+   "note": "['GET']"
+  },
+  {
+   "utc": "2026-12-11T05:38:17.033+00:00",
+   "check": "16 the phone settings are as before",
+   "pass": true,
+   "note": ""
+  }
+ ],
+ "notes": {
+  "phone_before": {
+   "font": "1.0",
+   "night": "Night mode: yes",
+   "timeout": "30000",
+   "stay_on": "15",
+   "reverse": "",
+   "focus": ".apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}",
+   "app_pid": ""
+  },
+  "installed": "versionName=0.1 |     lastUpdateTime=2026-12-11 00:35:31",
+  "picker_dark_1.0": "release-picker.png",
+  "picker_dark_2.0": "release-picker-font-2.0.png",
+  "demo_words": [
+   {
+    "s": 6.2,
+    "words": [
+     "REPLAY",
+     "RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC",
+     "NO SOUND",
+     "The mic hears nothing. No warnings now.",
+     "Sound age",
+     "1 min 24 s",
+     "AI check",
+     "ON",
+     "Stereo ref",
+     "NONE",
+     "END DEMO",
+     "DETAILS",
+     "Prototype. Advisory, not a safety system.",
+     "DRIVE",
+     "LOG",
+     "SETTINGS"
+    ],
+    "screenshot": "release-demo-start.png"
+   },
+   {
+    "s": 9.5,
+    "words": [
+     "REPLAY, SONG MIXED IN SOFTWARE",
+     "RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC",
+     "LISTENING",
+     "No siren heard.",
+     "Sound age",
+     "53 ms",
+     "AI check",
+     "ON",
+     "Stereo ref",
+     "OK",
+     "END DEMO",
+     "DETAILS",
+     "Prototype. Advisory, not a safety system.",
+     "DRIVE",
+     "LOG",
+     "SETTINGS"
+    ],
+    "screenshot": "release-demo-mixed.png"
+   },
+   {
+    "s": 16.0,
+    "words": [
+     "REPLAY",
+     "RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC",
+     "NOT SURE",
+     "The sound is not clear. Look around.",
+     "Sound age",
+     "25 ms",
+     "AI check",
+     "ON",
+     "Stereo ref",
+     "OK",
+     "END DEMO",
+     "DETAILS",
+     "Prototype. Advisory, not a safety system.",
+     "DRIVE",
+     "LOG",
+     "SETTINGS"
+    ],
+    "screenshot": "release-demo-siren.png"
+   },
+   {
+    "s": 27.1,
+    "words": [
+     "REPLAY, SONG MIXED IN SOFTWARE",
+     "RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC",
+     "NO SOUND",
+     "The mic hears nothing. No warnings now.",
+     "Sound age",
+     "2.4 s",
+     "AI check",
+     "ON",
+     "Stereo ref",
+     "OK",
+     "END DEMO",
+     "DETAILS",
+     "Prototype. Advisory, not a safety system.",
+     "DRIVE",
+     "LOG",
+     "SETTINGS"
+    ],
+    "screenshot": "release-demo-after-stereo-stop.png"
+   }
+  ],
+  "drive_log": [
+   "DRIVE LOG",
+   "Siren episodes this phone saw.",
+   "PATTERN UNKNOWN",
+   "REPLAY",
+   "RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC",
+   "Dec 11, 2026 12:37 AM",
+   "302 ms observed",
+   "WAIL",
+   "REPLAY",
+   "RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC",
+   "Dec 11, 2026 12:37 AM",
+   "801 ms observed",
+   "WAIL",
+   "REPLAY",
+   "RECORDED QNX RUN: WOW-SIREN-UNDER-MUSIC",
+   "Dec 11, 2026 12:36 AM",
+   "1.9 s observed",
+   "DRIVE",
+   "LOG",
+   "SETTINGS"
+  ],
+  "drive_log_shot": "release-drive-log.png",
+  "demo_vibrations": [
+   "12-11 00:36:49.182 |   effect |    cancelled_by_user | duration:  1904ms | start: 00:36:49.191 | end: 00:36:51.086 | scale:      NONE (1.00) | adaptiveScale=1.00 | flags:    0 | usage: ALARM | com.stephensookra.pullover (uid=10415, deviceId=0) | reason: null | played: Stereo{vibrator(id=0): [Step=650ms(amplitude=1.00, startTime=",
+   "12-11 00:37:09.160 |   effect |    cancelled_by_user | duration:   804ms | start: 00:37:09.169 | end: 00:37:09.963 | scale:      NONE (1.00) | adaptiveScale=1.00 | flags:    0 | usage: ALARM | com.stephensookra.pullover (uid=10415, deviceId=0) | reason: null | played: Stereo{vibrator(id=0): [Step=650ms(amplitude=1.00, startTime=",
+   "12-11 00:37:10.560 |   effect |    cancelled_by_user | duration:   306ms | start: 00:37:10.563 | end: 00:37:10.866 | scale:      NONE (1.00) | adaptiveScale=1.00 | flags:    0 | usage: ALARM | com.stephensookra.pullover (uid=10415, deviceId=0) | reason: null | played: Stereo{vibrator(id=0): [Step=650ms(amplitude=1.00, startTime="
+  ],
+  "none_words": [
+   "NO INPUT",
+   "NO SOUND",
+   "The mic hears nothing. No warnings now.",
+   "Sound age",
+   "40 ms",
+   "AI check",
+   "ON",
+   "Stereo ref",
+   "NONE",
+   "END DRIVE",
+   "DETAILS",
+   "Prototype. Advisory, not a safety system.",
+   "DRIVE",
+   "LOG",
+   "SETTINGS"
+  ],
+  "none_shot": "release-source-none.png",
+  "none_notification": [
+   "android.title=String (NO SOUND)",
+   "android.subText=String (No input)",
+   "android.text=String (Watch the dash. The mic hears nothing. No warnings now.)"
+  ],
+  "phone_after": {
+   "font": "1.0",
+   "night": "Night mode: yes",
+   "timeout": "30000",
+   "stay_on": "15",
+   "reverse": "",
+   "focus": ".apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}",
+   "app_pid": ""
+  }
+ }
+}

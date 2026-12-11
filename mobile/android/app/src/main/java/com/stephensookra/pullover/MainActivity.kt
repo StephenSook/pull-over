@@ -203,6 +203,7 @@ private fun rememberScreen(drive: DriveSession, view: DriveView): ScreenView {
     val memory by drive.memory.collectAsStateWithLifecycle()
     val placeholder by drive.placeholder.collectAsStateWithLifecycle()
     val recordedMixed by drive.recordedMixed.collectAsStateWithLifecycle()
+    val recording by drive.recording.collectAsStateWithLifecycle()
     var tick by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -212,7 +213,7 @@ private fun rememberScreen(drive: DriveSession, view: DriveView): ScreenView {
     }
     // A new view is drawn with the clock of that moment, never with the last tick.
     val now = remember(view, memory, tick) { SystemClock.elapsedRealtime() }
-    return Presenter.screen(view, memory, now, placeholder, recordedMixed)
+    return Presenter.screen(view, memory, now, placeholder, recordedMixed, recording)
 }
 
 /** The one control on the alert, with the line every in-car screen carries. Nothing here needs a tap. */
