@@ -18,6 +18,12 @@ Branch `lane/po-docs-fold`, from `main` at `14559ad` (after PRs #38, #39, #40, #
 | `web/tests/text.test.ts` | The phone tests assert the new sentences and links, and that "iPhone not yet tested with QNX" is gone. Red `evidence/docs-fold/site-phone-words-red.log`, green `evidence/docs-fold/site-phone-words-green.log` |
 | `.github/workflows/ci.yml` | The gate job's pytest step also runs `tests/host/test_contract_vectors.py` and `tests/host/test_mock_bridge.py` |
 
+## Review
+
+One Codex round (GPT, read-only, pinned base `14559ad`, diff to `318195d`): 6 medium, 3 low, each checked against the source and all fixed in `de5d2f5`. The policy is pushed after boot by the test only (now said on every surface); the filter slows or stops its adaptation rather than freezing; the 32 against 12 early false alarms are the fixed air stand-in; the no-root run left the AI check unconnected (`ai=OFFLINE`), now stated; the duck levels are medians of 260 blocks; the README's rerun example wrote over a committed log and now uses a new folder; the media row names all five commits its code came in; the iPhone wire says it was a separate test with no SIREN; the site has no App Store link (not "there is no listing"). The map link moved to `de5d2f5` in `4d59762`. These were wording fixes, so there was no second round.
+
+One defect of this lane, caught before review: `e77ff20` moved `map.commit` without `arch.json` `priorityCommit`, and `arch.test.ts` failed until `8eec155`. The suite is now run in full before each site commit.
+
 ## Left out on purpose
 
 - PO-Q1 (live sound, PR #41), the counted re-runs of the new detector, a boot-time security policy and io-snd are not described as done anywhere. The README says the new detector has not had counted QNX runs yet, and the map keeps the policy's limit and io-snd CUT.
