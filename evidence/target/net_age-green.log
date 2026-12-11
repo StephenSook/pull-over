@@ -1,0 +1,16 @@
+# test: tests/target/net_age.sh  tag: green
+# started: 2026-12-11 02:26:39 EST
+# commit: b8847cd (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b6a2eb3dd790ae8901cfc5d04c18b1286260a1d29595b1c89825bc4cf0f8e398
+# guest command: sh /tmp/po/tests/net_age.sh
+# rc: 0
+
+== A. pieces 200 ms apart
+source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+blocks from the staggered pieces: 0
+== B. a connect that hangs, then a good source
+source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+blocks from the good source within 3 s: 41
+NET_AGE verdict failed=0 rc=0
