@@ -135,7 +135,8 @@ export async function requestSide(bridge: string, side: 'left' | 'right', code: 
       headers: { Authorization: `Bearer ${code}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ v: 1, side }),
     });
-    if (res.status === 401) return { ok: false, text: 'The car refused the pairing code.' };
+    if (res.status === 401) return { ok: false, text: 'Wrong or missing pairing code' };
+    if (res.status === 403) return { ok: false, text: 'This car has no pairing code set' };
     if (res.status !== 202) return { ok: false, text: `The car refused the request (${res.status}).` };
     const body = (await res.json()) as { accepted?: unknown; reason?: unknown };
     const reason = typeof body.reason === 'string' && body.reason !== '' ? `: ${body.reason}` : '';

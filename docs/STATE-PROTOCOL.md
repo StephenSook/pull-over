@@ -11,10 +11,11 @@ Clients connect to the Mac. The default client port is 8090.
 ## Pairing
 
 Reading state needs no code. Never send a pairing code on a GET request.
-Every `POST /settings` carries `Authorization: Bearer <code>`.
-The bridge compares the code in constant time. It returns 401 for a missing or wrong code.
-It locks settings for 30 seconds after five wrong codes.
-If the bridge has no code configured, it refuses all settings requests.
+Clients send `Authorization: Bearer <code>` on `POST /settings`.
+The bridge compares the code in constant time.
+A wrong or missing code gets 401 after a 1 second delay.
+A correct code always passes the pairing check.
+If the bridge has no pairing code set, every settings request gets 403.
 
 Clients accept codes of 1 to 32 characters from `[A-Za-z0-9-]`.
 Generated codes use eight characters from an unambiguous uppercase alphabet.

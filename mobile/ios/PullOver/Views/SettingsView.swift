@@ -236,7 +236,7 @@ private struct AnswerNotice: View {
     private var heading: String {
         switch answer {
         case .accepted: "Accepted"
-        case .refused, .pairingCodeNeeded, .unexpectedStatus(401): "Refused"
+        case .refused, .pairingCodeNeeded, .unexpectedStatus(401), .unexpectedStatus(403): "Refused"
         case .unexpectedStatus, .malformedReply, .replyTooLarge: "No clear answer"
         case .unreachable: "Car not reached"
         }
@@ -247,7 +247,8 @@ private struct AnswerNotice: View {
         case .pairingCodeNeeded: PairingInfo.settingsCodeNeeded
         case .accepted(let reason): reason ?? "The car took the request."
         case .refused(let reason): reason ?? "The car gave no reason."
-        case .unexpectedStatus(401): "The car refused the pairing code."
+        case .unexpectedStatus(401): "Wrong or missing pairing code"
+        case .unexpectedStatus(403): "This car has no pairing code set"
         case .unexpectedStatus(let code): "The car computer answered HTTP \(code)."
         case .malformedReply: "The reply was not understood."
         case .replyTooLarge: "The reply was too large, so it was not read."

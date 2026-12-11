@@ -4,6 +4,15 @@ import { connect, requestSide, streamFault } from './transport';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
+it.each([
+  { status: 401, text: 'Wrong or missing pairing code' },
+  { status: 403, text: 'This car has no pairing code set' },
+])('shows the pairing refusal for HTTP $status', async ({ status, text }) => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status }));
+  vi.stubGlobal('fetch', fetch);
+  expect(await requestSide('http://car.local:8090', 'left', 'a-B')).toEqual({ ok: false, text });
+});
+
 it('requires HTTP 200 and the event-stream media type', () => {
   expect(streamFault(200, 'Text/Event-Stream; charset=utf-8')).toBeNull();
   expect(streamFault(200, 'text/event-stream-other')).not.toBeNull();
