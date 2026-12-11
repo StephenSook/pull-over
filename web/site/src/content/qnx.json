@@ -7,7 +7,7 @@
   "pieces": [
     {
       "name": "Message passing",
-      "sentence": "The mic sends the listener one QNX pulse for each new block of sound, on a channel the listener creates with the fixed-priority flag.",
+      "sentence": "The mic writes each block of sound into a shared-memory ring and sends the listener a QNX pulse when a new block is ready, on a channel the listener creates with the fixed-priority flag. The listener also checks the ring on its own timer.",
       "status": "WIRED",
       "evidence": [
         { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c2_replay.log" }
