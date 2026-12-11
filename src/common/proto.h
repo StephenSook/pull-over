@@ -96,10 +96,14 @@ struct DirEntry {
   std::atomic<std::int32_t> pid;
   std::atomic<std::int32_t> chid;
 };
+// classifier.pid: the one classifier the listener accepts. The classifier writes it while
+// still root, unmaps /po_dir, then drops to uid 1000, so it keeps no write access; an
+// ordinary process cannot name itself here.
 struct Dir {
   std::uint32_t magic;
   DirEntry listener;
   DirEntry tunes;
+  DirEntry classifier;
 };
 
 inline constexpr int kPulseBlock = _PULSE_CODE_MINAVAIL + 1;  // mic -> listener: a block is in the ring

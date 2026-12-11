@@ -84,6 +84,9 @@ struct Listener {
   int ai_scoid = -1;
   int ai_pid = 0;
   bool ai_seen = false;
+  proto::Dir* dir = nullptr;        // root-owned; classifier.pid names the one we accept
+  int refused_hello_pid = 0;
+  std::int64_t refused_hello_logged = 0;
   std::int64_t hint_until = 0;
   std::int64_t last_hint = 0;
   // counters (PREREG definitions: late = judged more than two block periods after its stamp)
@@ -260,14 +263,28 @@ void on_tick() noexcept {
   publish(false, now);
 }
 
-// One classifier at a time: the first connection that says hello is the classifier until it
-// disconnects; a second gets EBUSY. Hints count only from that connection, only when fresh,
+// Hello is accepted only from the pid that /po_dir names as the classifier. Only root can
+// write that entry (the classifier writes it while still root at start), so an ordinary
+// process, even one with the classifier's uid, cannot take the place. Anything else gets
+// EPERM and one log line (at most one per pid every 10 s). The bound connection keeps the
+// place until it disconnects (the classifier died or let go); only then can another pid
+// that /po_dir names bind. Hints count only from the bound connection, only when fresh,
 // and at most four a second. A hint only lets core::step() raise sooner while our own DSP
 // already sees a candidate on the residual.
 void on_message(int rcvid, const proto::HintMsg& m, const _msg_info& info) noexcept {
   const std::int64_t now = po::qnx::now_ns();
   if (m.type == proto::kMsgHello) {
-    if (g.ai_scoid != -1 && g.ai_scoid != info.scoid) {
+    const int listed = g.dir ? g.dir->classifier.pid.load(std::memory_order_acquire) : 0;
+    if (listed <= 0 || info.pid != listed) {
+      if (info.pid != g.refused_hello_pid || now - g.refused_hello_logged >= 10'000'000'000) {
+        g.log.info("hello from pid=%d refused: /po_dir names classifier pid=%d", info.pid, listed);
+        g.refused_hello_pid = info.pid;
+        g.refused_hello_logged = now;
+      }
+      MsgError(rcvid, EPERM);
+      return;
+    }
+    if (g.ai_scoid != -1 && g.ai_scoid != info.scoid && info.pid != g.ai_pid) {
       g.log.info("second classifier pid=%d refused: pid=%d is connected", info.pid, g.ai_pid);
       MsgError(rcvid, EBUSY);
       return;
@@ -313,6 +330,7 @@ int main() {
   }
   dir->listener.chid.store(g.ch.chid, std::memory_order_relaxed);
   dir->listener.pid.store(getpid(), std::memory_order_release);
+  g.dir = dir;
   // Started as root: /po_dir is writable only by root, and this mapping stays writable after
   // the drop. Now become the warning-path uid, the same as mic's, and lock the dangerous
   // abilities.

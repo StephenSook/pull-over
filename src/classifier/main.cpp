@@ -17,7 +17,9 @@
 // shows AI OFFLINE and keeps warning on its own. Every call into the listener is bounded;
 // if it is gone, we reconnect to its next instance.
 //
-// Starts as root only to set its priority, then becomes uid 1000 and locks its abilities.
+// Starts as root to set its priority and to publish its pid in /po_dir (the listener
+// accepts hello only from that pid), unmaps /po_dir, then becomes uid 1000 and locks its
+// abilities.
 #include "classifier/sirennet.hpp"
 #include "common/priorities.h"
 #include "common/proto.h"
@@ -221,6 +223,24 @@ int main() {
   if (ce != 0) {
     g.log.error("channel errno=%d", ce);
     return 1;
+  }
+  {
+    // Publish our pid while root, then unmap: after the drop this process can write nothing
+    // in /po_dir (it holds the listener's entry too, which pullover trusts).
+    int e = 0;
+    po::qnx::ShmInfo in{};
+    proto::Dir* dir = po::qnx::open_dir(true, e, &in);
+    if (!dir) {
+      if (e == EPERM) {
+        g.log.error("ALERT %s is owned by uid %u mode %o, not root 0644: refused", proto::kDir, in.owner, in.mode);
+      } else {
+        g.log.error("open_dir errno=%d (must start as root)", e);
+      }
+      return 1;
+    }
+    dir->classifier.chid.store(g.ch.chid, std::memory_order_relaxed);
+    dir->classifier.pid.store(getpid(), std::memory_order_release);
+    po::qnx::close_dir(dir);
   }
   const int dr = po::qnx::drop_privileges(kUserUid, nullptr, "/dev/classifier_probe", g.log);
   if (dr != 0) {

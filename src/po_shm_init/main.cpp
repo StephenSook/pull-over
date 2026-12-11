@@ -53,6 +53,8 @@ int main() {
     po::qnx::ShmInfo in{};
     proto::Dir* d = po::qnx::open_dir(true, e, &in);
     report(proto::kDir, d != nullptr, e, in);
+    // No classifier has started yet: a pid left from an earlier run never counts.
+    if (d) d->classifier.pid.store(0);
     po::qnx::close_dir(d);
   }
   log.info("po_shm_init %s rc=%d", rc == 0 ? "ok" : "REFUSED", rc);
