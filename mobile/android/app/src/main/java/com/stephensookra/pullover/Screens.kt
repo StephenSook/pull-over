@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -291,7 +292,12 @@ fun PairingScreen(
                             .onSizeChanged { scanSize = it }
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     ) {
-                        PoButton("Use this address", { onUseScan(proposed) }, Modifier.fillMaxWidth(), primary = true)
+                        // One button per question. A press that is still held when the question
+                        // changes ends with the old button, so its release accepts nothing: the
+                        // new button was never pressed.
+                        key(proposed) {
+                            PoButton("Use this address", { onUseScan(proposed) }, Modifier.fillMaxWidth(), primary = true)
+                        }
                         PoButton(draft.ignoreLabel, onIgnoreScan, Modifier.fillMaxWidth())
                     }
                 }

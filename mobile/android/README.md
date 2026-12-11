@@ -16,7 +16,7 @@ The QR reader accepts three forms and nothing else:
 
 A code has 1 to 32 letters, digits or hyphens. A scan never changes the car address by itself. The scanned address and code wait under **Scanned address** until you tap **Use this address** or **Ignore the scan**. You can also type the address, and the code from the car screen, in the two fields. During a live drive, the address in use is in **Details** and in **Settings**.
 
-A `pullover://pair` link tapped or scanned outside the app opens the app too. The link goes to a small screen with no window. That screen is in no Recents entry and is never saved. It hands what the link asks to the pairing screen in memory and closes, so the link and its code are not the intent of the app's Recents entry, which Android keeps on disk. The app treats the link as a scan: the address and code wait under **Address from a link** until you tap **Use this address** or **Ignore the link**. If a second link comes in while a question is on screen, a tap on the old button accepts nothing: the new question shows, and it needs its own tap. A link never puts an address in use and never starts a drive by itself. A link the app can not read changes nothing and shows the reason. Any app or web page on the phone can open such a link, so check the address on the dash before you accept it.
+A `pullover://pair` link tapped or scanned outside the app opens the app too. The link goes to a small screen with no window. That screen is in no Recents entry and is never saved. It hands what the link asks to the pairing screen in memory and closes, so the link and its code are not the intent of the app's Recents entry, which Android keeps on disk. The app treats the link as a scan: the address and code wait under **Address from a link** until you tap **Use this address** or **Ignore the link**. If a second link comes in while a question is on screen, a tap on the old button accepts nothing: the new question shows, and it needs its own tap. The same holds for a press that is still held when the question changes: its release accepts nothing. A link never puts an address in use and never starts a drive by itself. A link the app can not read changes nothing and shows the reason. Any app or web page on the phone can open such a link, so check the address on the dash before you accept it.
 
 Reading the state needs no code: anyone on the network can read it, so use a trusted local network. Changing a setting needs the code. The app sends it as `Authorization: Bearer <code>` on every `POST /settings` and never on `GET /state`. It keeps the code in memory and does not save it: not in preferences, not in the drive log and not in saved screen state. A code typed or scanned on the pairing screen survives a screen turn and is gone when the app's process ends. A new address drops the code, so a code never rides to another car.
 
@@ -59,6 +59,8 @@ Use JDK 25 and Android SDK Platform 36. Set `ANDROID_HOME` to your SDK directory
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ./gradlew :app:assembleRelease -PlocalRelease=true
 ```
+
+The unit tests include screen tests that draw and touch the pairing screen on the computer, with no phone (Robolectric). The first run downloads the Android runtime that Robolectric needs.
 
 The second command produces `app/build/outputs/apk/release/app-release.apk`. It uses the local Android debug keystore, usually `~/.android/debug.keystore`, for sideload testing. APKs and keystores are ignored by Git.
 
