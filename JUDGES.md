@@ -8,7 +8,7 @@ Prototype, not for real-world use. You need only Python 3 and a copy of this rep
 
 [FILM]
 
-Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The siren was a recording. The bench mixed in the stereo's song in software. The browser replay plays back saved state. [Bench take notes](evidence/film/README.md)
+Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The siren clip is a recording with one of our songs already mixed in (REPLAY). Before the clip, the bench mixed the stereo's song into the microphone in software (MIXED). The browser replay plays back saved state. [Bench take notes](evidence/film/README.md)
 
 ## 1:00 to 2:00 | Recount
 
@@ -30,7 +30,7 @@ REFGATE=0 | 5 | 5/0/0 | 10 | 1/4/0 | 5/0/0 | n/a | 4665/0/0
 stereo-kill | 5 | 5/0/0 | 0 | 5/0/0 | n/a | n/a | 4113/0/0
 ```
 
-C1 is the siren alone. C2 is a song with a siren effect. C3 adds a recorded siren to the song. C4 cuts the stereo reference before the siren starts. In `stereo-kill` the stereo is already down for C3, so C4 is skipped. [Test setup and deviations](evidence/prereg/README.md)
+C1 is the siren alone. C2 is a song with a siren effect. C3 adds a recorded siren to the song. C4 kills the stereo process about 1 s into the clip's 2 s silent lead-in. This removes both its reference and its song from the software mix, so C4's siren arrives without the song. In `stereo-kill` the stereo is already down for C3, so C4 is skipped. [Test setup and deviations](evidence/prereg/README.md)
 
 ## 2:00 to 3:00 | Follow the warning
 
