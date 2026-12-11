@@ -1,0 +1,22 @@
+# test: tests/target/po_q2_duck.sh  tag: red
+# started: 2026-12-11 14:27:05 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=9bb32d194e1a1d4268952adf6ba62085f81a5801efa3c68c1146854306fd7c30
+# guest command: sh /tmp/po/tests/po_q2_duck.sh /tmp/po/bin/tunes_noduck
+# rc: 1
+
+== tunes=/tmp/po/bin/tunes_noduck
+event seq=1886 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=1893 state=LISTENING pattern=wail ref=OK source=REPLAY
+event seq=1895 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+seg blocks=58 duck=0 sound=1 writer=8327183 rms_db=-15.0
+seg blocks=41 duck=1 sound=1 writer=8327183 rms_db=-15.1
+seg blocks=161 duck=0 sound=1 writer=8327183 rms_db=-15.1
+refmon blocks=260 missed=0 silent=0 sound=260 duck_on=41 writers=1
+DUCK full_db=-15 ducked_db=-15.1 back_db=-15.1 ducked_blocks=41
+DUCK check=fail
+FAIL no duck seen in the stereo's output
+PO_Q2_DUCK failed_checks=1
