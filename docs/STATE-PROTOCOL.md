@@ -84,8 +84,8 @@ Every field in the table is required, including `procs` and `qnx`. Clients ignor
 | `age_ms` | nonnegative integer | a protocol field: time since the last real audio block. Public replay displays use freshness words instead of the number |
 | `pattern` | `wail`, `yelp`, `hilo`, `none` | siren pattern heard |
 | `trend` | `closer`, `passing`, `steady`, `unknown` | reserved. The current bridge always sends `unknown` |
-| `ref` | `OK`, `LOST`, `NONE` | the stereo reference used to remove the music's own sounds; `LOST` means detection runs on the raw microphone (fails toward the alert) |
-| `ai` | `ON`, `OFF`, `OFFLINE` | the classifier helper; `OFFLINE` shows "AI check offline, warnings still work" |
+| `ref` | `OK`, `LOST`, `NONE` | the stereo reference used to remove the music's own sounds; `LOST` means detection runs on the raw microphone (fails toward the alert) and shows "Stereo reference lost. Using unfiltered input" |
+| `ai` | `ON`, `OFF`, `OFFLINE` | the classifier helper; `OFFLINE` shows "AI check offline. The audio detector runs without it" |
 | `side` | `right`, `left` | which way to pull over (country rule) |
 | `source` | `LIVE`, `REPLAY`, `MIXED`, `NONE` | `REPLAY` and `MIXED` are labelled on every screen that shows them. `NONE` means no input is selected (the microphone process has no source); clients show it as "No input" |
 | `procs` | object with nonnegative integer values | process ids, so a restart is visible as a new id |

@@ -147,7 +147,7 @@ class PresenterTest {
         val view = screen(frame(Warning.LISTENING).copy(ai = Ai.OFFLINE, reference = Reference.LOST))
         assertEquals("LISTENING", view.word)
         assertEquals(
-            listOf("AI check offline, warnings still work", "Stereo reference lost, listening on the raw mic"),
+            listOf("AI check offline. The audio detector runs without it", "Stereo reference lost. Using unfiltered input"),
             view.notices,
         )
         assertEquals(emptyList<String>(), screen(frame(Warning.LISTENING).copy(ai = Ai.OFF)).notices)
