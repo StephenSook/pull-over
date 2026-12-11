@@ -1,0 +1,5 @@
+# make -f Makefile.qnx -j4 at 8017df4 in the qnx-dev container (QNX SDP 8.0, q++ -Vgcc_ntox86_64_cxx), tree tar-piped from the lane worktree, 2026-12-11T19:08Z. Built only; not run here (lane PO-Q1 runs on the guest).
+make rc=0
+lines with error: or warning: 0
+q++ command lines: 39
+bridge classifier listener mic po_abil po_bridgeslot po_busy po_deadline po_devctl po_dial po_drop po_floodgen po_forge po_kat po_micsrc po_micwait po_pimutex po_pulse po_ring po_shm_init po_side po_slot po_squat pullctl pullover tunes 

@@ -1,0 +1,21 @@
+# tests/host/test_double_talk.cpp at 73bb118, host clang (build-host), 2026-12-11T19:13Z
+seed=3 shape=wail siren_db=+10 first_siren=53 hit=1
+seed=3 shape=wail siren_db=+0 first_siren=53 hit=1
+seed=3 shape=wail siren_db=-6 first_siren=53 hit=1
+seed=3 shape=hi-lo siren_db=+10 first_siren=53 hit=1
+seed=3 shape=hi-lo siren_db=+0 first_siren=53 hit=1
+seed=3 shape=hi-lo siren_db=-6 first_siren=53 hit=1
+seed=5 shape=wail siren_db=+10 first_siren=53 hit=1
+seed=5 shape=wail siren_db=+0 first_siren=53 hit=1
+seed=5 shape=wail siren_db=-6 first_siren=53 hit=1
+seed=5 shape=hi-lo siren_db=+10 first_siren=53 hit=1
+seed=5 shape=hi-lo siren_db=+0 first_siren=53 hit=1
+seed=5 shape=hi-lo siren_db=-6 first_siren=53 hit=1
+seed=9 shape=wail siren_db=+10 first_siren=53 hit=1
+seed=9 shape=wail siren_db=+0 first_siren=53 hit=1
+seed=9 shape=wail siren_db=-6 first_siren=53 hit=1
+seed=9 shape=hi-lo siren_db=+10 first_siren=53 hit=1
+seed=9 shape=hi-lo siren_db=+0 first_siren=53 hit=1
+seed=9 shape=hi-lo siren_db=-6 first_siren=53 hit=1
+blocks with the taps held while a siren played: 108, in 18 of 18 cases
+rc=0
