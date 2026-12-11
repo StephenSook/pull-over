@@ -21,7 +21,7 @@ sleep 1
 PO_CODE="$(sudo -n cat /tmp/po/secret/pair-code)" PO_LONG="$LONG" python3 - << 'EOF'
 import os, socket, sys
 
-CODE = os.environ["PO_CODE"].strip()
+CODE = (os.environ["PO_CODE"].splitlines() or [""])[0].strip()  # the code is the first line
 LONG = os.environ["PO_LONG"]
 bad = 0
 
