@@ -1,0 +1,27 @@
+# test: tests/target/squat.sh  tag: red
+# started: 2026-12-10 20:38:22 EST
+# commit: 2e791be (code under test clean)
+# guest command: sh /tmp/po/tests/squat.sh
+# rc: 1
+
+source kind=wav mix=0 loop=1 rc=0 first_seq=4887 blocks=47
+== squatter (uid 1000) says hello first
+SQUAT uid=1000 pid=35696669 hello -> ACCEPTED errno=0 (No error)
+== the real classifier starts
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
+classifier pid=35737636 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+listener refused hello errno=16
+status state=SIREN block_state=SIREN mic_seq=4975 pattern=wail ref=NONE ai=ON source=REPLAY listener=35598371 mic=35598370 pullover=35549214 classifier=35696669 tunes=0 hints=0
+real classifier pid=35737636 bound -> rc=1
+== squatter sends siren hints
+SQUAT uid=1000 pid=35696669 hello -> ACCEPTED errno=0 (No error)
+SQUAT hint ACCEPTED (mic_seq=4977)
+SQUAT result hello=accepted hints accepted=10 refused=0 -> FAIL (squatter took the classifier's place)
+== listener log
+second classifier pid=35737636 refused: pid=35696669 is connected
+second classifier pid=35737636 refused: pid=35696669 is connected
+second classifier pid=35737636 refused: pid=35696669 is connected
+second classifier pid=35737636 refused: pid=35696669 is connected
+second classifier pid=35737636 refused: pid=35696669 is connected
+classifier pid=35696669 disconnected: AI OFFLINE, warnings continue
+SQUAT verdict classifier_bound_rc=1 squatter_rc=1 rc=1
