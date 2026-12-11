@@ -10,8 +10,8 @@
 
   SLM starts children round-robin (spike S0), so each process sets SCHED_FIFO itself.
   Each starts as root, takes what needs root, then drops to its own uid
-  (docs/PRIORITIES.md). SLM restarts a component that dies, except the stereo; the stereo's
-  media disk driver after a pause (below).
+  (docs/PRIORITIES.md). SLM restarts a component that dies: at once on the warning path,
+  after a pause for the stereo and its media disk driver (below).
 
   Each component depends only on po-shm-init (the bridge and the gate also on po-net). They find each
   other at run time and handle a peer's restart themselves, so a restart of one (for
@@ -78,13 +78,14 @@
   <!-- The stereo (priority 12, uid 1000): plays our own songs from the media disk, reading
        each block from the file as it plays (stream mode), so the music stops when the
        media disk's driver does and comes back with it. With no media disk it is silent.
-       Not repaired: a crashed stereo stays down until someone starts it again, and the
-       warning path never needs it (evidence/target/wow-green.log). -->
+       Repaired after 60 s: the warning path never needs it (evidence/target/wow-green.log),
+       and the pause keeps a stereo that crashes at once from looping
+       (tests/target/po_q2_tunes_repair.sh). -->
   <SLM:component name="po-tunes">
     <SLM:command>/proc/boot/tunes</SLM:command>
     <SLM:args>--stream /media/tunes</SLM:args>
     <SLM:depend>po-shm-init</SLM:depend>
-    <SLM:repair>none</SLM:repair>
+    <SLM:repair backoff="60">restart</SLM:repair>
   </SLM:component>
 
   <!-- Waits up to 300 s for io-sock, for the bridge and the gate only, so the warning path
