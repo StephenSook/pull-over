@@ -1,0 +1,36 @@
+# counted runs under docs/PREREG-AMENDMENT-2026-12-11.md (committed 82c8a2c)
+# started: 2026-12-11 14:25:48 EST
+# commit: 2e6a68a (code under test clean); QNX binaries built from it just before the runs
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# Mac load average at start (other work shares this Mac): { 4.91 6.97 10.79 }
+# label: QNX 8.0 (our image on the 805r1 quickstart) in QEMU under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro shared with other work; recorded audio (REPLAY, MIXED); counts only
+# binary po_shm_init sha256 5bc6484f49434919c1b7a872bc9ab203706df4e67bd33d7e177a84a3ba54c3b2
+# binary pullover sha256 cfe0b9eee9c90ffc06a39cffd9edda8f9fc4628b9592302c60e707d1de7f6d3b
+# binary listener sha256 56c0a7d4a57b5824930af9823422086b3b861d4b4330f2e0965ba58131ff080b
+# binary mic sha256 8aa8778606e9dbbc0df0edc99d7559a02e4fd2c740f78d863641bc0c3c06ffc1
+# binary classifier sha256 6da9a2158e49d2c74ba4b03e8e96554c1d0747d666c67beb46b9b1dccab2388b
+# binary tunes sha256 1d15ae26fb6413d312f59cfd24cee36c93d613bab2f8b31cb04adc325b80e9ad
+# binary pullctl sha256 df961a029dddf57a85a5c299bcb198dcc726dae1c431b2a7eb8b1b53bcc8e194
+# binary po_floodgen sha256 75ada7f79bda551129413375c82511b8e47dc18154c5de3310c250e3f5fed71a
+# script lib.sh sha256 be5d6adcb97526c7b35281414dce8f75a4f803b78f947de5393687910ccfa9cb
+# script prereg2_run.sh sha256 785a8143e09928b0280ca9dcfa6e0aeddac8995dc4785f60abb6a84fec93f522
+# script prereg2_cut.py sha256 a89d4463a02f99799b4a472aeb7baba69d81df627be5ad1dc842fa36761e358b
+# clip baked.wav sha256 1cb46bb8f47d1265e11724b5ffe32ba81782700e273f03b6d80e15b65d208335
+# clip car-alarm-a.wav sha256 d1e35b0f080ed4d830214d0a0677001e226c3953eeb5a3fd1d7609d56ad1ab71
+# clip car-alarm-b.wav sha256 a59a41b61950e9cba6df310378446384bc9c3e9af7fa85d4f28285455a9ba863
+# clip siren-lead.wav sha256 7e894614acd2120dc95e3fe107b13a6a7f2cd54358391b0682e9314ce725d406
+# clip siren-long.wav sha256 b6321c7f7dea8f8b3134fb11c31bd4d05921bde3d5eb0b06cb399c397e5b3e49
+# clip song40.wav sha256 60a430f86b84a1db4a8eb4870a657866fd56424ad1ecd9aa28e46577d9afab55
+
+# QNX 8.0 (our image on the 805r1 quickstart) in QEMU under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro shared with other work; recorded audio (REPLAY, MIXED); counts only
+# per condition: totals over valid case results; err = a case whose input did not happen as specified
+# hits count runs with a raise 0 to 8 blocks after the onset; near counts raises 1 to 8 blocks before it
+normal: runs=5 valid_runs=5 c1_hit=5 c1_near=0 c1_early=0 c1_lead=[2,2,2,2,2] c2_false_alarms=0 c3_hit=5 c3_near=0 c3_early=0 c3_lead=[5,5,5,5,5] r1_hit=0 r1_near=0 r1_early=0 r1_lead=[10,10,10,10,10] r1_ref_lost=5 r2_up=5 r2_kill_at=[5,5,6,5,6] r2_ref_lost=5 r2_dropped=0 r2_final=[SIREN,SIREN,SIREN,SIREN,SIREN] ca_false_alarms=0 cb_false_alarms=4 blocks=10222 late=0 dropped=0
+AI-off: runs=5 valid_runs=5 c1_hit=4 c1_near=0 c1_early=0 c1_lead=[5,5,5,16,5] c2_false_alarms=0 c3_hit=5 c3_near=0 c3_early=0 c3_lead=[5,5,5,5,5] r1_hit=0 r1_near=0 r1_early=0 r1_lead=[10,10,10,10,10] r1_ref_lost=5 r2_up=5 r2_kill_at=[5,6,6,5,7] r2_ref_lost=5 r2_dropped=0 r2_final=[SIREN,SIREN,SIREN,SIREN,SIREN] ca_false_alarms=0 cb_false_alarms=4 blocks=10259 late=0 dropped=0
+REFGATE=0: runs=5 valid_runs=5 c1_hit=5 c1_near=0 c1_early=0 c1_lead=[5,5,5,5,5] c2_false_alarms=15 c3_hit=0(err 1) c3_near=0(err 1) c3_early=1(err 1) c3_lead=[none,none,err,none,none] r1_hit=0(err 5) r1_near=0(err 5) r1_early=0(err 5) r1_lead=[err,err,err,err,err] r1_ref_lost=0(err 5) r2_up=0 r2_kill_at=[n/a,n/a,n/a,n/a,n/a] r2_ref_lost=0(n/a 5) r2_dropped=0(n/a 5) r2_final=[n/a,n/a,n/a,n/a,n/a] ca_false_alarms=0 cb_false_alarms=0 blocks=10487 late=28 dropped=0
+AI-off+REFGATE=0: runs=5 valid_runs=5 c1_hit=5 c1_near=0 c1_early=0 c1_lead=[5,5,5,5,5] c2_false_alarms=12 c3_hit=0 c3_near=0 c3_early=0 c3_lead=[none,none,none,none,none] r1_hit=0(err 5) r1_near=0(err 5) r1_early=0(err 5) r1_lead=[err,err,err,err,err] r1_ref_lost=0(err 5) r2_up=0 r2_kill_at=[n/a,n/a,n/a,n/a,n/a] r2_ref_lost=0(n/a 5) r2_dropped=0(n/a 5) r2_final=[n/a,n/a,n/a,n/a,n/a] ca_false_alarms=0 cb_false_alarms=0 blocks=10322 late=0 dropped=0
+
+# ended: 2026-12-11 15:32:42 EST
+# Mac load average at end: { 4.65 6.75 9.26 }
+# runs: 20 of 20; valid: 20
