@@ -1,0 +1,12 @@
+$ . /tmp/po/tests/lib.sh; nohup sudo -n python3 -c "$DETACH" /proc/boot/tunes > $L/tunes-link.log 2>&1 & sleep 2; sudo -n pidin -p tunes -F '%a %b %N %U %p'
+[1] 2076694
+[1]+  Done                       nohup sudo -n python3 -c "$DETACH" /proc/boot/tunes > $L/tunes-link.log 2>&1
+     pid tid name                      uid prio
+ 1966116   1 tunes                    1000  12f
+ 2093093   1 tunes                    1000  12f
+$ sudo -n /proc/boot/pullctl source none --mix
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0
+$ sudo -n /proc/boot/pullctl source wav /tmp/po/clips/under-music.wav --loop
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=1231 blocks=47
+$ sudo -n /proc/boot/pullctl source none --mix
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0

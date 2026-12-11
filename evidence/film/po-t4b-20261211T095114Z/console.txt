@@ -1,0 +1,14 @@
+$ s=$(sudo -n pidin -p slm arguments | grep slm-po | awk '{print $1}'); echo slm-po=$s; sudo -n kill -STOP $s
+slm-po=81934
+$ c=$(sudo -n pidin -p classifier -F '%a' | grep -v pid | head -1 | tr -d ' '); echo classifier=$c; sudo -n kill -9 $c
+classifier=1863700
+$ sudo -n /proc/boot/pullctl replay /tmp/po/clips/under-music.wav
+replay /tmp/po/clips/under-music.wav source=REPLAY first_seq=1058 blocks=47
+event seq=1058 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=1065 state=LISTENING pattern=wail ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=1104 pattern=none ref=OK ai=OFFLINE source=REPLAY listener=90130 mic=90131 pullover=90129 classifier=0 tunes=90135 hints=50 blocks=1103 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+$ s=$(sudo -n pidin -p slm arguments | grep slm-po | awk '{print $1}'); sudo -n kill -CONT $s; sleep 2; sudo -n pidin -p classifier -F '%a %b %N %U %p'
+slm: Component 'po-classifier' (pid 1863700) terminated by uncaught signal 9
+     pid tid name                      uid prio
+ 2150420   1 classifier               1000  20f
