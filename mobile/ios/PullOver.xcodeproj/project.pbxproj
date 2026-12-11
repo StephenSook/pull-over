@@ -537,7 +537,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.stephensookra.pullover.UITests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = PullOver;
 			};
 			name = Release;
@@ -555,7 +555,7 @@
 				PRODUCT_NAME = PullOverLiveActivity;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -574,7 +574,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.stephensookra.pullover;
 				PRODUCT_NAME = PullOver;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -653,7 +653,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.stephensookra.pullover.UITests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = PullOver;
 			};
 			name = Debug;
@@ -673,7 +673,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.stephensookra.pullover;
 				PRODUCT_NAME = PullOver;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -690,7 +690,7 @@
 				PRODUCT_NAME = PullOverLiveActivity;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

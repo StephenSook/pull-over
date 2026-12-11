@@ -70,6 +70,18 @@ struct ReleaseConfigTests {
         #expect(Set(declared.keys) == used)
     }
 
+    /// The app is iPhone only. XcodeGen gives each iOS target "1,2" (iPhone
+    /// and iPad) unless the target says otherwise, and an iPad build needs
+    /// iPad screenshots and an iPad review.
+    @Test func everyTargetIsIPhoneOnly() throws {
+        let project = try String(contentsOf: Fixture.iosRoot.appending(path: "PullOver.xcodeproj/project.pbxproj"), encoding: .utf8)
+        let families = project.split(separator: "\n").filter { $0.contains("TARGETED_DEVICE_FAMILY") }
+        #expect(families.count >= 4)
+        for line in families {
+            #expect(line.trimmingCharacters(in: .whitespaces) == "TARGETED_DEVICE_FAMILY = 1;", "\(line)")
+        }
+    }
+
     @Test func theInfoPlistAnswersExportAndPermissionQuestions() throws {
         let info = try plist("PullOver/Info.plist")
         // Only the encryption built into iOS: the app speaks plain HTTP on the
