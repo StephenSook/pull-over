@@ -48,7 +48,8 @@ if [ "$mode" = push ]; then
 fi
 
 # The kernel's security events from here on (-a), with its other classes off.
-nohup sudo -n /system/bin/tracelogger -a -F1 -F2 -F3 -F4 -F6 -F7 -s 40 -f $Q/secpol.kev > $Q/tl.out 2>&1 &
+K=$Q/secpol-$$.kev
+nohup sudo -n /system/bin/tracelogger -a -F1 -F2 -F3 -F4 -F6 -F7 -s 40 -f $K > $Q/tl.out 2>&1 &
 tp=$!
 sleep 2
 
@@ -94,19 +95,27 @@ fi
 cat $Q/as-tunes.txt
 if grep -q "type=po_tunes_t connect=refused" $Q/as-tunes.txt && ! grep -q "errno=2 " $Q/as-tunes.txt; then
     pass "the stereo's type is refused, though it is the AI check's user"
+elif grep -q "uid=1000 .*connect=ok" $Q/as-tunes.txt; then
+    fail "a process of the stereo's user reached the listener (connect=ok)"
 else
-    fail "a process of the stereo's user reached the listener"
+    fail "po_secpol did not run as the stereo's user, or the listener was missing"
 fi
 
 echo "== a recorded siren"
 sudo -n $P replay $C/siren.wav --expect SIREN > $L/replay.txt 2>&1
-grep -E "^replay verdict" $L/replay.txt
-grep "state=SIREN" $L/replay.txt | grep -v -q "pattern=none" && pass "the siren raised SIREN (a siren pattern)" || \
-    fail "no SIREN with a siren pattern"
+rrc=$?
+grep -E "^(replay verdict|event)" $L/replay.txt | head -12
+# An event line whose own state is SIREN with a siren pattern (not block_state=, not a final
+# line), and pullctl's own verdict (rc 0: the clip's last block was judged and the warning is up).
+grep -E "^event seq=[0-9]+ state=SIREN " $L/replay.txt | grep -v -q "pattern=none" && [ $rrc -eq 0 ] && \
+    pass "the siren raised SIREN (a siren pattern, replay rc=0)" || fail "no SIREN from the siren clip (replay rc=$rrc)"
 
 echo "== the kernel's security events (no time stamps)"
 wait $tp
-sudo -n /tmp/po/bin/traceprinter -f $Q/secpol.kev > $Q/secpol.txt 2>&1
+tlrc=$?
+[ $tlrc -eq 0 ] && [ -s $K ] && pass "tracelogger captured this run's trace (its own file, rc=0)" || \
+    fail "tracelogger rc=$tlrc, file $( [ -s $K ] && echo present || echo missing)"
+sudo -n /tmp/po/bin/traceprinter -f $K > $Q/secpol.txt 2>&1
 sudo -n chmod 644 $Q/secpol.txt
 sed -E -n 's/^t:0x[0-9a-f]+ CPU:[0-9]+ +//p' $Q/secpol.txt | sed -E 's/ +/ /g' | grep "^SEC " > $Q/sec.txt
 echo "security events: $(wc -l < $Q/sec.txt | tr -d ' '), DENY: $(grep -c DENY $Q/sec.txt)"
