@@ -106,26 +106,28 @@ inline constexpr std::size_t kKeyLen = 16;
 // copied out of a bridge is no use to any other process, and once that bridge has died no
 // process has its pid until the number is reused. Written as a seqlock: `seq` is odd while
 // the bridge writes, and a reader keeps only a copy read between two equal even values.
+// Every field is atomic (Codex round 4), so the reads that overlap a write are relaxed
+// atomic loads, not a data race; the fences order them (the seqlock pattern of WG21 P1478).
 struct BridgeKey {
   std::atomic<std::uint32_t> seq;
-  std::int32_t pid;             // the bridge that wrote `key`; 0 with an all-zero key
-  std::uint8_t key[kKeyLen];    // all zero: no usable key (no bridge yet, or it had no randomness)
+  std::atomic<std::int32_t> pid;           // the bridge that wrote `key`; 0 with an all-zero key
+  std::atomic<std::uint8_t> key[kKeyLen];  // all zero: no usable key (no bridge yet, or no randomness)
 };
 // Writes pid and key as one change. key == nullptr writes the all-zero key and pid 0.
 inline void key_publish(BridgeKey& k, std::int32_t pid, const std::uint8_t* key) noexcept {
   const std::uint32_t s = k.seq.load(std::memory_order_relaxed);
   k.seq.store(s | 1u, std::memory_order_relaxed);
   std::atomic_thread_fence(std::memory_order_release);
-  k.pid = key ? pid : 0;
-  for (std::size_t i = 0; i < kKeyLen; ++i) k.key[i] = key ? key[i] : 0;
+  k.pid.store(key ? pid : 0, std::memory_order_relaxed);
+  for (std::size_t i = 0; i < kKeyLen; ++i) k.key[i].store(key ? key[i] : 0, std::memory_order_relaxed);
   k.seq.store((s | 1u) + 1, std::memory_order_release);
 }
 // A consistent copy of pid and key, or false while a write is in progress or was torn.
 inline bool key_read(const BridgeKey& k, std::int32_t& pid, std::uint8_t* key) noexcept {
   const std::uint32_t s1 = k.seq.load(std::memory_order_acquire);
   if (s1 & 1u) return false;
-  pid = k.pid;
-  for (std::size_t i = 0; i < kKeyLen; ++i) key[i] = k.key[i];
+  pid = k.pid.load(std::memory_order_relaxed);
+  for (std::size_t i = 0; i < kKeyLen; ++i) key[i] = k.key[i].load(std::memory_order_relaxed);
   std::atomic_thread_fence(std::memory_order_acquire);
   return k.seq.load(std::memory_order_relaxed) == s1;
 }

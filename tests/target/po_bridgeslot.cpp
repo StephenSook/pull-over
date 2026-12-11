@@ -37,7 +37,15 @@ int main(int argc, char** argv) {
       po::qnx::close_dir(d);
       return 2;
     }
-    for (std::size_t i = 0; i < po::proto::kKeyLen; ++i) std::printf("%02x", k->key[i]);
+    std::int32_t pid = 0;
+    std::uint8_t key[po::proto::kKeyLen];
+    if (!po::proto::key_read(*k, pid, key)) {
+      std::fprintf(stderr, "po_bridgeslot: the key is being rewritten; try again\n");
+      po::qnx::close_key(k);
+      po::qnx::close_dir(d);
+      return 2;
+    }
+    for (std::size_t i = 0; i < po::proto::kKeyLen; ++i) std::printf("%02x", key[i]);
     std::printf("\n");
     po::qnx::close_key(k);
     po::qnx::close_dir(d);
