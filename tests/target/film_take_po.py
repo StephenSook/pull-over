@@ -45,7 +45,7 @@ import run as harness  # noqa: E402
 WEB_PORT = 4192
 BRIDGE = "http://127.0.0.1:8090"
 LABEL = "Serial console of the QNX guest, through the guest wrapper"
-DASH_TAKES = {"po-t1", "po-t4", "po-link"}
+DASH_TAKES = {"po-t1", "po-t4", "po-t4b", "po-link"}
 
 # Replaces every time figure in the page's text with "timing hidden", now and on every change.
 MASK = r"""
@@ -104,7 +104,7 @@ def write_concat(frames_dir: Path, times: list[float], end: float, path: Path) -
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("take", choices=["po-t1", "po-t3", "po-t4", "po-link"])
+    ap.add_argument("take", choices=["po-t1", "po-t3", "po-t4", "po-t4b", "po-link"])
     ap.add_argument("dist", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--hold", type=float, default=4.0)

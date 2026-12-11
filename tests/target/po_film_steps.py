@@ -66,7 +66,22 @@ STEPS: dict[str, list[tuple]] = {
         ("cmd", f"sudo -n {P} source none --mix", "loop stopped"),
         ("hold", 3.0),
     ],
-    # The AI check gone (not repaired by SLM), and the siren still raises the warning.
+    # PO-T4 with the AI check kept down: SLM restarts a killed classifier at once (po-t4's
+    # first take, po-t4-20261211T095012Z, had it back before the clip), so our SLM instance is
+    # paused (SIGSTOP) for the shot and continued after it, when it restarts the classifier.
+    "po-t4b": [
+        ("cmd", "s=$(sudo -n pidin -p slm arguments | grep slm-po | awk '{print $1}'); echo slm-po=$s; "
+                "sudo -n kill -STOP $s", "pause our SLM"),
+        ("cmd", "c=$(sudo -n pidin -p classifier -F '%a' | grep -v pid | head -1 | tr -d ' '); "
+                "echo classifier=$c; sudo -n kill -9 $c", "kill classifier"),
+        ("hold", 4.0),
+        ("cmd", f"sudo -n {P} replay {CLIP}", "replay"),
+        ("hold", 3.0),
+        ("cmd", "s=$(sudo -n pidin -p slm arguments | grep slm-po | awk '{print $1}'); sudo -n kill -CONT $s; "
+                "sleep 2; sudo -n pidin -p classifier -F '%a %b %N %U %p'", "continue our SLM"),
+        ("hold", 3.0),
+    ],
+    # The AI check killed; SLM restarts it (the first PO-T4 take).
     "po-t4": [
         ("cmd", "c=$(sudo -n pidin -p classifier -F '%a' | grep -v pid | head -1 | tr -d ' '); "
                 "echo classifier=$c; sudo -n kill -9 $c", "kill classifier"),
