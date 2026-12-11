@@ -1,6 +1,7 @@
 use std::io;
 
-#[cfg(target_os = "nto")]
+// build.rs sets pogate_qnx for every QNX target after it builds qnx_flags.o.
+#[cfg(pogate_qnx)]
 #[allow(unsafe_code)]
 pub fn drop_abilities() -> io::Result<()> {
     use std::ffi::{c_int, c_uint};
@@ -23,7 +24,7 @@ pub fn drop_abilities() -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_os = "nto"))]
+#[cfg(not(pogate_qnx))]
 pub fn drop_abilities() -> io::Result<()> {
     super::log(format_args!("ability drop skipped on this host"));
     Ok(())
