@@ -110,7 +110,7 @@ struct PrivacyPolicyTests {
         let repoRoot = Fixture.iosRoot.deletingLastPathComponent().deletingLastPathComponent()
         let text = try String(contentsOf: repoRoot.appending(path: relative), encoding: .utf8)
         // The policy covers what is kept, what is sent, permissions, deletion and contact.
-        for heading in ["What stays on your phone", "What the app sends", "Permissions", "Deleting your data", "Contact"] {
+        for heading in ["What the app stores on your phone", "What the app sends", "Permissions", "Deleting your data", "Contact"] {
             #expect(text.contains("## \(heading)"), "missing section \(heading)")
         }
         #expect(text.contains(AppLinks.support.absoluteString))
