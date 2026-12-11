@@ -4,8 +4,8 @@
 # from the root-only file into the client's environment and never printed.
 #   1. OPTIONS from the long allowed origin: one whole, printable response that echoes
 #      the origin exactly (no bytes past the reply).
-#   2. POST /settings from the long origin with the code and a bad body: a clean 400 that
-#      echoes the origin exactly.
+#   2. A well-formed POST /settings (right side) from the long origin with the code: a
+#      clean 202 that echoes the origin exactly.
 #   3. Content-Length present but empty, body starting with digits: 400.
 #   4. "v":1.5: 400 (only the integer 1 is protocol version 1).
 #   5. Controls: GET /health 200, and a well-formed request for the right side 202.
@@ -13,6 +13,7 @@
 . /tmp/po/tests/lib.sh
 
 LONG="http://$(python3 -c 'print("a" * 400)').test"
+echo "bridge binary: $(openssl dgst -sha256 $B/bridge | sed 's/.*= //')"
 nohup sudo -n python3 -c "$DETACH" env PO_BRIDGE_ORIGINS="http://ok.test,$LONG" $B/bridge 8099 \
     > $L/bridge-http.log 2>&1 &
 i=0
@@ -72,11 +73,11 @@ r = ask(("OPTIONS /settings HTTP/1.1\r\nHost: car\r\nOrigin: " + LONG + "\r\n\r\
 want("OPTIONS, long allowed origin", clean(r) and acao in r and r.endswith(b"\r\n\r\n") and status(r).endswith("204 No Content"),
      "%s, %d bytes, clean=%s, origin echoed=%s" % (status(r), len(r), clean(r), acao in r))
 
-r = post(b'{"v":2}', " 7", LONG)
-want("POST bad body, long allowed origin", clean(r) and acao in r and "400" in status(r),
+body = b'{"v":1,"side":"right"}'
+r = post(body, " %d" % len(body), LONG)
+want("POST from the long allowed origin", clean(r) and acao in r and "202" in status(r),
      "%s, %d bytes, clean=%s, origin echoed=%s" % (status(r), len(r), clean(r), acao in r))
 
-body = b'{"v":1,"side":"right"}'
 r = post(b"%d" % len(body) + body, "")
 want("POST, empty Content-Length, body starts with digits", "400" in status(r), status(r))
 
