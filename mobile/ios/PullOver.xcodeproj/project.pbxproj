@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		11C8CA8B0691C59C5EE06A1D /* InterTight-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */; };
 		15120DECD72B0F39E419C8FB /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F03045437232908723153E /* PairingView.swift */; };
 		1655D779CB00C87403F60328 /* QRScanPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3378485374092064626F43CD /* QRScanPanel.swift */; };
 		1E4E1CA2B3B3F01773E6DD47 /* PullOverActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */; };
@@ -16,21 +17,28 @@
 		2F405ADC5B230C3E74F1B172 /* SirenAlertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB13964D9F677017CC2EC8D /* SirenAlertView.swift */; };
 		3745483FCE38DFB4ED591E26 /* HapticAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B044E52A5B1DF554FB1705 /* HapticAlarm.swift */; };
 		392E8E10929B0A2CA61BC9D8 /* ToneStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7647F50F5D8B02FF63711326 /* ToneStyle.swift */; };
+		39C111FEB4FA228BBED6F521 /* InterTight-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B8B9B51492D31F5D2E3F8825 /* InterTight-Variable.ttf */; };
 		3E7B1ED38149F66109254D31 /* DriveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8058CB1E4BD7D647C6543C9 /* DriveSession.swift */; };
 		3FD6A013C044B583E454A04F /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B84E1BABE8928A35FBA8F91E /* LiveActivityController.swift */; };
+		419E87258020C3F8D108039C /* InterTight-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B8B9B51492D31F5D2E3F8825 /* InterTight-Variable.ttf */; };
 		600D4602667188B1AD809DD4 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3ABF2ECE12868199A4C317BF /* ActivityKit.framework */; };
 		78F1234716C819FA2A276CB4 /* PullOverActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */; };
+		9504067FAED562F31E287905 /* BarlowCondensed-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */; };
 		9C11537096F7448061275966 /* PullOverLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2BC204CA7D6C4E4905DF3B49 /* PullOverLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9C99C7AF7E8E4DBC03D7FEAE /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = 33B654CDF7BD5B144235EE65 /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl */; };
 		A1D0D2DE7F8E215E6291E31A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC34054AA4D758DFF7CC3B63 /* SettingsView.swift */; };
+		A7FFC1B2D63C9869FF0F82DD /* BarlowCondensed-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */; };
 		A8EACF95410C141C24515A98 /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A683ADC8D2F49D04652E797B /* LiveView.swift */; };
 		AD8E54F39B3C2614266C9B07 /* ToneStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7647F50F5D8B02FF63711326 /* ToneStyle.swift */; };
 		BE26C91A8A88A9A150290B7E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B420C5D19EAEB8363ED04F83 /* RootView.swift */; };
+		C140317B91EC9EA25898FD00 /* BarlowCondensed-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D85319BA6EC7A1BD3F0A8E1C /* BarlowCondensed-ExtraBold.ttf */; };
+		CB5596E2715B3A8FD4E41F91 /* BarlowCondensed-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D85319BA6EC7A1BD3F0A8E1C /* BarlowCondensed-ExtraBold.ttf */; };
 		D2BB3DD0269C40E3F4503912 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 32E3097170C40C1BC945D8B8 /* WidgetKit.framework */; };
 		D4FCC015A8ECCAD9D431D126 /* SirenEpisode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A156B72E28FC56981C363A6 /* SirenEpisode.swift */; };
 		D74E19091CBE6D33CD27BBB8 /* PullOverCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7CDED0FF66071A8F067FF341 /* PullOverCore */; };
 		E0CA04973A5E27E26304B6DA /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373A354B06F7248DC34189E4 /* AppModel.swift */; };
 		EDA038BD8B72877B5DB48632 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = F05F6C2907E75914916ACFF5 /* Components.swift */; };
+		EE6914A7B6236CAAC7EACEA8 /* InterTight-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */; };
 		F007A00AFE73CA1A35A00138 /* PullOverApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB89FE4B7000C5BE577AA2AB /* PullOverApp.swift */; };
 		FAF4235EE575E4AEFB535123 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF5BE1C8B450446FEEFD4900 /* SwiftUI.framework */; };
 		FFC3BCBB5BEC49EF2F61A870 /* DriveLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 854F34BD5DDB94DAECAC177A /* DriveLogView.swift */; };
@@ -70,6 +78,8 @@
 		3ABF2ECE12868199A4C317BF /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = System/Library/Frameworks/ActivityKit.framework; sourceTree = SDKROOT; };
 		41B044E52A5B1DF554FB1705 /* HapticAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticAlarm.swift; sourceTree = "<group>"; };
 		4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullOverActivityAttributes.swift; sourceTree = "<group>"; };
+		6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "BarlowCondensed-OFL.txt"; sourceTree = "<group>"; };
+		6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "InterTight-OFL.txt"; sourceTree = "<group>"; };
 		6CB13964D9F677017CC2EC8D /* SirenAlertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SirenAlertView.swift; sourceTree = "<group>"; };
 		7647F50F5D8B02FF63711326 /* ToneStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneStyle.swift; sourceTree = "<group>"; };
 		854F34BD5DDB94DAECAC177A /* DriveLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveLogView.swift; sourceTree = "<group>"; };
@@ -82,8 +92,10 @@
 		B420C5D19EAEB8363ED04F83 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		B7F03045437232908723153E /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
 		B84E1BABE8928A35FBA8F91E /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		B8B9B51492D31F5D2E3F8825 /* InterTight-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "InterTight-Variable.ttf"; sourceTree = "<group>"; };
 		B9BAA2A9210FB5ED218C7CB9 /* AlertNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertNotifier.swift; sourceTree = "<group>"; };
 		CADFE0D6537EF75FB7A149C2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D85319BA6EC7A1BD3F0A8E1C /* BarlowCondensed-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-ExtraBold.ttf"; sourceTree = "<group>"; };
 		DB89FE4B7000C5BE577AA2AB /* PullOverApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullOverApp.swift; sourceTree = "<group>"; };
 		EA03B2F555A6EE7761883DA3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		EDBEE72C93BB3CF67ED77B86 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -151,6 +163,7 @@
 			children = (
 				4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */,
 				7647F50F5D8B02FF63711326 /* ToneStyle.swift */,
+				987D20CCD19D15572800A246 /* Fonts */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -164,6 +177,17 @@
 				B84E1BABE8928A35FBA8F91E /* LiveActivityController.swift */,
 			);
 			path = Session;
+			sourceTree = "<group>";
+		};
+		987D20CCD19D15572800A246 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				D85319BA6EC7A1BD3F0A8E1C /* BarlowCondensed-ExtraBold.ttf */,
+				6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */,
+				6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */,
+				B8B9B51492D31F5D2E3F8825 /* InterTight-Variable.ttf */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 		C19370B65248A2CDDC91C773 /* PullOverLiveActivity */ = {
@@ -259,6 +283,7 @@
 			buildConfigurationList = EC5BF9661A520A15F83940DB /* Build configuration list for PBXNativeTarget "PullOverLiveActivity" */;
 			buildPhases = (
 				3892724FFF6FA3E7AC358540 /* Sources */,
+				F08DA8A6C85878E55EC70DCD /* Resources */,
 				882F1D268E84369CC27B14CD /* Frameworks */,
 			);
 			buildRules = (
@@ -320,7 +345,22 @@
 			buildActionMask = 2147483647;
 			files = (
 				1F6EEA6119A6778714FA7556 /* Assets.xcassets in Resources */,
+				CB5596E2715B3A8FD4E41F91 /* BarlowCondensed-ExtraBold.ttf in Resources */,
+				A7FFC1B2D63C9869FF0F82DD /* BarlowCondensed-OFL.txt in Resources */,
+				EE6914A7B6236CAAC7EACEA8 /* InterTight-OFL.txt in Resources */,
+				39C111FEB4FA228BBED6F521 /* InterTight-Variable.ttf in Resources */,
 				9C99C7AF7E8E4DBC03D7FEAE /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F08DA8A6C85878E55EC70DCD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C140317B91EC9EA25898FD00 /* BarlowCondensed-ExtraBold.ttf in Resources */,
+				9504067FAED562F31E287905 /* BarlowCondensed-OFL.txt in Resources */,
+				11C8CA8B0691C59C5EE06A1D /* InterTight-OFL.txt in Resources */,
+				419E87258020C3F8D108039C /* InterTight-Variable.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
