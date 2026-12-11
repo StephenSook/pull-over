@@ -29,7 +29,7 @@ npm run lint          # ESLint, then TypeScript strict
 - **The evidence page shows no counted numbers.** `site/public/evidence/manifest.json` lists no logs, so the page shows an empty state.
 - **The hero and phone pictures are placeholders.** They are `site/public/art/PLACEHOLDER-*.svg` and each one says what the final picture should show.
 - **The app store links are empty.** `site/src/content/app.json` has an empty `url` for each store, and the page says "not published yet".
-- **The QNX pieces on `/how/` follow `docs/QNX-MAP.md` at `7395026` on the QNX lane.** Eight are WIRED, each with its commit and log, pinned to that commit; one is PLANNED.
+- **The QNX pieces on `/how/` follow `docs/QNX-MAP.md` at `8fbab9b` (main).** Each WIRED piece links its commit and log, pinned to that commit; one PLANNED piece is listed too.
 - `scripts/mock-bridge.mjs` is a stand-in for the bridge, for screenshots and manual checks. It is not QNX and it says so in every state object.
 
 ## Swap in a real replay
