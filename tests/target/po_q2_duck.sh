@@ -33,9 +33,12 @@ $B/po_refmon 260 > $L/refmon-duck.txt &
 mp=$!
 sleep 3
 sudo -n $P replay $C/siren.wav --expect SIREN > $L/replay.txt 2>&1
-grep -E "^replay verdict" $L/replay.txt
-grep "state=SIREN" $L/replay.txt | grep -v -q "pattern=none" && pass "the siren raised SIREN (a siren pattern)" || \
-    fail "no SIREN with a siren pattern"
+rrc=$?
+grep -E "^(replay verdict|event)" $L/replay.txt | head -12
+# An event line whose own state is SIREN with a siren pattern (not block_state=, not a final
+# line), and pullctl's own verdict (rc 0: the clip's last block was judged and the warning is up).
+grep -E "^event seq=[0-9]+ state=SIREN " $L/replay.txt | grep -v -q "pattern=none" && [ $rrc -eq 0 ] && \
+    pass "the siren raised SIREN (a siren pattern, replay rc=0)" || fail "no SIREN from the siren clip (replay rc=$rrc)"
 wait $mp
 cat $L/refmon-duck.txt
 # The order of runs with sound: off (full), on (ducked), off (full again). Runs of fewer than
