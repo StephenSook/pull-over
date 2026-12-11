@@ -41,8 +41,10 @@
 		D2BB3DD0269C40E3F4503912 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 32E3097170C40C1BC945D8B8 /* WidgetKit.framework */; };
 		D4FCC015A8ECCAD9D431D126 /* SirenEpisode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A156B72E28FC56981C363A6 /* SirenEpisode.swift */; };
 		D74E19091CBE6D33CD27BBB8 /* PullOverCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7CDED0FF66071A8F067FF341 /* PullOverCore */; };
+		D9113E20FD8BE355E965F504 /* ActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EB6AFED33A1E0C42889E5B2 /* ActivityViews.swift */; };
 		E0CA04973A5E27E26304B6DA /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373A354B06F7248DC34189E4 /* AppModel.swift */; };
 		EDA038BD8B72877B5DB48632 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = F05F6C2907E75914916ACFF5 /* Components.swift */; };
+		EE1B9A608E5703874E8459D7 /* ActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EB6AFED33A1E0C42889E5B2 /* ActivityViews.swift */; };
 		EE6914A7B6236CAAC7EACEA8 /* InterTight-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6C4C04009515E8A984B30E47 /* InterTight-OFL.txt */; };
 		F007A00AFE73CA1A35A00138 /* PullOverApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB89FE4B7000C5BE577AA2AB /* PullOverApp.swift */; };
 		FAF4235EE575E4AEFB535123 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF5BE1C8B450446FEEFD4900 /* SwiftUI.framework */; };
@@ -77,6 +79,7 @@
 /* Begin PBXFileReference section */
 		0723BF97559B32361DFF0CDC /* Chips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chips.swift; sourceTree = "<group>"; };
 		192FAE3B7F1E33C75FEB8445 /* PullOver.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PullOver.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1EB6AFED33A1E0C42889E5B2 /* ActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityViews.swift; sourceTree = "<group>"; };
 		2BC204CA7D6C4E4905DF3B49 /* PullOverLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PullOverLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		32E3097170C40C1BC945D8B8 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3378485374092064626F43CD /* QRScanPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScanPanel.swift; sourceTree = "<group>"; };
@@ -161,6 +164,7 @@
 		2DC77A6E31382E99F3A6B453 /* Design */ = {
 			isa = PBXGroup;
 			children = (
+				1EB6AFED33A1E0C42889E5B2 /* ActivityViews.swift */,
 				0723BF97559B32361DFF0CDC /* Chips.swift */,
 				440128409528D8E1B02433D5 /* StatePalette.swift */,
 				79E5BF684D4F6EC36B6E4532 /* StateShapes.swift */,
@@ -391,6 +395,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EE1B9A608E5703874E8459D7 /* ActivityViews.swift in Sources */,
 				54CEF73093ACCBB1989B77EB /* Chips.swift in Sources */,
 				1E4E1CA2B3B3F01773E6DD47 /* PullOverActivityAttributes.swift in Sources */,
 				2D1E81DF69A34AEE5CCABC90 /* PullOverLiveActivity.swift in Sources */,
@@ -404,6 +409,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D9113E20FD8BE355E965F504 /* ActivityViews.swift in Sources */,
 				24B7AAF6081C147B699FD643 /* AlertNotifier.swift in Sources */,
 				E0CA04973A5E27E26304B6DA /* AppModel.swift in Sources */,
 				D03D748AB20A4AB6064A9FF0 /* Chips.swift in Sources */,
