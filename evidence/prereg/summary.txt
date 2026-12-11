@@ -1,0 +1,7 @@
+# QNX 8.0 (our image on the 805r1 quickstart) in QEMU 11.1.4 under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro; recorded audio (REPLAY, MIXED); counts only
+# per condition: totals over its runs (hits count runs with a warning within 8 blocks)
+normal: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=1 c3_hits=3 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=5 blocks=4544 late=1 dropped=0
+FLAT: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=0 c3_hits=2 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=5 blocks=4560 late=0 dropped=0
+flag-only: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=0 c3_hits=3 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=5 blocks=4592 late=0 dropped=0
+REFGATE=0: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=10 c3_hits=1 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=0 blocks=4665 late=0 dropped=0
+stereo-kill: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=0 c3_hits=5 c3_early=0 c4_hits=0 c4_early=0 c4_ref_lost=0 blocks=4113 late=0 dropped=0

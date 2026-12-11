@@ -1,0 +1,12 @@
+# Our files added to /proc/boot of the boot image by tools/build_ifs_po.py.
+# <name in /proc/boot> <source in this repo> <perms>
+po_shm_init build-qnx/po/po_shm_init 0555
+pullover build-qnx/po/pullover 0555
+listener build-qnx/po/listener 0555
+mic build-qnx/po/mic 0555
+pullctl build-qnx/po/pullctl 0555
+classifier build-qnx/po/classifier 0555
+tunes build-qnx/po/tunes 0555
+bridge build-qnx/po/bridge 0555
+pogate build-qnx/po/pogate 0555
+pullover.xml config/slm/pullover.xml 0444

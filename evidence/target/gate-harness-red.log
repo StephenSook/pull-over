@@ -1,0 +1,323 @@
+# test: tests/target/gate.py on the host (Mac)  tag: green
+# started: 2026-12-10 23:49:37 EST
+# commit: 5a28276 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=79b73f3a9209e7305cb1d223fe5b61496a763877023fbc4d254925088889a66b
+# run: python3 -I tests/target/gate.py
+# rc: 1
+
+gate binary sha256 0430f2c5af5e2e9c79948410d72cf99c3af037a1785d8ad537c6aea59cc08bd6
+sender host/framed_send.py sha256 3c4a2d3f76c3017a23dcbe53430924929b2950575b7a523007c8d1b89691617f
+input: siren_alone__sound_668.wav x4, 600 frames of 320 samples, REPLAY
+PASS gate binary pushed (hashes match)
+
+== 1. ability drop, by effect ==
+[1]+  software termination signalsleep 30
+[1] 2596886
+[1]+  Done                       $B/po_abil 2 3 > $L/abil.log 2>&1
+abil_rc=0
+po_abil pid=2596886 uid=1000
+fork before drop: ok
+setuid before drop (child): errno=1 (Operation not permitted)
+setgid before drop (child): errno=1 (Operation not permitted)
+priority raise before drop (child): errno=1 (Operation not permitted)
+spawn before drop: errno=0 (allowed)
+mmap exec before drop: errno=0 (allowed)
+socket before drop: errno=0 (allowed)
+drop (gate) rc=0
+fork after drop: errno=1 (Operation not permitted)
+re-allow fork: procmgr_ability rc=0 (EOK)
+fork after re-allow: errno=1 (Operation not permitted)
+spawn after drop: errno=1 (Operation not permitted)
+mmap exec after drop: errno=1 (Operation not permitted)
+socket after drop: errno=0 (allowed)
+priority raise after drop: errno=1 (Operation not permitted)
+setgid after drop: errno=1 (Operation not permitted)
+setuid after drop: errno=1 (Operation not permitted)
+po_abil verdict PASS
+     pid name                         
+ 2596886 tmp/po/bin/po_abil           
+                    eol  DD--
+     pid name                         
+ 2596886 tmp/po/bin/po_abil           
+slm: Component 'po-slm' (pid 81934) terminated unexpectedly
+[1] 2969614
+[1]+  Done                       nohup sudo -n python3 -c "$DETACH" $B/pullover > $L/pullover.log 2>&1
+[1] 3006478
+[2] 3006482
+[1]-  Done                       nohup sudo -n python3 -c "$DETACH" env "$@" $B/listener > $L/listener.log 2>&1
+[2]+  Done                       nohup sudo -n python3 -c "$DETACH" $B/mic > $L/mic.log 2>&1
+[1] 3084302
+[1]+  Done                       nohup python3 -c "$DETACH" $B/pogate --connect 10.0.2.2:7071 --forward-port 7072 > $L/gate.log 2>&1
+gate_pid=3104787
+     pid        uid prio name              
+ 3104787       1000  10r pogate            
+#gate
+     pid name                         
+ 3104787 tmp/po/bin/pogate            
+abilities: 86 rows; changed by the drop: 86; fork RN-- -> --L-, spawn RN-- -> --L-, gate fork --L-
+PASS table read for baseline, helper and gate
+PASS helper before the drop equals a plain qnxuser process
+PASS the drop changes the table
+network/jailroot RN-- -> -NL-
+PASS every ability but network/jailroot denied and locked after the drop
+PASS network/jailroot allowed for nonroot only, locked
+PASS the gate's table equals the helper's after the drop
+PASS fork before the drop works (control)
+PASS fork after the drop gets EPERM
+PASS fork after asking to re-allow it still gets EPERM (locked)
+PASS spawn before the drop works (control)
+PASS spawn after the drop is refused
+PASS mmap exec before the drop works (control)
+PASS mmap exec after the drop is refused
+PASS setuid after the drop is refused
+PASS setgid after the drop is refused
+PASS priority raise after the drop is refused
+PASS socket after the drop works as nonroot (network/jailroot kept)
+PASS po_abil verdict PASS as qnxuser
+po_abil pid=3231764 uid=0
+fork before drop: ok
+setuid before drop (child): errno=0 (allowed)
+setgid before drop (child): errno=0 (allowed)
+priority raise before drop (child): errno=0 (allowed)
+spawn before drop: errno=0 (allowed)
+mmap exec before drop: errno=0 (allowed)
+socket before drop: errno=0 (allowed)
+drop (gate) rc=0
+fork after drop: errno=1 (Operation not permitted)
+re-allow fork: procmgr_ability rc=0 (EOK)
+fork after re-allow: errno=1 (Operation not permitted)
+spawn after drop: errno=1 (Operation not permitted)
+mmap exec after drop: errno=1 (Operation not permitted)
+socket after drop: errno=1 (Operation not permitted)
+priority raise after drop: errno=1 (Operation not permitted)
+setgid after drop: errno=1 (Operation not permitted)
+setuid after drop: errno=1 (Operation not permitted)
+po_abil verdict PASS
+root_abil_rc=0
+PASS as root, setuid before the drop works (control)
+PASS as root, setgid before the drop works (control)
+PASS as root, priority raise before the drop works (control)
+PASS as root, fork after the drop is refused
+PASS as root, spawn after the drop is refused
+PASS as root, mmap exec after the drop is refused
+PASS as root, setuid after the drop is refused
+PASS as root, setgid after the drop is refused
+PASS as root, priority raise after the drop is refused
+PASS as root, socket after the drop is refused
+PASS po_abil verdict PASS as root
+PASS gate runs as uid 1000
+
+== 2. dial after the lock (nothing listens on the Mac yet) ==
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=0 gaps=0 reconnects=6 bad_magic=0 bad_version=0 bad_source=0 bad_flags=0 bad_rate=0 bad_length=0 bad_crc=0 bad_sequence=0 truncated=0 no_consumer=0 backpressure=0 partial_write=0 consumer_io=0
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+alive=3104787
+PASS dials failed and were counted reconnects=6
+PASS dials fail only because nothing listens yet (not refused by the drop) Connection refused (os error 261)
+PASS gate still running after failed dials
+
+== 3. sender, kill, new sender ==
+source kind=gate mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+[1] 3383310
+watching
+PASS mic takes the gate source
+[1]+  Done                       nohup $B/pullctl watch 45 > $L/gate-watch.log 2>&1
+watch state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=313 pattern=none ref=NONE ai=OFFLINE source=NONE listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=313 pattern=none ref=NONE ai=OFFLINE source=NONE listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=313 pattern=none ref=NONE ai=OFFLINE source=NONE listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=313 pattern=none ref=NONE ai=OFFLINE source=NONE listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=INCONCLUSIVE block_state=INCONCLUSIVE mic_seq=314 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=321 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=364 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=LISTENING block_state=LISTENING mic_seq=365 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=371 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=552 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch done samples=870 read_failures=0 siren_raises=2
+#gate
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=765 gaps=0 reconnects=23 bad_magic=0 bad_version=0 bad_source=0 bad_flags=0 bad_rate=0 bad_length=0 bad_crc=0 bad_sequence=0 truncated=0 no_consumer=0 backpressure=0 partial_write=0 consumer_io=0
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=765 gaps=0 reconnects=26 bad_magic=0 bad_version=0 bad_source=0 bad_flags=0 bad_rate=0 bad_length=0 bad_crc=0 bad_sequence=0 truncated=0 no_consumer=0 backpressure=0 partial_write=0 consumer_io=0
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=765 gaps=0 reconnects=28 bad_magic=0 bad_version=0 bad_source=0 bad_flags=0 bad_rate=0 bad_length=0 bad_crc=0 bad_sequence=0 truncated=0 no_consumer=0 backpressure=0 partial_write=0 consumer_io=0
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=765 gaps=0 reconnects=31 bad_magic=0 bad_version=0 bad_source=0 bad_flags=0 bad_rate=0 bad_length=0 bad_crc=0 bad_sequence=0 truncated=0 no_consumer=0 backpressure=0 partial_write=0 consumer_io=0
+#mic
+source kind=3 mix=0 loop=0 live=0 path=127.0.0.1:7072 rc=0 first_seq=0 blocks=0
+gate source 127.0.0.1:7072 connected (REPLAY)
+PASS second sender exited cleanly rc=0
+PASS mic connected to the gate, labelled REPLAY
+PASS SIREN raised from the first sender
+PASS NO SOUND after the sender was killed, then SIREN again from the new sender
+PASS gate saw the producer go and dialled again
+PASS two SIREN raises over the run siren_raises=2
+
+== 4. fault injection (fresh gate) ==
+expected frames_ok=588 gaps=12 bad_crc=12 bad_magic=1 bad_sequence=0 truncated=0
+[1]-  Done                       nohup python3 -c "$DETACH" $B/pogate --connect 10.0.2.2:7071 --forward-port 7072 > $L/gate.log 2>&1
+[2]+  Done                       nohup $B/pullctl watch 22 > $L/gate-watch2.log 2>&1
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=560 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=3035170 mic=3035171 pullover=2986005 classifier=0 tunes=0 hints=0
+watch done samples=425 read_failures=0 siren_raises=0
+#gate
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=0 gaps=0 reconnects=11 bad_magic=0 bad_version=0 bad_source=0 bad_flags=0 bad_rate=0 bad_length=0 bad_crc=0 bad_sequence=0 truncated=0 no_consumer=0 backpressure=0 partial_write=0 consumer_io=0
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=0 gaps=0 reconnects=14 bad_magic=0 bad_version=0 bad_source=0 bad_flags=0 bad_rate=0 bad_length=0 bad_crc=0 bad_sequence=0 truncated=0 no_consumer=0 backpressure=0 partial_write=0 consumer_io=0
+connect failed: Connection refused (os error 261)
+counted  frames_ok=0 gaps=0 bad_crc=0 bad_magic=0 bad_sequence=0 truncated=0
+FAIL fault sender exited cleanly rc=1
+FAIL gate counters equal the model
+PASS SIREN still raised through the gate with faults
+
+== 5. under SLM: uid, priority, restart ==
+[1] 4231182
+[1]+  Done                       nohup sudo -n python3 -c "$DETACH" /proc/boot/slm -v -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1
+started under our SLM instance /dev/slm-po
+gate_pid=4272162
+     pid        uid prio name              
+ 4272162       1000  40r pogate            
+#gate
+     pid name                         
+ 4272162 tmp/po/bin/pogate            
+PASS SLM started the gate as uid 1000 at priority 40
+PASS the SLM-started gate has the dropped table
+gate_pid=4423714
+     pid        uid prio name              
+ 4423714       1000  40r pogate            
+#gate
+     pid name                         
+ 4423714 tmp/po/bin/pogate            
+PASS SLM restarted the gate with a new pid
+PASS the restarted gate has the dropped table
+[1]+  Done                       nohup $B/pullctl watch 20 > $L/gate-watch3.log 2>&1
+watch state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=560 pattern=none ref=NONE ai=ON source=NONE listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=0 hints=0
+watch state=INCONCLUSIVE block_state=INCONCLUSIVE mic_seq=561 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=0
+watch state=SIREN block_state=SIREN mic_seq=568 pattern=wail ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=0
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=747 pattern=none ref=OK ai=ON source=REPLAY listener=4272147 mic=4272148 pullover=4272142 classifier=4272150 tunes=4272151 hints=22
+watch done samples=387 read_failures=0 siren_raises=1
+PASS the restarted gate carries audio to SIREN
+
+GATE verdict failed_checks=2 rc=1

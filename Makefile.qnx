@@ -1,0 +1,37 @@
+# Pull Over QNX processes. Build inside the QNX SDP container:
+#   source ~/qnx800/qnxsdp-env.sh && make -f Makefile.qnx -j8
+# Binaries go to build-qnx/po/ (gitignored). They are never committed.
+
+QCXX     ?= q++
+CXXFLAGS ?= -Vgcc_ntox86_64_cxx -std=c++20 -D_QNX_SOURCE -O2 -Wall -Wextra -Werror
+CPPFLAGS += -Isrc -Iml/export
+OUT      ?= build-qnx/po
+OBJ      := $(OUT)/obj
+
+CORE_SRC := $(wildcard src/core/*.cpp)
+QNX_SRC  := $(wildcard src/qnx/*.cpp)
+LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
+HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/classifier/*.hpp ml/export/*.h)
+# po_abil compiles the Rust gate's own ability flag word.
+HEADERS  += gate/src/qnx_flags.c
+
+PROCS := po_shm_init mic listener pullover pullctl classifier tunes bridge
+TESTS := po_forge po_deadline po_kat po_squat po_slot po_abil po_micsrc po_dial po_devctl po_busy po_drop po_side po_bridgeslot po_floodgen po_pimutex po_ring po_pulse po_micwait
+BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
+LDLIBS := -lslog2 -lsocket -lm
+
+.PHONY: all clean
+all: $(BINS)
+
+$(OBJ)/%.o: src/%.cpp $(HEADERS)
+	@mkdir -p $(dir $@)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -c -o $@ $<
+
+$(OUT)/po_%: tests/target/po_%.cpp $(LIB_OBJ) $(HEADERS)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $< $(LIB_OBJ) $(LDLIBS)
+
+$(OUT)/%: src/%/main.cpp $(LIB_OBJ) $(HEADERS)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $< $(LIB_OBJ) $(LDLIBS)
+
+clean:
+	$(RM) -r $(OUT)

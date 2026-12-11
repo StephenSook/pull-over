@@ -1,0 +1,60 @@
+# test: tests/target/c4.sh  tag: green
+# started: 2026-12-11 04:02:05 EST
+# commit: 4b53e46 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# guest command: sh /tmp/po/tests/c4.sh
+# rc: 0
+
+== part 1: gate on, the song alone through the speaker path
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
+song /tmp/po/tunes/city-lights-siren_take1.wav: 742864 samples
+tunes pid=7340055 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
+status state=LISTENING block_state=LISTENING mic_seq=834 pattern=none ref=OK ai=OFFLINE source=MIXED listener=7266339 mic=7266340 pullover=7217174 classifier=0 tunes=7340055 hints=0 blocks=48 late=0 dropped=0
+watch state=LISTENING block_state=LISTENING mic_seq=835 pattern=none ref=OK ai=OFFLINE source=MIXED listener=7266339 mic=7266340 pullover=7217174 classifier=0 tunes=7340055 hints=0 blocks=49 late=0 dropped=0
+watch done samples=739 read_failures=0 siren_raises=0
+status state=LISTENING block_state=LISTENING mic_seq=1462 pattern=none ref=OK ai=OFFLINE source=MIXED listener=7266339 mic=7266340 pullover=7217174 classifier=0 tunes=7340055 hints=0 blocks=676 late=0 dropped=0
+-- tunes log
+part 1 siren_raises=0 ref_ok_seen=1 -> rc=0
+== part 2: REFGATE=0, the same song
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
+song /tmp/po/tunes/city-lights-siren_take1.wav: 742864 samples
+tunes pid=7901207 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
+status state=SIREN block_state=SIREN mic_seq=1514 pattern=wail ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=49 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=1514 pattern=wail ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=49 late=0 dropped=0
+watch state=CLEARING block_state=CLEARING mic_seq=1522 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=57 late=0 dropped=0
+watch state=LISTENING block_state=LISTENING mic_seq=1530 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=65 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=1972 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=507 late=0 dropped=0
+watch state=CLEARING block_state=CLEARING mic_seq=1994 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=529 late=0 dropped=0
+watch state=LISTENING block_state=LISTENING mic_seq=2002 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=537 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=2018 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=553 late=0 dropped=0
+watch state=CLEARING block_state=CLEARING mic_seq=2042 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=577 late=0 dropped=0
+watch state=LISTENING block_state=LISTENING mic_seq=2050 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=585 late=0 dropped=0
+watch done samples=740 read_failures=0 siren_raises=3
+status state=LISTENING block_state=LISTENING mic_seq=2140 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=7827491 mic=7827492 pullover=7778326 classifier=0 tunes=0 hints=0 blocks=675 late=0 dropped=0
+-- tunes log
+duck on: the warning is up
+duck off
+duck on: the warning is up
+duck off
+duck on: the warning is up
+duck off
+part 2 siren_raises=3 duck_seen=3 -> rc=0
+== part 3 (reported): gate on, a real siren clip plus the song
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
+song /tmp/po/tunes/city-lights-siren_take1.wav: 742864 samples
+tunes pid=8462359 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
+status state=SIREN block_state=SIREN mic_seq=2194 pattern=wail ref=OK ai=OFFLINE source=MIXED listener=8388644 mic=8388643 pullover=8339478 classifier=0 tunes=8462359 hints=0 blocks=50 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=2195 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=8388644 mic=8388643 pullover=8339478 classifier=0 tunes=8462359 hints=0 blocks=51 late=0 dropped=0
+watch done samples=742 read_failures=0 siren_raises=1
+status state=SIREN block_state=SIREN mic_seq=2821 pattern=none ref=OK ai=OFFLINE source=MIXED listener=8388644 mic=8388643 pullover=8339478 classifier=0 tunes=8462359 hints=0 blocks=677 late=0 dropped=0
+-- tunes log
+duck on: the warning is up
+part 3 siren_raises=1 (reported only)
+== part 4: the stereo crashes (kill -9 tunes) while the siren clip plays
+killing tunes pid=9125911
+watch state=SIREN block_state=SIREN mic_seq=2879 pattern=wail ref=LOST ai=OFFLINE source=REPLAY listener=9052196 mic=9052195 pullover=9003030 classifier=0 tunes=0 hints=0 blocks=55 late=0 dropped=0
+watch done samples=372 read_failures=0 siren_raises=1
+status state=SIREN block_state=SIREN mic_seq=3193 pattern=wail ref=LOST ai=OFFLINE source=REPLAY listener=9052196 mic=9052195 pullover=9003030 classifier=0 tunes=0 hints=0 blocks=369 late=0 dropped=0
+part 4 tunes_gone=1 ref_lost_seen=1 siren_seen=1 -> rc=0
+C4 verdict gate_on_rc=0 refgate0_rc=0 stereo_crash_rc=0 rc=0 (part 3 siren_raises=1, reported)

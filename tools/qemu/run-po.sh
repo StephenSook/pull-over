@@ -1,0 +1,30 @@
+#!/bin/bash
+# Boot Pull Over's QNX 8.0 x86_64 guest under TCG (QEMU on a Mac).
+#
+# Install: copy this file to the po guest's folder as run.sh (qnx-env/qemu-run/po/run.sh),
+# next to overlay.qcow2 and ifs-po.bin. It runs from that folder.
+#   - ifs-po.bin: our boot image, from tools/build_ifs_po.py (the quickstart IFS plus the
+#     alert stack and its SLM config).
+#   - overlay.qcow2: a copy-on-write overlay over the shared quickstart disk
+#     (../disk-qemu.qcow2, kept read-only).
+# Nothing QNX ships goes in the repo (licence 4.6(g)); only this script and the recipe do.
+# The shared stock image ../ifs.bin is never used or changed here: another guest boots it.
+# Extra QEMU flags (audio, a media disk) come from QEMU_EXTRA.
+set -u
+cd "$(dirname "$0")"
+if [ ! -f ifs-po.bin ]; then echo "no ifs-po.bin here: run tools/build_ifs_po.py --out $(pwd)/ifs-po.bin"; exit 1; fi
+if [ -f qemu.pid ] && kill -0 "$(cat qemu.pid)" 2>/dev/null; then echo "already running pid $(cat qemu.pid)"; exit 0; fi
+python3 -I -c 'import os
+for f in ("serial.sock","monitor.sock","qemu.pid"):
+    if os.path.exists(f): os.remove(f)'
+qemu-system-x86_64 \
+  -smp 4 -cpu max -m 4G \
+  -drive file=overlay.qcow2,if=ide,id=drv0 \
+  -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 \
+  -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 \
+  -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
+  -kernel ifs-po.bin \
+  -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off \
+  -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off \
+  -display none -daemonize -pidfile qemu.pid ${QEMU_EXTRA:-}
+echo "started pid $(cat qemu.pid)"

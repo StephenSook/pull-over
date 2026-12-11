@@ -1,0 +1,27 @@
+# test: tests/target/slog2.sh  tag: green
+# started: 2026-12-11 04:10:57 EST
+# commit: 4b53e46 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# guest command: sh /tmp/po/tests/slog2.sh
+# rc: 0
+
+== mic: 99 lines
+mic.94228                 main*     0  drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/mic_probe errno=1(Operation not permitted)
+mic.94228                 main      0  mic pid=94228 prio=70 set_fifo=0 uid=1001 drop=0 net_thread=0 next_seq=1
+== listener: 51 lines
+listener.21053471                 main*     0  drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/listener_probe errno=1(Operation not permitted)
+listener.21053471                 main      0  listener pid=21053471 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+== pullover: 197 lines
+pullover.2928661                 main*     0  drop: uid=1002 abilities locked; EPERM check resmgr_attach /dev/pullover_probe errno=1(Operation not permitted)
+pullover.2928661                 main      0  pullover pid=2928661 prio=68 set_fifo=0 uid=1002 drop=0 boot_id=19b150dc
+== classifier: 70 lines
+classifier.94229                 main*     0  drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
+classifier.94229                 main      0  classifier pid=94229 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+== tunes: 97 lines
+tunes.94230                 main*     0  drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
+tunes.94230                 main      0  song /tmp/po/tunes/city-lights-siren_take1.wav: 742864 samples
+== bridge: 116 lines
+bridge.94231                 main*     0  drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
+bridge.94231                 main      0  bridge pid=94231 prio=35 set_fifo=0 uid=1000 port=8080 settings_origins=none (apps without an Origin only)
+SLOG2 verdict failed=0 rc=0

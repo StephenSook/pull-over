@@ -50,7 +50,7 @@ Refuse any other host with a plain reason.
 - `GET /state` : Server-Sent Events stream (`text/event-stream`). One `state` event on every change and a heartbeat at least every 500 ms.
 - `GET /state.json` : the latest state object once (for polling clients and tests).
 - `GET /health` : `200 ok` with a JSON body `{"v":1,"boot_id":"...","uptime_ms":N}`.
-- `POST /settings` : a request, never a command. Body `{"v":1,"side":"right"|"left"}`. Reply `202` with `{"accepted":true|false,"reason":"..."}`. QNX may refuse (for example while a warning is active).
+- `POST /settings` : a request, never a command. Body `{"v":1,"side":"right"|"left"}`. Reply `202` with `{"accepted":true|false,"reason":"..."}`. QNX may refuse (for example while a warning is active). `429` ("too many wrong codes; try again in a second") can come even with the right code, for up to a second after wrong codes from any device (all devices behind the QEMU forward share one address): wait a second and send again. Inside the guest, `pullover` takes side requests only from root and from the bridge (the process that wrote the key in `/po_bkey`, sending that key) (`docs/SECURITY.md`).
 
 ## The state object
 ```json

@@ -1,0 +1,16 @@
+# test: build-host/test_lease and all host tests, host build (cmake, Release)
+# commit: the commit that adds this log (lease starts at the judged block's stamp)
+# compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+# run 1: ./build-host/test_lease   rc: 0, no output
+# run 2: ctest --test-dir build-host   rc: 0
+
+1/9 Test #1: fft ..............................   Passed
+2/9 Test #2: siren ............................   Passed
+3/9 Test #3: gate .............................   Passed
+4/9 Test #4: state ............................   Passed
+5/9 Test #5: state_flicker ....................   Passed
+6/9 Test #6: fusion ...........................   Passed
+7/9 Test #7: allocations ......................   Passed
+8/9 Test #8: replay ...........................   Passed
+9/9 Test #9: lease ............................   Passed
+100% tests passed out of 9

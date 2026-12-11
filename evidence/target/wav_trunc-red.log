@@ -1,0 +1,23 @@
+# test: tests/target/wav_trunc.sh  tag: red
+# started: 2026-12-11 02:54:30 EST
+# commit: ef11276 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b6a2eb3dd790ae8901cfc5d04c18b1286260a1d29595b1c89825bc4cf0f8e398
+# guest command: sh /tmp/po/tests/wav_trunc.sh
+# rc: 1
+
+4194304 
+108 
+== A. the truncated file
+pullctl: mic refused the source: No such file or directory
+source kind=wav mix=0 loop=0 live=0 rc=2 first_seq=0 blocks=0
+mic pid before=23572515 after=23572515; timer skips during A: 1; source=REPLAY
+FAIL A: mic fell behind its timer
+== B. a 4 MB clip, 5 times
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=5777 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=5780 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=5782 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=5784 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=5786 blocks=2048
+timer skips during B: 0
+WAV_TRUNC verdict failed=1 rc=1

@@ -1,0 +1,103 @@
+<!--
+  Pull Over on QNX under SLM: the warning path (pullover, listener, mic), the AI check
+  (classifier), the stereo (tunes), the state stream for the dash and phones (bridge) and
+  the Rust audio gate (pogate).
+  Prototype, not for real-world use.
+
+  Our boot image starts this from /proc/boot under our own SLM instance (/dev/slm-po,
+  config/ifs/slm-po.xml). The on-target tests run it the same way, with /proc/boot/
+  rewritten to the test's bin directory.
+
+  SLM starts children round-robin (spike S0), so each process sets SCHED_FIFO itself.
+  Each starts as root, takes what needs root, then drops to its own uid
+  (docs/PRIORITIES.md). SLM restarts a component that dies, except the stereo (below).
+
+  Each component depends only on po-shm-init (the bridge and the gate also on po-net). They find each
+  other at run time and handle a peer's restart themselves, so a restart of one (for
+  example the listener) must not restart the others: a restarted mic would lose its
+  source. Nothing on the warning path depends on the network, the AI check or the stereo.
+-->
+<SLM:system>
+  <!-- Root makes the shared-memory objects before anything else runs. -->
+  <SLM:component name="po-shm-init">
+    <SLM:command>/proc/boot/po_shm_init</SLM:command>
+    <SLM:waitfor wait="exits"></SLM:waitfor>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
+
+  <!-- Holds the state the screens read (priority 68, uid 1002). -->
+  <SLM:component name="po-pullover">
+    <SLM:command>/proc/boot/pullover</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:waitfor wait="pathname">/dev/pullover</SLM:waitfor>
+  </SLM:component>
+
+  <!-- Decides the warning from every block (priority 69, uid 1001). -->
+  <SLM:component name="po-listener">
+    <SLM:command>/proc/boot/listener</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:waitfor wait="pathname">/dev/name/local/po_listener</SLM:waitfor>
+  </SLM:component>
+
+  <!-- Takes a block every 64 ms (priority 70, uid 1001). -->
+  <SLM:component name="po-mic">
+    <SLM:command>/proc/boot/mic</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:waitfor wait="pathname">/dev/mic</SLM:waitfor>
+  </SLM:component>
+
+  <!-- The AI check (priority 20, uid 1000). Optional: with it down the listener decides
+       alone and the screens say the AI check is offline. -->
+  <SLM:component name="po-classifier">
+    <SLM:command>/proc/boot/classifier</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+  </SLM:component>
+
+  <!-- The stereo (priority 12, uid 1000): plays our own songs from /tmp/po/tunes on the
+       guest's one disk (/data; there is no separate media disk). Not repaired: a crashed stereo stays down until someone starts it again,
+       and the warning path never needs it (evidence/target/wow-green.log). -->
+  <SLM:component name="po-tunes">
+    <SLM:command>/proc/boot/tunes</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
+
+  <!-- Waits up to 60 s for io-sock, for the bridge only, so the warning path never waits
+       for the network. -->
+  <SLM:component name="po-net">
+    <SLM:command>waitfor</SLM:command>
+    <SLM:args>/dev/socket 60</SLM:args>
+    <SLM:waitfor wait="exits"></SLM:waitfor>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
+
+  <!-- The state stream for the dash and phones on port 8080 (priority 35, uid 1000). Its
+       pairing code is the root-only file /tmp/po-secret/pair-code; without one, every
+       settings request gets 403 and the stream still runs. -->
+  <SLM:component name="po-bridge">
+    <SLM:command>/proc/boot/bridge</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:depend>po-net</SLM:depend>
+  </SLM:component>
+
+  <!-- The Rust audio gate (uid 1000, priority 40 round-robin, set by SLM because the gate
+       does not set its own policy). It dials the Mac (10.0.2.2 under QEMU), checks each frame
+       and forwards only the PCM to mic on 127.0.0.1:7072 (pullctl source gate). Before it
+       reads a byte it denies and locks every ability except io-sock's network/jailroot,
+       which it keeps for nonroot so it can dial (gate/src/qnx_flags.c). Off the warning
+       path: if it dies, mic runs dry and the screens say NO SOUND until SLM restarts it. -->
+  <SLM:component name="po-gate">
+    <SLM:command>/proc/boot/pogate</SLM:command>
+    <SLM:args>--connect 10.0.2.2:7071 --forward-port 7072</SLM:args>
+    <SLM:user>1000:1000</SLM:user>
+    <SLM:priority>40</SLM:priority>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:depend>po-net</SLM:depend>
+    <!-- The gate logs each failed dial and its counters to stdout and stderr. SLM would
+         give it the serial console, which it floods while no sender is up
+         (evidence/boot/gate-console-red.log). Dropped here; tests that start the gate by
+         hand keep its log (tests/target/gate.py). -->
+    <SLM:stdout>/dev/null</SLM:stdout>
+    <SLM:stderr>/dev/null</SLM:stderr>
+  </SLM:component>
+</SLM:system>

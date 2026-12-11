@@ -1,0 +1,24 @@
+# test: tests/target/key_fail.sh  tag: green
+# started: 2026-12-11 04:07:31 EST
+# commit: 4b53e46 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# guest command: sh /tmp/po/tests/key_fail.sh
+# rc: 0
+
+planted: -rw-r--r-- 1000 1000
+/po_mic exists: owner uid 0 mode 644
+/po_ref exists: owner uid 0 mode 644
+/po_dir exists: owner uid 0 mode 644
+po_shm_init ok rc=0
+ALERT /po_bkey already exists with owner uid 1000 mode 644: refused, left in place; side requests from the bridge will be refused, the warning path is not affected
+po_shm_init rc=0
+started under our SLM instance /dev/slm-po
+pullover pid=15056914
+listener pid=15056916
+mic pid=15056917
+replay verdict expect=SIREN final=SIREN rc=0
+po_side uid=1000 opened for write: DCMD_PO_SIDE rc=1 (Operation not permitted) accepted=0 reason=-
+== restore
+po_shm_init after restore rc=0
+KEY_FAIL verdict failed=0 rc=0

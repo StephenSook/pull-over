@@ -1,0 +1,20 @@
+# test: tests/target/key_death.sh  tag: red
+# started: 2026-12-11 02:54:52 EST
+# commit: ef11276 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b6a2eb3dd790ae8901cfc5d04c18b1286260a1d29595b1c89825bc4cf0f8e398
+# guest command: sh /tmp/po/tests/key_death.sh
+# rc: 1
+
+key copied: 33 bytes (not shown)
+bridge pid=24928279 killed; running: 
+== 3. the copied key after the bridge died
+po_side sends a copied key
+po_side uid=1000 opened for write: DCMD_PO_SIDE rc=0 (No error) accepted=1 reason=side updated
+FAIL 3: the copied key was accepted
+== 4. again after pullover restarts
+pullover restarted: 24805398 -> 25301014
+po_side sends a copied key
+po_side uid=1000 opened for write: DCMD_PO_SIDE rc=0 (No error) accepted=1 reason=side updated
+FAIL 4: the copied key was accepted
+KEY_DEATH verdict failed=2 rc=1

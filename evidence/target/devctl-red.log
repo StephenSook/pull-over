@@ -1,0 +1,25 @@
+# test: tests/target/devctl.sh  tag: red
+# started: 2026-12-11 02:56:22 EST
+# commit: ef11276 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b6a2eb3dd790ae8901cfc5d04c18b1286260a1d29595b1c89825bc4cf0f8e398
+# guest command: sh /tmp/po/tests/devctl.sh
+# rc: 1
+
+po_devctl uid=0
+ok   /dev/pullover GET control: whole read request: got 0 (No error), want 0 (No error)
+ok   /dev/pullover GET combine: two read requests in one message: got 77 (Bad message), want 77 (Bad message)
+ok   /dev/pullover GET small: reply buffer 4 bytes short: got 22 (Invalid argument), want 22 (Invalid argument)
+ok   /dev/mic STATUS control: whole read request: got 0 (No error), want 0 (No error)
+ok   /dev/mic STATUS combine: two read requests in one message: got 77 (Bad message), want 77 (Bad message)
+ok   /dev/mic STATUS small: reply buffer 4 bytes short: got 22 (Invalid argument), want 22 (Invalid argument)
+ok   /dev/pullover SIDE control: whole request: got 0 (No error), want 0 (No error)
+     side control reply: accepted=1 reason=side updated
+ok   /dev/pullover SIDE short: header only: got 77 (Bad message), want 77 (Bad message)
+ok   /dev/pullover SIDE long: header claims one byte more: got 22 (Invalid argument), want 22 (Invalid argument)
+BAD  /dev/pullover SIDE surplus: one byte after a whole request: got 0 (No error), want 22 (Invalid argument)
+ok   /dev/mic SOURCE short: header only: got 77 (Bad message), want 77 (Bad message)
+po_devctl verdict bad=1 FAIL
+pids pullover, mic before: 28995601 28995605 after: 28995601 28995605
+status state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=6130 pattern=none ref=NONE ai=ON source=NONE listener=28995604 mic=28995605 pullover=28995601 classifier=28995607 tunes=0 hints=0 blocks=0 late=0 dropped=0
+DEVCTL verdict rc=1

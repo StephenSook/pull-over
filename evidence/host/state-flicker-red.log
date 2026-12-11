@@ -1,0 +1,9 @@
+# test: build-host/test_state_flicker (tests/host/test_state_flicker.cpp), host build (cmake, Release)
+# commit: 8f2e74d (the test, before the state machine change)
+# compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+# run: ./build-host/test_state_flicker
+# rc: 1
+# output: 1424 failed checks; identical lines counted (sort | uniq -c), paths relative to the repo
+
+1423 tests/host/test_state_flicker.cpp:136: worst_warning(states) <= 2
+   1 tests/host/test_state_flicker.cpp:109: worst_warning(states) <= 2

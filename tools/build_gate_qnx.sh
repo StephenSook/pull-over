@@ -76,7 +76,8 @@ bin=$ROOT/gate/target/$TARGET/release/pogate
 imports=$(ntox86_64-nm -D --undefined-only "$bin")
 [ -n "$imports" ] || die "read no imports from $bin"
 grep -q -w procmgr_ability <<<"$imports" || die "$bin does not import procmgr_ability"
-grep -q -a -F 'QNX procmgr_ability succeeded' "$bin" || die "$bin lacks the QNX ability-drop path"
+grep -q -w procmgr_ability_lookup <<<"$imports" || die "$bin does not import procmgr_ability_lookup"
+grep -q -a -F 'QNX ability drop succeeded' "$bin" || die "$bin lacks the QNX ability-drop path"
 if grep -q -a -F 'ability drop skipped on this host' "$bin"; then
     die "$bin contains the host stub for the ability drop"
 fi

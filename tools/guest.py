@@ -111,6 +111,89 @@ def run(sock_path: str, command: str, timeout: float) -> tuple[int, str]:
     return int(m.group(1)), "\n".join(out).rstrip("\n")
 
 
+SECRET_LINE = re.compile(r"\A[A-Za-z0-9]{1,64}\Z")
+
+
+SECRET_PATH = re.compile(r"\A/tmp/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\Z")
+
+
+def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
+    """Writes the first line of `local` into `remote` in the guest, root-owned, mode 0400,
+    over the serial console with the guest's echo off.
+
+    `remote` must be /tmp/<folder>/<file>. /tmp is sticky, so once root owns <folder> no
+    other user can rename, replace or plant anything in it. The folder must not exist (it is
+    made, root, 0700) or must already be a real folder owned by root with mode 0700; anything
+    else (a symlink, another user's folder) is refused with exit code 3, never repaired. The
+    line goes from this process into `sudo sh`'s stdin and into a new file inside that folder
+    (created with O_EXCL: set -C), which is then renamed into place: no copy outside it, no
+    HTTP server, nothing echoed, never printed. The line is sent only after the privileged
+    helper itself prints its ready marker, which it does after its folder checks and just
+    before it reads: a helper that refuses never gets the line, so it can never be left for
+    the login shell to echo or run (Codex round 3). Returns the guest command's exit code.
+    """
+    if not SECRET_PATH.match(remote):
+        raise HarnessError("put-secret: the remote path must be /tmp/<folder>/<file>")
+    line = local.read_text().splitlines()[0].strip() if local.exists() else ""
+    if not SECRET_LINE.match(line):
+        raise HarnessError("put-secret: the first line must be 1 to 64 letters or digits")
+    folder = remote.rsplit("/", 1)[0]
+    tag = uuid.uuid4().hex[:10]
+    begin, ready = f"B{tag}", f"H{tag}"
+    end_re = re.compile(rf"^E{tag} rc=(\d+)\s*$", re.M)
+    # In single quotes the login shell expands nothing; sh does. No single quote inside.
+    script = (f"umask 077; d={folder}; "
+              "if [ -L $d ]; then echo REFUSED-LINK; exit 3; fi; "
+              "if [ -e $d ]; then set -- $(ls -ldn $d); "
+              "[ -d $d ] && [ \"$1\" = drwx------ ] && [ \"$3\" = 0 ] || { echo REFUSED-FOLDER; exit 3; }; "
+              "else mkdir -m 700 $d || exit 3; fi; "
+              f"f=$d/.new.$$; set -C; echo {ready}; "
+              "IFS= read -r l && printf \"%s\\n\" \"$l\" > $f && chmod 400 $f && "
+              f"mv -f $f {remote}")
+    command = (f"echo {begin}; stty -echo; sudo -n sh -c '{script}'; r=$?; stty echo; "
+               f"echo E{tag} rc=$r")
+    with console_lock(sock_path):
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.connect(sock_path)
+        sock.settimeout(0.3)
+        try:
+            while sock.recv(65536):
+                pass
+        except socket.timeout:
+            pass
+        sock.sendall(command.encode() + b"\r")
+        buf, sent = b"", False
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                chunk = sock.recv(65536)
+            except socket.timeout:
+                continue
+            if not chunk:
+                break
+            buf += chunk
+            text = _clean(buf)
+            if not sent and re.search(rf"^{ready}\s*$", text, re.M):
+                sock.sendall(line.encode() + b"\r")  # echo is off in the guest now
+                sent = True
+            if end_re.search(text):
+                break
+        m = end_re.search(_clean(buf))
+        if not m:
+            sock.sendall(b"\x03")
+            time.sleep(0.5)
+            sock.sendall(b"stty echo\r")
+            sock.close()
+            print("put-secret: end marker not seen", file=sys.stderr)
+            return EXIT_TIMEOUT
+        sock.close()
+    if line in _clean(buf):
+        print("put-secret: the guest echoed the line; treat it as exposed", file=sys.stderr)
+        return EXIT_HARNESS
+    print(f"put-secret {remote} rc={m.group(1)} (not shown)")
+    return int(m.group(1))
+
+
 class _OneFile(http.server.BaseHTTPRequestHandler):
     payload: bytes = b""
     received: bytes | None = None
@@ -310,6 +393,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("remote")
     p.add_argument("local", type=Path)
     p.add_argument("--timeout", type=float, default=300)
+    p = sub.add_parser("put-secret")
+    p.add_argument("local", type=Path)
+    p.add_argument("remote")
+    p.add_argument("--timeout", type=float, default=60)
     sub.add_parser("login")
     p = sub.add_parser("wait-boot")
     p.add_argument("--tries", type=int, default=40)
@@ -334,6 +421,8 @@ def main(argv: list[str]) -> int:
             return push(a.sock, a.local, a.remote, a.exec, a.timeout)
         if a.cmd == "pull":
             return pull(a.sock, a.remote, a.local, a.timeout)
+        if a.cmd == "put-secret":
+            return put_secret(a.sock, a.local, a.remote, a.timeout)
         if a.cmd == "login":
             return login(a.sock)
         if a.cmd == "wait-boot":

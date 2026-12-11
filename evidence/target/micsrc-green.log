@@ -1,0 +1,53 @@
+# test: tests/target/micsrc.sh  tag: green
+# started: 2026-12-10 22:05:34 EST
+# commit: 1cff85e (code under test clean)
+# guest command: sh /tmp/po/tests/micsrc.sh
+# rc: 0
+
+== mic itself (raw devctl, no pullctl checks)
+po_micsrc kind=gate path=10.0.2.2:7072 live=1 rc=1 (Operation not permitted)
+po_micsrc kind=gate path=10.0.2.2:7072 live=0 rc=1 (Operation not permitted)
+po_micsrc kind=gate path=127.0.0.1:7073 live=0 rc=1 (Operation not permitted)
+po_micsrc kind=gate path=127.0.0.2:7072 live=0 rc=1 (Operation not permitted)
+po_micsrc kind=gate path=localhost:7072 live=0 rc=22 (Invalid argument)
+po_micsrc kind=gate path=127.0.0.1:7072x live=0 rc=22 (Invalid argument)
+po_micsrc kind=tcp path=999.1.1.1:7071 live=0 rc=22 (Invalid argument)
+po_micsrc kind=tcp path=nohost:7071 live=0 rc=22 (Invalid argument)
+po_micsrc kind=tcp path=10.0.2.2:99999 live=0 rc=22 (Invalid argument)
+po_micsrc kind=tcp path=10.0.2.2:7071 live=1 rc=22 (Invalid argument)
+po_micsrc kind=wav path=/tmp/po/clips/siren.wav live=1 rc=22 (Invalid argument)
+po_micsrc kind=gate path=127.0.0.1:7072 live=0 rc=0 (accepted)
+po_micsrc kind=gate path=127.0.0.1:7072 live=1 rc=0 (accepted)
+po_micsrc kind=tcp path=10.0.2.2:7071 live=0 rc=0 (accepted)
+po_micsrc kind=none path=- live=0 rc=0 (accepted)
+== pullctl
+pullctl: the gate source reads only the local gate at 127.0.0.1:7072; refused 10.0.2.2:7072
+pullctl: the gate source reads only the local gate at 127.0.0.1:7072; refused 127.0.0.1:7073
+usage: pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix] [--loop]
+       pullctl source none|wav <clip>|tcp <host:port>|gate [host:port] [--mix] [--loop] [--live]
+       pullctl status [--json] | watch <seconds> | side left|right
+source kind=gate mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+source kind=gate mix=0 loop=0 live=1 rc=0 first_seq=0 blocks=0
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+== mic log
+source kind=3 path=10.0.2.2:7072 live=1 refused rc=1 (a gate source reads only 127.0.0.1:7072)
+source kind=3 path=10.0.2.2:7072 live=0 refused rc=1 (a gate source reads only 127.0.0.1:7072)
+source kind=3 path=127.0.0.1:7073 live=0 refused rc=1 (a gate source reads only 127.0.0.1:7072)
+source kind=3 path=127.0.0.2:7072 live=0 refused rc=1 (a gate source reads only 127.0.0.1:7072)
+source kind=3 path=localhost:7072 live=0 refused rc=22 (bad address or flag)
+source kind=3 path=127.0.0.1:7072x live=0 refused rc=22 (bad address or flag)
+source kind=2 path=999.1.1.1:7071 live=0 refused rc=22 (bad address or flag)
+source kind=2 path=nohost:7071 live=0 refused rc=22 (bad address or flag)
+source kind=2 path=10.0.2.2:99999 live=0 refused rc=22 (bad address or flag)
+source kind=2 path=10.0.2.2:7071 live=1 refused rc=22 (bad address or flag)
+source kind=1 path=/tmp/po/clips/siren.wav live=1 refused rc=22 (bad address or flag)
+source kind=3 mix=0 loop=0 live=0 path=127.0.0.1:7072 rc=0 first_seq=0 blocks=0
+gate source 127.0.0.1:7072: connect or header failed errno=261
+source kind=3 mix=0 loop=0 live=1 path=127.0.0.1:7072 rc=0 first_seq=0 blocks=0
+source kind=2 mix=0 loop=0 live=0 path=10.0.2.2:7071 rc=0 first_seq=0 blocks=0
+source kind=0 mix=0 loop=0 live=0 path=- rc=0 first_seq=0 blocks=0
+source kind=3 mix=0 loop=0 live=0 path=127.0.0.1:7072 rc=0 first_seq=0 blocks=0
+gate source 127.0.0.1:7072: connect or header failed errno=261
+source kind=3 mix=0 loop=0 live=1 path=127.0.0.1:7072 rc=0 first_seq=0 blocks=0
+source kind=0 mix=0 loop=0 live=0 path= rc=0 first_seq=0 blocks=0
+MICSRC verdict failed_checks=0 rc=0

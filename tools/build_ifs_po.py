@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Build Pull Over's boot image (ifs-po.bin) from the QEMU quickstart image, plus our files.
+
+    python3 -I tools/build_ifs_po.py --out <guest dir>/ifs-po.bin
+
+The recipe, so the image can be rebuilt (nothing from QNX is in this repo; licence 4.6(g)):
+
+ 1. In the build container (qnx-dev), extract every file of the quickstart IFS
+    ($HOME/qnx800/images/qemu/qemu/output/ifs.bin) with dumpifs.
+ 2. Rewrite the quickstart's own buildfile (output/build/ifs.build) so every file comes from
+    that extraction. The boot block keeps its startup and kernel lines, but both binaries
+    come from the installed SDP ($QNX_TARGET/x86_64/boot/sys): mkifs links them for the
+    image, and the quickstart's copies are already linked ("Can not find required linker").
+    So the kernel is the SDP's build, not the quickstart's. "+optional" is dropped, so a
+    file that cannot be found stops the build instead of going missing.
+ 3. Add config/ifs/slm-po.xml to the system SLM config: it starts our own SLM instance
+    (/dev/slm-po) on /proc/boot/pullover.xml after the root file system is up.
+ 4. Add our files (config/ifs/po-files.txt) to /proc/boot, and run mkifs.
+ 5. Extract our image too and compare it with the quickstart's, entry by entry: every
+    quickstart file and link must still be there with the same content. ELF program headers
+    are compared with p_paddr zeroed, because mkifs writes each file's place in the image
+    there. Only slm.cfg and the kernel may differ; the added entries must be exactly ours.
+
+The output path must not be the shared stock image (qnx-env/qemu-run/ifs.bin): another
+guest boots from it. Exit 0 when the image was built and the comparison passed.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTAINER = "qnx-dev"
+WORK = "/tmp/po-ifs"
+QUICKSTART = "$HOME/qnx800/images/qemu/qemu/output"
+# Entries whose content may legitimately differ from the quickstart's.
+MAY_DIFFER = {"proc/boot/slm.cfg", "proc/boot/procnto-smp-instr"}
+
+# Runs inside the container (python3 there). argv: work dir, quickstart output dir.
+INNER = r'''
+import os, re, subprocess, sys
+work, qs = sys.argv[1], sys.argv[2]
+x = f"{work}/x"
+src = open(f"{qs}/build/ifs.build").read().splitlines()
+target = os.environ["QNX_TARGET"]
+
+def extracted(name):
+    p = f"{x}/proc/boot/{name}"
+    if not os.path.isfile(p):
+        sys.exit(f"build_ifs_po: {name} is not in the quickstart image")
+    return p
+
+out, depth, files = [], 0, 0
+attr = re.compile(r"^((?:\[[^\]]*\]\s*)*)(.*)$")
+for line in src:
+    s = line.strip()
+    if depth:
+        out.append(line)
+        if s == "}":
+            depth -= 1
+        continue
+    if s.startswith("[search="):
+        out.append(f"[search={target}/x86_64/boot/sys:{target}/x86_64]")
+        continue
+    if s == "[+optional]" or not s or s.startswith("#"):
+        if s != "[+optional]":
+            out.append(line)
+        continue
+    attrs, rest = attr.match(s).groups()
+    if rest.endswith("{"):
+        out.append(line)
+        depth += 1
+        continue
+    if "type=link" in attrs or not rest:
+        out.append(line)
+        continue
+    name, _, host = rest.partition("=")
+    name, host = name.strip(), host.strip()
+    if not host:
+        name, host = os.path.basename(name), name
+    if name == "slm.cfg":
+        out.append(f"{attrs}slm.cfg={work}/slm.cfg")
+    else:
+        out.append(f"{attrs}{name}={extracted(name)}")
+    files += 1
+
+slm = open(f"{x}/proc/boot/slm.cfg").read()
+snippet = open(f"{work}/po/slm-po.xml").read()
+if slm.count("</SLM:system>") != 1:
+    sys.exit("build_ifs_po: the quickstart slm.cfg does not end its system once")
+open(f"{work}/slm.cfg", "w").write(slm.replace("</SLM:system>", snippet + "</SLM:system>"))
+
+out += ["", "#############################################", "### Pull Over (tools/build_ifs_po.py)",
+        "#############################################"]
+for row in open(f"{work}/po/po-files.txt"):
+    row = row.strip()
+    if not row or row.startswith("#"):
+        continue
+    name, host, perms = row.split()
+    out.append(f"[uid=0 gid=0 perms={perms}] {name}={work}/po/{os.path.basename(host)}")
+    files += 1
+open(f"{work}/ifs-po.build", "w").write("\n".join(out) + "\n")
+print(f"buildfile lines={len(out)} files={files}")
+'''
+
+
+def sh(cmd: str, stdin: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess:
+    full = f"source ~/qnx800/qnxsdp-env.sh >/dev/null && {cmd}"
+    r = subprocess.run(["docker", "exec", "-i", CONTAINER, "bash", "-c", full], input=stdin, capture_output=True)
+    if check and r.returncode != 0:
+        sys.stderr.write(r.stdout.decode(errors="replace") + r.stderr.decode(errors="replace"))
+        raise SystemExit(f"build_ifs_po: failed: {cmd}")
+    return r
+
+
+# Runs inside the container. argv: old extraction, new extraction. Prints one JSON object.
+COMPARE = r'''
+import json, os, struct, sys
+old, new = sys.argv[1], sys.argv[2]
+
+def entries(root):
+    out = {}
+    for d, dirs, files in os.walk(root):
+        for n in dirs + files:
+            p = os.path.join(d, n)
+            rel = os.path.relpath(p, root)
+            if os.path.islink(p):
+                out[rel] = "link:" + os.readlink(p)
+            elif os.path.isfile(p):
+                out[rel] = p
+    return out
+
+def body(path):
+    b = bytearray(open(path, "rb").read())
+    if b[:4] == b"\x7fELF" and b[4] == 2:
+        phoff, = struct.unpack_from("<Q", b, 32)
+        phentsize, phnum = struct.unpack_from("<HH", b, 54)
+        for k in range(phnum):
+            struct.pack_into("<Q", b, phoff + k * phentsize + 24, 0)
+    return bytes(b)
+
+a, b = entries(old), entries(new)
+same = lambda n: (a[n] == b[n]) if a[n].startswith("link:") or b[n].startswith("link:") else body(a[n]) == body(b[n])
+print(json.dumps({
+    "old": len(a), "old_files": sum(not v.startswith("link:") for v in a.values()),
+    "missing": sorted(set(a) - set(b)), "added": sorted(set(b) - set(a)),
+    "changed": sorted(n for n in set(a) & set(b) if not same(n)),
+}))
+'''
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True, type=Path, help="where to write ifs-po.bin")
+    args = ap.parse_args()
+    out = args.out.resolve()
+    if out.name == "ifs.bin" or (out.parent.name == "qemu-run"):
+        raise SystemExit("build_ifs_po: refusing to write the shared stock image or its folder")
+
+    rows = [r.split() for r in (ROOT / "config" / "ifs" / "po-files.txt").read_text().splitlines()
+            if r.strip() and not r.startswith("#")]
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        for _name, host, _perms in rows:
+            tar.add(ROOT / host, arcname=f"po/{Path(host).name}")
+        for extra in ("slm-po.xml", "po-files.txt"):
+            tar.add(ROOT / "config" / "ifs" / extra, arcname=f"po/{extra}")
+    sh(f"rm -rf {WORK} && mkdir -p {WORK}/x && tar -xf - -C {WORK}", stdin=buf.getvalue())
+    sh(f"dumpifs -x -d {WORK}/x {QUICKSTART}/ifs.bin >/dev/null 2>&1; test -f {WORK}/x/proc/boot/slm.cfg")
+    r = sh(f"python3 -I - {WORK} {QUICKSTART}", stdin=INNER.encode())
+    print(r.stdout.decode().strip())
+    r = sh(f"cd {WORK} && mkifs ifs-po.build ifs-po.bin > mkifs.log 2>&1", check=False)
+    if r.returncode != 0:
+        print(sh(f"tail -5 {WORK}/mkifs.log", check=False).stdout.decode().strip())
+        raise SystemExit(f"build_ifs_po: mkifs failed rc={r.returncode}")
+
+    sh(f"rm -rf {WORK}/y && mkdir {WORK}/y && (dumpifs -x -d {WORK}/y {WORK}/ifs-po.bin >/dev/null 2>&1; true)")
+    cmp = json.loads(sh(f"python3 -I - {WORK}/x {WORK}/y", stdin=COMPARE.encode()).stdout)
+    ours = {f"proc/boot/{r[0]}" for r in rows}
+    changed = [n for n in cmp["changed"] if n not in MAY_DIFFER]
+    print(f"compare: quickstart entries={cmp['old']} files={cmp['old_files']} added={cmp['added']}")
+    print(f"compare: changed (allowed)={[n for n in cmp['changed'] if n in MAY_DIFFER]}")
+    bad = False
+    for what, items in (("missing from our image", cmp["missing"]), ("content changed", changed),
+                        ("added but not ours", sorted(set(cmp["added"]) - ours)),
+                        ("ours but not added", sorted(ours - set(cmp["added"])))):
+        if items:
+            print(f"FAIL {what}: {items}")
+            bad = True
+    if cmp["old_files"] < 60:
+        print(f"FAIL read only {cmp['old_files']} quickstart files; the comparison read nothing useful")
+        bad = True
+    if bad:
+        return 1
+
+    data = sh(f"cat {WORK}/ifs-po.bin").stdout
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    print(f"wrote {out} bytes={len(data)} sha256={hashlib.sha256(data).hexdigest()}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

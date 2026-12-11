@@ -38,7 +38,7 @@ Pass the gate's effective candidate and `candidate_from_cabin` flag to `step`. P
 
 - `INCONCLUSIVE` lasts until eight on-time blocks have been seen, unless input is unavailable.
 - `LISTENING` waits for six consecutive candidate blocks. A current hint and a current residual candidate can lower this to three. A classifier hint alone cannot start a candidate streak.
-- `SIREN` is the warning. The first non-candidate moves it to `CLEARING`, where the warning stays active. A new candidate returns it to `SIREN`. Ten consecutive non-candidates clear the warning.
+- `SIREN` is the warning. It holds through up to seven non-candidates in a row. The eighth moves it to `CLEARING`, where the warning stays active. A new candidate returns it to `SIREN` only after `CLEARING` has shown for eight blocks; before that it stays `CLEARING` and the count of non-candidates starts again. Sixteen consecutive non-candidates clear the warning. So within one warning, the screen changes between `SIREN`, `CLEARING` and `LISTENING` at most twice in any second (each state shows for at least eight blocks, 512 ms, before the next change), and the hold changes only which of the two active states shows, never whether the warning is active. Losing the input is not held: if blocks stop during a warning, `NO_SOUND` shows as soon as the input is unavailable, so that one change can come sooner (the replay clip ending in `evidence/target/wow-green.log` is an example).
 - `HELD` marks a repeated sequence number. A duplicate does not refresh the time of the last real input.
 - `NO_SOUND` marks a gap of three block periods or sixteen exact-zero blocks in a row. A timeout takes priority over `HELD`.
 
@@ -77,7 +77,8 @@ Every state includes `age_ms`. It is the time since the last real block's timest
 | Reference status grace | 2 missing block periods | Report a sustained loss while using raw input from the first miss. |
 | Warm-up | 8 real blocks | Collect initial history before the first warning decision. |
 | Raise and fast raise | 6 and 3 consecutive candidates | Reject short sounds and allow faster alerts with matching residual and classifier evidence. |
-| Clear | 10 consecutive non-candidates | Keep the warning through a short dropout. |
+| Hold | 8 blocks | `SIREN` and `CLEARING` each show for at least 512 ms before the next change, so within one warning the screen changes at most twice a second (a lost input can add one change: `NO_SOUND` is never held). |
+| Clear | 16 consecutive non-candidates | Keep the warning through a short dropout, and show `CLEARING` for 8 blocks after the hold before it ends. |
 | No input | 3 block periods or 16 exact-zero blocks | Detect missing blocks or about a second of digital silence. |
 
 ## Run the host build and replay

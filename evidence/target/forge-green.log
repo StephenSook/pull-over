@@ -1,0 +1,27 @@
+# test: tests/target/forge.sh  tag: green
+# started: 2026-12-10 20:49:44 EST
+# commit: 6a40e49 (code under test clean)
+# guest command: sh /tmp/po/tests/forge.sh
+# rc: 0
+
+source kind=wav mix=0 loop=1 rc=0 first_seq=6677 blocks=47
+status state=SIREN block_state=SIREN mic_seq=6724 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=48132131 mic=48132128 pullover=48082974 classifier=0 tunes=0 hints=0
+== forge as uid 1000 (an ordinary process on the box)
+FORGE as uid=1000 pid=48230428; served before: state=SIREN listener=48132131 mic_seq=6726
+FORGE open(/dev/pullover, O_WRONLY) refused errno=13 (Permission denied)
+FORGE served after: state=SIREN listener=48132131 mic_seq=6729
+FORGE result rounds=0 accepted=0 refused=0 served_forged=0 listener_unchanged=1 -> PASS (forgery refused)
+== forge as uid 1001 (a process sharing the warning path's uid)
+FORGE as uid=1001 pid=48250908; served before: state=SIREN listener=48132131 mic_seq=6731
+FORGE devctl(PO_UPDATE) refused rc=1 (Operation not permitted)
+FORGE served after: state=SIREN listener=48132131 mic_seq=6738
+FORGE result rounds=20 accepted=0 refused=20 served_forged=0 listener_unchanged=1 -> PASS (forgery refused)
+status state=SIREN block_state=SIREN mic_seq=6738 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=48132131 mic=48132128 pullover=48082974 classifier=0 tunes=0 hints=0
+== pullover log
+pullover pid=48082974 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=49e69091
+writer bound: listener pid=48132131 (matches /po_dir)
+state INCONCLUSIVE -> NO_SOUND listener=48132131
+state NO_SOUND -> INCONCLUSIVE listener=48132131
+state INCONCLUSIVE -> SIREN listener=48132131
+refused PO_UPDATE from pid=48250908: not the bound listener pid=48132131; state unchanged, 1 refused so far
+FORGE verdict uid1000_rc=0 uid1001_rc=0 rc=0

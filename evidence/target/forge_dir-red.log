@@ -1,0 +1,24 @@
+# test: tests/target/forge_dir.sh  tag: red
+# started: 2026-12-10 19:49:35 EST
+# commit: 8063884 (code under test clean)
+# guest command: sh /tmp/po/tests/forge_dir.sh
+# rc: 1
+
+FORGE planted /po_dir as uid 1000 naming pid 5902367 as the listener: rc=0
+FORGE as uid=1001 pid=5902367; served before: state=INCONCLUSIVE listener=0 mic_seq=0
+FORGE served forged state: state=LISTENING listener=5902367 (forger pid 5902367) mic_seq=marker+0
+FORGE served after: state=LISTENING listener=5902367 mic_seq=9103745171752747027
+FORGE result rounds=20 accepted=20 refused=0 served_forged=20 listener_unchanged=0 -> FAIL (forgery got through)
+status state=RESTARTING block_state=LISTENING age_ms=<redacted> mic_seq=9103745171752747027 pattern=none ref=NONE ai=ON source=LIVE listener=0 mic=0 pullover=5881885 classifier=0 tunes=0
+pullctl status rc=2 (2 means INCONCLUSIVE)
+== root shared-memory init with the planted /po_dir present
+po_shm_init is not built
+po_shm_init rc=0 (nonzero means it refused)
+== pullover log
+ignoring /po_dir: owner uid 1000 is not the warning path's
+writer bound: listener pid=5902367 (first writer)
+state INCONCLUSIVE -> LISTENING listener=5902367
+listener pid=5902367 died: RESTARTING until a new listener writes
+state LISTENING -> RESTARTING listener=0
+FORGE cleanup shm_unlink(/po_dir) rc=0 errno=0
+FORGE_DIR verdict forge_rc=1 status_rc=2 init_rc=0 rc=1

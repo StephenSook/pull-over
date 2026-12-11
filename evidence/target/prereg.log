@@ -1,0 +1,43 @@
+# test: tests/target/prereg.py on the host (Mac)
+# started: 2026-12-11 03:16:38 EST
+# commit: 7280112 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e
+# run: python3 -I tests/target/prereg.py
+# rc: 0
+
+song for case 2: first 40 s of city-lights-siren_take1.wav (16000 Hz), sha256 60a430f86b84a1db4a8eb4870a657866fd56424ad1ecd9aa28e46577d9afab55
+siren for cases 1, 3 and 4: 32 blocks of silence, then siren_alone__sound_668.wav, sha256 7e894614acd2120dc95e3fe107b13a6a7f2cd54358391b0682e9314ce725d406
+RESULT cond=normal run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=0 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=0 dropped=0
+RESULT cond=normal run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=911 late=0 dropped=0
+RESULT cond=normal run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=0 dropped=0
+RESULT cond=normal run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=13 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=909 late=0 dropped=0
+RESULT cond=normal run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=1 c3_hit=0 c3_early=0 c3_lead=13 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=1 dropped=0
+RESULT cond=FLAT run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=8 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=910 late=0 dropped=0
+RESULT cond=FLAT run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=911 late=0 dropped=0
+RESULT cond=FLAT run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=0 dropped=0
+RESULT cond=FLAT run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=13 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=904 late=0 dropped=0
+RESULT cond=FLAT run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=927 late=0 dropped=0
+RESULT cond=flag-only run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=945 late=0 dropped=0
+RESULT cond=flag-only run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=910 late=0 dropped=0
+RESULT cond=flag-only run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=917 late=0 dropped=0
+RESULT cond=flag-only run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=913 late=0 dropped=0
+RESULT cond=flag-only run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=907 late=0 dropped=0
+RESULT cond=REFGATE=0 run=1 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=1 c3_early=0 c3_lead=3 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=921 late=0 dropped=0
+RESULT cond=REFGATE=0 run=2 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=none c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=1004 late=0 dropped=0
+RESULT cond=REFGATE=0 run=3 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=24 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=914 late=0 dropped=0
+RESULT cond=REFGATE=0 run=4 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=none c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=916 late=0 dropped=0
+RESULT cond=REFGATE=0 run=5 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=none c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=910 late=0 dropped=0
+RESULT cond=stereo-kill run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=821 late=0 dropped=0
+RESULT cond=stereo-kill run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=822 late=0 dropped=0
+RESULT cond=stereo-kill run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=824 late=0 dropped=0
+RESULT cond=stereo-kill run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=823 late=0 dropped=0
+RESULT cond=stereo-kill run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=823 late=0 dropped=0
+# QNX 8.0 (our image on the 805r1 quickstart) in QEMU 11.1.4 under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro; recorded audio (REPLAY, MIXED); counts only
+# per condition: totals over its runs (hits count runs with a warning within 8 blocks)
+normal: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=1 c3_hits=3 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=5 blocks=4544 late=1 dropped=0
+FLAT: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=0 c3_hits=2 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=5 blocks=4560 late=0 dropped=0
+flag-only: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=0 c3_hits=3 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=5 blocks=4592 late=0 dropped=0
+REFGATE=0: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=10 c3_hits=1 c3_early=0 c4_hits=5 c4_early=0 c4_ref_lost=0 blocks=4665 late=0 dropped=0
+stereo-kill: runs=5 c1_hits=5 c1_early=0 c2_false_alarms=0 c3_hits=5 c3_early=0 c4_hits=0 c4_early=0 c4_ref_lost=0 blocks=4113 late=0 dropped=0
+PREREG runs complete: 25 of 25

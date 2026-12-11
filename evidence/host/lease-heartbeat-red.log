@@ -1,0 +1,9 @@
+# test: build-host/test_lease (tests/host/test_lease.cpp), host build (cmake, Release)
+# commit: the commit that adds this log: lease::anchors_to_block keeps pullover's rule (only a block update anchors to its block)
+# compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+# run: ./build-host/test_lease
+# rc: 1
+
+tests/host/test_lease.cpp:34: po::lease::anchors_to_block(false, po::lease::kJudgedSiren)
+tests/host/test_lease.cpp:35: po::lease::anchors_to_block(false, po::lease::kJudgedClearing)
+tests/host/test_lease.cpp:36: po::lease::anchors_to_block(false, po::lease::kJudgedListening)

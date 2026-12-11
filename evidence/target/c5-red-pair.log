@@ -1,0 +1,89 @@
+# test: tests/target/c5.py on the host (Mac)  tag: red-pair
+# started: 2026-12-10 21:22:26 EST
+# commit: 45b62ed (code under test clean)
+# run: python3 -I tests/target/c5.py
+# rc: 1
+
+[1] 72359958
+[1]+  Done                       nohup sudo -n python3 -c "$DETACH" $B/pullover > $L/pullover.log 2>&1
+[1] 72396822
+[2] 72396826
+[1]-  Done                       nohup sudo -n python3 -c "$DETACH" env "$@" $B/listener > $L/listener.log 2>&1
+[2]+  Done                       nohup sudo -n python3 -c "$DETACH" $B/mic > $L/mic.log 2>&1
+[1] 72474646
+[1]+  Done                       nohup sudo -n python3 -c "$DETACH" $B/bridge "$@" > $L/bridge.log 2>&1
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
+bridge pid=72499230 prio=35 set_fifo=0 uid=1000 port=8080 settings_origins=none (apps without an Origin only)
+started
+== 1. /health and /state.json
+PASS /health is 200 with v=1 and a boot_id: status=200 keys=['boot_id', 'uptime_ms', 'v']
+state.json: {"v": 1, "seq": 7671707, "boot_id": "4c399f4a", "state": "NO_SOUND", "since_ms": "<redacted>", "age_ms": "<redacted>", "pattern": "none", "trend": "unknown", "ref": "NONE", "ai": "OFFLINE", "side": "right", "source": "LIVE", "procs": {"mic": 72425506, "listener": 72425505, "pullover": 72376349, "classifier": 0, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+PASS /state.json has every protocol field: missing=[] extra=[]
+PASS an unknown path is 404: status=404
+== 2. /state stream while the siren clip replays (REPLAY)
+source kind=wav mix=0 loop=1 rc=0 first_seq=13224 blocks=47
+PASS the stream shows SIREN: {"v": 1, "seq": 7671713, "boot_id": "4c399f4a", "state": "SIREN", "since_ms": "<redacted>", "age_ms": "<redacted>", "pattern": "wail", "trend": "unknown", "ref": "NONE", "ai": "OFFLINE", "side": "right", "source": "REPLAY", "procs": {"mic": 72425506, "listener": 72425505, "pullover": 72376349, "classifier": 0, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+PASS the stream is text/event-stream 200: HTTP/1.1 200 OK
+PASS the SIREN object is labelled REPLAY
+== 3. POST /settings
+during the warning: 202 {"accepted":false,"reason":"a warning is active; try again after it clears"}
+PASS a request during the warning is refused (202, accepted false)
+PASS a malformed body is 400: status=400 {"accepted":false,"reason":"expected {\"v\":1,\"side\":\"right\"|\"left\"}"}
+PASS a request from a web page not on the list is 403: status=403 {"accepted":false,"reason":"origin not allowed"}
+PASS its preflight is 403 too: status=403
+source kind=none mix=0 loop=0 rc=0 first_seq=0 blocks=0
+PASS the warning clears on the stream: NO_SOUND
+after it cleared: 202 {"accepted":true,"reason":"side updated"}
+PASS a request after it cleared is accepted
+PASS the stream shows side left
+restore: 202 {"accepted":true,"reason":"side updated"}
+== 5. the pairing code
+FAIL no code: 401: status=202 {"accepted":true,"reason":"side updated"}
+FAIL a wrong code: 401: status=202 {"accepted":true,"reason":"side updated"}
+FAIL the right code under another scheme: 401: status=202 {"accepted":true,"reason":"side updated"}
+FAIL 7 of the 8 characters: 401: status=202 {"accepted":true,"reason":"side updated"}
+FAIL a fifth wrong code: 401: status=202 {"accepted":true,"reason":"side updated"}
+FAIL after 5 wrong codes even the right one gets 429: status=202 {"accepted":true,"reason":"side updated"}
+PASS GET still works during the lockout, with no code: status=200
+PASS after 30 s the right code works again: status=202 {"accepted":true,"reason":"side updated"}
+== 4. pullover stopped
+slayed
+PASS the stream shows STATE_DOWN: {"v": 1, "seq": 7671749, "boot_id": "4c399f4a", "state": "STATE_DOWN", "since_ms": "<redacted>", "age_ms": "<redacted>", "pattern": "wail", "trend": "unknown", "ref": "NONE", "ai": "OFFLINE", "side": "right", "source": "REPLAY", "procs": {"mic": 72425506, "listener": 72425505, "pullover": 72376349, "classifier": 0, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+PASS events and heartbeats both arrive: kinds=['heartbeat', 'state']
+PASS no silence on the stream reaches the 1,500 ms link-lost limit
+PASS seq goes up by one per state object: 45 state objects
+PASS every state object has every protocol field
+states in order: NO_SOUND -> INCONCLUSIVE -> SIREN -> NO_SOUND -> STATE_DOWN
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
+bridge pid=72499230 prio=35 set_fifo=0 uid=1000 port=8080 settings_origins=none (apps without an Origin only)
+settings request side=left -> {"accepted":false,"reason":"a warning is active; try again after it clears"}
+settings request from origin http://other.example refused
+preflight from origin http://other.example refused
+settings request side=left -> {"accepted":true,"reason":"side updated"}
+settings request side=right -> {"accepted":true,"reason":"side updated"}
+settings request side=left -> {"accepted":true,"reason":"side updated"}
+settings request side=left -> {"accepted":true,"reason":"side updated"}
+settings request side=left -> {"accepted":true,"reason":"side updated"}
+settings request side=left -> {"accepted":true,"reason":"side updated"}
+settings request side=left -> {"accepted":true,"reason":"side updated"}
+settings request side=left -> {"accepted":true,"reason":"side updated"}
+settings request side=right -> {"accepted":true,"reason":"side updated"}
+pullover does not answer (errno=9): STATE_DOWN
+client fd=5 dropped: stream closed
+== 6. no usable code on the car
+[1] 72679446
+[1]+  Done                       nohup sudo -n python3 -c "$DETACH" $B/bridge "$@" > $L/bridge.log 2>&1
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
+pullover does not answer (errno=2): STATE_DOWN
+bridge pid=72704029 prio=35 set_fifo=0 uid=1000 port=0 settings_origins=none (apps without an Origin only)
+Traceback (most recent call last):
+  File "/Users/stephensookra/dev/wt/po-qnx/tests/target/c5.py", line 260, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/stephensookra/dev/wt/po-qnx/tests/target/c5.py", line 242, in main
+    st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', auth=BEARER)
+               ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/stephensookra/dev/wt/po-qnx/tests/target/c5.py", line 63, in http
+    while chunk := s.recv(4096):
+                   ~~~~~~^^^^^^
+ConnectionResetError: [Errno 54] Connection reset by peer

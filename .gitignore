@@ -49,6 +49,9 @@ dist/
 
 # Rust
 target/
+# ...but not the QNX on-target tests and their evidence
+!/tests/target/
+!/evidence/target/
 /gate/target/
 
 # Apple / Android build output
@@ -70,6 +73,9 @@ local.properties
 .idea/
 *.swp
 *.log
+# Logs under evidence/ (on-target test logs from tests/target/run.py, boot transcripts)
+# are reviewed before commit (no account data); qnx-env/logs and other logs stay ignored
+!/evidence/**/*.log
 
 # ML data, venv and training runs stay local (licences tracked in ml/DATA-CARD.md)
 ml/data/

@@ -1,0 +1,35 @@
+# test: tests/target/squat.sh  tag: red-death
+# started: 2026-12-10 20:57:35 EST
+# commit: 0e85cfa (code under test dirty)
+# guest command: sh /tmp/po/tests/squat.sh
+# rc: 1
+
+source kind=wav mix=0 loop=1 rc=0 first_seq=8260 blocks=47
+== squatter (uid 1000) says hello first
+SQUAT uid=1000 pid=58720285 hello (gen=4 read from /po_dir) -> refused errno=1 (Operation not permitted)
+== the real classifier starts
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
+classifier pid=58761252 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+connected to the listener: hints on
+status state=SIREN block_state=SIREN mic_seq=8348 pattern=wail ref=NONE ai=ON source=REPLAY listener=58621986 mic=58621987 pullover=58572830 classifier=58761252 tunes=0 hints=0
+real classifier pid=58761252 bound -> rc=0
+== squatter sends siren hints
+SQUAT uid=1000 pid=58720285 hello (gen=4 read from /po_dir) -> refused errno=1 (Operation not permitted)
+SQUAT second hello (gen=5, the published one) -> refused errno=1
+SQUAT hint refused errno=1 (Operation not permitted)
+SQUAT result hello=refused hints accepted=0 refused=10 -> PASS (squatter refused)
+== forged death pulses while the classifier runs
+FAKE uid=1000 death pulse for pid 58761252 -> refused errno=1 (Operation not permitted)
+FAKE uid=0 death pulse for pid 58761252 -> delivered errno=0 (No error)
+SLOT classifier pid=0 gen=5
+uid 1000 pulse refused (rc=3, want 3); root pulse delivered (rc=0) but the live classifier keeps its entry -> rc=1
+== kill -9 the real classifier pid=58761252
+SLOT classifier pid=0 gen=5
+SLOT classifier pid=0 gen=5
+slot cleared after death -> rc=0
+== listener log
+hello from pid=58720285 refused: /po_dir names classifier pid=0
+classifier connected pid=58761252
+classifier pid=58761252 died: its /po_dir entry is cleared
+classifier pid=58761252 disconnected: AI OFFLINE, warnings continue
+SQUAT verdict classifier_bound_rc=0 squatter_rc=0 forged_death_rc=1 slot_cleared_rc=0 rc=1

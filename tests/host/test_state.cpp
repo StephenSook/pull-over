@@ -28,17 +28,19 @@ void transitions() {
     alert = frame(alert, seq, {true});
     CHECK(alert.state == (seq < 13 ? AlertState::LISTENING : AlertState::SIREN));
   }
+  // One miss inside a siren keeps SIREN (the hold); CLEARING shows from the 8th miss in a row.
   alert = frame(alert, 14, {false, true, true});
-  CHECK(alert.state == AlertState::CLEARING);
+  CHECK(alert.state == AlertState::SIREN);
   alert = frame(alert, 15, {true});
   CHECK(alert.state == AlertState::SIREN);
-  for (std::size_t seq = 16; seq <= 25; ++seq) {
+  // 16 misses in a row clear it: SIREN for 7, CLEARING from the 8th, LISTENING at the 16th.
+  for (std::size_t seq = 16; seq <= 31; ++seq) {
     alert = frame(alert, seq, {false, true, true});
-    CHECK(alert.state == (seq < 25 ? AlertState::CLEARING : AlertState::LISTENING));
+    CHECK(alert.state == (seq < 23 ? AlertState::SIREN : seq < 31 ? AlertState::CLEARING : AlertState::LISTENING));
   }
-  for (std::size_t seq = 26; seq <= 28; ++seq) {
+  for (std::size_t seq = 32; seq <= 34; ++seq) {
     alert = frame(alert, seq, {true, true, true});
-    CHECK(alert.state == (seq < 28 ? AlertState::LISTENING : AlertState::SIREN));
+    CHECK(alert.state == (seq < 34 ? AlertState::LISTENING : AlertState::SIREN));
   }
 }
 
@@ -105,15 +107,33 @@ void consecutive_and_config() {
   CHECK(alert.state == AlertState::LISTENING);
   alert = frame(alert, 12, {true, true, true}, false, config);
   CHECK(alert.state == AlertState::SIREN);
+  // The hold is capped at clear_blocks: with clear 2, SIREN goes straight to LISTENING.
   alert = frame(alert, 13, {}, false, config);
-  CHECK(alert.state == AlertState::CLEARING);
+  CHECK(alert.state == AlertState::SIREN);
   alert = frame(alert, 14, {}, false, config);
   CHECK(alert.state == AlertState::LISTENING);
+}
+
+void clearing_holds_before_siren_returns() {
+  AlertMemory alert;
+  for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
+  for (std::size_t seq = 8; seq <= 13; ++seq) alert = frame(alert, seq, {true});
+  CHECK(alert.state == AlertState::SIREN);
+  for (std::size_t seq = 14; seq <= 21; ++seq) alert = frame(alert, seq);
+  CHECK(alert.state == AlertState::CLEARING);  // 8 misses
+  alert = frame(alert, 22, {true});             // a siren 1 block into CLEARING: still CLEARING
+  CHECK(alert.state == AlertState::CLEARING);
+  CHECK(alert.negatives == 0);
+  for (std::size_t seq = 23; seq <= 28; ++seq) alert = frame(alert, seq, {seq == 28});
+  CHECK(alert.state == AlertState::CLEARING);  // CLEARING has shown 7 blocks
+  alert = frame(alert, 29, {true});              // 8th block of CLEARING: back to SIREN
+  CHECK(alert.state == AlertState::SIREN);
 }
 
 int main() {
   transitions();
   availability();
   consecutive_and_config();
+  clearing_holds_before_siren_returns();
   return result();
 }

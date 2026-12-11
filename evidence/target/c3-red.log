@@ -1,0 +1,47 @@
+# test: tests/target/c3.sh  tag: red
+# started: 2026-12-10 20:05:21 EST
+# commit: 443f208 (code under test clean)
+# guest command: sh /tmp/po/tests/c3.sh
+# rc: 1
+
+== part 1: SIGSTOP pullover
+no SLM config pushed: unsupervised start (the C2 start)
+source kind=wav mix=0 loop=1 rc=0 first_seq=1722 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=1770 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=12202013 mic=12202019 pullover=12042270 classifier=0 tunes=0
+pullover pid=12042270: SIGSTOP
+while stopped, listener thread state: SEND          
+while stopped, listener thread state: SEND          
+while stopped, listener thread state: SEND          
+while stopped, listener thread state: SEND          
+while stopped, listener thread state: SEND          
+pullover pid=12042270: SIGCONT
+watch state=LISTENING block_state=LISTENING mic_seq=1777 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=12202013 mic=12202019 pullover=12042270 classifier=0 tunes=0
+watch done samples=1 read_failures=0 siren_raises=0
+status state=LISTENING block_state=LISTENING mic_seq=1897 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=12202013 mic=12202019 pullover=12042270 classifier=0 tunes=0
+part 1 HELD lines=0 ages_increasing=0 status_after_cont_rc=0 -> rc=1
+== part 2: kill -9 the listener
+no SLM config pushed: unsupervised start (the C2 start)
+source kind=wav mix=0 loop=1 rc=0 first_seq=1906 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=1954 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=12959779 mic=12959778 pullover=12910622 classifier=0 tunes=0
+listener pid=12959779: kill -9
+watch state=RESTARTING block_state=LISTENING age_ms=<redacted> mic_seq=1958 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=0 mic=12959778 pullover=12910622 classifier=0 tunes=0
+watch done samples=111 read_failures=0 siren_raises=0
+part 2 restarting_line=1 listening_new_pid_line=none old=12959779 new=none -> rc=1
+== part 3: NO AUDIO (microphone source none)
+no SLM config pushed: unsupervised start (the C2 start)
+source kind=wav mix=0 loop=1 rc=0 first_seq=2066 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=2114 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=13525026 mic=13525027 pullover=13475870 classifier=0 tunes=0
+source kind=none mix=0 loop=0 rc=0 first_seq=0 blocks=0
+status state=LISTENING block_state=LISTENING mic_seq=2116 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=13525026 mic=13525027 pullover=13475870 classifier=0 tunes=0
+part 3 pullctl status rc=0 (3 means NO SOUND) -> rc=1
+== logs
+drop: uid=1002 abilities locked; EPERM check resmgr_attach /dev/pullover_probe errno=1(Operation not permitted)
+pullover pid=13475870 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=1e2caf84
+writer bound: listener pid=13525026 (matches /po_dir)
+state INCONCLUSIVE -> LISTENING listener=13525026
+drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/listener_probe errno=1(Operation not permitted)
+listener pid=13525026 prio=60 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+connected to /dev/pullover
+stereo reference ring found (tunes pid=0)
+seq=2073 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=LOST hint=0 source=REPLAY
+C3 verdict held_rc=1 restart_rc=1 nosound_rc=1 rc=1

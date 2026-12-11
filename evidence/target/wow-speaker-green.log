@@ -1,0 +1,139 @@
+# test: tests/target/wow.py on the host (Mac)  tag: green (renamed wow-speaker-green.log: the siren clip plus the stereo through the speaker path)
+# started: 2026-12-10 22:48:37 EST
+# commit: c423310 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=5aa8a65459e81ff1bf33303284aafac5e94fac1541f650e0dab03c285ec3d170
+# run: python3 -I tests/target/wow.py
+# rc: 0
+
+== the guest as the boot image started it (nothing started by this test)
+2026/10/30-09:10:05EDT
+-- our files in the boot image
+bridge
+classifier
+listener
+mic
+po_shm_init
+pullctl
+pullover
+pullover.xml
+tunes
+-- SLM instances
+     pid Arguments
+   16386 slm -Vvv /proc/boot/slm.cfg -n /dev/slm-init 
+   81934 slm -v -n /dev/slm-po /proc/boot/pullover.xml 
+-- the stack (pid, tid, name, uid, priority)
+     pid tid name                      uid prio
+   94228   1 mic                      1001  61f
+   94228   2 mic                      1001  40f
+     pid tid name                      uid prio
+   94227   1 listener                 1001  60f
+     pid tid name                      uid prio
+   94226   1 pullover                 1002  60f
+     pid tid name                      uid prio
+   94231   1 bridge                   1000  35f
+     pid tid name                      uid prio
+   94229   1 classifier               1000  20f
+     pid tid name                      uid prio
+   94230   1 tunes                    1000  12f
+PASS the dash stream answers from a cold boot (GET /state on the bridge): 3 state objects so far
+
+== 1. the stereo is playing
+tunes_pid=94230
+tunes_alive=1
+status state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=0 pattern=none ref=NONE ai=ON source=NONE listener=94227 mic=94228 pullover=94226 classifier=94229 tunes=0 hints=0
+PASS tunes runs (pid found, kill -0 succeeds): pid=94230
+
+== 2. first siren replay, the stereo playing (REPLAY+MIXED)
+source kind=1 mix=1 loop=0 live=0 path=/tmp/po/clips/siren.wav rc=0 first_seq=1 blocks=47
+replay /tmp/po/clips/siren.wav source=REPLAY+MIXED first_seq=1 blocks=47
+connected to listener pid=94227 chid=1
+state NO_SOUND -> INCONCLUSIVE listener=94227
+event seq=1 state=INCONCLUSIVE pattern=none ref=NONE source=NONE
+seq=9 INCONCLUSIVE -> SIREN score=1.000 pattern=WAIL ref=OK hint=0 source=MIXED
+state INCONCLUSIVE -> SIREN listener=94227
+event seq=9 state=SIREN pattern=wail ref=OK source=MIXED
+duck on: the warning is up
+window seq=17 logits=-47,25 margin=72 siren=1 (windows=1 sirens=1 hints=0)
+seq=19 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=1 source=MIXED
+state SIREN -> CLEARING listener=94227
+event seq=19 state=CLEARING pattern=none ref=OK source=MIXED
+seq=20 CLEARING -> SIREN score=0.966 pattern=NONE ref=OK hint=1 source=MIXED
+state CLEARING -> SIREN listener=94227
+event seq=20 state=SIREN pattern=none ref=OK source=MIXED
+seq=45 SIREN -> CLEARING score=0.541 pattern=NONE ref=OK hint=1 source=MIXED
+state SIREN -> CLEARING listener=94227
+event seq=45 state=CLEARING pattern=none ref=OK source=MIXED
+seq=46 CLEARING -> SIREN score=0.910 pattern=NONE ref=OK hint=1 source=MIXED
+state CLEARING -> SIREN listener=94227
+event seq=46 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=47 pattern=none ref=OK ai=ON source=MIXED listener=94227 mic=94228 pullover=94226 classifier=94229 tunes=94230 hints=4
+replay verdict expect=SIREN final=SIREN rc=0
+replay_rc=0
+PASS /dev/pullover: SIREN (pullctl replay --expect SIREN rc 0): replay_rc=0
+stream: {"v": 1, "seq": 1291, "boot_id": "dec6ff36", "state": "SIREN", "since_ms": "<redacted>", "age_ms": "<redacted>", "pattern": "wail", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94228, "listener": 94227, "pullover": 94226, "classifier": 94229, "tunes": 94230}, "qnx": "QNX localhost 8.0.0 x86pc"}
+PASS the dash stream: SIREN
+PASS that SIREN is labelled as replayed and mixed (source not LIVE): source=MIXED
+PASS that SIREN has the stereo running (procs.tunes is its pid, ref OK): procs.tunes=94230 ref=OK
+
+== 3. the warning clears
+stream: {"v": 1, "seq": 1306, "boot_id": "dec6ff36", "state": "LISTENING", "since_ms": "<redacted>", "age_ms": "<redacted>", "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94228, "listener": 94227, "pullover": 94226, "classifier": 94229, "tunes": 94230}, "qnx": "QNX localhost 8.0.0 x86pc"}
+PASS the dash stream leaves SIREN and CLEARING: LISTENING
+
+== 4. the stereo crashes: kill -9 tunes
+killing tunes pid=94230
+seq=75 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+state CLEARING -> LISTENING listener=94227
+slm: Component 'po-tunes' (pid 94230) terminated by uncaught signal 9
+no block for <redacted> ms: LISTENING -> NO_SOUND
+state LISTENING -> NO_SOUND listener=94227
+tunes_alive=0
+tunes_procs=0
+status state=NO_SOUND block_state=LISTENING age_ms=<redacted> mic_seq=77 pattern=none ref=OK ai=ON source=MIXED listener=94227 mic=94228 pullover=94226 classifier=94229 tunes=94230 hints=6
+PASS tunes is gone and nothing restarted it (kill -0 fails, no tunes process): tunes_alive=0 tunes_procs=0
+stream seq when tunes was seen gone: 1317
+
+== 5. second siren replay, the stereo gone (REPLAY+MIXED, nothing to mix in)
+source kind=1 mix=1 loop=0 live=0 path=/tmp/po/clips/siren.wav rc=0 first_seq=78 blocks=47
+replay /tmp/po/clips/siren.wav source=REPLAY+MIXED first_seq=78 blocks=47
+state NO_SOUND -> INCONCLUSIVE listener=94227
+event seq=78 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+seq=85 INCONCLUSIVE -> SIREN score=0.994 pattern=WAIL ref=LOST hint=0 source=REPLAY
+state INCONCLUSIVE -> SIREN listener=94227
+event seq=85 state=SIREN pattern=wail ref=LOST source=REPLAY
+window seq=94 logits=-64,41 margin=105 siren=1 (windows=9 sirens=7 hints=6)
+replay final state=SIREN block_state=SIREN mic_seq=124 pattern=wail ref=LOST ai=ON source=REPLAY listener=94227 mic=94228 pullover=94226 classifier=94229 tunes=0 hints=10
+replay verdict expect=SIREN final=SIREN rc=0
+replay_rc=0
+tunes_procs=0
+PASS /dev/pullover: SIREN again (pullctl replay --expect SIREN rc 0): replay_rc=0
+PASS the stereo is still gone: tunes_procs=0
+stream: {"v": 1, "seq": 1321, "boot_id": "dec6ff36", "state": "SIREN", "since_ms": "<redacted>", "age_ms": "<redacted>", "pattern": "wail", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "REPLAY", "procs": {"mic": 94228, "listener": 94227, "pullover": 94226, "classifier": 94229, "tunes": 0}, "qnx": "QNX localhost 8.0.0 x86pc"}
+PASS the dash stream: SIREN again
+PASS that SIREN ran on the raw microphone (ref LOST, no stereo pid): ref=LOST procs.tunes=0
+
+== 6. doctor
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=REPLAY
+PASS listener, mic and pullover are running: listener=94227 mic=94228 pullover=94226
+INFO the AI check (optional): running pid=94229
+INFO the stereo (optional): not running ring_writer=94230 ref=LOST
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+doctor_rc=0
+PASS pullctl doctor passes with the stereo gone
+
+== order
+ORDER 1 tunes alive pid=94230 seq=1287
+ORDER 2 alert 1 seq=1291
+ORDER 3 tunes dead seq=1317
+ORDER 4 alert 2 seq=1321
+PASS all four steps happened, in order (tunes alive, alert, tunes dead, alert again): steps=4 seqs=[1287, 1291, 1317, 1321]
+WOW verdict failed_checks=0 rc=0

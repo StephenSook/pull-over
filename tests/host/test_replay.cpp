@@ -152,12 +152,12 @@ void detection_and_exit_codes() {
   CHECK(failed_open.code == 0);
   CHECK(failed_open.events.find("\"ref\":\"LOST\"") != std::string::npos);
 
-  signal.resize(offset + 9 * kBlockSamples + 1, 97);
+  signal.resize(offset + 15 * kBlockSamples + 1, 97);
   const auto ended = run(wave(signal), Expect::CLEAR);
   CHECK(ended.code == 0);
-  CHECK(ended.events.find("{\"seq\":32,\"state\":\"CLEARING\"") != std::string::npos);
-  CHECK(ended.events.find("{\"seq\":41,\"state\":\"LISTENING\"") != std::string::npos);
-  CHECK(run(wave(std::span(signal).first(offset + 9 * kBlockSamples)), Expect::SIREN).code == 0);
+  CHECK(ended.events.find("{\"seq\":39,\"state\":\"CLEARING\"") != std::string::npos);  // 8th miss (hold)
+  CHECK(ended.events.find("{\"seq\":47,\"state\":\"LISTENING\"") != std::string::npos);  // 16th miss
+  CHECK(run(wave(std::span(signal).first(offset + 15 * kBlockSamples)), Expect::SIREN).code == 0);
 
   CHECK(run(wave({}), Expect::CLEAR).code == 3);
   const std::vector<std::int16_t> silence(16 * kBlockSamples, 0);

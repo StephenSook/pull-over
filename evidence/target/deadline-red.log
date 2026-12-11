@@ -1,0 +1,16 @@
+# test: tests/target/deadline.sh  tag: red
+# started: 2026-12-10 20:20:37 EST
+# commit: ba2ad9f (code under test clean)
+# guest command: sh /tmp/po/tests/deadline.sh
+# rc: 1
+
+pullover pid=25194526: SIGSTOP
+case late: HUNG, killed after 6s
+case late rc=1
+short: 20 of 20 bounded opens gave ETIMEDOUT
+case short rc=0
+drop: close_bounded returned -1 errno=260
+case drop rc=0
+pullover pid=25194526: SIGCONT
+status state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=3735 pattern=none ref=NONE ai=OFFLINE source=NONE listener=25243683 mic=25243682 pullover=25194526 classifier=0 tunes=0
+DEADLINE verdict late_rc=1 short_rc=0 drop_rc=0 rc=1
