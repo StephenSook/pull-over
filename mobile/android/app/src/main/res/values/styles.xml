@@ -1,8 +1,0 @@
-<resources>
-    <string name="app_name">Pull Over</string>
-    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#101416</item>
-        <item name="android:colorAccent">#9CE2C8</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-</resources>

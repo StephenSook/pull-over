@@ -7,6 +7,7 @@ The inputs are test data.
 - `addresses` gives a car URL and the expected result of checking it.
 - `base_frame` is a complete state object. Each entry in `frames` starts with a fresh copy of it. Apply `omit` or the shallow `set` if present. Use `text` as the raw frame if present. Feed the frame on an open stream. If `after` names another frame, feed that frame first on the same stream.
 - Each entry in `links` starts a fresh client at time zero. Feed its events in order at `at_ms`. `open` means a new stream with valid response headers. `close` means the stream ended. `frame` names a raw state frame from `frames`. `heartbeat` is a complete heartbeat. `tick` checks the clock. `http_status` and `content_type` give failed response headers.
+- `should_links` has the same form as `links`. It holds the rules the protocol marks SHOULD. A client that follows such a rule runs its entries. A client that does not follow the rule skips them.
 - Link results are `CONNECTING`, `LIVE`, `LOST` and `ERROR`. `LIVE` means a current state is shown. Its source can still be REPLAY or MIXED.
 
 | Reason ID | Meaning |

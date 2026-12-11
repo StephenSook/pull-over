@@ -13,7 +13,7 @@ LINK_STATES = {"CONNECTING", "LIVE", "LOST", "ERROR"}
 class ContractVectorsTest(unittest.TestCase):
     def test_shared_vectors(self):
         data = json.loads((CONTRACT / "vectors.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(data), {"pairing", "addresses", "base_frame", "frames", "links"})
+        self.assertEqual(set(data), {"pairing", "addresses", "base_frame", "frames", "links", "should_links"})
         readme = (CONTRACT / "README.md").read_text(encoding="utf-8")
         reasons = set(re.findall(r"^\| `([a-z_]+)` \|", readme, flags=re.MULTILINE))
         used_reasons = set()
@@ -55,8 +55,10 @@ class ContractVectorsTest(unittest.TestCase):
                 self.assertEqual(row["after"], "valid")
 
         self.assertTrue(data["links"])
+        self.assertTrue(data["should_links"])
+        self.assertFalse(set(data["links"]) & set(data["should_links"]))
         arguments = {"frame": "frame", "http_status": "status", "content_type": "content_type"}
-        for events in data["links"].values():
+        for events in list(data["links"].values()) + list(data["should_links"].values()):
             self.assertTrue(events)
             previous = 0
             for event in events:
