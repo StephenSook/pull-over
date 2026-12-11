@@ -259,6 +259,7 @@ void drain() noexcept {
       g.epoch = epoch;
       g.gate.reset();
       g.alert = po::core::AlertMemory{};
+      g.hint_until = 0;  // a hint about the old stream must not speed up a warning on the new one
     }
     g.last_seq = seq;
     const std::int64_t now = po::qnx::now_ns();

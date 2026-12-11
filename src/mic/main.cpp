@@ -28,10 +28,12 @@
 #include <cstdio>
 #include <cstring>
 #include <netinet/in.h>
+#include <poll.h>
 #include <string>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 #include <vector>
 
@@ -253,6 +255,8 @@ int on_tick(message_context_t*, int, unsigned, void*) {
 void* net_main(void*) {
   std::uint32_t seen = ~0u;
   int fd = -1;
+  unsigned char carry = 0;  // the first byte of a sample split across two reads
+  bool has_carry = false;
   for (;;) {
     g_net.mu.lock();
     const std::uint32_t gen = g_net.gen;
@@ -287,6 +291,12 @@ void* net_main(void*) {
         continue;
       }
       fd = socket(AF_INET, SOCK_STREAM, 0);
+      if (fd != -1) {
+        // The header read below must not wait forever on a peer that never sends one.
+        timeval tv{0, 500'000};
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+      }
+      has_carry = false;
       unsigned char hello[9] = {};
       const char* kind = raw ? "gate" : "tcp";
       if (fd == -1 || connect(fd, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == -1 ||
@@ -319,8 +329,15 @@ void* net_main(void*) {
       }
       g.log.info("%s source %s connected (%s)", kind, want, proto::source_name(g_net.src));
     }
-    std::int16_t chunk[512];
-    const ssize_t n = recv(fd, chunk, sizeof chunk, 0);
+    // Wait for data at most 100 ms at a time, so a new source request is seen even while
+    // the old peer stays connected and silent.
+    pollfd pf{fd, POLLIN, 0};
+    const int pr = poll(&pf, 1, 100);
+    if (pr == 0 || (pr == -1 && errno == EINTR)) continue;
+    unsigned char bytes[1025];
+    std::size_t have = 0;
+    if (has_carry) bytes[have++] = carry;
+    const ssize_t n = pr == 1 ? recv(fd, bytes + have, sizeof bytes - have, 0) : -1;
     if (n <= 0) {
       g.log.info("%s source closed n=%d errno=%d", raw ? "gate" : "tcp", static_cast<int>(n), errno);
       close(fd);
@@ -328,7 +345,14 @@ void* net_main(void*) {
       usleep(200'000);
       continue;
     }
-    const std::size_t count = static_cast<std::size_t>(n) / 2;  // a split sample is rare; drop it
+    // Samples are 2 bytes; a read can end inside one. Keep that byte for the next read, so
+    // every sample stays whole.
+    const std::size_t total = have + static_cast<std::size_t>(n);
+    const std::size_t count = total / 2;
+    has_carry = total % 2 != 0;
+    if (has_carry) carry = bytes[total - 1];
+    std::int16_t chunk[512];
+    std::memcpy(chunk, bytes, count * 2);
     g_net.mu.lock();
     for (std::size_t i = 0; i < count; ++i) {
       if (g_net.size == kJitterMax) {  // more than 256 ms waiting: drop the oldest sample
@@ -367,9 +391,21 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       s.rc = check_net_source(s.kind, s.path);
     }
+    // A WAV is loaded before anything changes, so a missing, unreadable or empty file is
+    // refused and leaves the current source running.
+    std::vector<std::int16_t> clip;
+    const char* why = s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag";
+    if (s.rc == 0 && s.kind == proto::kMicWav) {
+      if (const char* err = po::wav::load(s.path, clip)) {
+        why = err;
+        s.rc = ENOENT;
+      } else if (clip.empty()) {
+        why = "the clip has no samples";
+        s.rc = EINVAL;
+      }
+    }
     if (s.rc != 0) {
-      g.log.error("source kind=%u path=%s live=%d refused rc=%d (%s)", s.kind, s.path, s.live, s.rc,
-                  s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag");
+      g.log.error("source kind=%u path=%s live=%d refused rc=%d (%s)", s.kind, s.path, s.live, s.rc, why);
       std::memcpy(data, &s, sizeof s);
       std::memset(&msg->o, 0, sizeof msg->o);
       msg->o.nbytes = sizeof s;
@@ -380,13 +416,11 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     g_net.mu.lock();
     g_net.want[0] = '\0';
     ++g_net.gen;
+    g_net.head = g_net.size = 0;  // nothing queued from the old source reaches the new one
+    g_net.primed = false;
     g_net.mu.unlock();
     if (s.kind == proto::kMicWav) {
-      std::vector<std::int16_t> clip;
-      if (const char* err = po::wav::load(s.path, clip)) {
-        g.log.error("source wav %s: %s", s.path, err);
-        s.rc = ENOENT;
-      } else {
+      {
         g.clip.swap(clip);
         g.pos = 0;
         set_kind(proto::kMicWav);
