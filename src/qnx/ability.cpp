@@ -97,7 +97,9 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
   }
   // A process started with a security type (our policy, config/secpol/pullover.policy) is
   // controlled by the policy: it decides a path attach before any ability, and refuses a path
-  // it does not list with EACCES, so for a typed process that refusal is the check. An untyped
+  // it does not list with EACCES. So for a typed process this check confirms the policy's
+  // refusal, not the lock above (the policy, which grants that type no pathspace ability, is
+  // the control there; a failed procmgr_ability() call still fails the drop). An untyped
   // process (no policy, or the type "default") must get the ability refusal, EPERM.
   const bool typed = secpol_type_id() != 0;
   log.info("drop: uid=%d abilities locked; %s check resmgr_attach %s errno=%d(%s)", (int)getuid(),

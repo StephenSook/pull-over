@@ -29,11 +29,12 @@ type po_tunes_t;       # the stereo
 # audio gate over a local socket.
 ability network/jailroot;
 
-# The untyped rest of the system keeps working as it did with no policy. The policy is
-# pushed early in boot, before the system's own services (pci-server, the disk drivers,
-# io-sock) attach their paths, so untyped processes may attach any path with every file type
-# secpolcompile knows. Both are needed: with only "/..." pci-server failed at boot, and with
-# only the prefixed forms our own SLM instance could not register /dev/slm-po.
+# The untyped rest of the system keeps working as it did with no policy: untyped processes may
+# attach any path with every file type secpolcompile knows, and make any process-manager link
+# (allow_link, which also covers linking another process's channel to a path), as they could
+# before. Both attach forms are needed: when we first tried pushing the policy at boot, with
+# only "/..." pci-server failed, and with only the prefixed forms our own SLM instance could
+# not register /dev/slm-po. (It is now pushed after boot; see the top of this file.)
 allow_attach default {
     /...
     all+:/...

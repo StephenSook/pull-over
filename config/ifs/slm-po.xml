@@ -6,9 +6,11 @@
   /proc/boot/pullover.xml (config/slm/pullover.xml). It does not wait for the root file
   system (the system disk, /dev/hd0 under devb-eide): every program and library the alert
   stack loads is in the boot image. The library path below names only the boot image, with
-  our own copy of libc++ (config/ifs/po-sdp-files.txt) in /proc/boot/po-lib, so nothing on
-  the warning path can load a file from the system disk, and no other program on the
-  system changes the libc++ it loads. It waits only for slogger2, which is in the boot image
+  our own copy of libc++ (config/ifs/po-sdp-files.txt) in /proc/boot/po-lib, so every
+  library the alert stack needs is found there, and no other program on the system changes
+  the libc++ it loads. (The runtime linker can still fall back to the system's _CS_LIBPATH for
+  a library it does not find on this path; none of ours is missing from it, and
+  tests/target/po_q2_noroot.sh starts a listener with the system disk gone.) It waits only for slogger2, which is in the boot image
   too, so our logs have somewhere to go. (clear="login": with the default, SLM added our
   LD_LIBRARY_PATH after the boot script's, and the boot script's, which names /system/lib, won.)
 
