@@ -24,7 +24,7 @@ final class AppModel {
             pairing = saved
         }
         do {
-            container = try ModelContainer(for: SirenEpisode.self)
+            container = try ModelContainer(for: SirenEpisode.self, configurations: ModelConfiguration(isStoredInMemoryOnly: Self.logInMemory))
         } catch {
             // The log could not be opened on disk: keep it in memory and say so.
             logStoreProblem = "The drive log could not be opened, so it is not being saved."
@@ -36,6 +36,15 @@ final class AppModel {
             try? context.save()
         }
         session.endLeftoverActivities()
+    }
+
+    /// Screenshot runs keep the log in memory so they never touch a saved log.
+    private static var logInMemory: Bool {
+        #if DEBUG
+        return DebugLaunch.usesMemoryLog
+        #else
+        return false
+        #endif
     }
 
     func savePairing(_ info: PairingInfo) {

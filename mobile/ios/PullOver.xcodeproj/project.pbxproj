@@ -26,6 +26,7 @@
 		740E536BF06C902C3D67F36B /* StateShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E5BF684D4F6EC36B6E4532 /* StateShapes.swift */; };
 		78F1234716C819FA2A276CB4 /* PullOverActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */; };
 		9504067FAED562F31E287905 /* BarlowCondensed-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */; };
+		952A3A1828BB404934910A48 /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20404668FB286CE56C968BFF /* DebugLaunch.swift */; };
 		9C11537096F7448061275966 /* PullOverLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2BC204CA7D6C4E4905DF3B49 /* PullOverLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9C99C7AF7E8E4DBC03D7FEAE /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = 33B654CDF7BD5B144235EE65 /* PLACEHOLDER-ios-replay-not-a-real-run.jsonl */; };
 		A1D0D2DE7F8E215E6291E31A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC34054AA4D758DFF7CC3B63 /* SettingsView.swift */; };
@@ -80,6 +81,7 @@
 		0723BF97559B32361DFF0CDC /* Chips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chips.swift; sourceTree = "<group>"; };
 		192FAE3B7F1E33C75FEB8445 /* PullOver.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PullOver.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1EB6AFED33A1E0C42889E5B2 /* ActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityViews.swift; sourceTree = "<group>"; };
+		20404668FB286CE56C968BFF /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
 		2BC204CA7D6C4E4905DF3B49 /* PullOverLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PullOverLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		32E3097170C40C1BC945D8B8 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3378485374092064626F43CD /* QRScanPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScanPanel.swift; sourceTree = "<group>"; };
@@ -214,6 +216,14 @@
 			path = Fonts;
 			sourceTree = "<group>";
 		};
+		9D8D754D0004F1EF44D0B357 /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				20404668FB286CE56C968BFF /* DebugLaunch.swift */,
+			);
+			path = Debug;
+			sourceTree = "<group>";
+		};
 		C19370B65248A2CDDC91C773 /* PullOverLiveActivity */ = {
 			isa = PBXGroup;
 			children = (
@@ -229,6 +239,7 @@
 				CADFE0D6537EF75FB7A149C2 /* Info.plist */,
 				9C313E73A8B85D41C8667810 /* PullOver.entitlements */,
 				EF020E6E2E676D9A630DB180 /* App */,
+				9D8D754D0004F1EF44D0B357 /* Debug */,
 				2E9B950A86B7700B17B50A6B /* Resources */,
 				953948243002558558ABECD6 /* Session */,
 				2CBABC29224D526C9CC8D90E /* Views */,
@@ -414,6 +425,7 @@
 				E0CA04973A5E27E26304B6DA /* AppModel.swift in Sources */,
 				D03D748AB20A4AB6064A9FF0 /* Chips.swift in Sources */,
 				EDA038BD8B72877B5DB48632 /* Components.swift in Sources */,
+				952A3A1828BB404934910A48 /* DebugLaunch.swift in Sources */,
 				FFC3BCBB5BEC49EF2F61A870 /* DriveLogView.swift in Sources */,
 				3E7B1ED38149F66109254D31 /* DriveSession.swift in Sources */,
 				3745483FCE38DFB4ED591E26 /* HapticAlarm.swift in Sources */,

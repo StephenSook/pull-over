@@ -7,10 +7,22 @@ struct PullOverApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            content
                 .environment(model)
                 .environment(model.session)
         }
         .modelContainer(model.container)
+    }
+
+    @ViewBuilder private var content: some View {
+        #if DEBUG
+        if let page = DebugLaunch.gallery {
+            ActivityGallery(page: page)
+        } else {
+            RootView()
+        }
+        #else
+        RootView()
+        #endif
     }
 }
