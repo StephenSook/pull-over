@@ -10,6 +10,9 @@
 //   wav    a replayed clip, labelled REPLAY (optionally looped)
 //   tcp    PCM streamed over io-sock from the Mac (host/stream.py), labelled LIVE.
 //          This is the S1 fail path: no QNX audio driver for the virtual sound card.
+//   gate   raw PCM from the Rust gate (pogate) on 127.0.0.1:7072. The gate dials the Mac,
+//          checks every frame (CRC, sequence) and forwards only the PCM, so the label is
+//          chosen here: REPLAY by default, LIVE only with pullctl source gate --live.
 //   --mix  adds what the stereo (tunes) played, read back from /po_ref with a fixed
 //          acoustic delay, labelled MIXED. Stands in for the cabin path speaker -> mic.
 #include "common/priorities.h"
@@ -51,6 +54,8 @@ struct Net {
   std::size_t head = 0, size = 0;
   bool primed = false;
   char want[64] = {};      // host:port, empty for none
+  bool raw = false;        // kMicGate: no header; the label is raw_src
+  std::uint32_t raw_src = proto::kSrcReplay;
   std::uint32_t gen = 0;   // bumps when `want` changes
   std::uint64_t bytes = 0;
   std::uint32_t src = proto::kSrcLive;
@@ -152,7 +157,7 @@ void produce(std::int64_t stamp) noexcept {
     }
     have = true;
     source = proto::kSrcReplay;
-  } else if (g.kind == proto::kMicTcp) {
+  } else if (g.kind == proto::kMicTcp || g.kind == proto::kMicGate) {
     have = take_net(b, source);
   }
   if (g.mix) {
@@ -210,6 +215,8 @@ void* net_main(void*) {
     const std::uint32_t gen = g_net.gen;
     char want[64];
     std::memcpy(want, g_net.want, sizeof want);
+    const bool raw = g_net.raw;
+    const std::uint32_t raw_src = g_net.raw_src;
     g_net.mu.unlock();
     if (gen != seen && fd != -1) {
       close(fd);
@@ -234,27 +241,32 @@ void* net_main(void*) {
       sa.sin_port = htons(static_cast<std::uint16_t>(std::atoi(colon + 1)));
       inet_pton(AF_INET, host, &sa.sin_addr);
       fd = socket(AF_INET, SOCK_STREAM, 0);
-      unsigned char hello[9];
+      unsigned char hello[9] = {};
+      const char* kind = raw ? "gate" : "tcp";
       if (fd == -1 || connect(fd, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == -1 ||
-          recv(fd, hello, sizeof hello, MSG_WAITALL) != static_cast<ssize_t>(sizeof hello) ||
-          std::memcmp(hello, "POPCM001", 8) != 0) {
-        g.log.error("tcp source %s: connect or header failed errno=%d", want, errno);
+          (!raw && (recv(fd, hello, sizeof hello, MSG_WAITALL) != static_cast<ssize_t>(sizeof hello) ||
+                    std::memcmp(hello, "POPCM001", 8) != 0))) {
+        g.log.error("%s source %s: connect or header failed errno=%d", kind, want, errno);
         if (fd != -1) close(fd);
         fd = -1;
         usleep(500'000);
         continue;
       }
       g_net.mu.lock();
-      g_net.src = hello[8] == proto::kSrcReplay ? proto::kSrcReplay : proto::kSrcLive;
+      if (raw) {
+        g_net.src = raw_src;
+      } else {
+        g_net.src = hello[8] == proto::kSrcReplay ? proto::kSrcReplay : proto::kSrcLive;
+      }
       g_net.head = g_net.size = 0;
       g_net.primed = false;
       g_net.mu.unlock();
-      g.log.info("tcp source %s connected (%s)", want, proto::source_name(g_net.src));
+      g.log.info("%s source %s connected (%s)", kind, want, proto::source_name(g_net.src));
     }
     std::int16_t chunk[512];
     const ssize_t n = recv(fd, chunk, sizeof chunk, 0);
     if (n <= 0) {
-      g.log.info("tcp source closed n=%d errno=%d", static_cast<int>(n), errno);
+      g.log.info("%s source closed n=%d errno=%d", raw ? "gate" : "tcp", static_cast<int>(n), errno);
       close(fd);
       fd = -1;
       usleep(200'000);
@@ -311,17 +323,19 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
         // Start the clip on the next tick boundary, not mid-way through a late one.
         g.done = static_cast<std::uint64_t>((po::qnx::now_ns() - g.t0) / kBlockPeriodNs);
       }
-    } else if (s.kind == proto::kMicTcp) {
+    } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       g_net.mu.lock();
       std::snprintf(g_net.want, sizeof g_net.want, "%.63s", s.path);
+      g_net.raw = s.kind == proto::kMicGate;
+      g_net.raw_src = s.live ? proto::kSrcLive : proto::kSrcReplay;
       ++g_net.gen;
       g_net.mu.unlock();
-      set_kind(proto::kMicTcp);
+      set_kind(s.kind);
     } else {
       set_kind(proto::kMicNone);
     }
-    g.log.info("source kind=%u mix=%d loop=%d path=%s rc=%d first_seq=%llu blocks=%llu", s.kind, g.mix, g.loop,
-               s.path, s.rc, static_cast<unsigned long long>(s.first_seq), static_cast<unsigned long long>(s.blocks));
+    g.log.info("source kind=%u mix=%d loop=%d live=%d path=%s rc=%d first_seq=%llu blocks=%llu", s.kind, g.mix,
+               g.loop, s.live, s.path, s.rc, static_cast<unsigned long long>(s.first_seq), static_cast<unsigned long long>(s.blocks));
     std::memcpy(data, &s, sizeof s);
     out = sizeof s;
   } else if (dcmd == static_cast<unsigned>(DCMD_MIC_STATUS)) {

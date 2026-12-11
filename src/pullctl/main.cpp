@@ -4,7 +4,9 @@
 //       Plays a clip into the microphone (labelled REPLAY) and waits until the listener
 //       has judged its last block. Exit codes follow po_replay: 0 match, 1 differs or
 //       error, 2 INCONCLUSIVE/HELD/RESTARTING, 3 no audio or NO SOUND.
-//   pullctl source none|wav <clip>|tcp <host:port> [--mix] [--loop]
+//   pullctl source none|wav <clip>|tcp <host:port>|gate [host:port] [--mix] [--loop] [--live]
+//       gate reads the Rust gate on 127.0.0.1:7072 by default. Its feed is labelled REPLAY
+//       unless --live says a live microphone is on the far side.
 //   pullctl status [--json]       exit 0 live judgment, 2 not judging, 3 NO SOUND, 4 no state
 //   pullctl watch <seconds>       print each state change, and every 500 ms while the state
 //                                 is stale; last line counts SIREN raises
@@ -33,7 +35,7 @@ namespace proto = po::proto;
 int usage() {
   std::fprintf(stderr,
                "usage: pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix] [--loop]\n"
-               "       pullctl source none|wav <clip>|tcp <host:port> [--mix] [--loop]\n"
+               "       pullctl source none|wav <clip>|tcp <host:port>|gate [host:port] [--mix] [--loop] [--live]\n"
                "       pullctl status [--json] | watch <seconds> | side left|right\n");
   return 1;
 }
@@ -142,6 +144,8 @@ bool parse_source_flags(int argc, char** argv, int from, proto::MicSource& s) {
       s.mix = 1;
     } else if (a == "--loop") {
       s.loop = 1;
+    } else if (a == "--live" && s.kind == proto::kMicGate) {
+      s.live = 1;
     } else {
       return false;
     }
@@ -160,13 +164,18 @@ int cmd_source(int argc, char** argv) {
     s.kind = kind == "wav" ? proto::kMicWav : proto::kMicTcp;
     std::snprintf(s.path, sizeof s.path, "%s", argv[3]);
     flags_from = 4;
+  } else if (kind == "gate") {
+    s.kind = proto::kMicGate;
+    const bool addr = argc >= 4 && argv[3][0] != '-';
+    std::snprintf(s.path, sizeof s.path, "%s", addr ? argv[3] : "127.0.0.1:7072");
+    flags_from = addr ? 4 : 3;
   } else {
     return usage();
   }
   if (!parse_source_flags(argc, argv, flags_from, s)) return usage();
   const int e = set_source(s);
-  std::printf("source kind=%.*s mix=%d loop=%d rc=%d first_seq=%llu blocks=%llu\n", static_cast<int>(kind.size()),
-              kind.data(), s.mix, s.loop, e, static_cast<unsigned long long>(s.first_seq),
+  std::printf("source kind=%.*s mix=%d loop=%d live=%d rc=%d first_seq=%llu blocks=%llu\n",
+              static_cast<int>(kind.size()), kind.data(), s.mix, s.loop, s.live, e, static_cast<unsigned long long>(s.first_seq),
               static_cast<unsigned long long>(s.blocks));
   return e == 0 ? 0 : 1;
 }

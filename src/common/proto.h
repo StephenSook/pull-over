@@ -204,13 +204,16 @@ struct SideRequest {  // bridge -> pullover: a request, never a command
 #define DCMD_PO_SIDE __DIOTF(_DCMD_MISC, 0x62, po::proto::SideRequest)
 
 // ---- /dev/mic --------------------------------------------------------------------------
-enum MicKind : std::uint8_t { kMicNone = 0, kMicWav = 1, kMicTcp = 2 };
+// kMicTcp reads host/stream.py (a "POPCM001" header, then PCM). kMicGate reads raw PCM from
+// the Rust gate (pogate) on loopback: the gate checks each frame and drops its label, so
+// the label comes from MicSource::live.
+enum MicKind : std::uint8_t { kMicNone = 0, kMicWav = 1, kMicTcp = 2, kMicGate = 3 };
 
 struct MicSource {     // pullctl -> mic
   std::uint8_t kind;   // MicKind
   std::uint8_t mix;    // 1: add the stereo reference into the feed (labelled MIXED)
   std::uint8_t loop;   // 1: repeat the clip until the source changes
-  std::uint8_t pad;
+  std::uint8_t live;   // kMicGate only: 1 labels the feed LIVE, 0 (default) REPLAY
   std::int32_t rc;     // out: 0 or an errno value
   std::uint64_t first_seq;  // out: seq of the clip's first block
   std::uint64_t blocks;     // out: clip length in blocks
