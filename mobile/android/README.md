@@ -43,7 +43,7 @@ The app follows the shared design reference, `web/DESIGN.md` (first pushed at `b
 
 ## Demo drive
 
-Use **Play placeholder replay** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it. The example is hand-authored and contains no measured output. Add real QNX JSONL recordings to `mobile/shared/replays/` and rebuild to include them in the demo picker. Every demo screen carries a **REPLAY** label. A file recorded with the song mixed in software says **REPLAY, song mixed in software**. A file whose name starts with `PLACEHOLDER` also says **PLACEHOLDER, not a QNX run**.
+Use **Play placeholder replay** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it. The example is hand-authored and contains no measured output. Add real QNX JSONL recordings to `mobile/shared/replays/` and rebuild to include them in the demo picker. Every demo screen carries a **REPLAY** label. A file recorded with the song mixed in software says **REPLAY, song mixed in software**. A file whose name starts with `PLACEHOLDER` also says **PLACEHOLDER, not a QNX run**. The drive log keeps the same labels: a siren episode saved from the placeholder replay is listed with **REPLAY** and **PLACEHOLDER, not a QNX run**. Entries saved by an earlier build hold only the source word.
 
 ## Build and sign
 

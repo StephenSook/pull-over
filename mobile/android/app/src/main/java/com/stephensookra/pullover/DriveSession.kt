@@ -263,6 +263,8 @@ class DriveSession(private val context: Context) {
             episode == null -> ObservedEpisode(
                 UUID.randomUUID().toString(), System.currentTimeMillis(), now, siren.bootId,
                 siren.source, siren.pattern,
+                // The log keeps every label the screen showed, PLACEHOLDER included.
+                Presenter.logSource(siren.source, _placeholder.value, _recordedMixed.value),
             )
             episode.pattern == Pattern.none -> episode.copy(pattern = siren.pattern)
             else -> episode
@@ -277,7 +279,7 @@ class DriveSession(private val context: Context) {
         logWrites.trySend(
             DriveDatabase.Episode(
                 episode.id, episode.startedMs, now - episode.startedElapsedMs,
-                episode.pattern.name, episode.source.name,
+                episode.pattern.name, episode.label,
             ),
         )
     }
@@ -289,5 +291,7 @@ class DriveSession(private val context: Context) {
         val bootId: String,
         val source: Source,
         val pattern: Pattern,
+        /** What the drive log shows as the source. */
+        val label: String,
     )
 }

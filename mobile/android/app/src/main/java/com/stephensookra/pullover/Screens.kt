@@ -405,17 +405,20 @@ fun DriveLogScreen(drive: DriveSession) {
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     CardHeading(pattern.ifEmpty { "Pattern unknown" })
-                    // The source is a word on a chip. LIVE is outlined, a replay or a mix is solid.
-                    if (episode.source == Source.LIVE.name) {
-                        Text(
-                            "LIVE",
-                            Modifier
-                                .border(2.dp, brand.border, RoundedCornerShape(Radius.chip))
-                                .padding(horizontal = Space.s12, vertical = 6.dp),
-                            style = Type.Label, color = brand.text,
-                        )
-                    } else {
-                        LabelChip(episode.source, brand.text, brand.ground)
+                    // The source is a word on a chip. LIVE is outlined, a replay or a mix is solid,
+                    // and an entry from placeholder data carries the PLACEHOLDER chip.
+                    for (label in Presenter.logLabels(episode.source)) {
+                        when {
+                            label == Source.LIVE.name -> Text(
+                                "LIVE",
+                                Modifier
+                                    .border(2.dp, brand.border, RoundedCornerShape(Radius.chip))
+                                    .padding(horizontal = Space.s12, vertical = 6.dp),
+                                style = Type.Label, color = brand.text,
+                            )
+                            label == Presenter.PLACEHOLDER_LABEL -> PlaceholderChip()
+                            else -> LabelChip(label, brand.text, brand.ground)
+                        }
                     }
                 }
                 BodyText(format.format(Date(episode.startedMs)))

@@ -116,6 +116,23 @@ object Presenter {
         return labels
     }
 
+    private const val LOG_LABEL_GAP = "; "
+
+    /**
+     * What the drive log keeps as the source of a siren episode: the same labels the screen showed
+     * while it was heard. An entry from placeholder demo data keeps the word PLACEHOLDER, and a
+     * run with the song mixed in software keeps that too.
+     */
+    fun logSource(source: Source, placeholder: Boolean = false, recordedMixed: Boolean = false): String =
+        if (source == Source.LIVE && !placeholder) {
+            Source.LIVE.name
+        } else {
+            (labels(source, placeholder, recordedMixed).ifEmpty { listOf(source.name) }).joinToString(LOG_LABEL_GAP)
+        }
+
+    /** The labels of a saved drive log entry, one per chip. Entries saved before this rule hold one word. */
+    fun logLabels(saved: String): List<String> = saved.split(LOG_LABEL_GAP).filter(String::isNotBlank)
+
     /**
      * The words of the ongoing drive notification. No ages here, so it changes only when the state
      * does. The title is the state word alone, so a large font does not cut it; a source that is

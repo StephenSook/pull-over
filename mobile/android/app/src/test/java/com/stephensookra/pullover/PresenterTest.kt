@@ -215,6 +215,26 @@ class PresenterTest {
         assertTrue(shown.contains("Last state: NOT SURE, 500 ms ago."))
     }
 
+    @Test fun aDriveLogEntryFromPlaceholderDataKeepsTheWordPlaceholder() {
+        val saved = Presenter.logSource(Source.REPLAY, placeholder = true)
+        assertEquals("REPLAY; PLACEHOLDER, not a QNX run", saved)
+        assertTrue(saved.contains("PLACEHOLDER"))
+        assertEquals(listOf("REPLAY", Presenter.PLACEHOLDER_LABEL), Presenter.logLabels(saved))
+        // The log shows the same labels the screen showed while the siren was heard.
+        for (source in Source.entries) for (placeholder in listOf(false, true)) for (mixed in listOf(false, true)) {
+            val entry = Presenter.logSource(source, placeholder, mixed)
+            val onScreen = Presenter.labels(source, placeholder, mixed)
+            assertEquals(onScreen.ifEmpty { listOf("LIVE") }, Presenter.logLabels(entry))
+            assertEquals(placeholder, entry.contains("PLACEHOLDER"))
+        }
+        assertEquals("LIVE", Presenter.logSource(Source.LIVE))
+        assertEquals("REPLAY", Presenter.logSource(Source.REPLAY))
+        assertEquals("REPLAY, song mixed in software", Presenter.logSource(Source.REPLAY, recordedMixed = true))
+        assertEquals("MIXED, song mixed in software", Presenter.logSource(Source.MIXED))
+        // Entries saved before this rule hold one bare word and still read as one chip.
+        for (old in listOf("LIVE", "REPLAY", "MIXED")) assertEquals(listOf(old), Presenter.logLabels(old))
+    }
+
     @Test fun agesUseOneFormat() {
         assertEquals("0 ms", Presenter.age(-5))
         assertEquals("590 ms", Presenter.age(590))
