@@ -21,6 +21,7 @@ export default tseslint.config(
   },
   {
     files: ['scripts/**/*.mjs', '*.js'],
-    languageOptions: { globals: { ...globals.node } },
+    // shots.mjs passes functions to the browser, so it sees both worlds.
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 );
