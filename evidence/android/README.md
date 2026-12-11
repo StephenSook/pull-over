@@ -2,6 +2,8 @@
 
 Prototype, not for real-world use. Advisory, not a safety system.
 
+Two records are here: the live bridge test below, and the release build that is on the Pixel now (`release-install.md`, with `release-checks.json` and the `release-*.png` screenshots).
+
 ## Live bridge test, 2026-12-11
 
 This is the first time the Android app read the real QNX bridge. Before this run it had read only a mock bridge and bundled files.
