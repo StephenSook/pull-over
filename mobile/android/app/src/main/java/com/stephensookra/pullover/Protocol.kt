@@ -36,7 +36,8 @@ data class StateFrame(
 )
 
 data class SettingsReply(val accepted: Boolean, val reason: String)
-data class ReplayFrame(val timeMs: Long, val frame: StateFrame)
+// `recorded` is what `source` said when the run was recorded, before the replay label replaced it.
+data class ReplayFrame(val timeMs: Long, val frame: StateFrame, val recorded: Source = Source.REPLAY)
 
 class ProtocolError(message: String) : IOException(message)
 
@@ -45,7 +46,8 @@ object Protocol {
 
     fun replay(text: String): ReplayFrame {
         val data = json(text)
-        return ReplayFrame(data.natural("t_ms"), state(data).copy(source = Source.REPLAY))
+        val recorded = state(data)
+        return ReplayFrame(data.natural("t_ms"), recorded.copy(source = Source.REPLAY), recorded.source)
     }
 
     fun settings(text: String): SettingsReply {
@@ -122,11 +124,30 @@ enum class Link { CONNECTING, STATE, LOST, ERROR }
 
 data class DriveView(val link: Link, val frame: StateFrame? = null, val source: Source = Source.LIVE)
 
+/** An older state and the time the link last confirmed it. Shown only with its age. */
+data class Recall(val warning: Warning, val atMs: Long)
+
+/**
+ * What the link remembers besides the current view. `lastKnown` is the state before RESTARTING
+ * or STATE_DOWN. `lastAlert` is a SIREN or CLEARING that was on screen when the link broke; a
+ * stale clear state is never kept. `silentSinceMs` is when the link last confirmed a state.
+ */
+data class LinkMemory(
+    val silentSinceMs: Long,
+    val lastKnown: Recall? = null,
+    val lastAlert: Recall? = null,
+    val frameAtMs: Long? = null,
+)
+
 class StateLink(startMs: Long, source: Source = Source.LIVE) {
     var view = DriveView(Link.CONNECTING, source = source)
         private set
+    var memory = LinkMemory(startMs)
+        private set
     private var contactMs = startMs
     private var lastFrame: StateFrame? = null
+    private var lastGoodMs: Long? = null
+    private var lastKnown: Recall? = null
     private val retiredBoots = mutableSetOf<String>()
 
     fun state(frame: StateFrame, nowMs: Long): DriveView {
@@ -141,28 +162,61 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         } else if (last != null) {
             retiredBoots.add(last.bootId)
         }
+        if (frame.warning in serviceStates) {
+            if (last != null && last.warning !in serviceStates) {
+                lastKnown = Recall(last.warning, lastGoodMs ?: nowMs)
+            }
+        } else {
+            lastKnown = null
+        }
         lastFrame = frame
         contactMs = nowMs
+        lastGoodMs = nowMs
         view = DriveView(Link.STATE, frame, frame.source)
+        memory = LinkMemory(nowMs, lastKnown = lastKnown, frameAtMs = nowMs)
         return view
     }
 
     fun heartbeat(nowMs: Long): DriveView {
         expire(nowMs)
         contactMs = nowMs
+        if (view.link == Link.STATE) {
+            lastGoodMs = nowMs
+            memory = memory.copy(silentSinceMs = nowMs)
+        }
         return view
     }
 
     fun error(nowMs: Long): DriveView {
         contactMs = nowMs
         view = DriveView(Link.ERROR, source = view.source)
+        memory = broken()
         return view
     }
 
     fun remainingMs(nowMs: Long): Long = (LINK_TIMEOUT_MS - (nowMs - contactMs)).coerceAtLeast(0)
 
     fun expire(nowMs: Long): DriveView {
-        if (remainingMs(nowMs) == 0L) view = DriveView(Link.LOST, source = view.source)
+        if (remainingMs(nowMs) == 0L && view.link != Link.LOST) {
+            view = DriveView(Link.LOST, source = view.source)
+            memory = broken()
+        }
         return view
+    }
+
+    private fun broken(): LinkMemory {
+        val good = lastGoodMs
+        val frame = lastFrame
+        val alert = if (good != null && frame != null && frame.warning in recallOnLinkScreen) {
+            Recall(frame.warning, good)
+        } else {
+            null
+        }
+        return LinkMemory(good ?: memory.silentSinceMs, lastAlert = alert)
+    }
+
+    private companion object {
+        val serviceStates = setOf(Warning.RESTARTING, Warning.STATE_DOWN)
+        val recallOnLinkScreen = setOf(Warning.SIREN, Warning.CLEARING)
     }
 }
