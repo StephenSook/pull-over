@@ -1,0 +1,42 @@
+# Pull Over in three minutes
+
+Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype.
+
+Prototype, not for real-world use. You need only Python 3 and a copy of this repo.
+
+## 0:00 to 1:00 | Watch
+
+[FILM]
+
+Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The siren was a recording. The bench mixed in the stereo's song in software. The browser replay plays back saved state. [Bench take notes](evidence/film/README.md)
+
+## 1:00 to 2:00 | Recount
+
+Run this command from the repo root.
+
+```sh
+python3 -B -I tools/verify_evidence.py
+```
+
+Expected output from the committed logs (QNX 8.0 in QEMU under TCG on a Mac).
+
+```text
+prereg: verified 25 unique runs
+condition | runs | C1 hit/miss/early | C2 false alarms | C3 hit/miss/early | C4 hit/miss/early | C4 ref lost | blocks/late/dropped
+normal | 5 | 5/0/0 | 1 | 3/2/0 | 5/0/0 | 5 | 4544/1/0
+FLAT | 5 | 5/0/0 | 0 | 2/3/0 | 5/0/0 | 5 | 4560/0/0
+flag-only | 5 | 5/0/0 | 0 | 3/2/0 | 5/0/0 | 5 | 4592/0/0
+REFGATE=0 | 5 | 5/0/0 | 10 | 1/4/0 | 5/0/0 | n/a | 4665/0/0
+stereo-kill | 5 | 5/0/0 | 0 | 5/0/0 | n/a | n/a | 4113/0/0
+```
+
+C1 is the siren alone. C2 is a song with a siren effect. C3 adds a recorded siren to the song. C4 cuts the stereo reference before the siren starts. In `stereo-kill` the stereo is already down for C3, so C4 is skipped. [Test setup and deviations](evidence/prereg/README.md)
+
+## 2:00 to 3:00 | Follow the warning
+
+1. `on_tick` takes audio blocks. `notify_listener` sends a QNX pulse when a block is ready. [mic](src/mic/main.cpp)
+2. `main` receives pulses on a fixed-priority channel. `publish` sends the warning state to `/dev/pullover`. [listener](src/listener/main.cpp)
+3. `io_devctl` stores and serves state. The bridge reads it with `read_view` and sends it to the dash and phones with `sse_send`. [pullover](src/pullover/main.cpp) · [bridge](src/bridge/main.cpp)
+4. The boot image starts the System Launch and Monitor (SLM) instance for these processes. In the restart log, the state shows `RESTARTING`, then `LISTENING` with a new listener process. [Boot and SLM](docs/ARCHITECTURE.md#boot-and-restart) · [Restart log](evidence/target/c3-green.log)
+
+The mixed siren met the hit rule in 3 of 5 normal runs. FLAT had no more late or dropped blocks than normal. The stereo-kill test stopped the stereo process only. These are bench results from recorded sound in a virtual machine. Pull Over has never been fitted to a vehicle. [Counted runs and limits](evidence/prereg/README.md)
