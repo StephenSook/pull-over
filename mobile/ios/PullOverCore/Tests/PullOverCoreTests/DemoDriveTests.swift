@@ -86,5 +86,12 @@ struct DemoDriveTests {
             #expect(!containsBanned(text), "banned character in \(text)")
         }
         #expect(DemoDrive.chip == "Recorded QNX run")
+        // Fact-sheet rules for this recording: never LIVE, never a live
+        // microphone, and songs are always "generated".
+        for text in words {
+            #expect(!text.contains("LIVE"), "\(text)")
+            #expect(!text.lowercased().contains("live microphone"), "\(text)")
+            if text.lowercased().contains("song") { #expect(text.contains("generated"), "\(text)") }
+        }
     }
 }
