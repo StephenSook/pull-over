@@ -202,18 +202,29 @@ void ResidualGate::store_reference(const Block* reference) noexcept {
   for (std::size_t i = 0; i < kBlockSamples; ++i) {
     ring_[(ring_written_ + i) % ring_.size()] = reference ? reference->samples[i] : std::int16_t{0};
   }
+  stored_[(ring_written_ / kBlockSamples) % stored_.size()] = reference != nullptr;
   ring_written_ += kBlockSamples;
 }
 
 // The block of reference that lines up with this microphone block: bulk_ samples before the
-// newest block stored. Samples from before the first block stored are silence.
+// newest block stored. False when any of it was never stored or was a missing block (then
+// the block is judged on the raw microphone, not on zeros standing in for the song).
 bool ResidualGate::aligned_reference(Block& out) const noexcept {
-  const std::uint64_t end = ring_written_ - std::min<std::uint64_t>(ring_written_, bulk_);
-  for (std::size_t i = 0; i < kBlockSamples; ++i) {
-    const std::uint64_t back = kBlockSamples - i;  // 1..kBlockSamples samples before end
-    out.samples[i] = end >= back ? ring_[(end - back) % ring_.size()] : std::int16_t{0};
+  if (ring_written_ < bulk_ + kBlockSamples) {
+    return false;
   }
-  return ring_written_ >= bulk_ + kBlockSamples;
+  const std::uint64_t end = ring_written_ - bulk_;
+  const std::uint64_t first = (end - kBlockSamples) / kBlockSamples;
+  const std::uint64_t last = (end - 1) / kBlockSamples;
+  for (std::uint64_t b = first; b <= last; ++b) {
+    if (!stored_[b % stored_.size()]) {
+      return false;
+    }
+  }
+  for (std::size_t i = 0; i < kBlockSamples; ++i) {
+    out.samples[i] = ring_[(end - kBlockSamples + i) % ring_.size()];
+  }
+  return true;
 }
 
 GateResult ResidualGate::process(const Block& mic, const Block* reference) noexcept {
@@ -222,13 +233,19 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   for (std::size_t i = 0; i < input.size(); ++i) {
     input[i] = mic.samples[i] / kPcmFullScale;
   }
-  if (have_mic_ && mic.seq != mic_seq_ + 1) {
+  // A gap in the microphone's blocks, by sequence or by time (the ring's blocks then no longer
+  // follow each other in time).
+  const bool gap = have_mic_ && (mic.seq != mic_seq_ + 1 ||
+                                 elapsed_ns(mic.stamp_ns, last_mic_ns_) > 2 * kBlockPeriodNs);
+  if (gap) {
     raw_.reset();
     residual_.reset();
     filter_.reset();
+    learning_ = tuning::kLearnBlocks;
     // The time line of the stored reference no longer matches the microphone. The delay found
     // (the path from the stereo to the mic) stays; the traces it was found on start again.
     ring_.fill(0);
+    stored_.fill(false);
     ring_written_ = 0;
     delay_.reset();
     hold_ = 0;
@@ -238,6 +255,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   }
   have_mic_ = true;
   mic_seq_ = mic.seq;
+  last_mic_ns_ = mic.stamp_ns;
   result.raw = raw_.process(input);
   result.features = result.raw;
   if (!expect_reference_) {
@@ -282,13 +300,18 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     if (change > tuning::kNlmsLead / 2) {
       bulk_ = target;
       filter_.reset();
+      learning_ = tuning::kLearnBlocks;
     }
   }
   result.aligned = bulk_ > 0;
   aligned_.seq = mic.seq;
   aligned_.stamp_ns = mic.stamp_ns;
   if (!aligned_reference(aligned_)) {
+    // The song for this block is not in the ring (a missing block, or not stored yet):
+    // judge the raw microphone, as for a lost reference, and restart the filter's history.
     filter_.restart();
+    result.ref = RefStatus::OK;
+    return result;
   }
 
   // Hold the taps while the residual shows a siren that the song does not explain: a
@@ -309,8 +332,17 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     hold_ = tuning::kTapHoldBlocks;
   }
   result.holding = hold_ > 0;
+  // While held, adapt slowly, and not at all when the song is far quieter than what is left
+  // (then the only thing to fit is the siren, with the song's few samples).
+  double played = 0;
+  double left = 0;
+  for (std::size_t i = 0; i < song_.size(); ++i) {
+    played += song_[i] * song_[i];
+    left += ahead_[i] * ahead_[i];
+  }
+  const double held = played * tuning::kHeldQuieter < left ? 0.0 : std::min(tuning::kHeldStep, filter_.step());
   Samples residual;
-  filter_.subtract(input, aligned_, residual, result.holding ? tuning::kHeldStep : filter_.step());
+  filter_.subtract(input, aligned_, residual, result.holding ? held : filter_.step());
   if (!siren_seen && hold_ > 0) {
     --hold_;
   }
@@ -319,6 +351,15 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   result.features = result.residual;
   result.explained = result.residual.candidate && explained(result.residual);
   result.candidate_from_cabin = result.residual.candidate && !result.explained;
+  // Just after the taps were reset (a new gate, a gap, a new song delay) the filter is still
+  // learning the song, and a candidate where the song itself is siren-like is the song: it
+  // counts for nothing. Later it counts as a raw-mic candidate (6 in a row), never a cabin one.
+  if (played > 0 && learning_ > 0) {
+    --learning_;
+    if (result.explained) {
+      result.features.candidate = false;
+    }
+  }
   return result;
 }
 

@@ -116,15 +116,18 @@ class ResidualGate {
   DelayFinder delay_;
   // The reference as it arrived, newest last, so the filter can be fed it later than now.
   std::array<std::int16_t, tuning::kRefRingSamples> ring_{};
+  std::array<bool, tuning::kRefRingSamples / kBlockSamples> stored_{};  // false: a missing block
   std::uint64_t ring_written_ = 0;  // samples written (missed blocks are written as zeros)
   std::size_t bulk_ = 0;
   std::size_t hold_ = 0;  // blocks left in which the taps are held
+  std::size_t learning_ = tuning::kLearnBlocks;  // blocks of song left since the taps were reset
   // Working space for process(), kept here and not on the caller's stack.
   Block aligned_{};
   Samples ahead_{};
   Samples song_{};
   bool have_mic_ = false;
   std::uint64_t mic_seq_ = 0;
+  std::int64_t last_mic_ns_ = 0;
   bool have_reference_ = false;
   std::uint64_t reference_seq_ = 0;
   std::int64_t reference_stamp_ns_ = 0;

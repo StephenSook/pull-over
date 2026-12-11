@@ -47,6 +47,9 @@ inline constexpr std::uint64_t kRefGraceBlocks = 2; // Tolerate two misses befor
 // Taps held while a siren plays: a fast filter fed a song fits part of a siren with the
 // song's own samples and puts song back into the residual (ml/DATA-CARD.md amendment 3).
 inline constexpr double kHeldStep = 0.05;         // Step while held: slow enough not to fit a siren.
+inline constexpr double kHeldQuieter = 100;       // No step while held when the song is 20 dB under
+                                                  // what is left.
+inline constexpr std::size_t kLearnBlocks = 16;   // Blocks of song (1 s) the taps get after a reset.
 inline constexpr std::size_t kTapHoldBlocks = 8;  // Keep holding through a siren's dropouts.
 inline constexpr double kExplainedHz = 90;        // A residual peak this close to a siren-like
                                                   // reference peak is the song leaking through.
@@ -63,6 +66,7 @@ inline constexpr std::size_t kDelayAwayHops = 8;  // "Away": more than 8 trace v
 inline constexpr std::size_t kDelayAgreeHops = 2; // Two searches agree within 2 values (4 ms).
 inline constexpr std::size_t kNlmsLead = 96;      // Put the found delay 96 taps into the filter.
 inline constexpr std::size_t kRefRingSamples = 36 * kBlockSamples; // Lags plus a block and taps.
+static_assert(kRefRingSamples % kBlockSamples == 0);
 
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
