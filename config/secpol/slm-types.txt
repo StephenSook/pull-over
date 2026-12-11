@@ -1,0 +1,9 @@
+# The security types our SLM config's components start with when the boot image enforces our
+# policy from boot (tools/build_ifs_po.py --secpol-boot; config/secpol/pullover.policy).
+# <component in config/slm/pullover.xml> <type>. Every component not listed, and every
+# component of the system's own SLM config, gets the type "default", which the policy leaves
+# as it was with no policy.
+po-listener po_listener_t
+po-mic po_mic_t
+po-classifier po_classifier_t
+po-tunes po_tunes_t
