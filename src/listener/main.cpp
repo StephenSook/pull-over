@@ -205,14 +205,16 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   // The stereo is present only while its ring has a writer (po_shm_init clears the writer at
   // boot, so an empty or stale ring never counts).
   const std::int32_t ref_writer = g.ref != nullptr ? g.ref->h.writer_pid.load(std::memory_order_relaxed) : 0;
-  const bool want_ref = g.refgate && ref_writer != 0 && ref_writer != g.ref_dead_pid;
+  const bool want_ref = g.refgate && ref_writer != 0;
   if (!g.gate || want_ref != g.gate_with_ref) {
     g.gate.emplace(want_ref);
     g.gate_with_ref = want_ref;
   }
   static Block ref;  // static: keeps the 2 KiB block off the stack and out of the heap
   const Block* pref = nullptr;
-  if (want_ref && po::refwin::window(*g.ref, b.stamp_ns - kRefDelayNs, ref.samples)) {
+  // A writer procmgr reported dead gives no reference: the gate then reports LOST and
+  // detection runs on the raw microphone (fails toward the alert).
+  if (want_ref && ref_writer != g.ref_dead_pid && po::refwin::window(*g.ref, b.stamp_ns - kRefDelayNs, ref.samples)) {
     ref.seq = b.seq;
     ref.stamp_ns = b.stamp_ns;
     pref = &ref;
