@@ -127,7 +127,10 @@ def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
     else (a symlink, another user's folder) is refused with exit code 3, never repaired. The
     line goes from this process into `sudo sh`'s stdin and into a new file inside that folder
     (created with O_EXCL: set -C), which is then renamed into place: no copy outside it, no
-    HTTP server, nothing echoed, never printed. Returns the guest command's exit code.
+    HTTP server, nothing echoed, never printed. The line is sent only after the privileged
+    helper itself prints its ready marker, which it does after its folder checks and just
+    before it reads: a helper that refuses never gets the line, so it can never be left for
+    the login shell to echo or run (Codex round 3). Returns the guest command's exit code.
     """
     if not SECRET_PATH.match(remote):
         raise HarnessError("put-secret: the remote path must be /tmp/<folder>/<file>")
@@ -136,7 +139,7 @@ def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
         raise HarnessError("put-secret: the first line must be 1 to 64 letters or digits")
     folder = remote.rsplit("/", 1)[0]
     tag = uuid.uuid4().hex[:10]
-    begin, ready = f"B{tag}", f"R{tag}"
+    begin, ready = f"B{tag}", f"H{tag}"
     end_re = re.compile(rf"^E{tag} rc=(\d+)\s*$", re.M)
     # In single quotes the login shell expands nothing; sh does. No single quote inside.
     script = (f"umask 077; d={folder}; "
@@ -144,9 +147,10 @@ def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
               "if [ -e $d ]; then set -- $(ls -ldn $d); "
               "[ -d $d ] && [ \"$1\" = drwx------ ] && [ \"$3\" = 0 ] || { echo REFUSED-FOLDER; exit 3; }; "
               "else mkdir -m 700 $d || exit 3; fi; "
-              "f=$d/.new.$$; set -C; IFS= read -r l && printf \"%s\\n\" \"$l\" > $f && chmod 400 $f && "
+              f"f=$d/.new.$$; set -C; echo {ready}; "
+              "IFS= read -r l && printf \"%s\\n\" \"$l\" > $f && chmod 400 $f && "
               f"mv -f $f {remote}")
-    command = (f"echo {begin}; stty -echo; echo {ready}; sudo -n sh -c '{script}'; r=$?; stty echo; "
+    command = (f"echo {begin}; stty -echo; sudo -n sh -c '{script}'; r=$?; stty echo; "
                f"echo E{tag} rc=$r")
     with console_lock(sock_path):
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
