@@ -1,7 +1,9 @@
 package com.stephensookra.pullover
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
 import android.os.SystemClock
 import androidx.room.Room
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +22,26 @@ import java.util.UUID
 
 class PullOverApp : Application() {
     val drive by lazy { DriveSession(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // The session knows when one of the app's own screens is showing the state.
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) = drive.screenShown()
+            override fun onActivityStopped(activity: Activity) = drive.screenHidden()
+            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
 }
+
+enum class SettingsOutcome { SENDING, ACCEPTED, REFUSED, ERROR, NO_REPLY }
+
+/** The car's answer to a settings request. A request is never a command; the answer is always shown. */
+data class SettingsStatus(val outcome: SettingsOutcome, val detail: String = "")
 
 class DriveSession(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -37,7 +58,13 @@ class DriveSession(private val context: Context) {
     // True while the bundled demo plays placeholder data, which is not a real QNX run.
     private val _placeholder = MutableStateFlow(false)
     val placeholder = _placeholder.asStateFlow()
-    private val _settings = MutableStateFlow<String?>(null)
+    // True while the replay on screen was recorded from a run with the song mixed in software.
+    private val _recordedMixed = MutableStateFlow(false)
+    val recordedMixed = _recordedMixed.asStateFlow()
+    // What the link remembers besides the view: silence start and any state shown only with its age.
+    private val _memory = MutableStateFlow(LinkMemory(0))
+    val memory = _memory.asStateFlow()
+    private val _settings = MutableStateFlow<SettingsStatus?>(null)
     val settings = _settings.asStateFlow()
     private var streamJob: Job? = null
     private var watchdog: Job? = null
@@ -46,6 +73,8 @@ class DriveSession(private val context: Context) {
     private var link: StateLink? = null
     private var activeEpisode: ObservedEpisode? = null
     private var notifications: DriveAlert? = null
+    // How many of the app's own screens are on show. While one is, it shows the siren itself.
+    private var screens = 0
     private val demoAlert by lazy { DriveAlert(context) }
 
     init {
@@ -111,6 +140,7 @@ class DriveSession(private val context: Context) {
                     delay((item.timeMs - (SystemClock.elapsedRealtime() - start)).coerceAtLeast(0))
                     val now = SystemClock.elapsedRealtime()
                     val tracker = checkNotNull(link)
+                    _recordedMixed.value = item.recorded == Source.MIXED
                     publish(tracker.state(item.frame, now), now, true)
                     armWatchdog()
                     previous = item.timeMs
@@ -145,21 +175,31 @@ class DriveSession(private val context: Context) {
         notifications = null
         _mode.value = null
         _placeholder.value = false
+        _recordedMixed.value = false
+    }
+
+    fun screenShown() {
+        screens += 1
+    }
+
+    fun screenHidden() {
+        screens = (screens - 1).coerceAtLeast(0)
     }
 
     fun requestSide(side: Side) {
         val connection = client ?: return
         if (settingsJob?.isActive == true) return
-        _settings.value = "Sending request..."
+        _settings.value = SettingsStatus(SettingsOutcome.SENDING)
         settingsJob = scope.launch {
             _settings.value = try {
                 val reply = connection.settings(side)
-                val decision = if (reply.accepted) "Accepted" else "Refused"
-                if (reply.reason.isBlank()) decision else "$decision. ${reply.reason}"
+                SettingsStatus(
+                    if (reply.accepted) SettingsOutcome.ACCEPTED else SettingsOutcome.REFUSED, reply.reason.trim(),
+                )
             } catch (error: ProtocolError) {
-                "Settings error. ${error.message}"
+                SettingsStatus(SettingsOutcome.ERROR, error.message.orEmpty())
             } catch (_: IOException) {
-                "No settings reply from the car."
+                SettingsStatus(SettingsOutcome.NO_REPLY)
             }
         }
     }
@@ -185,6 +225,8 @@ class DriveSession(private val context: Context) {
     }
 
     private fun publish(next: DriveView?, now: Long, fromStateEvent: Boolean = false) {
+        // Memory first, so a screen never pairs a new view with the memory of the old one.
+        _memory.value = link?.memory ?: LinkMemory(now)
         _view.value = next
         val siren = next?.frame?.takeIf { it.warning == Warning.SIREN }
         val old = activeEpisode
@@ -209,7 +251,9 @@ class DriveSession(private val context: Context) {
             else -> episode
         }
         if (fromStateEvent) save(checkNotNull(activeEpisode), now)
-        notifications?.siren(siren, postNotification = _mode.value == Source.LIVE)
+        // While one of the app's own screens is up it shows the siren itself, and a banner would
+        // cover the alert. The vibration starts either way, and the ongoing notification names the state.
+        notifications?.siren(siren, postNotification = _mode.value == Source.LIVE && screens == 0)
     }
 
     private fun save(episode: ObservedEpisode, now: Long) {
