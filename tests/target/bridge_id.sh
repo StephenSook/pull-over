@@ -1,7 +1,9 @@
 # pullover's trust in the bridge's entry in /po_dir ends when that bridge dies (security
 # review of d1e53a7). Plays the case a real system reaches only by chance, with a root test
 # helper (po_bridgeslot) writing the entry:
-#   1. A short-lived ordinary process D (uid 1000) is named as the bridge, then exits.
+#   1. A short-lived ordinary process D (uid 1000) is named as the bridge, then exits, and
+#      pullover is restarted (Codex round 2: a revocation kept only in pullover's memory is
+#      lost then).
 #   2. Another ordinary process X is put in the entry with only the pid changed, as if X
 #      now held the dead bridge's pid number.
 #   3. X asks for a side change: refused (EPERM). The old pullover accepted it.
@@ -22,6 +24,12 @@ d=$!
 sudo -n $B/po_bridgeslot publish $d
 wait $d
 sleep 1
+po=$(po_pid pullover)
+sudo -n kill $po
+i=0
+while [ $i -lt 20 ]; do q=$(po_pid pullover); [ -n "$q" ] && [ "$q" != "$po" ] && [ -e /dev/pullover ] && break; sleep 1; i=$((i + 1)); done
+echo "pullover restarted: $po -> $(po_pid pullover)"
+sleep 2
 echo "== 2 and 3. X in the entry with only the pid changed"
 $B/po_side left --wait 3 > $L/bridge-id-x.log 2>&1 &
 x=$!
