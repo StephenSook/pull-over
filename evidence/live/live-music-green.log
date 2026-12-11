@@ -1,0 +1,81 @@
+# test: tests/target/live.py on the host (Mac)  tag: music-green
+# started: 2026-12-11 13:19:19 EST
+# commit: 5f509fd (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# run: python3 -I tests/target/live.py --tag music-green --music late-drive_take1.wav --siren-plays 3 --listen-seconds 20
+# rc: 1
+# Mac load average at start (other work shares this Mac): { 17.22 13.70 17.92 }
+# input: LIVE, the Mac's own microphone through the air; no sound is mixed in software
+# microphone: 'MacBook Pro Microphone' (by name, captured by host/mic16k.swift); speaker: 'MacBook Pro Speakers' (CoreAudio, by name)
+# siren clip: siren_alone__sound_668.wav (held-out sireNNet police recording, CC BY 4.0) sha256 a602ece07c9aac506f360591ec60fa0868d91cd377f398ca3063402b37785054; played 3 times from the speaker
+# stereo: /tmp/po/tunes/late-drive_take1.wav through host/sink.py to the speaker
+# host/framed_send.py sha256 70b0131a8e660aee1f81dc5a354f991731430e6070628a5b6f9cc3a6115c29c1
+# host/mic16k.swift sha256 f9783e9e87514f1b4a6328a156c905fe86404a9d309bb7508ae0b9cd888c182c
+# host/sink.py sha256 502c10d0da747f72121881c34e4dcc411d03c0a69ba269a45ac7815271040b89
+# host/macaudio.py sha256 0d9261954d49fe02ccb1ae17dc101e8607380e85504ab3377556d026bc508cc5
+
+speaker before the run: mute=1 volume_scalar=0.437
+
+== 1. the stack, as the boot image's SLM started it
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=90130 mic=90131 pullover=90129
+INFO the AI check (optional): running pid=2150420
+INFO the stereo (optional): running ring_writer=12296227 ref=LOST
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0 (the alert stack is up under our SLM instance): rc=0
+status state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=7258 pattern=none ref=LOST ai=ON source=NONE listener=90130 mic=90131 pullover=90129 classifier=2150420 tunes=0 hints=236 blocks=7257 late=3 dropped=0
+PASS the state stream answers (GET /state on the bridge): 4 objects
+
+== 2. the cabin: speaker, stereo, microphone, then the gate source
+speaker unmuted for the run: mute=0
+[1]+  software termination signalnohup sudo -n /proc/boot/tunes > /tmp/po/log/tunes-after-live.log 2>&1
+[1] 12410903
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
+sink 10.0.2.2:7073 connected
+song /tmp/po/tunes/late-drive_take1.wav: 838096 samples
+tunes pid=12423203 prio=12 set_fifo=0 uid=1000 songs=1 sink=10.0.2.2:7073 sink_thread=0
+tunes_pid=12423203
+PASS tunes plays the song to the Mac speaker (sink connected)
+source kind=gate mix=0 loop=0 live=1 rc=0 first_seq=0 blocks=0
+PASS pullctl source gate --live is accepted (rc=0): rc=0
+PASS the stream shows source LIVE and a live judgment: seq=255287 state=LISTENING
+
+== 3. listen 20 s, no siren played
+stream objects 255288..255321: 34; sources ['LIVE']; states ['CLEARING', 'LISTENING', 'SIREN']; refs ['OK']; NO_SOUND objects while the microphone ran (input gaps) 0
+FAIL no SIREN raised while no siren was played (false alarms): 5 raised at seq [255289, 255307, 255309, 255311, 255319]
+
+== 4. the siren clip from the speaker, 3 times
+siren played (ffmpeg rc=0) between stream seq 255321 and 255339; SIREN objects 14; raises 1
+PASS SIREN raised with source LIVE while the siren played: first at seq 255325
+
+== 5. the microphone sender stops
+PASS the stream shows NO_SOUND when the live input stops, and stays there: first seq=255341; last seq=255346 state=NO_SOUND
+status state=NO_SOUND block_state=LISTENING age_ms=<redacted> mic_seq=7759 pattern=none ref=OK ai=ON source=NONE listener=90130 mic=90131 pullover=90129 classifier=2150420 tunes=12423203 hints=263 blocks=7758 late=3 dropped=0
+our counters over the run (listener): blocks=501 late=0 dropped=0
+PASS blocks advanced on the live input
+
+== 6. put back
+host: sink: output device='MacBook Pro Speakers' (audiotoolbox index 4)
+host: sink: waiting for the guest on 127.0.0.1:7073 (guest dials 10.0.2.2:7073)
+host: sink: 761856 samples (47.6 s) written to /Users/stephensookra/dev/pull-over/.private/live/sink-music-green.wav; RMS -16.8 dBFS
+host: framed_send: LIVE input device='MacBook Pro Microphone' (capture: avaudioengine); frames carry source 1 (LIVE)
+host: framed_send: connection from pid 54391 accepted
+host: framed_send: gate connected; capture starts now
+host: framed_send: sent 1759 LIVE frames (562880 samples) from device='MacBook Pro Microphone'; 1.000 of the Mac's wall time
+[1]+  write on pipe with no reader nohup sudo -n env PO_SINK=10.0.2.2:7073 /proc/boot/tunes /tmp/po/tunes/late-drive_take1.wav > /tmp/po/log/tunes-live.log 2>&1
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+tunes restarted without a sink, by hand (not under SLM): tunes_pid=12697635
+speaker mute put back: mute=1
+saved 87 state objects (order only, no times) to evidence/live/live-music-green-stream.jsonl
+
+VERDICT FAIL (1 failed checks)
