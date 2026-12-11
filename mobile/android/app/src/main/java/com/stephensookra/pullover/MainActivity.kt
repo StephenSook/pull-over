@@ -154,6 +154,7 @@ private fun AppScreen(
     val context = LocalContext.current
     val view by drive.view.collectAsStateWithLifecycle()
     val mode by drive.mode.collectAsStateWithLifecycle()
+    val placeholder by drive.placeholder.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(Screen.Drive) }
     var address by rememberSaveable { mutableStateOf(savedAddress) }
     var qrCode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -177,7 +178,7 @@ private fun AppScreen(
     val siren = view?.frame?.takeIf { it.warning == Warning.SIREN }
     BackHandler(screen != Screen.Drive && siren == null) { screen = Screen.Drive }
     if (siren != null) {
-        SirenScreen(siren, endDrive, if (mode == Source.REPLAY) "End demo" else "End drive")
+        SirenScreen(siren, endDrive, if (mode == Source.REPLAY) "End demo" else "End drive", placeholder)
         return
     }
 
@@ -190,7 +191,7 @@ private fun AppScreen(
             ) {
                 Text("Pull Over", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 val source = view?.source
-                if (source != null && source != Source.LIVE) SourceBadge(source)
+                if (source != null && source != Source.LIVE) SourceBadge(source, placeholder)
             }
             HorizontalDivider(color = Panel)
             if (screen == Screen.Scan) {
@@ -316,8 +317,11 @@ private fun Message(text: String, isError: Boolean = false) {
 }
 
 @Composable
-private fun SourceBadge(source: Source) {
-    Text(source.name, color = Amber, fontWeight = FontWeight.Bold, modifier = Modifier.padding(6.dp))
+private fun SourceBadge(source: Source, placeholder: Boolean = false) {
+    Text(
+        if (placeholder) "PLACEHOLDER ${source.name}" else source.name,
+        color = Amber, fontWeight = FontWeight.Bold, modifier = Modifier.padding(6.dp),
+    )
 }
 
 @Composable
@@ -371,7 +375,12 @@ private fun FrameDetails(frame: StateFrame, color: Color = Mist) {
 }
 
 @Composable
-private fun SirenScreen(frame: StateFrame, onLeave: () -> Unit, leaveLabel: String = "Close alert") {
+private fun SirenScreen(
+    frame: StateFrame,
+    onLeave: () -> Unit,
+    leaveLabel: String = "Close alert",
+    placeholder: Boolean = false,
+) {
     Surface(color = SignalRed, contentColor = SignalWhite, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
             Column(
@@ -379,7 +388,7 @@ private fun SirenScreen(frame: StateFrame, onLeave: () -> Unit, leaveLabel: Stri
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (frame.source != Source.LIVE) SourceBadge(frame.source)
+                if (frame.source != Source.LIVE) SourceBadge(frame.source, placeholder)
                 Text(
                     "SIREN",
                     Modifier.semantics { heading(); liveRegion = LiveRegionMode.Assertive },

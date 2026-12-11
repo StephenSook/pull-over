@@ -34,6 +34,9 @@ class DriveSession(private val context: Context) {
     val view = _view.asStateFlow()
     private val _mode = MutableStateFlow<Source?>(null)
     val mode = _mode.asStateFlow()
+    // True while the bundled demo plays placeholder data, which is not a real QNX run.
+    private val _placeholder = MutableStateFlow(false)
+    val placeholder = _placeholder.asStateFlow()
     private val _settings = MutableStateFlow<String?>(null)
     val settings = _settings.asStateFlow()
     private var streamJob: Job? = null
@@ -91,6 +94,7 @@ class DriveSession(private val context: Context) {
     fun replay(asset: String) {
         if (_mode.value == Source.LIVE) return
         begin(Source.REPLAY)
+        _placeholder.value = asset.startsWith("PLACEHOLDER")
         notifications = demoAlert
         streamJob = scope.launch {
             try {
@@ -140,6 +144,7 @@ class DriveSession(private val context: Context) {
         publish(null, SystemClock.elapsedRealtime())
         notifications = null
         _mode.value = null
+        _placeholder.value = false
     }
 
     fun requestSide(side: Side) {

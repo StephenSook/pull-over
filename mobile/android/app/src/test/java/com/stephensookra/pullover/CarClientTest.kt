@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -87,6 +88,48 @@ class CarClientTest {
             assertEquals("QNX returned HTTP 307", error.message)
             assertEquals(1, server.requestCount)
         }
+    }
+
+    @Test fun dropsTheStreamWithLinkErrorOnALineLongerThanTheLineLimit() {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            val endless = "x".repeat((MAX_SSE_LINE_BYTES + 1).toInt())
+            val valid = "event: state\ndata: ${sample.lines().joinToString(" ")}\n\n"
+            server.enqueue(
+                MockResponse().setHeader("Content-Type", "text/event-stream")
+                    .setChunkedBody("event: state\ndata: $endless\n\n$valid", 4096),
+            )
+            val signals = mutableListOf<StreamSignal>()
+            runBlocking {
+                withTimeout(5_000) { client(server).stream { signals.add(it) } }
+            }
+            // The state after the oversized line is never read: the stream ends at the error.
+            assertEquals(listOf(StreamSignal.Error), signals)
+        }
+    }
+
+    @Test fun showsLinkErrorWhenOneEventIsLargerThanTheEventLimitInUtf8Bytes() {
+        // Each line is 14,006 UTF-8 bytes but only 7,006 characters, so only a byte count catches it.
+        val line = "data: " + "é".repeat(7_000)
+        val event = List(5) { line }.joinToString("\n", postfix = "\n\n")
+        val valid = "event: state\ndata: ${sample.lines().joinToString(" ")}\n\n"
+        assertEquals(listOf(StreamSignal.Error), readAll("event: state\n$event$valid"))
+    }
+
+    @Test fun resetsTheEventBudgetAtEveryDispatch() {
+        // Three padded events of about 40 KiB each, 120 KiB in all, each under the event limit.
+        val padding = List(4) { "id: " + "p".repeat(10_000) }.joinToString("\n", postfix = "\n\n")
+        val valid = "event: state\ndata: ${sample.lines().joinToString(" ")}\n\n"
+        assertEquals(
+            listOf(StreamSignal.State(Protocol.state(sample))),
+            readAll(padding.repeat(3) + valid),
+        )
+    }
+
+    private fun readAll(stream: String): List<StreamSignal> {
+        val signals = mutableListOf<StreamSignal>()
+        runBlocking { readEvents(Buffer().writeUtf8(stream)) { signals.add(it) } }
+        return signals
     }
 
     private fun client(server: MockWebServer) = CarClient(CarAddress.parse("127.0.0.1:${server.port}"))
