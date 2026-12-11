@@ -1,30 +1,36 @@
 # test: tests/target/squat.sh  tag: green
-# started: 2026-12-10 20:49:02 EST
-# commit: 6a40e49 (code under test clean)
+# started: 2026-12-10 20:54:14 EST
+# commit: 9ea2afb (code under test clean)
 # guest command: sh /tmp/po/tests/squat.sh
 # rc: 0
 
-source kind=wav mix=0 loop=1 rc=0 first_seq=6376 blocks=47
+source kind=wav mix=0 loop=1 rc=0 first_seq=7426 blocks=47
 == squatter (uid 1000) says hello first
-SQUAT uid=1000 pid=46067741 hello (gen=2 read from /po_dir) -> refused errno=1 (Operation not permitted)
+SQUAT uid=1000 pid=53714973 hello (gen=1 read from /po_dir) -> refused errno=1 (Operation not permitted)
 == the real classifier starts
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
-classifier pid=46108708 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+classifier pid=53755938 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
 connected to the listener: hints on
-status state=SIREN block_state=SIREN mic_seq=6463 pattern=wail ref=NONE ai=ON source=REPLAY listener=45969443 mic=45969442 pullover=45920286 classifier=46108708 tunes=0 hints=0
-real classifier pid=46108708 bound -> rc=0
+status state=SIREN block_state=SIREN mic_seq=7515 pattern=none ref=NONE ai=ON source=REPLAY listener=53612580 mic=53612579 pullover=53559326 classifier=53755938 tunes=0 hints=0
+real classifier pid=53755938 bound -> rc=0
 == squatter sends siren hints
-SQUAT uid=1000 pid=46067741 hello (gen=2 read from /po_dir) -> refused errno=1 (Operation not permitted)
-SQUAT second hello (gen=3, the published one) -> refused errno=1
+SQUAT uid=1000 pid=53714973 hello (gen=1 read from /po_dir) -> refused errno=1 (Operation not permitted)
+SQUAT second hello (gen=2, the published one) -> refused errno=1
 SQUAT hint refused errno=1 (Operation not permitted)
 SQUAT result hello=refused hints accepted=0 refused=10 -> PASS (squatter refused)
-== kill -9 the real classifier pid=46108708
-SLOT classifier pid=46108708 gen=3
-SLOT classifier pid=0 gen=3
+== forged death pulses while the classifier runs
+FAKE uid=1000 death pulse for pid 53755938 -> refused errno=1 (Operation not permitted)
+FAKE uid=0 death pulse for pid 53755938 -> delivered errno=0 (No error)
+SLOT classifier pid=53755938 gen=2
+uid 1000 pulse refused (rc=3, want 3); root pulse delivered (rc=0) but the live classifier keeps its entry -> rc=0
+== kill -9 the real classifier pid=53755938
+SLOT classifier pid=53755938 gen=2
+SLOT classifier pid=0 gen=2
 slot cleared after death -> rc=0
 == listener log
-hello from pid=46067741 refused: /po_dir names classifier pid=0
-classifier connected pid=46108708
-classifier pid=46108708 disconnected: AI OFFLINE, warnings continue
-classifier pid=46108708 died: its /po_dir entry is cleared
-SQUAT verdict classifier_bound_rc=0 squatter_rc=0 slot_cleared_rc=0 rc=0
+hello from pid=53714973 refused: /po_dir names classifier pid=0
+classifier connected pid=53755938
+death report for classifier pid=53755938 not confirmed (still running): its entry is kept
+classifier pid=53755938 disconnected: AI OFFLINE, warnings continue
+classifier pid=53755938 died: its /po_dir entry is cleared
+SQUAT verdict classifier_bound_rc=0 squatter_rc=0 forged_death_rc=0 slot_cleared_rc=0 rc=0
