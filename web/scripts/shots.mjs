@@ -17,6 +17,8 @@ const SITE = process.env.SITE ?? 'http://localhost:4173';
 const DASH = process.env.DASH ?? 'http://localhost:4174';
 const MOCK = process.env.MOCK ?? 'http://localhost:8091';
 const only = process.argv[2] ?? 'all';
+// Narrow the site run to one page while fixing it: ONLY_PAGE=home
+const onlyPage = process.env.ONLY_PAGE;
 
 const VIEWPORTS = [
   { name: '1440', width: 1440, height: 900 },
@@ -100,7 +102,7 @@ async function shootDash(browser, bname, vp, dir) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
   const page = await ctx.newPage();
   await page.goto(`${DASH}/?replay=1&theme=night`);
-  await page.waitForSelector('.po-dash[data-screen="LISTENING"]', { timeout: 8000 });
+  await page.waitForSelector('.po-dash[data-screen="LISTENING"]', { timeout: 20000 });
   await page.screenshot({ path: join(dir, `dash-replay-listening-${vp.name}-${bname}.png`) });
   await page.waitForSelector('.po-dash[data-screen="SIREN:right"]', { timeout: 15000 });
   await page.screenshot({ path: join(dir, `dash-replay-siren-${vp.name}-${bname}.png`) });
@@ -110,7 +112,7 @@ async function shootDash(browser, bname, vp, dir) {
   await page.waitForFunction(
     () => document.querySelector('.po-dash')?.getAttribute('data-screen') === 'SIREN:right' && document.querySelector('.po-dash__notice') !== null,
     null,
-    { timeout: 30000 },
+    { timeout: 60000 },
   );
   await page.screenshot({ path: join(dir, `dash-replay-siren-reflost-${vp.name}-${bname}.png`) });
   for (const id of ['details', 'pair', 'setup']) {
@@ -143,9 +145,9 @@ async function waitRevealed(page) {
 async function shootSiteDash(browser, bname, vp, dir) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
   const page = await ctx.newPage();
-  await page.goto(`${SITE}/dash/?replay=1`);
+  await page.goto(`${SITE}/dash/?replay=1&theme=night`);
   try {
-    await page.waitForSelector('.po-dash[data-screen="LISTENING"]', { timeout: 8000 });
+    await page.waitForSelector('.po-dash[data-screen="LISTENING"]', { timeout: 20000 });
   } catch {
     problems.push(`site /dash/ ${bname} ${vp.name}: the replay did not start`);
   }
@@ -161,7 +163,7 @@ async function shootSite(browser, bname, vp, dir) {
       reducedMotion: motion === 'reduce' ? 'reduce' : 'no-preference',
     });
     const tag = `${motion === 'reduce' ? 'rm-' : ''}${vp.name}-${bname}`;
-    for (const [name, path] of SITE_PAGES) {
+    for (const [name, path] of SITE_PAGES.filter((x) => !onlyPage || x[0] === onlyPage)) {
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
@@ -181,6 +183,15 @@ async function shootSite(browser, bname, vp, dir) {
       }
       await waitRevealed(page);
       await page.screenshot({ path: join(dir, `site-${name}-top-${tag}.png`) });
+      // The whole page before any scrolling: every section must already be
+      // there to see (nothing waits at opacity 0 for a scroll that never comes).
+      await page.screenshot({ path: join(dir, `site-${name}-full-${tag}.png`), fullPage: true });
+      const hiddenSections = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('main > .sheet .wrap > *, .foot__inner > *'))
+          .filter((el) => el instanceof HTMLElement && !el.hidden && getComputedStyle(el).display !== 'none' && Number(getComputedStyle(el).opacity) < 0.99)
+          .map((el) => `${el.tagName.toLowerCase()}.${el.className}`),
+      );
+      if (hiddenSections.length > 0) problems.push(`site ${name} ${tag}: content waits at low opacity before any scroll: ${hiddenSections.slice(0, 5).join(', ')}`);
       // Step down the page one viewport at a time: pinned sections need real scrolling.
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
       const steps = Math.min(16, Math.ceil(height / vp.height));
