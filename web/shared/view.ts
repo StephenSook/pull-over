@@ -87,12 +87,15 @@ export interface ViewOptions {
   placeholder?: boolean;
   /** What `source` said when a replayed run was recorded. */
   recordedSource?: Source;
+  /** Where a real replay was recorded. Shown next to REPLAY on every frame. */
+  origin?: string;
 }
 
 function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
   const labels: string[] = [];
   if (source === 'REPLAY') {
     labels.push(opts.recordedSource === 'MIXED' ? 'REPLAY, song mixed in software' : 'REPLAY');
+    if (opts.origin) labels.push(opts.origin);
   } else if (source === 'MIXED') {
     labels.push('MIXED, song mixed in software');
   }

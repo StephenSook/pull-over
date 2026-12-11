@@ -89,6 +89,19 @@ describe('labels and notices', () => {
       expect(v.labels).toEqual(['REPLAY', 'PLACEHOLDER, not a QNX run']);
     }
   });
+  it('names where a real replay was recorded on every state, after the REPLAY label', () => {
+    const origin = 'QNX 8.0 in QEMU. Recorded sound, not a live mic';
+    for (const state of WARNING_STATES) {
+      for (const recordedSource of ['LIVE', 'REPLAY', 'MIXED'] as const) {
+        const v = viewOf(stateScreen({ state, source: 'REPLAY' }), { origin, recordedSource });
+        expect(v.labels[0]).toMatch(/^REPLAY/);
+        expect(v.labels).toContain(origin);
+      }
+    }
+  });
+  it('never shows an origin on a live frame', () => {
+    expect(viewOf(stateScreen({ source: 'LIVE' }), { origin: 'QNX 8.0 in QEMU' }).labels).toEqual([]);
+  });
   it('shows the AI OFFLINE line in the words the protocol gives', () => {
     expect(AI_OFFLINE_NOTICE).toBe('AI check offline, warnings still work');
     expect(viewOf(stateScreen({ ai: 'OFFLINE', state: 'SIREN' })).notices).toContain(AI_OFFLINE_NOTICE);

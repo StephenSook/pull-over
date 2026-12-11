@@ -149,6 +149,24 @@ describe('the replay index and the shipped files', () => {
     }
   });
 
+  it('keeps where a run was recorded, and refuses a real run that does not say', () => {
+    const real = {
+      file: 'run-01.jsonl',
+      title: 'Run 1',
+      placeholder: false,
+      origin: 'QNX 8.0 in QEMU. Recorded sound, not a live mic',
+      sha256: 'a'.repeat(64),
+      recorded: { commit: 'b'.repeat(40), path: 'evidence/target/run.jsonl', log: 'evidence/target/run.log' },
+    };
+    expect(parseReplayIndex({ v: 1, replays: [real] })?.replays[0]).toMatchObject(real);
+    expect(parseReplayIndex({ v: 1, replays: [{ ...real, origin: '' }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...real, origin: undefined }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...real, sha256: 'xyz' }] })).toBeNull();
+    expect(parseReplayIndex({ v: 1, replays: [{ ...real, recorded: { ...real.recorded, commit: 'main' } }] })).toBeNull();
+    // A placeholder needs no origin: it is labelled as a placeholder instead.
+    expect(parseReplayIndex({ v: 1, replays: [{ file: 'PLACEHOLDER-x.jsonl', title: 'x', placeholder: true }] })).not.toBeNull();
+  });
+
   it('refuses an index with a path in a file name', () => {
     expect(parseReplayIndex({ v: 1, replays: [{ file: '../x.jsonl', title: 'x' }] })).toBeNull();
     expect(parseReplayIndex({ v: 2, replays: [] })).toBeNull();

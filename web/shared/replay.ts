@@ -183,12 +183,30 @@ export class ReplayPlayer {
   }
 }
 
+/** Where a real run's file came from in the repository. */
+export interface ReplayRecorded {
+  /** Full 40-character commit that holds the file. */
+  commit: string;
+  /** The file at that commit, from the repository root. */
+  path: string;
+  /** The run log of the same run, from the repository root. */
+  log: string;
+}
+
 /** One entry of public/evidence/replays/index.json. */
 export interface ReplayEntry {
   file: string;
   title: string;
   /** True for hand-made files. Shown on screen as "PLACEHOLDER, not a QNX run". */
   placeholder: boolean;
+  /**
+   * Where and how a real run was recorded, as a short label. Required unless
+   * the entry is a placeholder, and shown on every replayed frame.
+   */
+  origin?: string;
+  /** Lower-case hex SHA-256 of the file, so a page can check it. */
+  sha256?: string;
+  recorded?: ReplayRecorded;
   /** Short captions tied to recording time. They ship with the run, never with the code. */
   notes?: { t_ms: number; text: string }[];
 }
@@ -223,7 +241,25 @@ export function parseReplayIndex(raw: unknown): ReplayIndex | null {
         notes.push({ t_ms: y.t_ms, text: y.text });
       }
     }
-    replays.push({ file: x.file, title: x.title, placeholder: x.placeholder === true, notes });
+    const entry: ReplayEntry = { file: x.file, title: x.title, placeholder: x.placeholder === true, notes };
+    if (x.origin !== undefined) {
+      if (typeof x.origin !== 'string' || x.origin.trim() === '') return null;
+      entry.origin = x.origin;
+    }
+    // A real run is never shown without saying where it was recorded.
+    if (!isPlaceholder(entry) && entry.origin === undefined) return null;
+    if (x.sha256 !== undefined) {
+      if (typeof x.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(x.sha256)) return null;
+      entry.sha256 = x.sha256;
+    }
+    if (x.recorded !== undefined) {
+      const rec = x.recorded as Record<string, unknown> | null;
+      const isPath = (p: unknown): p is string => typeof p === 'string' && /^[\w-]+(\/[\w.-]+)+$/.test(p) && !p.includes('..');
+      if (!rec || typeof rec.commit !== 'string' || !/^[0-9a-f]{40}$/.test(rec.commit)) return null;
+      if (!isPath(rec.path) || !isPath(rec.log)) return null;
+      entry.recorded = { commit: rec.commit, path: rec.path, log: rec.log };
+    }
+    replays.push(entry);
   }
   return { v: 1, replays };
 }

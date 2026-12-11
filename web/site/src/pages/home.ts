@@ -88,7 +88,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
     if (!frame) return;
     const view = viewOf(
       { kind: 'state', obj: frame.obj, sinceMs: player.sinceMs, lastKnown: null },
-      { placeholder, recordedSource: frame.recordedSource },
+      { placeholder, recordedSource: frame.recordedSource, origin: entry.origin },
     );
     if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
     dash.update(view);
