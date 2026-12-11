@@ -1,0 +1,13 @@
+# test: tests/target/c3.sh  tag: red
+# started: 2026-12-10 20:03:10 EST
+# commit: b0160e5 (code under test clean)
+# guest command: sh /tmp/po/tests/c3.sh
+# rc: 1
+
+== part 1: SIGSTOP pullover
+no SLM config pushed: unsupervised start (the C2 start)
+source kind=wav mix=0 loop=1 rc=0 first_seq=1136 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=1183 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=11092001 mic=11092004 pullover=11063325 classifier=0 tunes=0
+pullover pid=11063325: SIGSTOP
+
+[1]+  Stopped                    sh /tmp/po/tests/c3.sh
