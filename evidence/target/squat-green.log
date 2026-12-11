@@ -1,0 +1,23 @@
+# test: tests/target/squat.sh  tag: green
+# started: 2026-12-10 20:41:08 EST
+# commit: 7b18934 (code under test clean)
+# guest command: sh /tmp/po/tests/squat.sh
+# rc: 0
+
+source kind=wav mix=0 loop=1 rc=0 first_seq=5178 blocks=47
+== squatter (uid 1000) says hello first
+SQUAT uid=1000 pid=37941277 hello -> refused errno=1 (Operation not permitted)
+== the real classifier starts
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
+classifier pid=37982244 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+connected to the listener: hints on
+status state=SIREN block_state=SIREN mic_seq=5272 pattern=wail ref=NONE ai=ON source=REPLAY listener=37842979 mic=37842978 pullover=37793822 classifier=37982244 tunes=0 hints=0
+real classifier pid=37982244 bound -> rc=0
+== squatter sends siren hints
+SQUAT uid=1000 pid=37941277 hello -> refused errno=1 (Operation not permitted)
+SQUAT hint refused errno=1 (Operation not permitted)
+SQUAT result hello=refused hints accepted=0 refused=10 -> PASS (squatter refused)
+== listener log
+hello from pid=37941277 refused: /po_dir names classifier pid=0
+classifier connected pid=37982244
+SQUAT verdict classifier_bound_rc=0 squatter_rc=0 rc=0
