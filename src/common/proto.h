@@ -25,8 +25,10 @@ inline constexpr std::uint32_t kRingVersion = 1;
 inline constexpr std::size_t kRingSlots = 64;  // about 4 s of 64 ms blocks
 
 enum Source : std::uint32_t { kSrcNone = 0, kSrcLive = 1, kSrcReplay = 2, kSrcMixed = 3 };
+// NONE: no input is arriving (no source selected, or the source went quiet). Clients show
+// "No input" (docs/STATE-PROTOCOL.md).
 inline const char* source_name(std::uint32_t s) noexcept {
-  return s == kSrcReplay ? "REPLAY" : s == kSrcMixed ? "MIXED" : "LIVE";
+  return s == kSrcReplay ? "REPLAY" : s == kSrcMixed ? "MIXED" : s == kSrcLive ? "LIVE" : "NONE";
 }
 
 struct RingHeader {

@@ -314,6 +314,9 @@ void on_tick() noexcept {
   if (now - g.last_judged_ns < kBlockPeriodNs) return;
   const auto prior = g.alert.state;
   g.alert = po::core::step(g.alert, nullptr, now);
+  // No block for so long that the state is NO SOUND: nothing is arriving, so the label is
+  // NONE, not the last block's.
+  if (g.alert.state == po::core::AlertState::NO_SOUND) g.source = proto::kSrcNone;
   set_duck();
   if (g.alert.state != prior) {
     g.log.info("no block for %llu ms: %s -> %s", static_cast<unsigned long long>(g.alert.age_ms),
