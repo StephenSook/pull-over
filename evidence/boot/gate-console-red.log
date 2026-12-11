@@ -1,0 +1,21 @@
+# Cold boot of ifs-po.bin sha256=86ce98242846869238ead3ebace0fbbe1bbbc7b53374396a05a0cbe9fda591f4 (commit 42f1850: po-gate back in SLM).
+# Source: the guest's serial console as QEMU logged it (serial-boot.log). Only the gate's lines are kept,
+# with terminal escape codes removed; nothing else changed.
+# SLM starts its children with the console as stdout and stderr, so the gate's routine log reaches the
+# serial console: lines below, 116 'connect failed' lines by the time the guest was stopped.
+# tools/guest.py drives that console and could no longer find a prompt ("console shows neither a prompt nor a login").
+
+QNX ability drop succeeded (all denied and locked; network/jailroot kept for nonroot)
+connect failed: Network is unreachable (os error 251)
+connect failed: Network is unreachable (os error 251)
+connect failed: Network is unreachable (os error 251)
+connect failed: Network is unreachable (os error 251)
+connect failed: Network is unreachable (os error 251)
+connect failed: Network is unreachable (os error 251)
+counters frames_ok=0 gaps=0 reconnects=6
+connect failed: Network is unreachable (os error 251)
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)
+counters frames_ok=0 gaps=0 reconnects=9
+connect failed: Connection refused (os error 261)
+connect failed: Connection refused (os error 261)

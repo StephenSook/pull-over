@@ -93,5 +93,11 @@
     <SLM:priority>40</SLM:priority>
     <SLM:depend>po-shm-init</SLM:depend>
     <SLM:depend>po-net</SLM:depend>
+    <!-- The gate logs each failed dial and its counters to stdout and stderr. SLM would
+         give it the serial console, which it floods while no sender is up
+         (evidence/boot/gate-console-red.log). Dropped here; tests that start the gate by
+         hand keep its log (tests/target/gate.py). -->
+    <SLM:stdout>/dev/null</SLM:stdout>
+    <SLM:stderr>/dev/null</SLM:stderr>
   </SLM:component>
 </SLM:system>
