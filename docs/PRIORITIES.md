@@ -2,13 +2,15 @@
 
 Prototype, not for real-world use.
 
-Every number below is in `src/common/priorities.h`. Each process sets `SCHED_FIFO` itself at start, because SLM starts children round-robin (spike S0, item 7). The warning path sits in the unprivileged band 59 to 63 (S0 item 3), so it keeps its priorities after the processes drop root.
+Every number below is in `src/common/priorities.h`. Each process sets `SCHED_FIFO` itself at start, because SLM starts children round-robin (spike S0, item 7).
+
+The warning path runs above 63. On QNX an ordinary user may take any priority up to 63 (the unprivileged maximum), and with the warning path at 59 to 61, four ordinary-user threads spinning at 63 (one per CPU of the guest) left the listener judging 4 blocks in 5 s (`evidence/target/prio_busy-red.log`). At 70, 69 and 68 it judged 82 (`prio_busy-green.log`). Each of `mic`, `listener` and `pullover` sets its priority while still root, then keeps the PRIORITY ability only for priorities 1 to its own ceiling, locked (`drop_privileges` in `src/qnx/ability.cpp`): 70 for `mic`, 69 for `listener`, and 69 for `pullover`, because priority inheritance raises it to the listener's 69 while it handles an update, and QNX counts a boost above 63 as a use of that ability. Root is denied it. Every other process has PRIORITY denied and locked.
 
 | Process (thread) | Priority | Policy | Why this level |
 |---|---|---|---|
-| `mic` (main) | 61 | FIFO | Takes each 64 ms block on its timer before anything else can delay it. |
-| `listener` | 60 | FIFO | Decides the warning from each block. Below `mic` so it never starves its own input. |
-| `pullover` | 59 | FIFO | Holds the state the screens read. Never above the decider. |
+| `mic` (main) | 70 | FIFO | Takes each 64 ms block on its timer before anything else can delay it. |
+| `listener` | 69 | FIFO | Decides the warning from each block. Below `mic` so it never starves its own input. |
+| `pullover` | 68 | FIFO | Holds the state the screens read. Never above the decider. |
 | `mic` (network reader) | 40 | FIFO | Fills the jitter buffer for the TCP microphone feed (spike S1 fail path). Only copies bytes. |
 | `bridge` | 35 | FIFO | HTTP state stream to the dash and phones. Never on the warning path. |
 | `floodgen` | 30 | FIFO | The fixed CPU load in the PREREG runs. |
@@ -20,15 +22,15 @@ Every number below is in `src/common/priorities.h`. Each process sets `SCHED_FIF
 
 ## Why the listener's channel has `_NTO_CHF_FIXED_PRIORITY`
 
-The channel is the listener's own (`make_channel` in `src/listener/main.cpp`, named `po_listener`), and the listener runs at 60. Its senders are the classifier (20, a hint by `MsgSend`, which waits for the reply), the listener's own 64 ms timer and procmgr's death notices (pulses at 60), and `mic` (61, one pulse per block). The usual trap with this flag is a low-priority server with a high-priority client that waits for it: the flag stops the server from being raised, and the client waits on low-priority work. Here the receiver is above the only sender that waits for it, so inheritance could only lower the listener, and the flag prevents that.
+The channel is the listener's own (`make_channel` in `src/listener/main.cpp`, named `po_listener`), and the listener runs at 69. Its senders are the classifier (20, a hint by `MsgSend`, which waits for the reply), the listener's own 64 ms timer and procmgr's death notices (pulses at 69), and `mic` (70, one pulse per block). The usual trap with this flag is a low-priority server with a high-priority client that waits for it: the flag stops the server from being raised, and the client waits on low-priority work. Here the receiver is above the only sender that waits for it, so inheritance could only lower the listener, and the flag prevents that.
 
-One sender is above the receiver: `mic` at 61. It sends pulses only, and `MsgSendPulse` never waits for the listener, so the listener running at its own 60 cannot hold `mic` back. Each block is in the shared-memory ring before its pulse is sent, and each pulse makes the listener read every block it has not judged yet, so a late pulse delays blocks but drops none while they are still in the ring.
+One sender is above the receiver: `mic` at 70. It sends pulses only, and `MsgSendPulse` never waits for the listener, so the listener running at its own 69 cannot hold `mic` back. Each block is in the shared-memory ring before its pulse is sent, and each pulse makes the listener read every block it has not judged yet, so a late pulse delays blocks but drops none while they are still in the ring.
 
 On a plain QNX channel, the receiving thread runs at the sender's priority while it handles a message or pulse. That is priority inheritance, and it is usually what you want for a server.
 
 The listener is not a server for low-priority work. The classifier (priority 20) sends it hints. On a plain channel, the listener's only thread would drop to 20 while it handles a hint. Then the stereo (12) is still below it, but the bridge (35) and the load generator (30) are above it. A block that arrives at that moment would wait behind work that does not matter for safety.
 
-With `_NTO_CHF_FIXED_PRIORITY`, the listener handles every message and pulse at its own 60, whoever sends it. A low-priority sender can never drag the decision down. Spike S0 probe 1 showed this on the guest: on a fixed-priority channel the handler stayed at its own priority for messages and pulses from a higher or lower sender; on a plain channel it ran at the sender's.
+With `_NTO_CHF_FIXED_PRIORITY`, the listener handles every message and pulse at its own 69, whoever sends it. A low-priority sender can never drag the decision down. Spike S0 probe 1 showed this on the guest: on a fixed-priority channel the handler stayed at its own priority for messages and pulses from a higher or lower sender; on a plain channel it ran at the sender's.
 
 The same channel also has:
 
@@ -37,7 +39,7 @@ The same channel also has:
 
 ## Where priority inheritance is kept on purpose
 
-`/dev/pullover` and `/dev/mic` are resource managers on plain channels. While `pullover` handles the listener's state update, it runs at the listener's 60. A `pidin` taken during an update shows `pullover` at `60f`, not 59. That is the inheritance working: the state the screens read is updated at the decider's priority. Between updates `pullover` returns to its own 59 (its start log prints `prio=59 set_fifo=0`).
+`/dev/pullover` and `/dev/mic` are resource managers on plain channels. While `pullover` handles the listener's state update, it runs at the listener's 69: the state the screens read is updated at the decider's priority. Its thread takes the priority of each message it receives, so `pidin` shows the priority of what it handled last. Our captures show `pullover` at `35f` with the system idle (the bridge reads it at 35 every 100 ms; `evidence/target/doctor-gate-boot.log`) and at `68f`, its own priority, while four threads spun at 63 and the bridge could not run (`prio_busy-green.log`). We have no capture taken during a listener update at 69.
 
 ## Who runs as whom
 
@@ -53,16 +55,13 @@ The same channel also has:
 
 ## Checked against `pidin`
 
-`pidin` must run as root to see other users' processes (S0 item 8). The capture is in `evidence/target/c2_replay.log` (commit 9a881c7), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
+`pidin` must run as root to see other users' processes (S0 item 8). The capture is in `evidence/target/prio_busy-green.log` (commit 6bbe2a7, boot image 77ac0c38), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
 
 ```
-     pid tid name                      uid prio
-23453731   1 mic                      1001  61f
-23453731   2 mic                      1001  40f
-     pid tid name                      uid prio
-23453730   1 listener                 1001  60f
-     pid tid name                      uid prio
-23404574   1 pullover                 1002  60f
+   94228   1 mic                      1001  70f
+   94228   2 mic                      1001  40f
+   94227   1 listener                 1001  69f
+   94226   1 pullover                 1002  68f
 ```
 
-`mic` main 61, `mic` network reader 40, `listener` 60. `pullover` shows `60f` because it was handling the listener's update when the capture ran: the inheritance described above. Its own 59 is in its start log (`prio=59 set_fifo=0`), and an earlier capture (commit 2011beb) caught it idle at `59f`.
+`mic` main 70, `mic` network reader 40, `listener` 69, `pullover` 68. The earlier priorities (61, 60, 59) are in `evidence/target/c2_replay.log` (commit 9a881c7).
