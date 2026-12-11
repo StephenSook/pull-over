@@ -328,6 +328,10 @@ def main(argv: list[str]) -> int:
 
         say("\n== 5. the microphone sender stops")
         n0 = stream.last_seq()
+        before_stop = stream.between(n0 - 1, n0)
+        check("the input was live just before the stop (source LIVE, not NO_SOUND)",
+              bool(before_stop) and before_stop[-1]["source"] == "LIVE" and before_stop[-1]["state"] != "NO_SOUND",
+              f"seq={before_stop[-1]['seq']} state={before_stop[-1]['state']}" if before_stop else "no object")
         procs["sender"].terminate()
         procs["sender"].wait(timeout=15)
         nos = stream.wait_for(lambda s: s["state"] == "NO_SOUND", n0, 15)
