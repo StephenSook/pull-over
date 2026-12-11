@@ -6,7 +6,7 @@
       "title": "Recorded siren under a song, then the test kills the stereo",
       "placeholder": false,
       "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
-      "sha256": "ff32293aa6d2ea5a55fcd3c343f3da7693bd39152ef00608376cbb32c8797745",
+      "sha256": "a11f369fb767762e78af75cd024876aa4ab96d4aaca4490df681c660faca12de",
       "recorded": {
         "commit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
         "path": "evidence/target/wow-final-stream.jsonl",

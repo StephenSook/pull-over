@@ -143,7 +143,7 @@
       },
       "qnx": "QNX qnxqemu 8.0.0 x86pc",
       "sound": "fresh",
-      "cue": "SIREN. The dash shows the side to pull over to."
+      "cue": "SIREN. The arrow is the side set for pulling over, not where the siren is."
     },
     {
       "seq": 230960,
