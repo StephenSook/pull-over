@@ -175,7 +175,9 @@ void ensure_rings(std::int64_t now) noexcept {
 void judge(const Block& b, std::uint32_t source) noexcept {
   const std::int64_t now0 = po::qnx::now_ns();
   ensure_rings(now0);
-  const bool want_ref = g.refgate && g.ref != nullptr;
+  // The stereo is present only while its ring has a writer (po_shm_init clears the writer at
+  // boot, so an empty or stale ring never counts).
+  const bool want_ref = g.refgate && g.ref != nullptr && g.ref->h.writer_pid.load(std::memory_order_relaxed) != 0;
   if (!g.gate || want_ref != g.gate_with_ref) {
     g.gate.emplace(want_ref);
     g.gate_with_ref = want_ref;

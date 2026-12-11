@@ -42,6 +42,9 @@ int main() {
     int e = 0;
     po::qnx::ShmInfo in{};
     proto::Ring* r = po::qnx::create_ring(name, e, &in);
+    // Nobody writes a ring until its writer starts after us: clear a writer left from an
+    // earlier run, so a reader never takes old blocks for a live stream.
+    if (r) r->h.writer_pid.store(0);
     report(name, r != nullptr, e, in);
     po::qnx::close_ring(r);
   }

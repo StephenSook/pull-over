@@ -161,7 +161,8 @@ void produce(std::int64_t stamp) noexcept {
       g.ref = po::qnx::open_ring(proto::kRefRing, e);
     }
     std::int16_t r[kBlockSamples];
-    if (g.ref && po::refwin::window(*g.ref, stamp - kMixDelayNs, r)) {
+    const bool stereo = g.ref && g.ref->h.writer_pid.load(std::memory_order_relaxed) != 0;
+    if (stereo && po::refwin::window(*g.ref, stamp - kMixDelayNs, r)) {
       for (std::size_t i = 0; i < kBlockSamples; ++i) {
         const int v = b.samples[i] + r[i];
         b.samples[i] = static_cast<std::int16_t>(std::clamp(v, -32768, 32767));
