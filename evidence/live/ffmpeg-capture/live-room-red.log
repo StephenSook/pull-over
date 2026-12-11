@@ -1,0 +1,65 @@
+# test: tests/target/live.py on the host (Mac)  tag: room-red
+# started: 2026-12-11 13:06:15 EST
+# commit: aea3e9d (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# run: python3 -I tests/target/live.py --tag room-red --music none --siren-plays 0 --listen-seconds 60
+# rc: 0
+# Mac load average at start (other work shares this Mac): { 16.68 14.96 22.02 }
+# input: LIVE, the Mac's own microphone through the air; no sound is mixed in software
+# microphone: 'MacBook Pro Microphone' (avfoundation, by name); speaker: 'MacBook Pro Speakers' (CoreAudio, by name)
+# siren clip: siren_alone__sound_668.wav (held-out sireNNet police recording, CC BY 4.0) sha256 a602ece07c9aac506f360591ec60fa0868d91cd377f398ca3063402b37785054; played 0 times from the speaker
+# stereo: none in the cabin
+# host/framed_send.py sha256 f5ffffa428ecab141f7328b99a09ce78e5ab7101aa66cdf1162c077198ed6329
+# host/sink.py sha256 502c10d0da747f72121881c34e4dcc411d03c0a69ba269a45ac7815271040b89
+# host/macaudio.py sha256 0d9261954d49fe02ccb1ae17dc101e8607380e85504ab3377556d026bc508cc5
+
+speaker before the run: mute=1 volume_scalar=0.437
+
+== 1. the stack, as the boot image's SLM started it
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=90130 mic=90131 pullover=90129
+INFO the AI check (optional): running pid=2150420
+INFO the stereo (optional): running ring_writer=10932259 ref=LOST
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0 (the alert stack is up under our SLM instance): rc=0
+status state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=3280 pattern=none ref=LOST ai=ON source=NONE listener=90130 mic=90131 pullover=90129 classifier=2150420 tunes=0 hints=132 blocks=3279 late=1 dropped=0
+PASS the state stream answers (GET /state on the bridge): 4 objects
+
+== 2. the cabin: speaker, stereo, microphone, then the gate source
+speaker unmuted for the run: mute=0
+source kind=gate mix=0 loop=0 live=1 rc=0 first_seq=0 blocks=0
+PASS pullctl source gate --live is accepted (rc=0): rc=0
+PASS the stream shows source LIVE and a live judgment: seq=254435 state=LISTENING
+
+== 3. listen 60 s, no siren played
+stream objects 254436..254507: 72; sources ['LIVE', 'NONE']; states ['HELD', 'LISTENING', 'NO_SOUND']; refs ['OK']; NO_SOUND objects while the microphone ran (input gaps) 4
+PASS no SIREN raised while no siren was played (false alarms): 0 raised
+
+== 4. no siren in this run
+
+== 5. the microphone sender stops
+PASS the stream shows NO_SOUND when the live input stops, and stays there: first seq=254508; last seq=254513 state=NO_SOUND
+status state=NO_SOUND block_state=LISTENING age_ms=<redacted> mic_seq=4076 pattern=none ref=OK ai=ON source=NONE listener=90130 mic=90131 pullover=90129 classifier=2150420 tunes=10932259 hints=132 blocks=4075 late=3 dropped=0
+our counters over the run (listener): blocks=796 late=2 dropped=0
+PASS blocks advanced on the live input
+
+== 6. put back
+host: framed_send: LIVE input device='MacBook Pro Microphone' (avfoundation ':MacBook Pro Microphone'); frames carry source 1 (LIVE)
+host: framed_send: connection from pid 54391 accepted
+host: framed_send: gate connected; capture starts now
+host: framed_send: sent 2584 LIVE frames (826880 samples) from device='MacBook Pro Microphone'
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+speaker mute put back: mute=1
+saved 90 state objects (order only, no times) to evidence/live/live-room-red-stream.jsonl
+
+VERDICT PASS (0 failed checks)

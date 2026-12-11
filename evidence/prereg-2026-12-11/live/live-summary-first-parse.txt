@@ -1,0 +1,3 @@
+# live condition: the Mac's speaker and microphone through the air, LIVE through the Rust gate; one room, one Mac; counts only; outcomes over valid runs
+room: runs=5 valid=0 invalid=['room-1', 'room-2', 'room-3', 'room-4', 'room-5'] false_alarms=0 runs_with_false_alarms=0 hits=0 nosound_after_stop=0 blocks=0 late=0 dropped=0
+music: runs=5 valid=0 invalid=['music-1', 'music-2', 'music-3', 'music-4', 'music-5'] false_alarms=0 runs_with_false_alarms=0 hits=0 nosound_after_stop=0 blocks=0 late=0 dropped=0

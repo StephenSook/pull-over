@@ -5,7 +5,8 @@ The guest has no audio driver, so this streams 16 kHz mono PCM16 to the guest's 
 process over TCP. `mic` connects out to the Mac (QEMU's host address is 10.0.2.2):
 
   python3 -I host/stream.py --wav clip.wav [--loop] [--port 7070]   labelled REPLAY
-  python3 -I host/stream.py --mic [--port 7070]                     labelled LIVE (needs ffmpeg
+  python3 -I host/stream.py --mic "MacBook Pro Microphone" [--port 7070]
+                                                                    labelled LIVE (needs ffmpeg
                                                                     and the macOS microphone
                                                                     permission, which only the
                                                                     Mac's owner can grant)
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import time
 import wave
+from pathlib import Path
 
 RATE = 16000
 CHUNK = 512  # samples, 32 ms
@@ -64,7 +66,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--wav")
-    g.add_argument("--mic", action="store_true")
+    g.add_argument("--mic", metavar="DEVICE", help="the macOS microphone, by exact name (host/macaudio.py)")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--port", type=int, default=7070)
     a = ap.parse_args(argv)
@@ -80,7 +82,12 @@ def main(argv: list[str]) -> int:
 
         serve(a.port, 2, chunks())
         return 0
-    cmd = ["ffmpeg", "-loglevel", "error", "-f", "avfoundation", "-i", ":0", "-ac", "1", "-ar", str(RATE),
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import macaudio
+
+    spec = macaudio.input_spec(a.mic)  # by name: index 0 can be a headset, not the cabin
+    print(f"stream: LIVE input device={a.mic!r}", flush=True)
+    cmd = ["ffmpeg", "-loglevel", "error", "-f", "avfoundation", "-i", spec, "-ac", "1", "-ar", str(RATE),
            "-f", "s16le", "-"]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
 

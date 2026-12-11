@@ -239,11 +239,15 @@ int cmd_replay(int argc, char** argv) {
   proto::StateView v{};
   unsigned shown = 0xff;
   bool done = false;
+  // One connection for the whole clip. A new open every 20 ms (get_state) once stopped a 46 s
+  // replay under load with "Resource busy" (tests/target/replay_long.sh).
+  int fd = -1;
   while (po::qnx::now_ns() < deadline) {
-    const int ge = get_state(v);
+    const bool opening = fd == -1;
+    const int ge = read_state(fd, v);
     if (ge == ETIMEDOUT) continue;  // pullover not answering: keep trying until the deadline
     if (ge != EOK) {
-      std::printf("replay: cannot read /dev/pullover (%s)\n", std::strerror(ge));
+      std::printf("replay: cannot read /dev/pullover (%s: %s)\n", opening ? "open" : "devctl", std::strerror(ge));
       return 1;
     }
     if (v.mic_seq >= s.first_seq && v.block_state != shown) {
@@ -258,6 +262,7 @@ int cmd_replay(int argc, char** argv) {
     }
     usleep(20'000);
   }
+  if (fd != -1) po::qnx::close_bounded(fd, kReadBoundNs);
   if (!done) {
     print_view(v, "replay timeout");
     return 3;  // the listener never judged the clip's last block: no audio reached it
