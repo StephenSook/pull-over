@@ -405,6 +405,16 @@ main > :nth-child(7) {
   border-radius: 0.1rem;
   background: currentColor;
 }
+/* Commit and log links under a WIRED piece. Log paths are long: let them wrap. */
+.proof {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
 .legend {
   display: grid;
   gap: 0.5rem;

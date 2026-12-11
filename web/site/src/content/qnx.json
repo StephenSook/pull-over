@@ -1,47 +1,72 @@
 {
-  "note": "One sentence per QNX piece, from docs/QNX-MAP.md. Set status to WIRED only with the commit and the evidence log, as that map requires.",
+  "note": "One sentence per QNX piece, from docs/QNX-MAP.md at map.commit. A piece is WIRED only with the commit and the evidence log the map gives for it. Log links are pinned to map.commit, which holds every log listed here.",
+  "map": {
+    "commit": "7395026e7f5e2b7b355dd69143f61e1f2fa9353e",
+    "path": "docs/QNX-MAP.md"
+  },
   "pieces": [
     {
       "name": "Message passing",
-      "sentence": "The listener takes each block of sound as a QNX message and answers it, and that is how the warning comes up when a siren is heard.",
-      "status": "PLANNED",
-      "commit": "",
-      "log": ""
+      "sentence": "The mic tells the listener about each new block of sound with a QNX pulse, on a channel that keeps the listener at its own priority.",
+      "status": "WIRED",
+      "evidence": [{ "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c2_replay.log" }]
     },
     {
       "name": "Resource manager /dev/mic",
       "sentence": "Our own resource manager gives the listener one known place to read sound from.",
-      "status": "PLANNED",
-      "commit": "",
-      "log": ""
+      "status": "WIRED",
+      "evidence": [{ "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c2_replay.log" }]
     },
     {
       "name": "Resource manager /dev/pullover",
-      "sentence": "Our own resource manager holds the warning state, and if it stops the screen says STATE SERVICE DOWN and is never blank.",
-      "status": "PLANNED",
-      "commit": "",
-      "log": ""
+      "sentence": "Our own resource manager holds the warning state. If it stops, the screen says STATE SERVICE DOWN and is never blank.",
+      "status": "WIRED",
+      "evidence": [
+        { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c3-green.log" },
+        { "commit": "c947bffc39326d778411bece6c10b3a0f77af22c", "log": "evidence/target/c5-green.log" }
+      ]
     },
     {
       "name": "Priorities",
       "sentence": "The warning path runs at fixed real-time priorities, above the stereo and the AI check.",
-      "status": "PLANNED",
-      "commit": "",
-      "log": ""
+      "status": "WIRED",
+      "evidence": [{ "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c2_replay.log" }]
+    },
+    {
+      "name": "Separate programs",
+      "sentence": "The stereo and the AI check are separate programs. Either one can crash and the warning keeps working.",
+      "status": "WIRED",
+      "evidence": [
+        { "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/classifier-green.log" },
+        { "commit": "b3f89df666cf2a184aed03a0ed1a1b32434ab440", "log": "evidence/target/c4-green.log" }
+      ]
     },
     {
       "name": "Our boot image",
-      "sentence": "The warning path starts from our own boot image, so it does not depend on the media disk.",
-      "status": "PLANNED",
-      "commit": "",
-      "log": ""
+      "sentence": "At power-on our own boot image starts the whole stack by itself: the warning path, the AI check, the stereo and the dash stream.",
+      "status": "WIRED",
+      "evidence": [
+        { "commit": "38c9842fe8a70894a43843a92c599f5bbf415385", "log": "evidence/target/doctor-green.log" },
+        { "commit": "7c7082948c1995b60989437e24f558b9803b1108", "log": "evidence/boot/cold-boot-stack.log" }
+      ]
     },
     {
       "name": "SLM restart",
-      "sentence": "The System Launch Monitor starts a crashed listener or stereo again, with a new process ID.",
+      "sentence": "The System Launch Monitor starts a crashed listener again, with a new process ID.",
+      "status": "WIRED",
+      "evidence": [{ "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4", "log": "evidence/target/c3-green.log" }]
+    },
+    {
+      "name": "Dash stream",
+      "sentence": "Our own bridge on QNX sends the warning state to the dash and the phones. The drive on the home page is what it sent.",
+      "status": "WIRED",
+      "evidence": [{ "commit": "c947bffc39326d778411bece6c10b3a0f77af22c", "log": "evidence/target/c5-green.log" }]
+    },
+    {
+      "name": "Network gate with dropped abilities",
+      "sentence": "A gate will check each frame of sound from the Mac before the mic takes it, running with its QNX abilities dropped. It is not in the boot image yet.",
       "status": "PLANNED",
-      "commit": "",
-      "log": ""
+      "evidence": []
     }
   ]
 }
