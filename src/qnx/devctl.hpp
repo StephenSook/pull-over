@@ -26,9 +26,11 @@ inline int check_devctl(const resmgr_context_t* ctp, const io_devctl_t* msg, std
     return ENOTSUP;
   }
   // Lengths must match exactly: the client's declared data is the command's size (the larger
-  // of what it sends and what it gets back), and it sent exactly the header and that data.
+  // of what it sends and what it gets back).
   if (msg->i.nbytes != (in > out ? in : out)) return EINVAL;
-  if (static_cast<std::size_t>(ctp->info.srcmsglen) != sizeof msg->i + msg->i.nbytes) return EINVAL;
+  // And the whole message the client sent was received (a read-only command sends only the
+  // header; a command with input sends the header and its data).
+  if (ctp->info.srcmsglen != ctp->info.msglen) return EINVAL;
   const std::size_t have = ctp->size >= sizeof msg->i ? ctp->size - sizeof msg->i : 0;
   if (have < in) return EBADMSG;
   const std::size_t head = sizeof msg->i > sizeof msg->o ? sizeof msg->i : sizeof msg->o;
