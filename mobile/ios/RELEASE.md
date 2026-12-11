@@ -7,11 +7,11 @@ Status on 11 Dec 2026: the build is archived, exported and checked. It is **not 
 | Item | Value |
 |---|---|
 | Version and build | 0.1.0 (1) |
-| Code | commit `e749cd1` on `lane/ios-release`. Later commits change only the screenshot test and this file |
-| Archive | `~/dev/_release/pull-over/PullOver-0.1.0-1.xcarchive` (this Mac only, not in the repo), created 11 Dec 2026 00:25 EST |
-| App Store IPA | `~/dev/_release/pull-over/export-appstore/PullOver.ipa`, 1,821,312 bytes, SHA-256 `e914caf322403dc3d41ed29d11633d4f0e32b62138a3a3dd18291460bb49d1a1` |
+| Code | commit `e07d8dc` on `lane/ios-release`. Later commits change only this file |
+| Archive | `~/dev/_release/pull-over/PullOver-0.1.0-1.xcarchive` (this Mac only, not in the repo), created 11 Dec 2026 00:55 EST |
+| App Store IPA | `~/dev/_release/pull-over/export-appstore/PullOver.ipa`, 1,820,751 bytes, SHA-256 `498da8865e6db4e1bc2cad55fc130d48ff2da46317e11a80d2ce6482a402e439` |
 | Development IPA, same archive | `~/dev/_release/pull-over/export-development/PullOver.ipa` (for a physical iPhone; its executable without the signature is byte-identical to the App Store one) |
-| Toolchain | Xcode 27.2 (27B52), iOS 27.2 SDK, minimum iOS 18.0, arm64 |
+| Toolchain | Xcode 27.2 (27B52), iOS 27.2 SDK, minimum iOS 18.0, arm64, iPhone only (`UIDeviceFamily` [1] in the app and the extension) |
 | Signing | Apple Distribution (team Y8XVCMLQCZ), "iOS Team Store Provisioning Profile" for the app and the Live Activity extension. Entitlements: time-sensitive notifications; `get-task-allow` false |
 | Bundle ids | `com.stephensookra.pullover`, `com.stephensookra.pullover.LiveActivity` (both registered by Xcode on 11 Dec 2026) |
 
@@ -36,7 +36,8 @@ xcodebuild -exportArchive -archivePath PullOver-0.1.0-1.xcarchive -exportPath ex
 - No bundled crypto: no OpenSSL or BoringSSL strings, no CommonCrypto or SecKey imports in the app or the extension. The app speaks plain HTTP on the local network and keeps the pairing code in the Keychain (`SecItem*` only).
 - No debug code: none of the `-po-` launch arguments, `DebugLaunch` or the in-app Live Activity gallery is in the binary.
 - The only URLs in the binary are the privacy policy and the support page.
-- `codesign --verify --deep --strict` passes.
+- `codesign --verify --deep --strict` passes on this Mac.
+- `UIDeviceFamily` is [1] (iPhone) in the app and the extension. An earlier archive said [1, 2]; fixed in 2930734.
 
 ## 2. Before Stephen uploads
 
@@ -72,7 +73,7 @@ Write nothing in the listing that the fact sheet does not support. In particular
 | Marketing URL | Leave empty, or the project site when it is live |
 | Copyright | 2026 Stephen Sookra |
 | App Privacy | Data Not Collected |
-| Content rights | No third-party content (the fonts are SIL OFL 1.1 with their licence files in the app; the demo drive is our own recording) |
+| Content rights | Yes, it contains third-party content, and you have the rights: two fonts (Barlow Condensed, Inter Tight) under SIL OFL 1.1, with their licence files in the app. The demo drive is our own recording |
 | Export compliance | Answered by `ITSAppUsesNonExemptEncryption` = NO in the Info.plist, so App Store Connect does not ask. The app uses only encryption built into iOS (no HTTPS of its own at all) |
 | Sign-in | Not required |
 
@@ -98,12 +99,12 @@ The car computer decides every warning. The app only shows its decision:
 - SIREN fills the screen, with the side to pull over to as the biggest words.
 - A strong haptic pattern on the siren screen.
 - A Live Activity on the Lock Screen and in the Dynamic Island during a drive.
-- A log of each siren, kept on this phone only.
-- If the link to the car drops, the screen says so at once and tells you to watch the dash.
+- A log of each siren, stored on your phone and never sent to us.
+- If the link to the car drops, the screen shows LINK LOST and tells you to watch the dash.
 
-No car? Tap Play demo drive. It plays a recording of the car computer's own warnings from a test run (QNX 8.0 in QEMU on a Mac, with sound from files, not a microphone). Every screen says REPLAY while it plays.
+No car? Tap Play demo drive. It plays a recording of the car computer's own warnings from a test run (QNX 8.0 in QEMU on a Mac, with sound from files, not a microphone). The app labels it REPLAY while it plays.
 
-Pair with the car computer by scanning the code on its dash, or by typing its address on your local network. No account and no cloud: the app talks only to the car computer you pair with.
+Pair with the car computer by scanning the code on its dash, or by typing its address on your local network. No account and no cloud: the app talks only to the car computer address you give it.
 
 Prototype, not for real-world use. Pull Over has never been fitted to a vehicle. It is advisory: it does not replace your eyes, your mirrors or the rules of the road. Do not handle your phone while you drive.
 
@@ -120,8 +121,8 @@ Pull Over shows the warning state of a prototype car computer (for Deaf and hard
 To review the main flow without a car:
 1. Open the app. On the Live tab, tap Play demo drive.
 2. Allow or decline notifications (either works).
-3. The demo plays a recording of the car computer's own warnings from a test run. Every screen shows the REPLAY and "Recorded QNX run" labels. About 12 seconds in, SIREN fills the screen with PULL OVER RIGHT. Later the stereo process is stopped and the same siren is shown again. The demo ends by itself after about 40 seconds and says "Demo drive finished".
-4. During the demo, tap Details to see where the recording came from. End demo stops it at any time.
+3. The demo plays a recording of the car computer's own warnings from a test run. Every app screen shows the REPLAY and "Recorded QNX run" labels; the Lock Screen Live Activity shows REPLAY. About 12 seconds in, SIREN fills the screen with PULL OVER RIGHT. Later the stereo process is stopped and the same siren is shown again. The demo ends by itself after about 40 seconds and says "Demo drive finished".
+4. During the demo, tap Details to see where the recording came from. End demo stops it between full-screen warnings.
 5. The Log tab lists each siren from the demo, labelled REPLAY. Swipe to delete, or Delete all.
 6. Settings shows the alert permissions, the privacy policy and "Feel the siren pattern" (haptics).
 
@@ -136,7 +137,7 @@ Contact for App Review: Stephen's name, email and phone in international format 
 
 ## 4. Screenshots
 
-Taken from this build (Debug, same code as the archive) by `PullOverUITests/AppStoreScreenshots.swift`, which waits for each state of the real demo drive and then takes the screenshot. Kept outside the repo in `~/dev/_release/pull-over/screenshots/`.
+Taken from this build (Debug, same code as the archive, commit `e07d8dc`) by `PullOverUITests/AppStoreScreenshots.swift`, which waits for each state of the real demo drive and then takes the screenshot. Kept outside the repo in `~/dev/_release/pull-over/screenshots/`.
 
 | File | 6.9-inch (1320 x 2868, iPhone 18 Pro Max) | 6.5-inch (1284 x 2778, iPhone 14 Plus) |
 |---|---|---|
@@ -148,9 +149,9 @@ Taken from this build (Debug, same code as the archive) by `PullOverUITests/AppS
 | `06-settings.png`: Settings | yes | yes |
 | `07-drive-log.png`: the drive log after the demo, each siren labelled REPLAY | yes | yes |
 
-Suggested order for the listing: 03, 04, 01, 02, 07, 05. The app is iPhone only, so no iPad screenshots are needed.
+Suggested order for the listing: 03, 04, 01, 02, 07, 05. The app is iPhone only (`UIDeviceFamily` [1]), so no iPad screenshots are needed.
 
-Three screenshots (02, 03, 04) show "Sound age" in milliseconds as the car computer reported it in the recording. The fact sheet keeps millisecond figures from the QEMU runs out of public material; leave 02 out, or decide that the figure is acceptable on a screenshot.
+Screenshots 02, 03 and 04 show "Sound age" in milliseconds, and 05 shows "In this state", as the car computer reported them in the recording (the web dash shows the same fields). The fact sheet keeps millisecond figures from the QEMU runs out of public material, so decide before upload: use only 01, 06 and 07, or accept these figures on screenshots (the app shows them in the demo either way).
 
 To take them again:
 
@@ -163,19 +164,19 @@ xcrun xcresulttool export attachments --path <result>.xcresult --output-path <fo
 
 ## 5. Pre-submission audit
 
-Checked against the pre-submission checklist on 11 Dec 2026. 53 items: PASS 30, FAIL then FIXED 4 (items 2, 7, 9 and 21; item 21 is fixed by item 2's change), N/A 12, OPEN 7 (decisions or steps for Stephen).
+Checked against the pre-submission checklist on 11 Dec 2026, then checked again after a Codex claims audit of this file and PRIVACY.md. 56 items: PASS 27, FAIL then FIXED 7 (items 2, 3, 7, 9, 20, 21 and 54; item 21 is fixed by item 2's change), N/A 11, ACCEPTED 1, OPEN 10 (decisions or steps for Stephen).
 
 | # | Item | Result | Evidence |
 |---|---|---|---|
 | 1 | Clean install, signed out, first minute | PASS | `ReviewerPathUITests.testColdLaunchOffersTheDemoDriveAndSaysPrototype` on three simulators |
 | 2 | Main feature works with no account and no car | FIXED | was a PLACEHOLDER replay; now the recorded QNX run (aeef39a); `DemoDriveTests`, demo UI tests |
-| 3 | Demo shows its source and never LIVE | PASS | `ReplayFile.parse` sets REPLAY on every object (`Replay.swift:42`); chips "REPLAY", "Recorded QNX run"; Details "Replay source" |
+| 3 | Demo shows its source and never LIVE | FIXED | `ReplayFile.parse` sets REPLAY on every object (`Replay.swift`); every app screen shows "REPLAY" and "Recorded QNX run"; the Lock Screen Live Activity shows REPLAY; the minimal Dynamic Island draws only the shape (REPLAY is in its VoiceOver label). Demo drive-log rows showed "Link live"; they now show no link status (4359b98) |
 | 4 | Backend live for the review window | N/A | no backend; the demo is bundled; pairing is local network only |
 | 5 | Review notes with the tap path | PASS | section 3 |
 | 6 | App Review contact phone (+1 ...) | OPEN | Stephen fills it in |
 | 7 | Privacy manifest, required-reason APIs | FIXED | was missing; `PullOver/PrivacyInfo.xcprivacy` (4fd071f); `ReleaseConfigTests` scans the shipped sources |
-| 8 | Privacy label matches runtime, every SDK | PASS | no third-party SDKs; data stays on the phone; "Data Not Collected" |
-| 9 | Privacy policy reachable inside the app | FIXED | Settings, Privacy card (081b793); UI test |
+| 8 | Privacy label matches runtime, every SDK | PASS | no third-party SDKs; nothing is sent to the developer; "Data Not Collected" |
+| 9 | Privacy policy reachable inside the app | FIXED | Settings, Privacy card (081b793); the UI test finds the link. The page opens only after the PR merges (item 10) |
 | 10 | Privacy policy URL in App Store Connect | OPEN | opens after the PR merges to main |
 | 11 | Support URL with a real contact | OPEN | GitHub issues; Stephen may prefer an email address |
 | 12 | Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false (`Info.plist`); binary has no bundled crypto (section 1) |
@@ -186,8 +187,8 @@ Checked against the pre-submission checklist on 11 Dec 2026. 53 items: PASS 30, 
 | 17 | Pre-permission screens use Continue, never Allow | N/A | the app has none |
 | 18 | ATS | PASS | `NSAllowsLocalNetworking` only; no arbitrary loads (`ReleaseConfigTests`) |
 | 19 | Bonjour services | N/A | no Bonjour; the address is scanned or typed |
-| 20 | Screenshots from this build, every device family | PASS | section 4; iPhone only (`TARGETED_DEVICE_FAMILY` 1) |
-| 21 | No placeholder text or files | FIXED with item 2 | no PLACEHOLDER resource (`DemoDriveTests.noPlaceholderReplayIsBundled`) |
+| 20 | Screenshots from this build, every device family | FIXED | the earlier IPA declared iPhone and iPad (`UIDeviceFamily` [1, 2]), which needs iPad screenshots; every target is iPhone only now (2930734, `ReleaseConfigTests.everyTargetIsIPhoneOnly`); iPhone screenshots in section 4 |
+| 21 | No placeholder text or files | FIXED with item 2 | no placeholder replay and no placeholder words on the shipped demo path (`DemoDriveTests.noPlaceholderReplayIsBundled`). The code still holds the labels it would show for a placeholder replay; none is bundled |
 | 22 | App name 30 characters or fewer | PASS | "Pull Over", 9; no app of that name found in the US store search |
 | 23 | No mention of another platform | PASS | no "Android" in the app or the listing text |
 | 24 | No hidden or remote-enabled features | PASS | `DebugLaunch` is `#if DEBUG`; no debug strings in the release binary |
@@ -197,35 +198,38 @@ Checked against the pre-submission checklist on 11 Dec 2026. 53 items: PASS 30, 
 | 28 | User-generated content | N/A | none |
 | 29 | Distribution build settings | PASS | Release, Xcode 27.2, iOS 27.2 SDK, `get-task-allow` false, distribution-signed, `codesign --verify` passes |
 | 30 | The exact archived build on a physical iPhone (HR260) | OPEN | see section 6 |
-| 31 | VoiceOver labels | PASS | warning screen reads one sentence per state (`WarningBoard.swift`, `main`); chip rows and buttons labelled; UI tests find every control by its label |
+| 31 | VoiceOver labels | PASS | the warning is one VoiceOver element with the state word, action, line and notices (`WarningBoard.swift`, `main`); chip rows and buttons are labelled; the UI tests reach the controls they use (Play demo drive, Details, Close, End demo drive, Pair with a car, Car address, Check and pair, Cancel, Settings, Privacy policy, Get help) by their labels |
 | 32 | Dynamic Type | PASS | brand screens use the type scale; the warning screen scales its small text up to a cap (`BoardMetrics.textScale`) |
 | 33 | Never colour alone | PASS | every state has a word, a shape and a tone (`WarningBoard.swift` header, `StateShapes.swift`) |
 | 34 | Reduce Motion | PASS | the alert frame is solid and the launch curtain is skipped |
-| 35 | No medical or safety certification claim | PASS | none in the app or the listing; "Advisory, not a safety system" only |
+| 35 | No medical or safety certification claim | PASS | none in the app or the listing |
 | 36 | "Prototype, not for real-world use" visible | PASS | Live tab, Settings; short form on every warning screen; UI tests |
-| 37 | Icon has no alpha | PASS | 1024 px RGB, no alpha channel |
-| 38 | Content rights | PASS | fonts SIL OFL 1.1 with licence files; our own recording |
+| 37 | Icon has no alpha | PASS | the default and dark 1024 px icons are RGB with no alpha channel; the tinted variant has alpha, as tinted icons do |
+| 38 | Content rights | PASS | answer Yes (third-party content, with rights): two SIL OFL 1.1 fonts with their licence files; the recording is our own |
 | 39 | Age rating | PASS | 4+ (no restricted content) |
 | 40 | Empty, loading and error states | PASS | "No sirens yet"; pairing "No answer" and "Pairing refused"; LINK LOST and LINK ERROR screens |
 | 41 | Denied permissions | PASS | camera off: type the address; notifications and Live Activity off: shown in Settings |
-| 42 | Lock, app switch, lost connection | PASS (with a stated limit) | link loss is shown at once; iOS suspends the app soon after it leaves the screen (README, Limits) |
-| 43 | Oldest supported OS | N/A | minimum iOS 18.0; no iOS 18 simulator on this Mac; lowest tested is iOS 26.5 (iPhone 16e) |
+| 42 | Lock, app switch, lost connection | PASS (with a stated limit) | LINK LOST after 1.5 s of silence (`LinkMonitor.silenceLimitMs`), with "Watch the dash"; iOS suspends the app soon after it leaves the screen (README, Limits) |
+| 43 | Oldest supported OS | OPEN | minimum iOS 18.0; no iOS 18 simulator on this Mac; the lowest tested is iOS 26.5 (iPhone 16e). Install an iOS 18 runtime and run `ReviewerPathUITests`, or raise the deployment target |
 | 44 | Third-party SDK privacy manifests and signatures | N/A | no third-party SDKs |
 | 45 | Social media capability question | N/A | answer No |
-| 46 | iPad | N/A | iPhone only; runs in compatibility mode |
+| 46 | iPad | N/A | iPhone only (`UIDeviceFamily` [1]); on an iPad it runs as an iPhone app |
 | 47 | EU trader status (DSA) | OPEN | Stephen answers in App Store Connect |
 | 48 | Background modes | N/A | none declared; a short background task only |
-| 49 | Unused permission requests | PASS (minor) | the notification request also asks for badge, which the app never sets (`AlertNotifier.swift`); harmless, left as is |
+| 49 | Unused permission requests | ACCEPTED | the notification request also asks for badge, which the app never sets (`AlertNotifier.swift`). It adds no prompt of its own; left as is for this build |
 | 50 | Live Activity | PASS | `NSSupportsLiveActivities`; ends at drive end and on launch |
 | 51 | Guideline 2.2 and 1.4 risk | OPEN, see section 7 | |
 | 52 | Plain words, no em dashes, no curly quotes on screen | PASS | `PresenterTests.noDashesOrCurlyQuotesAnywhere`, `DemoDriveTests` |
 | 53 | Source NONE ("No input") from the car | PASS | contract vector `source_none` (aef87af) |
+| 54 | Privacy policy matches the code | FIXED | five statements corrected after a Codex claims audit: backups, the code sent to the car, Keychain after deletion, what works without each permission, what the log stores (e07d8dc) |
+| 55 | Fact sheet: millisecond figures from the recording | OPEN | the demo shows "Sound age" and Details "In this state" as recorded, as the dash does; screenshots 02 to 05 show them (section 4) |
+| 56 | Fact sheet: "safety system" | OPEN | every warning screen says "Prototype. Advisory, not a safety system." (the shared dash string, `Presenter.prototypeLine`); the never-say list names "safety system". The listing avoids it. Stephen decides whether the negated form stays in the app |
 
 ## 6. Physical iPhone
 
 - 11 Dec 2026 00:12 EST: the development re-export of an earlier archive of this branch installed on Stephen's iPhone 17 Pro (iOS 27.2.1, over the local network) with no earlier copy of the app, cold-launched, and was still running 8 s later (app and Live Activity extension processes both up).
-- 00:45 EST: the development re-export of **this** archive installed cleanly after the earlier copy was removed (no saved data). Its launch was refused because the phone was locked ("Locked", then "RequestDenied").
-- To finish (and only then add "iPhone 17 Pro, iOS 27.2.1" to the Tested line of the review notes): unlock the iPhone, open Pull Over, tap Play demo drive, watch it reach SIREN and "Demo drive finished", and feel the haptic pattern. Not yet checked on a physical iPhone: haptics feel, camera scanning, the Lock Screen alert, the Dynamic Island, the local network prompt, and any link to the car computer.
+- 01:00 EST: the development re-export of **this** archive (its executable without the signature is byte-identical to the App Store IPA's) installed cleanly after the earlier copy was removed, so there is no saved data. Its launch was refused because the phone was locked ("Locked", "RequestDenied"; tried four times between 00:45 and 01:00).
+- To finish: unlock the iPhone, open Pull Over, tap Play demo drive, watch it reach SIREN and "Demo drive finished", and feel the haptic pattern. Record the result here. Not yet checked on a physical iPhone: haptics feel, camera scanning, the Lock Screen alert, the Dynamic Island, the local network prompt, and any link to the car computer. The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
 
 ## 7. Review risks
 

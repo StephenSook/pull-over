@@ -11,7 +11,7 @@ A second sense for the driver. The car computer (QNX) decides every warning. The
 - **Live Activity and Dynamic Island** show the state word, shape and sound age during a drive. If the app stops updating, the activity says "NOT UPDATING. Open Pull Over. Watch the dash." in the grey link tone instead of an old state.
 - **Drive log** (SwiftData, on this phone only): each siren with start time, duration, pattern, source and whether the link stayed live. Swipe to delete, or Delete all.
 - **Settings** sends the pull-over side as a request (`POST /settings`) and shows the car computer's answer, including a refusal.
-- **Demo drive** plays the bundled recording of a real QNX run through the same code path as a live drive. Every screen shows the REPLAY and "Recorded QNX run" chips while it runs.
+- **Demo drive** plays the bundled recording of a real QNX run through the same code path as a live drive. Every app screen shows the REPLAY and "Recorded QNX run" chips while it runs; the Live Activity shows REPLAY, and the drive log shows no link status for a replay.
 
 ## Design
 
@@ -29,7 +29,7 @@ The app follows the shared design reference, `web/DESIGN.md` (matched at commit 
 
 `PullOver/Resources/wow-siren-under-music.jsonl` is the dash stream of one real run of the car computer (QNX 8.0 in QEMU on a Mac, 11 Dec 2026 04:07 UTC), saved as the Mac received it from the bridge's `GET /state`. It is `evidence/replays/wow-siren-under-music.jsonl` from commit `7395026` (the run on the image with the SIREN and CLEARING hold), byte for byte; `DemoDrive.sha256` in `PullOverCore` pins it and a test checks the bundled file against it. No sound in that run came from a microphone: songs we generated for the test, played by the stereo process and mixed into the microphone input in software, and a recorded ambulance siren mixed 6 dB under one of those songs, replayed inside the guest. Partway through, the stereo process is killed and the same siren clip still raises SIREN.
 
-The player sets `source` to REPLAY on every object as it reads them. This matters for this file: its first four objects say `"source": "LIVE"` although nothing live was connected (a label defect on the QNX side), and they are never shown as LIVE. Every other field is shown as the car computer sent it: after the stereo is killed, `ref` still reads OK and `procs` still lists the stereo's old pid until just after the second clip starts. Every screen shows the REPLAY and "Recorded QNX run" chips while the demo plays, the demo card says where the recording came from, and Details lists the source. The drive ends on its own after the second warning.
+The player sets `source` to REPLAY on every object as it reads them. This matters for this file: its first four objects say `"source": "LIVE"` although nothing live was connected (a label defect on the QNX side), and they are never shown as LIVE. Every other field is shown as the car computer sent it: after the stereo is killed, `ref` still reads OK and `procs` still lists the stereo's old pid until just after the second clip starts. Every app screen shows the REPLAY and "Recorded QNX run" chips while the demo plays (the Live Activity shows REPLAY), the demo card says where the recording came from, and Details lists the source. The drive ends on its own after the second warning.
 
 ## Build and test
 
