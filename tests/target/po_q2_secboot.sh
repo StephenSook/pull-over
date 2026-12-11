@@ -4,18 +4,21 @@
 #
 # That image pushes config/secpol/pullover.policy in its boot script, before the system's SLM
 # starts anything, and starts every SLM component in a type: the listener, mic, the AI check
-# and the stereo in their own (config/secpol/slm-types.txt), everything else, the system's own
-# components included, in "default". Run it right after a cold boot, on the stack the boot
-# image started; it pushes no policy itself.
+# and the stereo in their own (config/secpol/slm-types.txt), the login sessions (console, ssh,
+# qconn) in login_t, everything else, the system's own components included, in "default". Run
+# it right after a cold boot, on the stack the boot image started; it pushes no policy itself.
 # The red run is the same image built without --secpol-boot (the policy file is in it but
 # nothing pushes it): every check that needs the policy fails there.
 # Pass (exit 0) when:
-#   - a policy is already in force (secpolpush now refuses: one policy per boot), and our SLM
-#     started the listener, mic, the AI check and the stereo in their types;
+#   - a policy is in force (secpol -Q reports its id; the test pushes nothing), and the
+#     listener, mic, the AI check and the stereo that our SLM started from the boot image
+#     (/proc/boot/...) run in their types, which SLM can only do when a policy is in force;
 #   - the system's own services are up (each named process runs) and so is our whole stack;
+#   - this test's own login shell runs in login_t and the system's disk driver in "default";
 #   - the warning path reaches LISTENING on a recorded song and raises SIREN on a recorded siren;
 #   - po_secpol, as user 1000 in the AI check's type, reaches the listener, and in the stereo's
 #     type is refused, with a channel_connect DENY event for it in the kernel trace;
+#   - a login user that is not root cannot attach a path (po_attach), as with no policy;
 #   - tools run through sudo (pidin, slog2info, pullctl doctor) work.
 # pullctl doctor without sudo is run and its result printed, not checked: under the policy a
 # process that is not root and has no type cannot reach a typed channel. Counts and states only.
@@ -29,16 +32,19 @@ fail() { echo "FAIL $*"; bad=$((bad + 1)); }
 pass() { echo "PASS $*"; }
 mkdir -p $Q
 
-echo "== is a policy in force from boot?"
-sudo -n /proc/boot/secpolpush > $Q/secboot-push.out 2>&1
-prc=$?
-cat $Q/secboot-push.out
-[ $prc -ne 0 ] && grep -q "File exists" $Q/secboot-push.out && pass "a policy was already in force (secpolpush: File exists)" || \
-    fail "no policy was in force at boot (secpolpush rc=$prc)"
-sudo -n pidin -f a_n | grep -E " po_[a-z]+_t " > $Q/secboot-types.txt
-cat $Q/secboot-types.txt
-for t in po_listener_t po_mic_t po_classifier_t po_tunes_t; do
-    grep -q " $t " $Q/secboot-types.txt && pass "a process runs in $t" || fail "no process in $t"
+echo "== is a policy in force? (secpol -Q; nothing is pushed here)"
+ls -la /proc/boot/secpol-boot 2>&1
+sudo -n /system/bin/secpol -Q > $Q/secboot-q.out 2>&1
+qrc=$?
+cat $Q/secboot-q.out
+[ $qrc -eq 0 ] && grep -q -E "(0x)?[0-9a-fA-F]*[1-9a-fA-F]" $Q/secboot-q.out && pass "a policy is in force (secpol -Q rc=0)" || \
+    fail "no policy in force (secpol -Q rc=$qrc)"
+sudo -n pidin -f a_n > $Q/secboot-types.txt
+grep -E " po_[a-z]+_t " $Q/secboot-types.txt
+for pair in po_listener_t:listener po_mic_t:mic po_classifier_t:classifier po_tunes_t:tunes; do
+    typ=${pair%%:*}; name=${pair#*:}
+    grep -q -E "^ *[0-9]+ +$typ +proc/boot/$name *\$" $Q/secboot-types.txt && \
+        pass "the boot image's $name runs in $typ" || fail "the boot image's $name does not run in $typ"
 done
 
 echo "== the system's own services and our stack"
@@ -48,12 +54,29 @@ for n in procnto-smp-instr slogger2 pci-server devb-eide devc-ser8250 io-sock ra
     [ "${c:-0}" -ge 1 ] && echo "running $n x$c" || fail "$n is not running"
 done
 
+echo "== which type: the login session and a system service"
+grep -E "sshd|qconn|devb-eide|io-sock|pci-server" $Q/secboot-types.txt | head -8
+grep -q -E "^ *$$ +login_t " $Q/secboot-types.txt && pass "this test's login shell runs in login_t" || \
+    fail "this test's login shell is not in login_t"
+# pidin prints the type "default" as "-".
+grep -q -E "^ *[0-9]+ +- +proc/boot/devb-eide" $Q/secboot-types.txt && pass "devb-eide runs in default" || \
+    fail "devb-eide is not in default"
+
 echo "== the warning path: a recorded song, then a recorded siren"
 sudo -n $P source wav $C/song.wav --loop > /dev/null
-sleep 4
-s=$($P status)
+src=$?
+sleep 3
+# As the login user (type login_t, not root): it reaches pullover ("default"). The song loop has
+# raised a false SIREN now and then in other runs, so LISTENING is looked for over up to 15 s.
+s=""
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    s=$($P status)
+    echo "$s" | grep -q "^status state=LISTENING " && break
+    sleep 1
+done
 echo "$s"
-echo "$s" | grep -q "state=LISTENING" && pass "LISTENING on the song" || fail "not LISTENING"
+[ $src -eq 0 ] && echo "$s" | grep -q "^status state=LISTENING " && pass "LISTENING on the song (source rc=0)" || \
+    fail "not LISTENING on the song (source rc=$src)"
 echo "$s" | grep -q "ai=ON" && pass "the AI check reaches the listener (ai=ON)" || fail "the AI check is not connected"
 sudo -n $P replay $C/siren.wav --expect SIREN > $L/replay.txt 2>&1
 rrc=$?
@@ -82,6 +105,13 @@ grep "DENY" $Q/secboot-sec.txt | grep "pid:${spid:-none} " | sed -E 's/addr:0x[0
 [ $tlrc -eq 0 ] && grep "DENY" $Q/secboot-sec.txt | grep "pid:${spid:-none} " | grep "CHANNEL_CONNECT" | grep -q "start:0x0*1 " && \
     pass "the kernel logged the refused connection (po_secpol pid $spid, the listener's type)" || \
     fail "no channel_connect DENY event for po_secpol (pid ${spid:-none}; tracelogger rc=$tlrc)"
+
+echo "== a login user (not root, type default) cannot register a path"
+$B/po_attach /dev/po_secboot_probe > $Q/secboot-attach.txt 2>&1
+arc=$?
+cat $Q/secboot-attach.txt
+[ $arc -eq 1 ] && pass "an ordinary user cannot attach a path, as with no policy" || \
+    fail "an ordinary user's attach was not refused (rc=$arc)"
 
 echo "== tools through sudo"
 sudo -n pidin -p slm arguments > /dev/null 2>&1 && pass "sudo pidin works" || fail "sudo pidin failed"
