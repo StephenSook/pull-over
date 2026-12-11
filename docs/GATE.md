@@ -58,3 +58,15 @@ any incomplete sample at that connection's end.
 The gate prints cumulative counters to stderr every 5 seconds. `frames_ok`
 counts frames that pass validation. Output drops have their own counters.
 `gaps` counts forward jumps.
+
+## QNX ability drop
+
+**UNTESTED ON QNX.** After binding both sockets, the QNX build asks
+`procmgr_ability()` to deny and lock all unlocked abilities in both domains.
+The gate starts serving only if the call succeeds. The host build logs that
+it skipped the call.
+
+The QNX build reads the flag values from the installed QNX 8.0 SDK header.
+The build script uses the SDK's x86_64 C compiler for that one constant.
+A guest run must verify that the gate can accept clients and forward PCM
+after the ability drop.

@@ -1,5 +1,7 @@
 #![deny(unsafe_code)]
 
+mod qnx;
+
 use pogate::frame::{DropReason, Event, Parser};
 use std::env;
 use std::fmt;
@@ -236,6 +238,7 @@ fn run(config: Config) -> io::Result<()> {
     let output = TcpListener::bind((Ipv4Addr::LOCALHOST, config.forward_port))?;
     input.set_nonblocking(true)?;
     output.set_nonblocking(true)?;
+    qnx::drop_abilities()?;
     log(format_args!(
         "ready listen={} forward={}",
         input.local_addr()?,
