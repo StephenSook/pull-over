@@ -65,6 +65,10 @@ sleep 3
 
 tp=$(po_pid tunes)
 echo "tunes pid=$tp"
+# This tunes' "a read failed" lines so far: the boot stack's tunes lives through a media repair,
+# so an earlier outage's line must not count for this one.
+fails() { sudo -n slog2info -b tunes 2>/dev/null | grep "tunes\.$tp " | grep -c "media: a read failed"; }
+f0=$(fails)
 echo "== before: what the stereo plays (32 blocks)"
 $B/po_refmon 32 > $L/refmon-before.txt
 cat $L/refmon-before.txt
@@ -91,9 +95,10 @@ cat $L/refmon-after.txt
 silent=$(grep '^refmon' $L/refmon-after.txt | field silent)
 [ "${silent:-0}" -ge 40 ] && pass "the music stopped: silent blocks=$silent of 48" || \
     fail "the music did not stop: silent blocks=${silent:-none} of 48"
-# Only this tunes' own lines (buffer tunes.<pid>): the slog2 buffers of earlier runs stay.
-sudo -n slog2info -b tunes 2>/dev/null | grep "tunes\.$tp " | grep -q "media: a read failed" && \
-    pass "this stereo (pid $tp) reported its media read failed" || fail "this stereo (pid $tp) did not report a failed media read"
+# Only this tunes' own lines (buffer tunes.<pid>), and only new ones since the kill.
+f1=$(fails)
+[ "${f1:-0}" -gt "${f0:-0}" ] && pass "this stereo (pid $tp) reported a failed media read after the kill ($f0 -> $f1)" || \
+    fail "this stereo (pid $tp) reported no new failed media read ($f0 -> $f1)"
 
 s1=$($P status)
 echo "$s1"
