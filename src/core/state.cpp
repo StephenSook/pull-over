@@ -79,16 +79,33 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
   const auto raise = std::max<std::size_t>(1, config.raise_blocks);
   const auto fast = std::clamp<std::size_t>(config.fast_raise_blocks, 1, raise);
   const auto clear = std::max<std::size_t>(1, config.clear_blocks);
-  const bool was_alert = current.state == AlertState::SIREN || current.state == AlertState::CLEARING;
+  const auto hold = std::clamp<std::size_t>(config.hold_blocks, 1, clear);
+  const AlertState before = current.state;
+  const bool was_alert = before == AlertState::SIREN || before == AlertState::CLEARING;
+  current.shown = increment_to(current.shown, hold);
   if (!silent && input.candidate) {
     current.candidates = increment_to(current.candidates, raise);
     current.negatives = 0;
     const auto required = input.classifier_hint && input.candidate_from_cabin ? fast : raise;
-    current.state = was_alert || current.candidates >= required ? AlertState::SIREN : AlertState::LISTENING;
+    if (was_alert) {
+      // Back to SIREN from CLEARING only once CLEARING has shown for `hold` blocks.
+      current.state = before == AlertState::SIREN || current.shown >= hold ? AlertState::SIREN : AlertState::CLEARING;
+    } else {
+      current.state = current.candidates >= required ? AlertState::SIREN : AlertState::LISTENING;
+    }
   } else {
     current.candidates = 0;
     current.negatives = was_alert ? increment_to(current.negatives, clear) : 0;
-    current.state = was_alert && current.negatives < clear ? AlertState::CLEARING : AlertState::LISTENING;
+    if (!was_alert || current.negatives >= clear) {
+      current.state = AlertState::LISTENING;
+    } else {
+      // SIREN holds through up to `hold - 1` misses in a row, then CLEARING.
+      current.state = before == AlertState::CLEARING || current.negatives >= hold ? AlertState::CLEARING
+                                                                                 : AlertState::SIREN;
+    }
+  }
+  if (current.state != before) {
+    current.shown = 0;
   }
   if (current.seen < tuning::kWarmupBlocks) {
     current.state = AlertState::INCONCLUSIVE;

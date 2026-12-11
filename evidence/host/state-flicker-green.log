@@ -1,0 +1,16 @@
+# test: host build (cmake, Release), all host tests including test_state_flicker
+# commit: the commit that adds this log (state machine hold, kHoldBlocks 8, kClearBlocks 16), on top of 8f2e74d
+# compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+# run 1: ctest --test-dir build-host --output-on-failure   rc: 0
+# run 2: ./build-host/test_state_flicker   rc: 0, no output (no failed checks)
+# ctest durations removed
+
+1/8 Test #1: fft ..............................   Passed
+2/8 Test #2: siren ............................   Passed
+3/8 Test #3: gate .............................   Passed
+4/8 Test #4: state ............................   Passed
+5/8 Test #5: state_flicker ....................   Passed
+6/8 Test #6: fusion ...........................   Passed
+7/8 Test #7: allocations ......................   Passed
+8/8 Test #8: replay ...........................   Passed
+100% tests passed out of 8
