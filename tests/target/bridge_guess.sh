@@ -3,8 +3,8 @@
 # clients, so all 16 connection slots are free).
 #   A. 10 wrong codes and the right code, all at once from separate connections: the right
 #      one is accepted (202). The 4-a-second limit of 88b555a answered it 429.
-#   B. 10 requests with no Authorization header, then the right code: accepted (202). A
-#      request without a code must not use up any limit.
+#   B. 10 requests with no Authorization header at once, then the right code inside the same
+#      second: accepted (202). A request without a code must not use up any limit.
 #   C. 20 connections that each send a wrong code and close at once, then a request with
 #      the right code inside that second: 503, the table is full. A connection that sent a
 #      wrong code keeps its slot for its whole 1 s hold even if the peer closes, so at most 16
@@ -58,10 +58,15 @@ print("A. right code among 10 wrong ones:", got["right"], "| wrong:", sorted({v 
 bad += "202" not in got["right"]
 time.sleep(2)
 
-for _ in range(10):
-    request(None)
+got = {}
+threads = [threading.Thread(target=lambda i=i: got.__setitem__(i, request(None))) for i in range(10)]
+for t in threads:
+    t.start()
+time.sleep(0.3)  # the 10 without a code are in; the right one follows inside the same second
 right = request(code)
-print("B. right code after 10 requests without a code:", right)
+for t in threads:
+    t.join()
+print("B. right code just after 10 requests without a code:", right, "| those:", sorted(set(got.values())))
 bad += "202" not in right
 time.sleep(2)
 
