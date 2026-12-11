@@ -1,54 +1,52 @@
 # test: tests/target/c4.sh  tag: green
-# started: 2026-12-10 21:05:32 EST
-# commit: 3556f8a (code under test clean)
+# started: 2026-12-10 21:42:20 EST
+# commit: b3f89df (code under test clean)
 # guest command: sh /tmp/po/tests/c4.sh
 # rc: 0
 
 == part 1: gate on, the song alone through the speaker path
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
 song /tmp/po/tunes/city-lights-siren_take1.wav: 742864 samples
-tunes pid=62803999 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
-status state=LISTENING block_state=LISTENING mic_seq=10561 pattern=none ref=OK ai=OFFLINE source=MIXED listener=62730275 mic=62730273 pullover=62681118 classifier=0 tunes=62803999 hints=0
-watch state=LISTENING block_state=LISTENING mic_seq=10562 pattern=none ref=OK ai=OFFLINE source=MIXED listener=62730275 mic=62730273 pullover=62681118 classifier=0 tunes=62803999 hints=0
-watch done samples=760 read_failures=0 siren_raises=0
-status state=LISTENING block_state=LISTENING mic_seq=11188 pattern=none ref=OK ai=OFFLINE source=MIXED listener=62730275 mic=62730273 pullover=62681118 classifier=0 tunes=62803999 hints=0
+tunes pid=81915935 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
+status state=LISTENING block_state=LISTENING mic_seq=15769 pattern=none ref=OK ai=OFFLINE source=MIXED listener=81842211 mic=81842210 pullover=81793054 classifier=0 tunes=81915935 hints=0
+watch state=LISTENING block_state=LISTENING mic_seq=15770 pattern=none ref=OK ai=OFFLINE source=MIXED listener=81842211 mic=81842210 pullover=81793054 classifier=0 tunes=81915935 hints=0
+watch done samples=759 read_failures=0 siren_raises=0
+status state=LISTENING block_state=LISTENING mic_seq=16396 pattern=none ref=OK ai=OFFLINE source=MIXED listener=81842211 mic=81842210 pullover=81793054 classifier=0 tunes=81915935 hints=0
 -- tunes log
 part 1 siren_raises=0 ref_ok_seen=1 -> rc=0
 == part 2: REFGATE=0, the same song
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
 song /tmp/po/tunes/city-lights-siren_take1.wav: 742864 samples
-tunes pid=63344671 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
-status state=CLEARING block_state=CLEARING mic_seq=11241 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11241 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=LISTENING block_state=LISTENING mic_seq=11242 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11555 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11556 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11564 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11567 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11572 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11573 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11577 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11578 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11579 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11581 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11584 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11587 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11592 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11593 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11598 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11599 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=LISTENING block_state=LISTENING mic_seq=11608 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11683 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11684 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11686 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11697 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11699 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11702 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11705 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11706 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch state=LISTENING block_state=LISTENING mic_seq=11715 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
-watch done samples=761 read_failures=0 siren_raises=2
-status state=LISTENING block_state=LISTENING mic_seq=11868 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=63270947 mic=63270946 pullover=63221790 classifier=0 tunes=0 hints=0
+tunes pid=82456607 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
+status state=CLEARING block_state=CLEARING mic_seq=16450 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16451 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=LISTENING block_state=LISTENING mic_seq=16456 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16769 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16770 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16777 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16780 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16785 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16787 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16792 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16794 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16798 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16800 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16805 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16806 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16811 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16812 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=LISTENING block_state=LISTENING mic_seq=16821 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16896 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16897 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16899 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16910 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16912 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16916 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=SIREN block_state=SIREN mic_seq=16918 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=16919 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch state=LISTENING block_state=LISTENING mic_seq=16928 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
+watch done samples=758 read_failures=0 siren_raises=2
+status state=LISTENING block_state=LISTENING mic_seq=17078 pattern=none ref=NONE ai=OFFLINE source=MIXED listener=82382882 mic=82382883 pullover=82333726 classifier=0 tunes=0 hints=0
 -- tunes log
 duck on: the warning is up
 duck off
@@ -60,139 +58,128 @@ part 2 siren_raises=2 duck_seen=3 -> rc=0
 == part 3 (reported): gate on, a real siren clip plus the song
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
 song /tmp/po/tunes/city-lights-siren_take1.wav: 742864 samples
-tunes pid=63885343 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
-status state=SIREN block_state=SIREN mic_seq=11918 pattern=wail ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11918 pattern=wail ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11928 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11929 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11936 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11937 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11944 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11945 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11968 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11969 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=11991 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=11992 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12038 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12039 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12045 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12046 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12085 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12087 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12095 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12097 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12100 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12101 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12119 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12120 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12123 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12124 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12139 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12140 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12142 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12143 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12147 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12148 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12170 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12172 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12173 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12174 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12179 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12180 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12182 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12183 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12184 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12187 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12189 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12190 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12193 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12194 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12196 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12198 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12203 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12204 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12216 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12217 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12230 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12233 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12236 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12237 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12250 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12251 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12273 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12277 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12278 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12279 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12281 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12282 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12286 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12287 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12288 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12289 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12293 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12294 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12303 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12304 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12312 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12314 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12317 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12318 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12320 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12321 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12323 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12324 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12325 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12326 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12330 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12331 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12335 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12336 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12338 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12339 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12344 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12346 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12351 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12352 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12359 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12360 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12363 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12364 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12367 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12368 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12374 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12376 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12383 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12385 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12406 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12407 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12414 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12415 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12421 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12422 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12453 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12454 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12461 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12462 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12471 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12472 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12479 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12480 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12508 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12509 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12517 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12518 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12521 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12522 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12523 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12525 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12531 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12532 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12538 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=SIREN block_state=SIREN mic_seq=12539 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch state=CLEARING block_state=CLEARING mic_seq=12542 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
-watch done samples=766 read_failures=0 siren_raises=1
-status state=CLEARING block_state=CLEARING mic_seq=12549 pattern=none ref=OK ai=OFFLINE source=MIXED listener=63811618 mic=63811619 pullover=63762462 classifier=0 tunes=63885343 hints=0
+tunes pid=82997279 prio=12 set_fifo=0 uid=1000 songs=1 sink=none sink_thread=0
+status state=SIREN block_state=SIREN mic_seq=17128 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17129 pattern=wail ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17154 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17155 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17201 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17202 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17248 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17249 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17258 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17259 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17287 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17288 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17291 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17293 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17295 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17296 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17297 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17299 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17308 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17309 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17312 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17314 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17322 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17323 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17329 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17330 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17355 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17356 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17372 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17374 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17382 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17383 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17390 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17391 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17394 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17395 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17396 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17398 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17402 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17404 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17418 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17419 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17424 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17425 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17428 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17430 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17436 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17437 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17446 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17447 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17450 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17452 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17454 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17455 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17459 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17460 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17461 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17463 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17485 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17486 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17487 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17489 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17490 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17491 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17498 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17500 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17503 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17504 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17506 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17507 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17521 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17522 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17528 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17529 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17535 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17536 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17556 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17559 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17561 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17563 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17566 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17567 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17569 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17570 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17584 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17586 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17592 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17593 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17599 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17600 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17601 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17602 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17611 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17612 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17616 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17617 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17623 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17624 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17642 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17643 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17730 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17732 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17734 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17735 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17736 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17737 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17744 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17745 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17747 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17748 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=CLEARING block_state=CLEARING mic_seq=17751 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch state=SIREN block_state=SIREN mic_seq=17752 pattern=yelp ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
+watch done samples=758 read_failures=0 siren_raises=1
+status state=SIREN block_state=SIREN mic_seq=17759 pattern=none ref=OK ai=OFFLINE source=MIXED listener=82923554 mic=82923555 pullover=82874398 classifier=0 tunes=82997279 hints=0
 -- tunes log
 duck on: the warning is up
 part 3 siren_raises=1 (reported only)
-C4 verdict gate_on_rc=0 refgate0_rc=0 rc=0 (part 3 siren_raises=1, reported)
+== part 4: the stereo crashes (kill -9 tunes) while the siren clip plays
+killing tunes pid=83521567
+watch state=SIREN block_state=SIREN mic_seq=17822 pattern=yelp ref=LOST ai=OFFLINE source=REPLAY listener=83447843 mic=83447842 pullover=83398686 classifier=0 tunes=0 hints=0
+watch done samples=379 read_failures=0 siren_raises=1
+status state=SIREN block_state=SIREN mic_seq=18137 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=83447843 mic=83447842 pullover=83398686 classifier=0 tunes=0 hints=0
+part 4 tunes_gone=1 ref_lost_seen=1 siren_seen=1 -> rc=0
+C4 verdict gate_on_rc=0 refgate0_rc=0 stereo_crash_rc=0 rc=0 (part 3 siren_raises=1, reported)
