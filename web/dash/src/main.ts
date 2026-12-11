@@ -12,14 +12,9 @@ import {
 } from '../../shared/client';
 import { byId, byIdAs } from '../../shared/dom';
 import { mountDash } from '../../shared/render';
-import {
-  isPlaceholder,
-  parseReplay,
-  parseReplayIndex,
-  ReplayPlayer,
-  type ReplayEntry,
-} from '../../shared/replay';
-import { fmtAge, viewOf, type DashView, type Fact } from '../../shared/view';
+import { isPlaceholder, parseReplayIndex, type ReplayEntry } from '../../shared/replay';
+import { parseSteps, StepPlayer, stepObject } from '../../shared/steps';
+import { viewOf, type DashView, type Fact } from '../../shared/view';
 import {
   CODE_NEEDED,
   confirmBridge,
@@ -106,7 +101,7 @@ function renderLive(): void {
   const now = performance.now();
   show(viewOf(screenOf(client, now)));
   extraDetails = [
-    { k: 'Car address', v: cfg.bridge },
+    { k: 'Bridge address', v: cfg.bridge },
     { k: 'Link', v: client.link },
     { k: 'Link errors', v: String(client.errorCount) },
   ];
@@ -137,7 +132,7 @@ function startLive(): void {
 
 // ---- Replay mode -----------------------------------------------------------
 
-let player: ReplayPlayer | null = null;
+let player: StepPlayer | null = null;
 let replayEntry: ReplayEntry | null = null;
 let replayIndex: ReplayEntry[] = [];
 
@@ -160,16 +155,16 @@ function replayProblem(word: string, line: string): void {
 
 function renderReplay(): void {
   if (!player || !replayEntry) return;
-  const frame = player.frame;
-  if (!frame) return;
+  const s = player.step;
   const view = viewOf(
-    { kind: 'state', obj: frame.obj, sinceMs: player.sinceMs, lastKnown: null },
-    { placeholder: isPlaceholder(replayEntry), recordedSource: frame.recordedSource, origin: replayEntry.origin, replay: true },
+    { kind: 'state', obj: stepObject(s), sinceMs: 0, lastKnown: null },
+    { placeholder: isPlaceholder(replayEntry), recordedSource: s.source, origin: replayEntry.origin, replay: true, sound: s.sound },
   );
   if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
   show(view);
   rpToggle.textContent = player.playing ? 'Pause' : 'Play';
-  rpPos.textContent = `${fmtAge(player.positionMs)} of ${fmtAge(player.durationMs)}`;
+  // Step by step: the recorded times are not shipped, so the position is a step count.
+  rpPos.textContent = `Step ${player.index + 1} of ${player.steps.length}`;
   // The recorded `source` field is not shown raw: in the real run the first
   // objects say LIVE with nothing connected (a known bridge defect). The chips
   // above say what the sound was, from the replay list.
@@ -205,13 +200,19 @@ async function startReplay(): Promise<void> {
     replayProblem('NO REPLAY', `Could not load ${entry.file}.`);
     return;
   }
-  const parsed = parseReplay(text);
-  if (!parsed.ok) {
-    const first = parsed.errors[0];
-    replayProblem('REPLAY FILE ERROR', first ? `Line ${first.line}: ${first.error}.` : 'The file could not be read.');
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    replayProblem('REPLAY FILE ERROR', 'The file is not valid JSON.');
     return;
   }
-  player = new ReplayPlayer(parsed.frames);
+  const parsed = parseSteps(raw);
+  if (!parsed.ok) {
+    replayProblem('REPLAY FILE ERROR', `${parsed.error}.`);
+    return;
+  }
+  player = new StepPlayer(parsed.steps);
   player.loop = true;
   player.play(performance.now());
   renderReplay();
@@ -368,7 +369,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-side]')) {
 function showAddress(): void {
   const on = cfg.mode === 'live' && differsFromDefault(cfg.bridge, DEFAULT_BRIDGE);
   addrLine.hidden = !on;
-  addrLine.textContent = on ? `Car address: ${cfg.bridge}` : '';
+  addrLine.textContent = on ? `Bridge address: ${cfg.bridge}` : '';
 }
 
 function start(): void {

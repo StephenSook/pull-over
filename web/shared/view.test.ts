@@ -4,9 +4,10 @@ import { LATE_AFTER_MS as EVIDENCE_LATE_AFTER_MS } from '../site/src/evidence/co
 import type { Screen } from './client';
 import { parseStateObject, WARNING_STATES, type StateObject } from './protocol';
 import { GOOD } from './fixtures';
-import { parseReplay } from './replay';
+import { parseSteps, stepObject } from './steps';
 import {
   AI_OFFLINE_NOTICE,
+  REF_LOST_NOTICE,
   ALERT_PULSE_MS,
   announcementOf,
   fmtAge,
@@ -48,13 +49,17 @@ describe('a replay shows no time readings, only words', () => {
     }
   });
 
-  it('has no time reading on any frame of the shipped real run', () => {
-    const text = readFileSync(new URL('../site/public/evidence/replays/wow-siren-under-music.jsonl', import.meta.url), 'utf8');
-    const parsed = parseReplay(text);
-    if (!parsed.ok) throw new Error('replay');
-    for (const f of parsed.frames) {
-      const v = viewOf({ kind: 'state', obj: f.obj, sinceMs: f.obj.since_ms, lastKnown: null }, { replay: true, recordedSource: f.recordedSource, origin: 'QNX 8.0 in QEMU. Recorded sound, not a live mic' });
-      expect(allText(v), `seq ${f.obj.seq}`).not.toMatch(TIME_READING);
+  it('has no time reading on any step of the shipped real run', () => {
+    const raw = JSON.parse(readFileSync(new URL('../site/public/evidence/replays/wow-siren-under-music.steps.json', import.meta.url), 'utf8')) as unknown;
+    const parsed = parseSteps(raw);
+    if (!parsed.ok) throw new Error(parsed.error);
+    for (const s of parsed.steps) {
+      const v = viewOf(
+        { kind: 'state', obj: stepObject(s), sinceMs: 0, lastKnown: null },
+        { replay: true, sound: s.sound, recordedSource: s.source, origin: 'QNX 8.0 in QEMU. Recorded sound, not a live mic' },
+      );
+      expect(allText(v), `seq ${s.seq}`).not.toMatch(TIME_READING);
+      expect(v.facts).toContainEqual({ k: 'Sound', v: s.sound });
     }
   });
 
@@ -119,7 +124,7 @@ describe('SIREN', () => {
   it('says a trend only when one was measured', () => {
     expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'wail', trend: 'unknown' })).line).toBe('Wail.');
     expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'yelp', trend: 'closer' })).line).toBe('Yelp. Getting closer.');
-    expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'none', trend: 'unknown' })).line).toBe('Emergency vehicle near.');
+    expect(viewOf(stateScreen({ state: 'SIREN', pattern: 'none', trend: 'unknown' })).line).toBe('Siren detected.');
   });
 
   it('steps the alert frame no faster than 3 times per second', () => {
@@ -160,7 +165,9 @@ describe('labels and notices', () => {
     expect(viewOf(stateScreen({ source: 'LIVE' }), { origin: 'QNX 8.0 in QEMU' }).labels).toEqual([]);
   });
   it('shows the AI OFFLINE line in the words the protocol gives', () => {
-    expect(AI_OFFLINE_NOTICE).toBe('AI check offline. The sound check is still running.');
+    expect(AI_OFFLINE_NOTICE).toBe('AI check offline. The audio detector runs without it');
+    expect(REF_LOST_NOTICE).toBe('Stereo reference lost. Using unfiltered input');
+    expect(viewOf(stateScreen({ state: 'LISTENING' })).line).toBe('No siren warning.');
     expect(viewOf(stateScreen({ ai: 'OFFLINE', state: 'SIREN' })).notices).toContain(AI_OFFLINE_NOTICE);
     expect(viewOf(stateScreen({ ai: 'OFF' })).notices).toEqual([]);
   });

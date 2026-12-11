@@ -1,0 +1,125 @@
+{"t_ms": 0, "recv_utc": "2026-12-11T09:42:31.165571+00:00", "v": 1, "seq": 223927, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 64577, "age_ms": 64829, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 268, "recv_utc": "2026-12-11T09:42:31.433934+00:00", "v": 1, "seq": 223927}
+{"t_ms": 768, "recv_utc": "2026-12-11T09:42:31.933735+00:00", "v": 1, "seq": 223927}
+{"t_ms": 969, "recv_utc": "2026-12-11T09:42:32.134296+00:00", "v": 1, "seq": 223928, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 65677, "age_ms": 65929, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 1468, "recv_utc": "2026-12-11T09:42:32.633724+00:00", "v": 1, "seq": 223928}
+{"t_ms": 1868, "recv_utc": "2026-12-11T09:42:33.033340+00:00", "v": 1, "seq": 223928}
+{"t_ms": 2069, "recv_utc": "2026-12-11T09:42:33.234515+00:00", "v": 1, "seq": 223929, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 66777, "age_ms": 67030, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 2569, "recv_utc": "2026-12-11T09:42:33.734229+00:00", "v": 1, "seq": 223929}
+{"t_ms": 3067, "recv_utc": "2026-12-11T09:42:34.232627+00:00", "v": 1, "seq": 223929}
+{"t_ms": 3168, "recv_utc": "2026-12-11T09:42:34.333732+00:00", "v": 1, "seq": 223930, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 67877, "age_ms": 68130, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 3666, "recv_utc": "2026-12-11T09:42:34.831487+00:00", "v": 1, "seq": 223930}
+{"t_ms": 4067, "recv_utc": "2026-12-11T09:42:35.232567+00:00", "v": 1, "seq": 223930}
+{"t_ms": 4265, "recv_utc": "2026-12-11T09:42:35.430540+00:00", "v": 1, "seq": 223931, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 68976, "age_ms": 69228, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 4665, "recv_utc": "2026-12-11T09:42:35.830914+00:00", "v": 1, "seq": 223931}
+{"t_ms": 5066, "recv_utc": "2026-12-11T09:42:36.231684+00:00", "v": 1, "seq": 223931}
+{"t_ms": 5266, "recv_utc": "2026-12-11T09:42:36.432016+00:00", "v": 1, "seq": 223932, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 69978, "age_ms": 70230, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 5766, "recv_utc": "2026-12-11T09:42:36.931300+00:00", "v": 1, "seq": 223932}
+{"t_ms": 6263, "recv_utc": "2026-12-11T09:42:37.428580+00:00", "v": 1, "seq": 223932}
+{"t_ms": 6365, "recv_utc": "2026-12-11T09:42:37.530961+00:00", "v": 1, "seq": 223933, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 71077, "age_ms": 71330, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 6865, "recv_utc": "2026-12-11T09:42:38.030746+00:00", "v": 1, "seq": 223933}
+{"t_ms": 7364, "recv_utc": "2026-12-11T09:42:38.529237+00:00", "v": 1, "seq": 223933}
+{"t_ms": 7465, "recv_utc": "2026-12-11T09:42:38.630841+00:00", "v": 1, "seq": 223934, "boot_id": "67280714", "state": "NO_SOUND", "since_ms": 72178, "age_ms": 72430, "pattern": "none", "trend": "unknown", "ref": "LOST", "ai": "ON", "side": "right", "source": "NONE", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 0}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 7562, "recv_utc": "2026-12-11T09:42:38.728055+00:00", "v": 1, "seq": 223935, "boot_id": "67280714", "state": "INCONCLUSIVE", "since_ms": 72, "age_ms": 15, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 7963, "recv_utc": "2026-12-11T09:42:39.129024+00:00", "v": 1, "seq": 223936, "boot_id": "67280714", "state": "LISTENING", "since_ms": 27, "age_ms": 33, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 8363, "recv_utc": "2026-12-11T09:42:39.528786+00:00", "v": 1, "seq": 223936}
+{"t_ms": 8862, "recv_utc": "2026-12-11T09:42:40.027893+00:00", "v": 1, "seq": 223936}
+{"t_ms": 8963, "recv_utc": "2026-12-11T09:42:40.129107+00:00", "v": 1, "seq": 223937, "boot_id": "67280714", "state": "LISTENING", "since_ms": 1027, "age_ms": 9, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 9364, "recv_utc": "2026-12-11T09:42:40.529614+00:00", "v": 1, "seq": 223937}
+{"t_ms": 9863, "recv_utc": "2026-12-11T09:42:41.028685+00:00", "v": 1, "seq": 223937}
+{"t_ms": 10063, "recv_utc": "2026-12-11T09:42:41.228916+00:00", "v": 1, "seq": 223938, "boot_id": "67280714", "state": "LISTENING", "since_ms": 2128, "age_ms": 22, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 10562, "recv_utc": "2026-12-11T09:42:41.727698+00:00", "v": 1, "seq": 223938}
+{"t_ms": 10963, "recv_utc": "2026-12-11T09:42:42.128295+00:00", "v": 1, "seq": 223938}
+{"t_ms": 11162, "recv_utc": "2026-12-11T09:42:42.328092+00:00", "v": 1, "seq": 223939, "boot_id": "67280714", "state": "LISTENING", "since_ms": 3227, "age_ms": 33, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 11661, "recv_utc": "2026-12-11T09:42:42.826912+00:00", "v": 1, "seq": 223939}
+{"t_ms": 12062, "recv_utc": "2026-12-11T09:42:43.227294+00:00", "v": 1, "seq": 223939}
+{"t_ms": 12263, "recv_utc": "2026-12-11T09:42:43.428260+00:00", "v": 1, "seq": 223940, "boot_id": "67280714", "state": "LISTENING", "since_ms": 4328, "age_ms": 46, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 12760, "recv_utc": "2026-12-11T09:42:43.925951+00:00", "v": 1, "seq": 223940}
+{"t_ms": 13162, "recv_utc": "2026-12-11T09:42:44.327173+00:00", "v": 1, "seq": 223940}
+{"t_ms": 13262, "recv_utc": "2026-12-11T09:42:44.427923+00:00", "v": 1, "seq": 223941, "boot_id": "67280714", "state": "LISTENING", "since_ms": 5328, "age_ms": 22, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 13760, "recv_utc": "2026-12-11T09:42:44.926081+00:00", "v": 1, "seq": 223941}
+{"t_ms": 14261, "recv_utc": "2026-12-11T09:42:45.426492+00:00", "v": 1, "seq": 223941}
+{"t_ms": 14361, "recv_utc": "2026-12-11T09:42:45.526197+00:00", "v": 1, "seq": 223942, "boot_id": "67280714", "state": "LISTENING", "since_ms": 6427, "age_ms": 33, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 14760, "recv_utc": "2026-12-11T09:42:45.926123+00:00", "v": 1, "seq": 223942}
+{"t_ms": 15161, "recv_utc": "2026-12-11T09:42:46.326366+00:00", "v": 1, "seq": 223942}
+{"t_ms": 15360, "recv_utc": "2026-12-11T09:42:46.526139+00:00", "v": 1, "seq": 223943, "boot_id": "67280714", "state": "LISTENING", "since_ms": 7427, "age_ms": 9, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 15760, "recv_utc": "2026-12-11T09:42:46.926061+00:00", "v": 1, "seq": 223943}
+{"t_ms": 16260, "recv_utc": "2026-12-11T09:42:47.425282+00:00", "v": 1, "seq": 223943}
+{"t_ms": 16361, "recv_utc": "2026-12-11T09:42:47.526473+00:00", "v": 1, "seq": 223944, "boot_id": "67280714", "state": "LISTENING", "since_ms": 8428, "age_ms": 50, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 16858, "recv_utc": "2026-12-11T09:42:48.023453+00:00", "v": 1, "seq": 223944}
+{"t_ms": 17260, "recv_utc": "2026-12-11T09:42:48.425408+00:00", "v": 1, "seq": 223944}
+{"t_ms": 17459, "recv_utc": "2026-12-11T09:42:48.625022+00:00", "v": 1, "seq": 223945, "boot_id": "67280714", "state": "LISTENING", "since_ms": 9527, "age_ms": 61, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 17859, "recv_utc": "2026-12-11T09:42:49.025061+00:00", "v": 1, "seq": 223945}
+{"t_ms": 18359, "recv_utc": "2026-12-11T09:42:49.524404+00:00", "v": 1, "seq": 223945}
+{"t_ms": 18557, "recv_utc": "2026-12-11T09:42:49.723029+00:00", "v": 1, "seq": 223946, "boot_id": "67280714", "state": "LISTENING", "since_ms": 10626, "age_ms": 8, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 18959, "recv_utc": "2026-12-11T09:42:50.124451+00:00", "v": 1, "seq": 223946}
+{"t_ms": 19458, "recv_utc": "2026-12-11T09:42:50.623273+00:00", "v": 1, "seq": 223946}
+{"t_ms": 19558, "recv_utc": "2026-12-11T09:42:50.723499+00:00", "v": 1, "seq": 223947, "boot_id": "67280714", "state": "LISTENING", "since_ms": 11627, "age_ms": 49, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 19958, "recv_utc": "2026-12-11T09:42:51.123316+00:00", "v": 1, "seq": 223947}
+{"t_ms": 20359, "recv_utc": "2026-12-11T09:42:51.524458+00:00", "v": 1, "seq": 223947}
+{"t_ms": 20657, "recv_utc": "2026-12-11T09:42:51.822857+00:00", "v": 1, "seq": 223948, "boot_id": "67280714", "state": "LISTENING", "since_ms": 12727, "age_ms": 61, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 21058, "recv_utc": "2026-12-11T09:42:52.223358+00:00", "v": 1, "seq": 223948}
+{"t_ms": 21458, "recv_utc": "2026-12-11T09:42:52.623177+00:00", "v": 1, "seq": 223948}
+{"t_ms": 21657, "recv_utc": "2026-12-11T09:42:52.822495+00:00", "v": 1, "seq": 223949, "boot_id": "67280714", "state": "LISTENING", "since_ms": 13727, "age_ms": 37, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 22057, "recv_utc": "2026-12-11T09:42:53.222706+00:00", "v": 1, "seq": 223949}
+{"t_ms": 22458, "recv_utc": "2026-12-11T09:42:53.623236+00:00", "v": 1, "seq": 223949}
+{"t_ms": 22657, "recv_utc": "2026-12-11T09:42:53.822454+00:00", "v": 1, "seq": 223950, "boot_id": "67280714", "state": "LISTENING", "since_ms": 14727, "age_ms": 13, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 23057, "recv_utc": "2026-12-11T09:42:54.222666+00:00", "v": 1, "seq": 223950}
+{"t_ms": 23557, "recv_utc": "2026-12-11T09:42:54.722486+00:00", "v": 1, "seq": 223950}
+{"t_ms": 23657, "recv_utc": "2026-12-11T09:42:54.822301+00:00", "v": 1, "seq": 223951, "boot_id": "67280714", "state": "LISTENING", "since_ms": 15728, "age_ms": 54, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 24155, "recv_utc": "2026-12-11T09:42:55.321127+00:00", "v": 1, "seq": 223951}
+{"t_ms": 24556, "recv_utc": "2026-12-11T09:42:55.721915+00:00", "v": 1, "seq": 223951}
+{"t_ms": 24756, "recv_utc": "2026-12-11T09:42:55.921485+00:00", "v": 1, "seq": 223952, "boot_id": "67280714", "state": "LISTENING", "since_ms": 16828, "age_ms": 66, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 25256, "recv_utc": "2026-12-11T09:42:56.421252+00:00", "v": 1, "seq": 223952}
+{"t_ms": 25754, "recv_utc": "2026-12-11T09:42:56.919319+00:00", "v": 1, "seq": 223952}
+{"t_ms": 25854, "recv_utc": "2026-12-11T09:42:57.019747+00:00", "v": 1, "seq": 223953, "boot_id": "67280714", "state": "LISTENING", "since_ms": 17926, "age_ms": 12, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 26354, "recv_utc": "2026-12-11T09:42:57.519440+00:00", "v": 1, "seq": 223953}
+{"t_ms": 26754, "recv_utc": "2026-12-11T09:42:57.919450+00:00", "v": 1, "seq": 223953}
+{"t_ms": 26854, "recv_utc": "2026-12-11T09:42:58.020123+00:00", "v": 1, "seq": 223954, "boot_id": "67280714", "state": "LISTENING", "since_ms": 18927, "age_ms": 53, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 27353, "recv_utc": "2026-12-11T09:42:58.519129+00:00", "v": 1, "seq": 223954}
+{"t_ms": 27754, "recv_utc": "2026-12-11T09:42:58.919868+00:00", "v": 1, "seq": 223954}
+{"t_ms": 27854, "recv_utc": "2026-12-11T09:42:59.019764+00:00", "v": 1, "seq": 223955, "boot_id": "67280714", "state": "LISTENING", "since_ms": 19927, "age_ms": 29, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 28255, "recv_utc": "2026-12-11T09:42:59.420649+00:00", "v": 1, "seq": 223955}
+{"t_ms": 28754, "recv_utc": "2026-12-11T09:42:59.919636+00:00", "v": 1, "seq": 223955}
+{"t_ms": 28855, "recv_utc": "2026-12-11T09:43:00.020864+00:00", "v": 1, "seq": 223956, "boot_id": "67280714", "state": "LISTENING", "since_ms": 20929, "age_ms": 7, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 29352, "recv_utc": "2026-12-11T09:43:00.518115+00:00", "v": 1, "seq": 223956}
+{"t_ms": 29753, "recv_utc": "2026-12-11T09:43:00.918545+00:00", "v": 1, "seq": 223956}
+{"t_ms": 29952, "recv_utc": "2026-12-11T09:43:01.117337+00:00", "v": 1, "seq": 223957, "boot_id": "67280714", "state": "LISTENING", "since_ms": 22026, "age_ms": 16, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 30352, "recv_utc": "2026-12-11T09:43:01.517248+00:00", "v": 1, "seq": 223957}
+{"t_ms": 30752, "recv_utc": "2026-12-11T09:43:01.918034+00:00", "v": 1, "seq": 223957}
+{"t_ms": 30952, "recv_utc": "2026-12-11T09:43:02.117365+00:00", "v": 1, "seq": 223958, "boot_id": "67280714", "state": "LISTENING", "since_ms": 23027, "age_ms": 57, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 31352, "recv_utc": "2026-12-11T09:43:02.518142+00:00", "v": 1, "seq": 223958}
+{"t_ms": 31851, "recv_utc": "2026-12-11T09:43:03.016619+00:00", "v": 1, "seq": 223958}
+{"t_ms": 31952, "recv_utc": "2026-12-11T09:43:03.118062+00:00", "v": 1, "seq": 223959, "boot_id": "67280714", "state": "LISTENING", "since_ms": 24028, "age_ms": 34, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 32452, "recv_utc": "2026-12-11T09:43:03.618153+00:00", "v": 1, "seq": 223959}
+{"t_ms": 32951, "recv_utc": "2026-12-11T09:43:04.117064+00:00", "v": 1, "seq": 223959}
+{"t_ms": 33051, "recv_utc": "2026-12-11T09:43:04.217073+00:00", "v": 1, "seq": 223960, "boot_id": "67280714", "state": "LISTENING", "since_ms": 25127, "age_ms": 45, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 33552, "recv_utc": "2026-12-11T09:43:04.717377+00:00", "v": 1, "seq": 223960}
+{"t_ms": 34051, "recv_utc": "2026-12-11T09:43:05.216926+00:00", "v": 1, "seq": 223961, "boot_id": "67280714", "state": "LISTENING", "since_ms": 26128, "age_ms": 21, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 34549, "recv_utc": "2026-12-11T09:43:05.714948+00:00", "v": 1, "seq": 223962, "boot_id": "67280714", "state": "INCONCLUSIVE", "since_ms": 2, "age_ms": 8, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 34950, "recv_utc": "2026-12-11T09:43:06.115359+00:00", "v": 1, "seq": 223962}
+{"t_ms": 35050, "recv_utc": "2026-12-11T09:43:06.215435+00:00", "v": 1, "seq": 223963, "boot_id": "67280714", "state": "LISTENING", "since_ms": 54, "age_ms": 61, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 35451, "recv_utc": "2026-12-11T09:43:06.616816+00:00", "v": 1, "seq": 223963}
+{"t_ms": 35950, "recv_utc": "2026-12-11T09:43:07.115514+00:00", "v": 1, "seq": 223963}
+{"t_ms": 36150, "recv_utc": "2026-12-11T09:43:07.315398+00:00", "v": 1, "seq": 223964, "boot_id": "67280714", "state": "LISTENING", "since_ms": 1154, "age_ms": 9, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 36650, "recv_utc": "2026-12-11T09:43:07.815312+00:00", "v": 1, "seq": 223964}
+{"t_ms": 37148, "recv_utc": "2026-12-11T09:43:08.313948+00:00", "v": 1, "seq": 223964}
+{"t_ms": 37249, "recv_utc": "2026-12-11T09:43:08.415005+00:00", "v": 1, "seq": 223965, "boot_id": "67280714", "state": "LISTENING", "since_ms": 2255, "age_ms": 21, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 37650, "recv_utc": "2026-12-11T09:43:08.816198+00:00", "v": 1, "seq": 223965}
+{"t_ms": 38149, "recv_utc": "2026-12-11T09:43:09.314264+00:00", "v": 1, "seq": 223965}
+{"t_ms": 38348, "recv_utc": "2026-12-11T09:43:09.514022+00:00", "v": 1, "seq": 223966, "boot_id": "67280714", "state": "LISTENING", "since_ms": 3354, "age_ms": 33, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 38849, "recv_utc": "2026-12-11T09:43:10.014827+00:00", "v": 1, "seq": 223966}
+{"t_ms": 39348, "recv_utc": "2026-12-11T09:43:10.513342+00:00", "v": 1, "seq": 223966}
+{"t_ms": 39448, "recv_utc": "2026-12-11T09:43:10.613419+00:00", "v": 1, "seq": 223967, "boot_id": "67280714", "state": "LISTENING", "since_ms": 4454, "age_ms": 45, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 39948, "recv_utc": "2026-12-11T09:43:11.113643+00:00", "v": 1, "seq": 223967}
+{"t_ms": 40448, "recv_utc": "2026-12-11T09:43:11.613832+00:00", "v": 1, "seq": 223968, "boot_id": "67280714", "state": "LISTENING", "since_ms": 5455, "age_ms": 21, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 40947, "recv_utc": "2026-12-11T09:43:12.112504+00:00", "v": 1, "seq": 223968}
+{"t_ms": 41348, "recv_utc": "2026-12-11T09:43:12.513732+00:00", "v": 1, "seq": 223968}
+{"t_ms": 41448, "recv_utc": "2026-12-11T09:43:12.613261+00:00", "v": 1, "seq": 223969, "boot_id": "67280714", "state": "LISTENING", "since_ms": 6455, "age_ms": 62, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 41947, "recv_utc": "2026-12-11T09:43:13.112636+00:00", "v": 1, "seq": 223969}
+{"t_ms": 42347, "recv_utc": "2026-12-11T09:43:13.512929+00:00", "v": 1, "seq": 223969}
+{"t_ms": 42447, "recv_utc": "2026-12-11T09:43:13.612884+00:00", "v": 1, "seq": 223970, "boot_id": "67280714", "state": "LISTENING", "since_ms": 7455, "age_ms": 38, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 42948, "recv_utc": "2026-12-11T09:43:14.113811+00:00", "v": 1, "seq": 223970}
+{"t_ms": 43348, "recv_utc": "2026-12-11T09:43:14.513739+00:00", "v": 1, "seq": 223970}
+{"t_ms": 43547, "recv_utc": "2026-12-11T09:43:14.712626+00:00", "v": 1, "seq": 223971, "boot_id": "67280714", "state": "LISTENING", "since_ms": 8555, "age_ms": 50, "pattern": "none", "trend": "unknown", "ref": "OK", "ai": "ON", "side": "right", "source": "MIXED", "procs": {"mic": 94227, "listener": 90132, "pullover": 90130, "classifier": 94229, "tunes": 1966116}, "qnx": "QNX qnxqemu 8.0.0 x86pc"}
+{"t_ms": 44045, "recv_utc": "2026-12-11T09:43:15.211022+00:00", "v": 1, "seq": 223971}

@@ -3,7 +3,7 @@
   <head>
     <!-- include:head -->
     <title>How Pull Over works</title>
-    <meta name="description" content="How Pull Over hears a siren through loud music, in plain words, and where QNX 8.0 is used. Prototype, not for real-world use." />
+    <meta name="description" content="How Pull Over listens for a siren under the car's own music, what the bench tests showed, and where QNX 8.0 is used. Prototype, not for real-world use." />
   </head>
   <body data-page="how">
     <!-- include:curtain -->
@@ -31,22 +31,22 @@
             <li class="how__step">
               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
               <div>
-                <h3 class="display display--s">The car's own music comes out</h3>
-                <p>Pull Over knows what the stereo is playing. It takes that sound out of what the mic heard. A siren that is part of the song goes out with it.</p>
+                <h3 class="display display--s">The stereo's own sound is taken out</h3>
+                <p>Pull Over knows what the stereo is playing and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm in 20 runs with this filter on, and 10 in 5 runs with it off. A recorded siren under a song met the hit rule in 3 of 5 runs. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/evidence/prereg/README.md" rel="noopener">The counted runs</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--arrow" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">A siren is left: warn</h3>
-                <p>The dash shows SIREN and the side to pull over to. The phone app shows it too and vibrates: tested on an Android phone over USB against the QNX bridge, with two recorded siren clips. iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a></p>
+                <p>The dash shows SIREN and the side to pull over to. On the bench, a Pixel 10 read the QNX stream over USB through a Mac relay: the same recorded clip played twice, and Android logged a vibration for each warning. iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--split" aria-hidden="true"></div>
               <div>
-                <h3 class="display display--s">A crash does not stop it</h3>
-                <p>The stereo and the AI check are separate programs. If one stops, the warning keeps working. With the AI check down, the dash says so.</p>
+                <h3 class="display display--s">Fault tests</h3>
+                <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. In a separate test, a recorded siren still raised the warning after the AI check was killed. When the listener was killed, SLM started it again and the state read RESTARTING while it came back.</p>
               </div>
             </li>
           </ol>
@@ -63,7 +63,7 @@
           </ul>
           <ul class="cards cards--one" id="qnx-list"></ul>
           <noscript><p class="notice notice--paper">This list needs JavaScript. The same map is in docs/QNX-MAP.md in the code.</p></noscript>
-          <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/7395026e7f5e2b7b355dd69143f61e1f2fa9353e/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
+          <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
         </div>
       </section>
     </main>

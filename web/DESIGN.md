@@ -78,7 +78,7 @@ Every state has three things: a **word**, a **shape** and a **tone**. A state is
 | (client) bad data | LINK ERROR | Triangle with an exclamation mark | link | Grey ground, no frame |
 | (client) before the first state | CONNECTING | Three dots | link | Grey ground, no frame |
 
-**AI OFFLINE is not a state.** It is a notice line on top of the current state: a small circled "i" and the words "AI check offline. The sound check is still running.". The state word, shape and tone do not change. The same goes for "Stereo reference lost, listening on the raw mic".
+**AI OFFLINE is not a state.** It is a notice line on top of the current state: a small circled "i" and the words "AI check offline. The audio detector runs without it". The state word, shape and tone do not change. The same goes for "Stereo reference lost. Using unfiltered input". The words say what runs, never that the screen is protected.
 
 Tone colours, night theme (the default in a car):
 
@@ -296,7 +296,7 @@ Warning screen (the dash, and the phone alert screen):
 | Notices | Circled "i" plus a sentence: AI check offline, stereo reference lost |
 | Facts row | Sound age, AI check, Stereo ref. Small, at the bottom. In a replay: "Sound: fresh" or "Sound: late" instead of the age (late after 2 block periods, 128 ms, the late-block rule in `docs/PREREG.md`) |
 | Frame | Section 1.2 |
-| Car address line | Shown whenever the address in use is not the default one |
+| Bridge address line | "Bridge address: ..." shown whenever the address in use is not the default one |
 | Bottom bar | Details, Pair phone, theme, Setup, and the line "Prototype, not for real-world use. Advisory only." |
 
 ## 7. Words
@@ -317,8 +317,8 @@ Fixed strings (source: `web/shared/view.ts`):
 
 | Screen | Line |
 |---|---|
-| LISTENING | No siren heard. |
-| SIREN | PULL OVER RIGHT (or LEFT). Then the pattern and trend when known, for example "Yelp. Getting closer.", or "Emergency vehicle near." |
+| LISTENING | No siren warning. |
+| SIREN | PULL OVER RIGHT (or LEFT). Then the pattern and trend when known, for example "Yelp. Getting closer.", or "Siren detected." |
 | CLEARING | Siren fading. Keep looking. |
 | NOT SURE | The sound is not clear. Look around. |
 | NO SOUND | The mic hears nothing. No warnings now. |
@@ -328,8 +328,8 @@ Fixed strings (source: `web/shared/view.ts`):
 | LINK LOST | No data for 2.0 s. This screen can not warn you now. (plus "Last heard: SIREN, 2.0 s ago." only for SIREN or CLEARING) |
 | LINK ERROR | Bad data from the car. This screen can not warn you now. |
 | CONNECTING | Looking for the car. |
-| Notice | AI check offline. The sound check is still running. |
-| Notice | Stereo reference lost, listening on the raw mic |
+| Notice | AI check offline. The audio detector runs without it |
+| Notice | Stereo reference lost. Using unfiltered input |
 | Pairing | Pair with the code on the car screen to change settings. |
 
 ## 8. The alert layout (the reference for the phone alert screen)

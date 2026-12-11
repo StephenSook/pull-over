@@ -1,12 +1,12 @@
 /**
- * The evidence page. It loads the committed files and counts every number
- * here, in the browser. With no QNX run log committed it says so and shows
- * no numbers.
+ * The evidence page. It reads the bundled replay steps and counts their
+ * state changes in the browser, and checks their hash when the browser can.
+ * The counted QNX runs (PREREG) are documented in the repository, and this
+ * page links them rather than retyping their numbers.
  */
 import { byId, h } from '../../../shared/dom';
-import { isPlaceholder, PLACEHOLDER_LABEL, segmentsOf, type ReplayEntry } from '../../../shared/replay';
-import { fmtAge, wordOf } from '../../../shared/view';
-import type { WarningState } from '../../../shared/protocol';
+import { isPlaceholder, PLACEHOLDER_LABEL, type ReplayEntry } from '../../../shared/replay';
+import { stateRuns } from '../../../shared/steps';
 import {
   BLOCK_MS,
   countBlocks,
@@ -14,15 +14,16 @@ import {
   hex,
   K_BLOCKS,
   LATE_AFTER_BLOCKS,
-  LATE_AFTER_MS,
   parseManifest,
   percent,
-  timePerState,
   type ManifestLog,
 } from '../evidence/compute';
 import { repoBlob } from '../links';
+
+/** The counted QNX runs, at the commit this page's replay comes from. */
+const PREREG_README = 'https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/evidence/prereg/README.md';
 import type { Chrome } from '../motion/chrome';
-import { loadReplay, loadReplayIndex, REPLAY_DIR } from '../replays';
+import { loadReplayIndex, loadSteps, REPLAY_DIR } from '../replays';
 
 const EVIDENCE_DIR = '/evidence/';
 
@@ -96,7 +97,7 @@ async function logCard(log: ManifestLog): Promise<HTMLElement> {
       card.append(
         table(`Counts for ${log.title}`, [
           ['Blocks handled', String(r.value.blocks)],
-          [`Late blocks (more than ${LATE_AFTER_MS} ms)`, String(r.value.late)],
+          [`Late blocks (more than ${LATE_AFTER_BLOCKS} block periods)`, String(r.value.late)],
           ['Dropped blocks', String(r.value.dropped)],
         ]),
       );
@@ -143,12 +144,15 @@ async function showLogs(): Promise<void> {
     return;
   }
   if (manifest.logs.length === 0) {
-    box.replaceChildren(
-      notice(
-        'No counted run yet',
-        'No pass rate is published until a counted run is committed in a format this page reads. When one is, this page will load it and count its numbers here. It never shows numbers that were typed in.',
-      ),
+    const n = notice(
+      'The counted runs are in the code',
+      'The counted QNX runs (5 conditions, 5 runs each, recorded sound, on the bench) are documented in the repository. This page does not load or recount them yet. ',
     );
+    const a = h('a', 'link', 'evidence/prereg/README.md');
+    a.href = PREREG_README;
+    a.rel = 'noopener';
+    n.append(a);
+    box.replaceChildren(n);
     return;
   }
   const list = h('ul', 'cards cards--one');
@@ -169,7 +173,7 @@ function sourceLine(entry: ReplayEntry): HTMLElement | null {
   const b = h('a', 'link', rec.log);
   b.href = log;
   b.rel = 'noopener';
-  p.append('The same bytes as ', a, ' at commit ', h('span', 'mono', rec.commit.slice(0, 7)), '. Run log: ', b, '.');
+  p.append('Made from ', a, ' at commit ', h('span', 'mono', rec.commit.slice(0, 7)), ': one step per change on screen, with the recorded times left out. Run log: ', b, '.');
   return p;
 }
 
@@ -182,16 +186,16 @@ async function replayCard(entry: ReplayEntry): Promise<HTMLElement> {
   else if (entry.origin) chips.append(h('li', 'chip', entry.origin));
   row.append(h('h3', 'card__h', entry.title), chips);
   card.append(row);
-  const loaded = await loadReplay(entry);
+  const loaded = await loadSteps(entry);
   if (!loaded.ok) {
     card.append(h('p', '', `REPLAY FILE ERROR. ${loaded.reason}`));
     return card;
   }
   if (isPlaceholder(entry)) {
-    card.append(h('p', '', 'This file was made by hand to show how the screen behaves. The counts below describe the file. They are not results.'));
+    card.append(h('p', '', 'These steps were made by hand to show how the screen behaves. The counts below describe them. They are not results.'));
   } else {
     card.append(
-      h('p', '', 'The dash stream the Mac received from the QNX bridge in one run, as it arrived. The counts below describe this one recording. They are not a pass rate.'),
+      h('p', '', 'One QNX run, step by step: the dash stream the Mac received from the QNX bridge, one step per change on screen, in order. The counts below describe this one recording. They are not a pass rate.'),
     );
     const src = sourceLine(entry);
     if (src) card.append(src);
@@ -203,19 +207,14 @@ async function replayCard(entry: ReplayEntry): Promise<HTMLElement> {
     return card;
   }
   if (entry.sha256 && sha) card.append(h('p', '', 'The file matches the hash in the list.'));
-  const rows: Row[] = [['Lines in the file', String(loaded.frames.length)]];
-  const segments = segmentsOf(loaded.frames);
-  if (isPlaceholder(entry)) {
-    rows.push(['Length', fmtAge(loaded.durationMs)]);
-    for (const [state, ms] of timePerState(segments)) {
-      rows.push([`Time in ${wordOf(state as WarningState)}`, fmtAge(ms)]);
-    }
-  } else {
-    // Times on a recorded stream were taken on QNX under QEMU and would read as
-    // QNX timing, so a real run shows counts only.
-    rows.push(['State changes', String(Math.max(0, segments.length - 1))]);
-    rows.push(['Times SIREN came up', String(segments.filter((s) => s.state === 'SIREN').length)]);
-  }
+  if (!sha) card.append(h('p', '', 'This browser could not count the hash, so it is not checked here.'));
+  // Counts only: no time is shipped, so none is shown.
+  const runs = stateRuns(loaded.steps);
+  const rows: Row[] = [
+    ['Recorded sequence', `${loaded.steps.length} steps`],
+    ['State changes', String(Math.max(0, runs.length - 1))],
+    ['Times SIREN came up', String(runs.filter((r) => r.state === 'SIREN').length)],
+  ];
   card.append(table(`Counts for ${entry.title}`, rows));
   if (entry.caveats && entry.caveats.length > 0) {
     card.append(h('h4', 'card__sub', 'Known problems in this recording'));
@@ -240,9 +239,9 @@ function showRules(): void {
   const dl = byId('evidence-rules');
   const rules: Row[] = [
     ['Block', `${BLOCK_MS} ms of sound, stamped when the mic writes it.`],
-    ['Late block', `A block the listener handles more than ${LATE_AFTER_BLOCKS} block periods (${LATE_AFTER_MS} ms) after its stamp.`],
+    ['Late block', `A block the listener handles more than ${LATE_AFTER_BLOCKS} block periods after its stamp.`],
     ['Dropped block', 'A gap in the block numbers the listener sees.'],
-    ['Hit', `The warning comes up within ${K_BLOCKS} blocks (${K_BLOCKS * BLOCK_MS} ms) of the labelled start of the siren.`],
+    ['Hit', `SIREN meets the eight-block test rule: it comes up within ${K_BLOCKS} blocks of the labelled start of the siren.`],
     ['Miss', `No warning within ${K_BLOCKS} blocks of the start, on a clip labelled siren.`],
     ['False alarm', `A warning on a clip labelled no-siren, or more than ${K_BLOCKS} blocks before a labelled start.`],
     ['95% interval', 'A Wilson interval on the count. It is wide when there are few clips.'],

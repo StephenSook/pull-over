@@ -1,6 +1,6 @@
 // pullctl: the operator's command line for Pull Over on QNX.
 //
-//   pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix] [--loop]
+//   pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix]
 //       Plays a clip into the microphone (labelled REPLAY) and waits until the listener
 //       has judged its last block. Exit codes follow po_replay: 0 match, 1 differs or
 //       error, 2 INCONCLUSIVE/HELD/RESTARTING, 3 no audio or NO SOUND.
@@ -41,7 +41,7 @@ namespace proto = po::proto;
 
 int usage() {
   std::fprintf(stderr,
-               "usage: pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix] [--loop]\n"
+               "usage: pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix]\n"
                "       pullctl source none|wav <clip>|tcp <host:port>|gate [host:port] [--mix] [--loop] [--live]\n"
                "       pullctl status [--json] | watch <seconds> | side left|right | doctor\n");
   return 1;

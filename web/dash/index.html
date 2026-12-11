@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="description" content="Pull Over dash: the in-car screen. Prototype, not for real-world use. Advisory only." />
+    <meta name="description" content="Pull Over dash: the prototype warning screen. Prototype, not for real-world use. Advisory only." />
     <title>Pull Over dash</title>
     <link rel="icon" href="./art/mark.svg" type="image/svg+xml" />
   </head>
@@ -38,9 +38,9 @@
     <dialog id="pair" class="sheet" aria-labelledby="pair-h">
       <h2 id="pair-h">Pair a phone</h2>
       <p class="sheet__hint" id="pair-code-hint">Pair with the code on the car screen to change settings.</p>
-      <div id="qr" class="qr" role="img" aria-label="QR code with the car address"></div>
+      <div id="qr" class="qr" role="img" aria-label="QR code with the bridge address"></div>
       <p id="pair-url" class="mono"></p>
-      <p id="pair-hint" class="sheet__hint" hidden>This address only works on this machine. Set the car address in Setup first.</p>
+      <p id="pair-hint" class="sheet__hint" hidden>This address only works on this machine. Set the bridge address in Setup first.</p>
       <form method="dialog"><button class="btn btn--solid">Close</button></form>
     </dialog>
 
@@ -50,17 +50,17 @@
       <form id="setup-form" class="setup" novalidate>
         <fieldset>
           <legend>Source</legend>
-          <label><input type="radio" name="mode" value="live" /> Live from the car</label>
+          <label><input type="radio" name="mode" value="live" /> Connect to the QNX bridge</label>
           <label><input type="radio" name="mode" value="replay" /> Replay a recorded run</label>
         </fieldset>
-        <label class="field">Car address
+        <label class="field">Bridge address
           <input type="url" id="setup-bridge" name="bridge" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setup-help setup-error" />
         </label>
-        <p id="setup-help" class="sheet__hint">Only this machine or a private network address is accepted.</p>
+        <p id="setup-help" class="sheet__hint">Only this machine or a private network address is accepted. The QNX guest's default forward listens on this Mac only.</p>
         <label class="field">Pairing code
           <input type="password" id="setup-code" autocomplete="off" maxlength="32" aria-describedby="code-help" />
         </label>
-        <p id="code-help" class="sheet__hint">Enter the car code to share it in the QR and change settings.</p>
+        <p id="code-help" class="sheet__hint">Enter the bridge's pairing code to share it in the QR and change settings.</p>
         <p id="setup-error" class="sheet__error" role="alert"></p>
         <label class="field">Replay file
           <select name="replay"></select>
@@ -72,7 +72,7 @@
       </form>
       <section aria-labelledby="side-h">
         <h3 id="side-h">Pull-over side</h3>
-        <p class="sheet__hint">This is a request. The car decides.</p>
+        <p class="sheet__hint">This is a request. QNX decides whether to accept it.</p>
         <div class="setup__row">
           <button type="button" class="btn" data-side="left">Ask for left</button>
           <button type="button" class="btn" data-side="right">Ask for right</button>
@@ -81,7 +81,7 @@
       </section>
     </dialog>
 
-    <noscript><p class="noscript">The dash needs JavaScript to read the state from the car.</p></noscript>
+    <noscript><p class="noscript">The dash needs JavaScript to read the state from the QNX bridge.</p></noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

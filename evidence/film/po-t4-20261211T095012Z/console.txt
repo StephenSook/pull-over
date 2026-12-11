@@ -1,0 +1,9 @@
+$ c=$(sudo -n pidin -p classifier -F '%a' | grep -v pid | head -1 | tr -d ' '); echo classifier=$c; sudo -n kill -9 $c
+classifier=90132
+slm: Component 'po-classifier' (pid 90132) terminated by uncaught signal 9
+$ sudo -n /proc/boot/pullctl replay /tmp/po/clips/under-music.wav
+replay /tmp/po/clips/under-music.wav source=REPLAY first_seq=1011 blocks=47
+event seq=1011 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=1018 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=1057 pattern=none ref=OK ai=ON source=REPLAY listener=90130 mic=90131 pullover=90129 classifier=1863700 tunes=90135 hints=50 blocks=1056 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
