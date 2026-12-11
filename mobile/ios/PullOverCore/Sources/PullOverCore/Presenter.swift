@@ -71,8 +71,8 @@ public enum Presenter {
     /// Source NONE: no input is selected. The same words as the dash.
     public static let noInputLabel = "No input"
     public static let canNotWarn = "This screen can not warn you now."
-    public static let prototypeLine = "Prototype. Advisory, not a safety system."
-    public static let prototypeLong = "Prototype, not for real-world use. Advisory, not a safety system."
+    public static let prototypeLine = "Prototype. Advisory only."
+    public static let prototypeLong = "Prototype, not for real-world use. Advisory only."
 
     /// The alert frame steps once per period: one flash a second, under the
     /// protocol limit of three.

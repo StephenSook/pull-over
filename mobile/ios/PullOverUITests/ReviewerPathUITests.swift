@@ -55,7 +55,7 @@ final class ReviewerPathUITests: XCTestCase {
 
         // The warning screen names the source while the demo runs.
         XCTAssertTrue(element(labelContains: "REPLAY. Recorded QNX run. Not live data.").waitForExistence(timeout: 5))
-        XCTAssertTrue(element(labelContains: "Prototype. Advisory, not a safety system.").exists)
+        XCTAssertTrue(element(labelContains: "Prototype. Advisory only.").exists)
 
         // The recorded siren arrives about 12.5 s in: the word, then the action.
         let siren = element(labelBeginsWith: "SIREN")

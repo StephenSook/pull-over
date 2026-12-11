@@ -94,6 +94,18 @@ struct PresenterTests {
         }
     }
 
+    /// The advisory line says what the app is, not what it is not: the
+    /// words "safety system" appear nowhere on screen.
+    @Test func theAdvisoryLineIsAdvisoryOnly() {
+        #expect(Presenter.prototypeLine == "Prototype. Advisory only.")
+        #expect(Presenter.prototypeLong == "Prototype, not for real-world use. Advisory only.")
+        for display in displays() {
+            for string in strings(Presenter.screen(for: display, nowMs: 12_345)) {
+                #expect(!string.lowercased().contains("safety system"), "\(string)")
+            }
+        }
+    }
+
     @Test func everyScreenHasAWordAShapeAndALine() {
         for display in displays() {
             let text = Presenter.screen(for: display, nowMs: 12_345)
