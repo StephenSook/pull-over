@@ -9,9 +9,10 @@ import '../../../shared/dash-view.css';
 import { byId, byIdAs, h } from '../../../shared/dom';
 import { mountDash } from '../../../shared/render';
 import { isPlaceholder, PLACEHOLDER_LABEL, type ReplayEntry } from '../../../shared/replay';
-import { cueAt, indexOfSeq, stateRuns, StepPlayer, stepObject, type Step } from '../../../shared/steps';
-import { viewOf, wordOf, type DashView } from '../../../shared/view';
+import { cueAt, indexOfSeq, stateRuns, StepPlayer } from '../../../shared/steps';
+import { viewOf, wordOf } from '../../../shared/view';
 import type { WarningState } from '../../../shared/protocol';
+import { frame, stepView } from '../frames';
 import type { Chrome } from '../motion/chrome';
 import { loadReplayIndex, loadSteps } from '../replays';
 
@@ -36,25 +37,6 @@ const BLANK = {
   procs: {},
   qnx: '',
 } as const;
-
-/** One step as the dash draws it. `origin` off leaves only the REPLAY label, for a small screen whose caption says the rest. */
-function stepView(s: Step, entry: ReplayEntry, origin = true): DashView {
-  return viewOf(
-    { kind: 'state', obj: stepObject(s), sinceMs: 0, lastKnown: null },
-    {
-      placeholder: isPlaceholder(entry),
-      recordedSource: s.source,
-      ...(origin && entry.origin ? { origin: entry.origin } : {}),
-      replay: true,
-      sound: s.sound,
-    },
-  );
-}
-
-/** A still frame: the real renderer, one step, no player. */
-function frame(root: HTMLElement, s: Step, entry: ReplayEntry, origin = true): void {
-  mountDash(root, { announce: false }).update(stepView(s, entry, origin));
-}
 
 export async function startHome(chrome: Chrome): Promise<void> {
   const screen = byId('drive-screen');

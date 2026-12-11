@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/art/mark.svg" type="image/svg+xml" />
+    <title>Pull Over: the share picture</title>
+    <meta name="description" content="The picture shown when a link to Pull Over is shared. It is this page, drawn by the dash code and captured at 1200 by 630. Prototype, not for real-world use." />
+  </head>
+  <body data-page="og">
+    <main id="main" class="og sheet sheet--signal">
+      <div class="og__words">
+        <p class="og__brand">
+          <svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
+            <rect width="64" height="64" rx="15" fill="#0a1633" />
+            <path d="M19 53V38c0-10 7-15 16-15h8" fill="none" stroke="#ffd400" stroke-width="9" stroke-linecap="round" />
+            <path d="M39 9l16 14-16 14z" fill="#ffd400" />
+          </svg>
+          Pull Over
+        </p>
+        <h1 class="display og__title">See the siren</h1>
+        <p class="og__pitch">For Deaf and hard-of-hearing drivers: a siren as light on the dash and a buzz on the phone.</p>
+        <ul class="chips">
+          <li class="chip og__chip">Bench-tested on QNX 8.0 in QEMU</li>
+          <li class="chip og__chip">Prototype, not for real-world use</li>
+        </ul>
+      </div>
+      <div class="og__stage">
+        <div class="bezel og__dash"><div class="bezel__screen" id="og-dash"></div></div>
+        <div class="phonecase og__phone"><div class="phonecase__screen" id="og-phone"></div></div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
