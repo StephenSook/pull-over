@@ -509,7 +509,7 @@ int main() {
   pthread_t net;
   const int te = po::qnx::start_thread(net, po::prio::pick(po::prio::kMicNet), net_main, nullptr);
   // Same uid as the listener: the block pulse must not cross uids (spike S0 probe 1).
-  const int dr = po::qnx::drop_privileges(proto::kWarnUid, dpp, "/dev/mic_probe", g.log);
+  const int dr = po::qnx::drop_privileges(proto::kWarnUid, dpp, "/dev/mic_probe", g.log, g.prio);
   g.log.info("mic pid=%d prio=%d set_fifo=%d uid=%d drop=%d net_thread=%d next_seq=%llu", getpid(), g.prio, pe,
              getuid(), dr, te, static_cast<unsigned long long>(g.ring->h.next.load()));
   if (dr != 0) return 1;

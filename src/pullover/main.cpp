@@ -321,7 +321,8 @@ int main() {
     g.log.error("tick timer errno=%d", errno);
     return 1;
   }
-  const int dr = po::qnx::drop_privileges(po::proto::kStateUid, dpp, "/dev/pullover_probe", g.log);
+  const int dr = po::qnx::drop_privileges(po::proto::kStateUid, dpp, "/dev/pullover_probe", g.log,
+                                             std::max(prio, po::prio::pick(po::prio::kListener)));
   g.log.info("pullover pid=%d prio=%d set_fifo=%d uid=%d drop=%d boot_id=%s", getpid(), prio, pe, getuid(), dr,
              g.view.boot_id);
   if (dr != 0) return 1;

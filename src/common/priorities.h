@@ -7,10 +7,13 @@
 
 namespace po::prio {
 
-// The warning path, in the unprivileged SCHED_FIFO band (59 to 63, spike S0 item 3).
-inline constexpr int kMic = 61;        // Takes the 64 ms block before anything else can delay it.
-inline constexpr int kListener = 60;   // Decides the warning from each block.
-inline constexpr int kPullover = 59;   // Holds the state the screens read; never above the decider.
+// The warning path, above 63, the highest priority an ordinary user may take (QNX's
+// unprivileged maximum), so no user process can hold it back. Each sets its priority while
+// still root and keeps the PRIORITY ability only up to its own level (drop_privileges).
+inline constexpr int kMic = 70;        // Takes the 64 ms block before anything else can delay it.
+inline constexpr int kListener = 69;   // Decides the warning from each block.
+inline constexpr int kPullover = 68;   // Holds the state the screens read; never above the decider.
+inline constexpr int kUnprivilegedMax = 63;
 
 // Supporting work, below the warning path.
 inline constexpr int kMicNet = 40;     // Mic's network reader: fills the jitter buffer only.

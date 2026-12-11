@@ -400,7 +400,7 @@ int main() {
   // pid and generation, so we log and carry on: the warning path does not depend on the AI.
   const int we = po::qnx::watch_deaths(g.ch.self_coid, proto::kPulseDeath, prio);
   if (we != 0) g.log.error("death watch errno=%d: a dead classifier's slot stays until the next start", we);
-  const int dr = po::qnx::drop_privileges(proto::kWarnUid, nullptr, "/dev/listener_probe", g.log);
+  const int dr = po::qnx::drop_privileges(proto::kWarnUid, nullptr, "/dev/listener_probe", g.log, prio);
   if (dr != 0) {
     g.log.error("privilege drop failed rc=%d", dr);
     return 1;

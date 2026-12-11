@@ -8,7 +8,19 @@
 
 namespace po::qnx {
 
-int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log) noexcept {
+int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log, int keep_prio) noexcept {
+  // Allowing an ability needs root, so this comes before setuid. Root itself is denied it.
+  if (keep_prio > 0) {
+    const int pr = procmgr_ability(
+        0, PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_PRIORITY,
+        PROCMGR_ADN_NONROOT | PROCMGR_AOP_SUBRANGE | PROCMGR_AOP_LOCK | PROCMGR_AID_PRIORITY,
+        static_cast<std::uint64_t>(1), static_cast<std::uint64_t>(keep_prio),
+        PROCMGR_ADN_ROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_PRIORITY, PROCMGR_AID_EOL);
+    if (pr != EOK) {
+      log.error("drop: keeping priorities up to %d failed rc=%d", keep_prio, pr);
+      return pr;
+    }
+  }
   if (static_cast<unsigned>(getuid()) != uid) {
     if (setgid(uid) == -1 || setuid(uid) == -1) {
       const int e = errno;
@@ -26,10 +38,14 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
       0, kDeny | PROCMGR_AID_PATHSPACE, kDeny | PROCMGR_AID_SETUID, kDeny | PROCMGR_AID_SETGID,
       kDeny | PROCMGR_AID_SPAWN_SETUID, kDeny | PROCMGR_AID_SPAWN_SETGID, kDeny | PROCMGR_AID_SPAWN,
       kDeny | PROCMGR_AID_FORK, kDeny | PROCMGR_AID_MEM_PHYS, kDeny | PROCMGR_AID_MEM_SPECIAL, kDeny | PROCMGR_AID_IO,
-      kDeny | PROCMGR_AID_INTERRUPT, kDeny | PROCMGR_AID_PRIORITY, kDeny | PROCMGR_AID_REBOOT,
+      kDeny | PROCMGR_AID_INTERRUPT, kDeny | PROCMGR_AID_REBOOT,
       kDeny | PROCMGR_AID_CHROOT, kDeny | PROCMGR_AID_CLOCKSET, kDeny | PROCMGR_AID_MOUNTIFS,
       kDeny | PROCMGR_AID_XPROCESS_DEBUG, kDeny | PROCMGR_AID_XPROCESS_MEM_READ, kDeny | PROCMGR_AID_TRACE,
       kDeny | PROCMGR_AID_CONFSET, kDeny | PROCMGR_AID_ABLE_CREATE, PROCMGR_AID_EOL);
+  // Without keep_prio the PRIORITY ability is denied and locked too (with it, it is already
+  // locked to its subrange above).
+  const int dp = keep_prio > 0 ? EOK : procmgr_ability(0, kDeny | PROCMGR_AID_PRIORITY, PROCMGR_AID_EOL);
+  if (dp != EOK) log.error("drop: denying PRIORITY failed rc=%d", dp);
   // our S0 probe saw EOK from procmgr_ability when nothing changed (spike S0 item 5): check the effect.
   static resmgr_connect_funcs_t cf;
   static resmgr_io_funcs_t io;

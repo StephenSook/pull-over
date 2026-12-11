@@ -150,7 +150,10 @@ class Log {
 // item 5): attaching `probe_path` must now fail with EPERM. `dpp` may be null; then a
 // throwaway dispatch handle is used for the check. Returns 0 when the check passed; the
 // EPERM is logged to slog2.
-int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log) noexcept;
+// keep_prio > 0 (the warning path): while still root, allow this process the PRIORITY ability
+// for priorities 1 to keep_prio only, locked, so it keeps its own priority above 63 and can
+// be raised by priority inheritance up to keep_prio, never higher.
+int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log, int keep_prio = 0) noexcept;
 
 // ---- death.cpp -------------------------------------------------------------------------
 // Asks procmgr for a pulse on every process death. The event is registered with
