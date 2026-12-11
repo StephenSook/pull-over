@@ -10,11 +10,11 @@ namespace po::lease {
 inline constexpr std::int64_t kLeaseNs = 3 * po::core::kBlockPeriodNs;
 
 // When the lease of an update handled at `now` starts. `from_block` says the update judged
-// an audio block stamped `block_ns` (same monotonic clock).
+// an audio block stamped `block_ns` (same monotonic clock). Such an update is only as fresh
+// as that block: if it waited before pullover handled it, its state is held sooner, never
+// shown as current with old audio. A heartbeat (no block) says the listener is alive now.
 inline std::int64_t start(bool from_block, std::int64_t block_ns, std::int64_t now) noexcept {
-  (void)from_block;
-  (void)block_ns;
-  return now;
+  return from_block && block_ns < now ? block_ns : now;
 }
 
 inline bool stale(std::int64_t lease_start, std::int64_t now) noexcept { return now - lease_start >= kLeaseNs; }
