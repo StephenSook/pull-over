@@ -13,39 +13,34 @@ namespace {
 
 void on_deadline(int) {}
 
-// A one-shot timer that sends SIGALRM to the calling thread after `ns`. A thread blocked
-// sending to a server that does not receive (a stopped process) returns EINTR. The
-// handler does nothing and stays installed, so a signal that arrives after the call
-// returned is harmless.
-class Deadline {
- public:
-  explicit Deadline(std::int64_t ns) noexcept {
-    static const bool installed = [] {
-      struct sigaction sa {};
-      sa.sa_handler = on_deadline;
-      sigemptyset(&sa.sa_mask);
-      sa.sa_flags = 0;  // no SA_RESTART: the blocked call must return
-      return sigaction(SIGALRM, &sa, nullptr) == 0;
-    }();
-    if (!installed) return;
-    sigevent ev{};
-    SIGEV_SIGNAL_THREAD_INIT(&ev, SIGALRM, 0, SI_MINAVAIL);
-    if (timer_create(CLOCK_MONOTONIC, &ev, &id_) == -1) return;
-    itimerspec its{};
-    its.it_value.tv_sec = static_cast<time_t>(ns / 1'000'000'000);
-    its.it_value.tv_nsec = static_cast<long>(ns % 1'000'000'000);
-    armed_ = timer_settime(id_, 0, &its, nullptr) == 0;
-    if (!armed_) timer_delete(id_);
-  }
-  ~Deadline() {
-    if (armed_) timer_delete(id_);
-  }
-  bool armed() const noexcept { return armed_; }
+} // namespace
 
- private:
-  timer_t id_{};
-  bool armed_ = false;
-};
+Deadline::Deadline(std::int64_t ns) noexcept : end_(now_ns() + ns) {
+  static const bool installed = [] {
+    struct sigaction sa {};
+    sa.sa_handler = on_deadline;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;  // no SA_RESTART: the blocked call must return
+    return sigaction(SIGALRM, &sa, nullptr) == 0;
+  }();
+  if (!installed) return;
+  sigevent ev{};
+  SIGEV_SIGNAL_THREAD_INIT(&ev, SIGALRM, 0, SI_MINAVAIL);
+  if (timer_create(CLOCK_MONOTONIC, &ev, &id_) == -1) return;
+  itimerspec its{};
+  its.it_value.tv_sec = static_cast<time_t>(ns / 1'000'000'000);
+  its.it_value.tv_nsec = static_cast<long>(ns % 1'000'000'000);
+  armed_ = timer_settime(id_, 0, &its, nullptr) == 0;
+  if (!armed_) timer_delete(id_);
+}
+
+Deadline::~Deadline() {
+  if (armed_) timer_delete(id_);
+}
+
+bool Deadline::expired() const noexcept { return now_ns() >= end_; }
+
+namespace {
 
 int finish(int r, int e) noexcept {
   errno = (r == -1 && e == EINTR) ? ETIMEDOUT : e;

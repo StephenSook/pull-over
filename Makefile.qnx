@@ -14,7 +14,7 @@ LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
 HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h ml/export/*.h)
 
 PROCS := po_shm_init mic listener pullover pullctl
-TESTS := po_forge
+TESTS := po_forge po_deadline
 BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
 LDLIBS := -lslog2 -lsocket -lm
 
@@ -25,7 +25,7 @@ $(OBJ)/%.o: src/%.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -c -o $@ $<
 
-$(OUT)/po_forge: tests/target/po_forge.cpp $(LIB_OBJ) $(HEADERS)
+$(OUT)/po_%: tests/target/po_%.cpp $(LIB_OBJ) $(HEADERS)
 	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $< $(LIB_OBJ) $(LDLIBS)
 
 $(OUT)/%: src/%/main.cpp $(LIB_OBJ) $(HEADERS)

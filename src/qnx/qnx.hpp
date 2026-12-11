@@ -60,9 +60,27 @@ int make_channel(Channel& ch, unsigned flags, const char* name) noexcept;
 dispatch_t* make_dispatch() noexcept;
 
 // ---- deadline.cpp ----------------------------------------------------------------------
+// A timer that sends SIGALRM to the calling thread when `ns` has passed. A thread blocked
+// sending to a server that does not receive (a stopped process) returns EINTR. The
+// handler does nothing and stays installed, so a signal that arrives after the call
+// returned is harmless.
+class Deadline {
+ public:
+  explicit Deadline(std::int64_t ns) noexcept;
+  ~Deadline();
+  Deadline(const Deadline&) = delete;
+  Deadline& operator=(const Deadline&) = delete;
+  bool armed() const noexcept { return armed_; }
+  bool expired() const noexcept;
+
+ private:
+  std::int64_t end_;
+  timer_t id_{};
+  bool armed_ = false;
+};
 // open(), name_open() and close() each send several kernel messages, so TimerTimeout (one
-// call) cannot bound them. These run them under a one-shot timer signal: a server that
-// does not answer within `ns` gives -1 with errno ETIMEDOUT.
+// call) cannot bound them. These run them under a Deadline: a server that does not answer
+// within `ns` gives -1 with errno ETIMEDOUT.
 int open_bounded(const char* path, int flags, std::int64_t ns) noexcept;
 int open_name_bounded(const char* name, std::int64_t ns) noexcept;
 int close_bounded(int fd, std::int64_t ns) noexcept;
