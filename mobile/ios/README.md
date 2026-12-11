@@ -52,7 +52,7 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 
 - **LINK LOST** after 1,500 ms with no event or heartbeat, and at once when the connection closes. Heartbeats are any SSE comment line or any event type other than `state` or `message`; the protocol document does not fix the heartbeat format, so this needs confirming with the bridge.
 - After a reconnect the screen stays LINK LOST until a fresh state object arrives. A repeat of the last `seq` counts as that confirmation.
-- **LINK ERROR** on malformed JSON, a missing field, an unknown `v`, a non-200 status, a stream that is not `text/event-stream`, or `seq` going backwards with the same `boot_id`. It holds until a valid state arrives on a new connection.
+- **LINK ERROR** on malformed JSON, a missing field, an unknown `v`, a non-200 status, a stream that is not `text/event-stream`, a line or a whole event larger than 64 KiB, or `seq` going backwards with the same `boot_id`. It holds until a valid state arrives on a new connection.
 - A new `boot_id` is a restart: `seq` starts over and the app accepts it.
 - STATE_DOWN and RESTARTING are shown in plain words with the last known state and its age only.
 - `age_ms` is shown as the car computer reported it, not extrapolated. `trend` is shown only when it is not `unknown`. The arrow on the siren screen is the pull-over side, not a siren direction.

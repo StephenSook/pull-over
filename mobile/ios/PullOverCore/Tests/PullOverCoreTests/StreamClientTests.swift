@@ -128,6 +128,22 @@ struct StreamClientTests {
         #expect(monitor.display(atMs: 10) == .error(.malformed("not a JSON object")))
     }
 
+    @Test func anEndlessEventReachesTheMonitorAsALinkError() async {
+        // 256 KiB of data lines and never a blank line: four times the cap.
+        let line = "data: " + String(repeating: "x", count: 1_017) + "\n"
+        let body = "event: state\n" + String(repeating: line, count: 256)
+        MockBridgeProtocol.set(.init(status: 200, contentType: "text/event-stream", chunks: chunks(body, sizes: [4_096, 1_000])), forPath: "/big/state")
+        let log = InputLog()
+        let heard = await client(path: "/big/state").connectOnce { await log.append($0) }
+        let inputs = await log.inputs
+        #expect(!heard)
+        #expect(inputs == [.connectionOpened, .protocolFault("An event was too large")])
+        var monitor = LinkMonitor()
+        monitor.start(atMs: 0)
+        for input in inputs { monitor.handle(input, atMs: 10) }
+        #expect(monitor.display(atMs: 10) == .error(.protocolFault("An event was too large")))
+    }
+
     @Test func anUnreachableBridgeIsAClosedConnection() async {
         let log = InputLog()
         _ = await client(path: "/no-script/state").connectOnce { await log.append($0) }

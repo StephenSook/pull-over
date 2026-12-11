@@ -79,6 +79,7 @@ public struct StateStreamClient: Sendable {
         } catch let error as SSEParserError {
             switch error {
             case .lineTooLong: await sink(.protocolFault("A line was too long"))
+            case .eventTooLarge: await sink(.protocolFault("An event was too large"))
             }
         } catch let error as URLError where error.code == .cancelled {
             if !Task.isCancelled { await sink(.connectionClosed("Cancelled")) }

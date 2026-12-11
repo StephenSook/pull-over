@@ -100,6 +100,78 @@ struct SSEParserTests {
             _ = try parser.feed(Array(String(repeating: "x", count: 40).utf8))
         }
     }
+
+    // One event may not grow without end: a broken or hostile bridge that
+    // never sends the blank line must not exhaust the phone's memory.
+
+    @Test func anEventThatNeverEndsIsAnError() {
+        var parser = SSEParser(maxLineBytes: 64, maxEventBytes: 256)
+        let line = "data: " + String(repeating: "x", count: 40) + "\n"
+        #expect(throws: SSEParserError.eventTooLarge(limit: 256)) {
+            for _ in 0..<1_000 { _ = try parser.feed(Array(line.utf8)) }
+        }
+    }
+
+    @Test func anOversizedEventAtTheDefaultLimitIsAnError() {
+        // 1 MiB of short data lines and no blank line. Each line is far under
+        // the line limit, so only the per-event limit can stop it.
+        var parser = SSEParser()
+        let line = Array(("data: " + String(repeating: "y", count: 1_018) + "\n").utf8)
+        var fedBytes = 0
+        var thrown: SSEParserError?
+        do {
+            for _ in 0..<1_024 {
+                _ = try parser.feed(line)
+                fedBytes += line.count
+            }
+        } catch {
+            thrown = error as? SSEParserError
+        }
+        #expect(thrown == .eventTooLarge(limit: SSEParser.defaultMaxEventBytes))
+        // It stopped at about the limit, not after the whole megabyte. The
+        // bytes fed include each line's "data: " prefix, which is not held.
+        #expect(fedBytes <= SSEParser.defaultMaxEventBytes + line.count)
+    }
+
+    @Test func aFloodOfEmptyDataLinesIsAnError() {
+        // Empty values still cost one byte each, so the count is bounded too.
+        var parser = SSEParser(maxEventBytes: 100)
+        #expect(throws: SSEParserError.eventTooLarge(limit: 100)) {
+            _ = try parser.feed(Array(String(repeating: "data\n", count: 500).utf8))
+        }
+    }
+
+    @Test func theLineBeingReadCountsTowardTheEvent() {
+        // 90 bytes are held, then a line with no end: the two together pass the cap.
+        var parser = SSEParser(maxLineBytes: 1_000, maxEventBytes: 128)
+        #expect(throws: SSEParserError.eventTooLarge(limit: 128)) {
+            _ = try parser.feed(Array(("data: " + String(repeating: "a", count: 89) + "\n").utf8))
+            _ = try parser.feed(Array(String(repeating: "b", count: 200).utf8))
+        }
+    }
+
+    @Test func theEventCountResetsOnDispatch() throws {
+        // Many events, each under the cap, together far over it: no error.
+        var parser = SSEParser(maxEventBytes: 64)
+        let one = "data: " + String(repeating: "z", count: 40) + "\n\n"
+        let items = try parser.feed(Array(String(repeating: one, count: 50).utf8))
+        #expect(items.count == 50)
+    }
+
+    @Test func anEventJustUnderTheLimitStillParses() throws {
+        var parser = SSEParser(maxLineBytes: 1_000, maxEventBytes: 128)
+        let value = String(repeating: "k", count: 100)
+        #expect(try parser.feed(Array("data: \(value)\n\n".utf8)) == [.event(SSEEvent(data: value))])
+    }
+
+    @Test func theParserDropsTheOversizedEventAndCanGoOn() throws {
+        var parser = SSEParser(maxEventBytes: 32)
+        #expect(throws: SSEParserError.eventTooLarge(limit: 32)) {
+            _ = try parser.feed(Array(String(repeating: "data: 0123456789\n", count: 10).utf8))
+        }
+        // Nothing of the dropped event leaks into the next one.
+        #expect(try parser.feed(Array("\ndata: ok\n\n".utf8)) == [.event(SSEEvent(data: "ok"))])
+    }
 }
 
 /// Small deterministic generator for chunk sizes.
