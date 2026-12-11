@@ -8,7 +8,7 @@ Every number below comes from the files in this folder. `python3 -I evidence/ios
 
 - Phone: the iOS Simulator on the Mac, iPhone 17 Pro, iOS 27.2. Not a physical iPhone.
 - App: a Debug build of `mobile/ios` at commit `449ea55` (the same app code as `0682b2f`, plus the test). The app was removed from the Simulator before the run; it showed "Pair with a car", so it had no saved pairing.
-- Test: `PullOverUITests/LiveBridgeUITests` (opt-in). It launches the app with no debug arguments and takes the path a driver takes.
+- Test: `PullOverUITests/LiveBridgeUITests` (opt-in), as of `449ea55`. It launches the app with no debug arguments and takes the path a driver takes. After this run, a review tightened the test (`b964b2c`: it checks a saved pairing's address, needs the bridge address in Details, and fails if any 30 s sample lacks a state word). That version has not yet run against a bridge: the bridge stopped answering (connection reset) from 13:26 EST while its guest was being worked on.
 - Car side: the Pull Over QNX guest in QEMU on the same Mac. Another lane owns it and was working on it during this run. Its bridge is at `127.0.0.1:8090` on the Mac. The stream names itself `QNX qnxqemu 8.0.0 x86pc`, `boot_id` `c9104846`.
 - Path: app, `127.0.0.1:8095`, a byte relay (`relay.py`), the bridge at `127.0.0.1:8090`. The relay passes bytes unchanged in both directions and writes each chunk to `live-bridge-relay.jsonl`. That file is the record of what the app was sent.
 - The address was typed into the app. No QR and no pairing code were used. The app only read: it sent `GET /health` (the pairing check) and `GET /state`, with no `Authorization` header and no `POST /settings`.
