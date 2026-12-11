@@ -72,7 +72,7 @@
   </SLM:component>
 
   <!-- The state stream for the dash and phones on port 8080 (priority 35, uid 1000). Its
-       pairing code is the root-only file /tmp/po/secret/pair-code; without one, every
+       pairing code is the root-only file /tmp/po-secret/pair-code; without one, every
        settings request gets 403 and the stream still runs. -->
   <SLM:component name="po-bridge">
     <SLM:command>/proc/boot/bridge</SLM:command>

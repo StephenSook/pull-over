@@ -17,7 +17,7 @@ out=$($B/po_side left)
 echo "$out"
 echo "$out" | grep -q "DCMD_PO_SIDE rc=1 " || { echo "FAIL 1: not refused with EPERM"; bad=$((bad + 1)); }
 echo "== 2. the bridge, with the pairing code"
-PO_CODE="$(sudo -n cat /tmp/po/secret/pair-code)" python3 - << 'EOF2'
+PO_CODE="$(sudo -n cat /tmp/po-secret/pair-code)" python3 - << 'EOF2'
 import os, socket, sys
 code = (os.environ["PO_CODE"].splitlines() or [""])[0].strip()
 body = b'{"v":1,"side":"left"}'

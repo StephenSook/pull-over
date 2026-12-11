@@ -263,19 +263,19 @@ def main() -> int:
 
     print("== 6. no usable code on the car")
     out = guest(". /tmp/po/tests/lib.sh; sudo -n slay -f -Q bridge; sleep 1; "
-                "po_start_bridge --pair-file /tmp/po/secret/none; cat $L/bridge.log")
+                "po_start_bridge --pair-file /tmp/po-secret/none; cat $L/bridge.log")
     print(out)
     st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', auth=BEARER)
     bad += check("no code file: settings get 403 even with the code", st == 403, f"status={st} {body}")
     st, _ = http("GET", "/health")
     bad += check("GET /health still 200", st == 200, f"status={st}")
     out = guest(". /tmp/po/tests/lib.sh; sudo -n slay -f -Q bridge; sleep 1; "
-                "sudo -n sh -c 'cp /tmp/po/secret/pair-code /tmp/po/secret/loose && chmod 644 /tmp/po/secret/loose'; "
-                "po_start_bridge --pair-file /tmp/po/secret/loose; cat $L/bridge.log")
+                "sudo -n sh -c 'cp /tmp/po-secret/pair-code /tmp/po-secret/loose && chmod 644 /tmp/po-secret/loose'; "
+                "po_start_bridge --pair-file /tmp/po-secret/loose; cat $L/bridge.log")
     print(out)
     st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', auth=BEARER)
     bad += check("a code file readable by others: 403 even with the code", st == 403, f"status={st} {body}")
-    print(guest(". /tmp/po/tests/lib.sh; sudo -n python3 -c \"import os; os.remove('/tmp/po/secret/loose')\"; "
+    print(guest(". /tmp/po/tests/lib.sh; sudo -n python3 -c \"import os; os.remove('/tmp/po-secret/loose')\"; "
                 "po_stop; echo stopped"))
     rc = 1 if bad else 0
     print(f"C5 verdict failed_checks={bad} rc={rc}")

@@ -18,7 +18,7 @@ nohup sudo -n python3 -c "$DETACH" $B/bridge 8099 > $L/bridge-guess.log 2>&1 &
 i=0
 while [ $i -lt 10 ] && ! grep -q "bridge pid=" $L/bridge-guess.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
 sleep 1
-PO_CODE="$(sudo -n cat /tmp/po/secret/pair-code)" python3 - << 'EOF2'
+PO_CODE="$(sudo -n cat /tmp/po-secret/pair-code)" python3 - << 'EOF2'
 import os, socket, sys, threading, time
 
 code = (os.environ["PO_CODE"].splitlines() or [""])[0].strip()

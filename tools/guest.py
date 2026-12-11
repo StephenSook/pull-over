@@ -114,15 +114,23 @@ def run(sock_path: str, command: str, timeout: float) -> tuple[int, str]:
 SECRET_LINE = re.compile(r"\A[A-Za-z0-9]{1,64}\Z")
 
 
+SECRET_PATH = re.compile(r"\A/tmp/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\Z")
+
+
 def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
     """Writes the first line of `local` into `remote` in the guest, root-owned, mode 0400,
-    in a root-only folder, over the serial console with the guest's echo off.
+    over the serial console with the guest's echo off.
 
-    No HTTP server and no staging copy: the line goes from this process into `sudo sh`'s
-    stdin. The guest echoes nothing while it is typed, so it is in no console output or log.
-    It is never printed. Returns the guest command's exit code.
+    `remote` must be /tmp/<folder>/<file>. /tmp is sticky, so once root owns <folder> no
+    other user can rename, replace or plant anything in it. The folder must not exist (it is
+    made, root, 0700) or must already be a real folder owned by root with mode 0700; anything
+    else (a symlink, another user's folder) is refused with exit code 3, never repaired. The
+    line goes from this process into `sudo sh`'s stdin and into a new file inside that folder
+    (created with O_EXCL: set -C), which is then renamed into place: no copy outside it, no
+    HTTP server, nothing echoed, never printed. Returns the guest command's exit code.
     """
-    _check_path(remote)
+    if not SECRET_PATH.match(remote):
+        raise HarnessError("put-secret: the remote path must be /tmp/<folder>/<file>")
     line = local.read_text().splitlines()[0].strip() if local.exists() else ""
     if not SECRET_LINE.match(line):
         raise HarnessError("put-secret: the first line must be 1 to 64 letters or digits")
@@ -130,11 +138,15 @@ def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
     tag = uuid.uuid4().hex[:10]
     begin, ready = f"B{tag}", f"R{tag}"
     end_re = re.compile(rf"^E{tag} rc=(\d+)\s*$", re.M)
-    script = (f"umask 077; mkdir -p {folder} && chown 0:0 {folder} && chmod 700 {folder} && IFS= read -r l && "
-              # The login shell must hand "$l" to sh unexpanded: hence the escaped quotes and dollar.
-              f"printf '%s\\n' \\\"\\$l\\\" > {remote}.new && chown 0:0 {remote}.new && chmod 400 {remote}.new && "
-              f"mv -f {remote}.new {remote}")
-    command = (f"echo {begin}; stty -echo; echo {ready}; sudo -n sh -c \"{script}\"; r=$?; stty echo; "
+    # In single quotes the login shell expands nothing; sh does. No single quote inside.
+    script = (f"umask 077; d={folder}; "
+              "if [ -L $d ]; then echo REFUSED-LINK; exit 3; fi; "
+              "if [ -e $d ]; then set -- $(ls -ldn $d); "
+              "[ -d $d ] && [ \"$1\" = drwx------ ] && [ \"$3\" = 0 ] || { echo REFUSED-FOLDER; exit 3; }; "
+              "else mkdir -m 700 $d || exit 3; fi; "
+              "f=$d/.new.$$; set -C; IFS= read -r l && printf \"%s\\n\" \"$l\" > $f && chmod 400 $f && "
+              f"mv -f $f {remote}")
+    command = (f"echo {begin}; stty -echo; echo {ready}; sudo -n sh -c '{script}'; r=$?; stty echo; "
                f"echo E{tag} rc=$r")
     with console_lock(sock_path):
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

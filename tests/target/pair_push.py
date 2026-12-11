@@ -1,7 +1,7 @@
 """Pushing the pairing code never stages it where an ordinary user can read it (Codex 5.1).
 
 Run with `python3 -I tests/target/run.py host-py pair_push [--tag T]`. A watcher in the guest,
-running as the login user (qnxuser, uid 1000), polls /tmp/po/stage and /tmp/po/secret every
+running as the login user (qnxuser, uid 1000), polls /tmp/po/stage and /tmp/po-secret every
 10 ms for 25 s and records the SHA-256 of any file it can read there. Meanwhile run.py pushes
 the code. The Mac compares the watcher's hashes with the hash of the code line, and prints
 only whether one matched, never the code or its hash. Then it checks the placed file (root,
@@ -30,7 +30,7 @@ WATCH = ("python3 -c \"$DETACH\" python3 -c '"
          "seen = set()\n"
          "end = time.time() + 25\n"
          "while time.time() < end:\n"
-         "    for f in glob.glob(\"/tmp/po/stage/*\") + glob.glob(\"/tmp/po/secret/*\"):\n"
+         "    for f in glob.glob(\"/tmp/po/stage/*\") + glob.glob(\"/tmp/po-secret/*\"):\n"
          "        try:\n"
          "            data = open(f, \"rb\").read()\n"
          "        except OSError:\n"
@@ -60,8 +60,8 @@ def main() -> int:
     leaked = want in hashes
     print(f"watcher read {len(hashes)} distinct lines; a copy of the code among them: {'YES' if leaked else 'no'}")
     bad += leaked
-    rc, out = harness.guest("run", "sudo -n ls -ln /tmp/po/secret/pair-code | awk '{print $1, $3, $4}'; "
-                            "sudo -n sh -c 'wc -l < /tmp/po/secret/pair-code; head -1 /tmp/po/secret/pair-code | wc -c'")
+    rc, out = harness.guest("run", "sudo -n ls -ln /tmp/po-secret/pair-code | awk '{print $1, $3, $4}'; "
+                            "sudo -n sh -c 'wc -l < /tmp/po-secret/pair-code; head -1 /tmp/po-secret/pair-code | wc -c'")
     print("placed file (mode, owner, group / lines / first line bytes):", " ".join(out.split()))
     parts = out.split()
     ok_file = len(parts) >= 5 and parts[0] == "-r--------" and parts[1] == "0" and parts[3] == "1" and parts[4] == "9"

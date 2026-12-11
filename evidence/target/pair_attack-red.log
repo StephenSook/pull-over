@@ -1,0 +1,22 @@
+# test: tests/target/pair_attack.py on the host (Mac)  tag: red
+# started: 2026-12-11 01:43:14 EST
+# commit: 189f91d (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=1a1cc8d6dc539a688cd157d8d09a7969f1bba2798a6474e4d8307c42824b8fa0
+# run: python3 -I tests/target/pair_attack.py
+# rc: 1
+
+attack as qnxuser:
+made the folder
+created 401 files
+drwxrwxrwx  2 1000 1000 20480 2026-12-11 06:43 /tmp/po/secret
+[1] 8130582
+reader started
+
+push pairing code -> /tmp/po/secret/pair-code (root, 0400; not shown) rc=0
+push_pair_code rc=0
+reader: [1]+  Done                       nohup python3 /tmp/po/log/pair-attack.py /tmp/po/log/pair-attack-seen.txt $F > /dev/null 2>&1
+the attacker's reader read the code: YES
+folder, file and lines: drwx------ 0 -r-------- 0 1
+PASS the code is root-only, 0400, one line, in a root 0700 folder
+PAIR_ATTACK verdict failed_checks=1 rc=1

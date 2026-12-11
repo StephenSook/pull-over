@@ -21,7 +21,7 @@
 // kMaxClients connections, each wrong guess costs a slot for 1 s (docs/SECURITY.md has the
 // bound). No usable code configured: every settings request gets 403 (fail closed). The code is read at start, while still
 // root, from a file that must be a regular file owned by root with no group or other
-// access (default /tmp/po/secret/pair-code; only its first line is read). The bridge's own
+// access (default /tmp/po-secret/pair-code; only its first line is read). The bridge's own
 // uid 1000 is shared with tunes, the classifier and the login user, so a file "readable by
 // the bridge's uid" would be readable by all of them; root-only and read before the drop is
 // not. The code is never logged.
@@ -40,7 +40,7 @@
 // Starts as root to set its priority and bind the port, then becomes uid 1000 and locks
 // its abilities.
 //
-//   bridge [--pair-file <path>] [port]     default /tmp/po/secret/pair-code, port 8080
+//   bridge [--pair-file <path>] [port]     default /tmp/po-secret/pair-code, port 8080
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/statejson.h"
@@ -79,7 +79,7 @@ constexpr std::int64_t kRefreshNs = 1'000'000'000;  // a state event at least th
 constexpr std::int64_t kRequestNs = 5'000'000'000;  // a request must arrive within this
 char g_origins[512] = "";  // PO_BRIDGE_ORIGINS, read once at start
 
-constexpr char kDefaultPairFile[] = "/tmp/po/secret/pair-code";
+constexpr char kDefaultPairFile[] = "/tmp/po-secret/pair-code";
 constexpr char kCodeAlphabet[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no I, L, O, 0 or 1
 constexpr std::size_t kCodeLen = 8;
 constexpr std::int64_t kWrongDelayNs = 1'000'000'000;  // a wrong or missing code waits this long for its 401

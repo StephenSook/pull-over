@@ -21,7 +21,7 @@ nohup sudo -n python3 -c "$DETACH" env PO_BRIDGE_ORIGINS="http://ok.test,$LONG" 
 i=0
 while [ $i -lt 10 ] && ! grep -q "bridge pid=" $L/bridge-http.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
 sleep 1
-PO_CODE="$(sudo -n cat /tmp/po/secret/pair-code)" PO_LONG="$LONG" python3 - << 'EOF'
+PO_CODE="$(sudo -n cat /tmp/po-secret/pair-code)" PO_LONG="$LONG" python3 - << 'EOF'
 import os, socket, sys
 
 CODE = (os.environ["PO_CODE"].splitlines() or [""])[0].strip()  # the code is the first line

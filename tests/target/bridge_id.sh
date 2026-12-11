@@ -32,7 +32,7 @@ cat $L/bridge-id-x.log
 grep -q "DCMD_PO_SIDE rc=1 " $L/bridge-id-x.log || { echo "FAIL 3: X was not refused"; bad=$((bad + 1)); }
 echo "== 4. the real bridge named again"
 sudo -n $B/po_bridgeslot publish $real
-PO_CODE="$(sudo -n cat /tmp/po/secret/pair-code)" python3 - << 'EOF2'
+PO_CODE="$(sudo -n cat /tmp/po-secret/pair-code)" python3 - << 'EOF2'
 import os, socket, sys
 code = (os.environ["PO_CODE"].splitlines() or [""])[0].strip()
 body = b'{"v":1,"side":"right"}'

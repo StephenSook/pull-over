@@ -42,7 +42,7 @@ CLIPS = {
 # The bridge's pairing code (settings need it): made once on the Mac, never committed or printed.
 PAIR = ROOT / ".private" / "pair-code"
 PAIR_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0 or 1
-PAIR_GUEST = "/tmp/po/secret/pair-code"
+PAIR_GUEST = "/tmp/po-secret/pair-code"
 TUNES = {
     "city-lights-siren_take1.wav": DATA / "clean" / "own-music" / "city-lights-siren_take1.wav",
     "late-drive_take1.wav": DATA / "clean" / "own-music" / "late-drive_take1.wav",
@@ -91,7 +91,8 @@ def pair_code() -> str:
 
 
 def push_pair_code() -> int:
-    """Puts the code in the guest at PAIR_GUEST: root-owned, mode 0400, in a root-only folder.
+    """Puts the code in the guest at PAIR_GUEST: root-owned, mode 0400, in a root-owned 0700
+    folder directly under the sticky /tmp, which no other user can rename or replace.
 
     The code goes over the serial console with the guest's echo off (tools/guest.py
     put-secret), straight into a root-only file: no copy is ever staged where the login user
@@ -107,6 +108,9 @@ def push_pair_code() -> int:
         rc, out = guest("put-secret", str(stage), PAIR_GUEST)
     finally:
         os.remove(stage)
+    if rc == 0:
+        # A bridge reads the code once, at start: restart a running one (SLM starts it again).
+        guest("run", "sudo -n slay -f -Q bridge > /dev/null 2>&1; echo restarted")
     print(f"push pairing code -> {PAIR_GUEST} (root, 0400; not shown) rc={rc}")
     if rc != 0:
         print(out.replace(code, "<code>"))
