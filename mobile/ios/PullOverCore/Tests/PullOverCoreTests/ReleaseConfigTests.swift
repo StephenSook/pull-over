@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import PullOverCore
 
 /// App Store declarations, read from the source tree. Apple checks the
 /// privacy manifest at upload (ITMS-91053) and the Info.plist strings at
@@ -81,5 +82,32 @@ struct ReleaseConfigTests {
         let ats = try #require(info["NSAppTransportSecurity"] as? [String: Any])
         #expect(ats["NSAllowsLocalNetworking"] as? Bool == true)
         #expect(ats["NSAllowsArbitraryLoads"] == nil)
+    }
+}
+
+/// The privacy policy must open from inside the app and from App Store
+/// Connect, signed out. It is a file in this public repository.
+@Suite("Privacy policy")
+struct PrivacyPolicyTests {
+    private static let repoPrefix = "https://github.com/StephenSook/pull-over/blob/main/"
+
+    @Test func theLinkPointsAtAFileInThisRepository() throws {
+        let link = AppLinks.privacyPolicy.absoluteString
+        #expect(link.hasPrefix(Self.repoPrefix))
+        let relative = String(link.dropFirst(Self.repoPrefix.count))
+        let repoRoot = Fixture.iosRoot.deletingLastPathComponent().deletingLastPathComponent()
+        let text = try String(contentsOf: repoRoot.appending(path: relative), encoding: .utf8)
+        // The policy covers what is kept, what is sent, permissions, deletion and contact.
+        for heading in ["What stays on your phone", "What the app sends", "Permissions", "Deleting your data", "Contact"] {
+            #expect(text.contains("## \(heading)"), "missing section \(heading)")
+        }
+        #expect(text.contains(AppLinks.support.absoluteString))
+        #expect(!containsBanned(text))
+    }
+
+    @Test func theInAppSummaryIsPlainAndMatchesThePolicy() {
+        #expect(AppLinks.support.absoluteString == "https://github.com/StephenSook/pull-over/issues")
+        #expect(AppLinks.privacySummary.contains("collects no data"))
+        #expect(!containsBanned(AppLinks.privacySummary))
     }
 }

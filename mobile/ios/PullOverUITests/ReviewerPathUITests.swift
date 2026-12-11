@@ -19,6 +19,11 @@ final class ReviewerPathUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label ==[c] %@", title)).firstMatch
     }
 
+    /// A button or a link, whichever SwiftUI made it.
+    private func control(_ title: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", title)).firstMatch
+    }
+
     private func element(labelContains text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
@@ -96,5 +101,18 @@ final class ReviewerPathUITests: XCTestCase {
         XCTAssertTrue(element(labelContains: "Use a loopback, private, link-local or .local address.").exists)
         button("Cancel").tap()
         XCTAssertTrue(button("Play demo drive").waitForExistence(timeout: 5))
+    }
+
+    func testSettingsLinksThePrivacyPolicyAndSaysPrototype() {
+        let settings = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : button("Settings")
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+
+        let policy = control("Privacy policy")
+        for _ in 0..<6 where !policy.isHittable { app.swipeUp() }
+        XCTAssertTrue(policy.isHittable)
+        XCTAssertTrue(element(labelContains: "Pull Over collects no data.").exists)
+        XCTAssertTrue(control("Get help").exists)
+        XCTAssertTrue(element(labelContains: "Prototype, not for real-world use.").exists)
     }
 }
