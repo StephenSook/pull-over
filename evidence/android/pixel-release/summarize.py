@@ -1,6 +1,6 @@
 """Print the stream facts of the Pixel release test from live-bridge-relay.jsonl.
 
-    python3 -I evidence/ios/live-bridge/summarize.py
+    python3 -I evidence/android/pixel-release/summarize.py [relay log]
 
 Reads only the relay log (what the bridge sent the app and what the app asked for).
 Exits 1 if the log holds no state frame, a state event whose data is not one JSON object,
@@ -13,7 +13,8 @@ import re
 import sys
 from pathlib import Path
 
-LOG = Path(__file__).resolve().parent / "live-bridge-relay.jsonl"
+# The relay log to read: the first argument, or this folder's live-bridge-relay.jsonl.
+LOG = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "live-bridge-relay.jsonl"
 
 
 def main() -> int:

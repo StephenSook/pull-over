@@ -59,3 +59,14 @@
 {"utc": "2026-12-11T18:59:51.290+00:00", "tap": "PLAY WOW-SIREN-UNDER-MUSIC", "node_text": "PLAY WOW-SIREN-UNDER-MUSIC", "node_desc": "", "package": "com.stephensookra.pullover", "at": [523, 1751]}
 {"utc": "2026-12-11T19:02:24.234+00:00", "adb": "reverse --remove tcp:8090", "exit": 0, "out": ""}
 {"utc": "2026-12-11T19:02:24.298+00:00", "adb": "reverse --list", "exit": 0, "out": ""}
+{"utc": "2026-12-11T19:12:53.701+00:00", "adb": "reverse tcp:8090 tcp:8097", "exit": 0, "out": "8090"}
+{"utc": "2026-12-11T19:12:53.750+00:00", "adb": "shell am start -n com.stephensookra.pullover/.MainActivity", "exit": 0, "out": "Starting: Intent { cmp=com.stephensookra.pullover/.MainActivity }\nWarning: Activity not started, intent has been delivered to currently running top-most instance."}
+{"utc": "2026-12-11T19:12:56.656+00:00", "ui_words": ["PULL OVER", "PAIR WITH THE CAR", "Scan the QR on the dash, or type the car address.", "JOIN THE CAR NETWORK", "Connect this phone to the car computer's local network.", "FIND THE CAR", "SCAN DASH QR", "http://localhost:8090", "Car address. http://192.168.1.10:8090", "DRIVE", "LOG", "SETTINGS"]}
+{"utc": "2026-12-11T19:12:59.811+00:00", "adb": "shell input swipe 540 1800 540 900 300", "exit": 0, "out": ""}
+{"utc": "2026-12-11T19:13:03.009+00:00", "tap": "START DRIVE", "node_text": "START DRIVE", "node_desc": "", "package": "com.stephensookra.pullover", "at": [523, 1838]}
+{"utc": "2026-12-11T19:13:05.477+00:00", "ui_words": ["NO INPUT", "NO SOUND", "The mic hears nothing. No warnings now.", "Sound age", "7 min 55 s", "AI check", "ON", "Stereo ref", "NONE", "END DRIVE", "DETAILS", "Prototype. Advisory, not a safety system.", "DRIVE", "LOG", "SETTINGS"]}
+{"utc": "2026-12-11T19:13:14.316+00:00", "adb": "shell input keyevent 26", "exit": 0, "out": ""}
+{"utc": "2026-12-11T19:15:35.535+00:00", "adb": "shell am force-stop com.stephensookra.pullover", "exit": 0, "out": ""}
+{"utc": "2026-12-11T19:15:35.794+00:00", "adb": "reverse --remove tcp:8090", "exit": 0, "out": ""}
+{"utc": "2026-12-11T19:15:35.858+00:00", "adb": "reverse --list", "exit": 0, "out": ""}
+{"utc": "2026-12-11T19:15:36.976+00:00", "adb": "shell input keyevent KEYCODE_SLEEP", "exit": 0, "out": ""}

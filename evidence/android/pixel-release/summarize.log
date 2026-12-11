@@ -1,4 +1,4 @@
-# summarize.py on this folder's relay log, 2026-12-11T19:01:35Z
+# summarize.py on this folder's relay log, 2026-12-11T19:15:42Z
 relay rows: 143, connections: 1
 requests from the app:
   GET /state HTTP/1.1
@@ -13,4 +13,20 @@ ai: {'ON': 47}
 side: {'right': 47}
 procs in the first frame: {'mic': 28454931, 'listener': 28454930, 'pullover': 28454926, 'classifier': 28454934, 'tunes': 0}
 procs in the last frame: {'mic': 28454931, 'listener': 28454930, 'pullover': 28454926, 'classifier': 28454934, 'tunes': 0}
+# exit 0
+# summarize.py on locked-live-relay.jsonl (the locked-phone test), 2026-12-11T19:15:42Z
+relay rows: 453, connections: 1
+requests from the app:
+  GET /state HTTP/1.1
+state frames: 201, heartbeats: 246
+seq 33632120 to 33632320, always up: True
+protocol versions: [1]
+boot_id: ['76871c2b'], system: ['QNX qnxqemu 8.0.0 x86pc']
+state: {'NO_SOUND': 103, 'INCONCLUSIVE': 3, 'LISTENING': 22, 'SIREN': 68, 'CLEARING': 4, 'HELD': 1}
+source: {'NONE': 102, 'REPLAY': 42, 'LIVE': 57}
+ref: {'NONE': 20, 'OK': 181}
+ai: {'ON': 201}
+side: {'right': 201}
+procs in the first frame: {'mic': 34041875, 'listener': 34041874, 'pullover': 34041870, 'classifier': 34041878, 'tunes': 0}
+procs in the last frame: {'mic': 34041875, 'listener': 34041874, 'pullover': 34041870, 'classifier': 34041878, 'tunes': 34041879}
 # exit 0
