@@ -14,14 +14,27 @@ To request a different side, open **Settings** during a drive and tap **Request 
 
 ## How it connects
 
-- The app uses the version 1 [state protocol](../../docs/STATE-PROTOCOL.md). It shows **LINK LOST** after 1,500 ms of silence and **LINK ERROR** for malformed or unsupported state. A fresh state frame is required after either condition. It displays **RESTARTING** and **STATE_DOWN** with the reported audio age.
+- The app uses the version 1 [state protocol](../../docs/STATE-PROTOCOL.md). It shows **LINK LOST** after 1,500 ms of silence and **LINK ERROR** for malformed or unsupported state. A fresh state frame is required after either condition. It displays **RESTARTING** and **STATE SERVICE DOWN** with the state before and its age. On **LINK LOST** and **LINK ERROR** the screen says it can not warn and shows **Watch the dash**.
 - Android uses a `connectedDevice` foreground service because the app monitors the car computer over a local network during a user-started drive. The service keeps the link and silence timer running when the screen is off. It holds a partial wake lock for that drive and releases it at the end.
 - Cleartext is denied by default. Android's network security config permits one reserved transport name. The client maps it to the entered private or local IP address, or resolves the entered `.local` name and rejects any nonlocal result. It connects directly, disables redirects and proxies, and sends only `GET /state` and `POST /settings`.
 - CameraX and the bundled ML Kit scanner process QR codes on the phone. The manifest removes the scanner's diagnostic upload backend and job entry points. The app includes no analytics or ads. The Room log stays on the phone.
 
+## Design
+
+The app follows the shared design reference, `web/DESIGN.md` (first pushed at `b4648a8` on `lane/site`), so the site, the dash and both phones read as one product.
+
+- Two colour systems. Brand colours (Signal, Ink, Paper) are for pairing, the drive log and settings. The warning screen uses the state colours only. State colours are fixed: the app does not use Android dynamic colour.
+- Every state is a word plus a shape plus a tone, never colour alone. The twelve state shapes are the dash's shapes, drawn natively (`StateShapes.kt`). The words are the dash's fixed strings (`Presenter.kt`).
+- The SIREN arrow shows the side to pull over to. It follows the side setting. It is not a direction and nothing labels or animates it as one.
+- State changes are cuts. One thing moves on the warning screen: the white alert frame, which steps once per second. With **Remove animations** on, the frame stays solid and the pairing entrance does not play.
+- Type: Barlow Condensed 800 for display and Inter Tight for text, both bundled in `res/font` under the SIL Open Font License 1.1 (licence texts in `assets/licenses`). Caveat is not bundled: the reference keeps hand notes for the website.
+- The state word and the action are sized from the screen, so they stay the largest things at any font scale. Other warning-screen text follows the font scale up to 1.5. Brand screens follow the font scale fully and scroll.
+- The ongoing notification names the current state in words. The siren notification says **SIREN** and **PULL OVER RIGHT. Watch the dash.** The phone is never the safety path.
+- The app icon is our own mark (a turn-right arrow on Signal) with a one-colour layer for themed icons. The splash shows the same mark.
+
 ## Demo drive
 
-Use **Play placeholder replay** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it. The example is hand-authored and contains no measured output. Add real QNX JSONL recordings to `mobile/shared/replays/` and rebuild to include them in the demo picker. All demo frames say **REPLAY**, and frames from a file whose name starts with `PLACEHOLDER` say **PLACEHOLDER REPLAY**.
+Use **Play placeholder replay** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it. The example is hand-authored and contains no measured output. Add real QNX JSONL recordings to `mobile/shared/replays/` and rebuild to include them in the demo picker. Every demo screen carries a **REPLAY** label. A file recorded with the song mixed in software says **REPLAY, song mixed in software**. A file whose name starts with `PLACEHOLDER` also says **PLACEHOLDER, not a QNX run**.
 
 ## Build and sign
 
