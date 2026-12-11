@@ -66,15 +66,19 @@ public struct LiveInfo: Sendable, Equatable {
 public struct LostInfo: Sendable, Equatable {
     /// Last time anything was heard from the car computer, if ever.
     public var lastHeardMs: Int?
-    /// The last accepted state, kept only so a SIREN can be named with its age.
+    /// The last accepted state, kept only so a SIREN or CLEARING can be named with its age.
     public var lastObject: CarState?
     /// A connection is open again but no state has arrived on it yet.
     public var reconnecting: Bool
+    /// When the silence began: the last thing heard, or the start of the
+    /// drive when nothing was heard at all. For "No data for 2.0 s".
+    public var silentSinceMs: Int?
 
-    public init(lastHeardMs: Int?, lastObject: CarState?, reconnecting: Bool) {
+    public init(lastHeardMs: Int?, lastObject: CarState?, reconnecting: Bool, silentSinceMs: Int? = nil) {
         self.lastHeardMs = lastHeardMs
         self.lastObject = lastObject
         self.reconnecting = reconnecting
+        self.silentSinceMs = silentSinceMs ?? lastHeardMs
     }
 }
 
@@ -167,7 +171,7 @@ public struct LinkMonitor: Sendable {
         let silent = now - heard >= Self.silenceLimitMs
         guard let current else {
             if silent {
-                return .lost(LostInfo(lastHeardMs: lastHeardMs, lastObject: nil, reconnecting: false))
+                return .lost(LostInfo(lastHeardMs: lastHeardMs, lastObject: nil, reconnecting: false, silentSinceMs: heard))
             }
             return .connecting
         }
@@ -175,7 +179,8 @@ public struct LinkMonitor: Sendable {
             return .lost(LostInfo(
                 lastHeardMs: lastHeardMs,
                 lastObject: current.object,
-                reconnecting: connectionUp && awaitingState && !silent
+                reconnecting: connectionUp && awaitingState && !silent,
+                silentSinceMs: heard
             ))
         }
         let outageContext = current.object.state.isOutage ? lastKnown : nil
