@@ -35,6 +35,8 @@ jobs:
           print(f"commits with AI trailers: {len(bad)} {bad[:5]}")
           sys.exit(1 if bad else 0)
           PY
+      - name: The dash and both phone apps show the same state lines
+        run: python3 tests/host/test_state_lines_parity.py
   host:
     name: Host (${{ matrix.compiler }})
     runs-on: ubuntu-24.04
