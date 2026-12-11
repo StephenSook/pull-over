@@ -75,10 +75,54 @@ describe('honesty lines', () => {
     }
   });
 
-  it('the dash carries both lines', () => {
+  it('the dash carries both lines in full, on screen', () => {
     const dash = readFileSync(join(WEB, 'dash', 'index.html'), 'utf8');
-    expect(dash).toMatch(/Prototype/);
-    expect(dash).toMatch(/not a safety system/);
+    const bar = /<p class="bar__note">([^<]*)<\/p>/.exec(dash)?.[1] ?? '';
+    expect(bar).toContain('Prototype, not for real-world use.');
+    expect(bar).toContain('Advisory, not a safety system.');
+  });
+});
+
+describe('never-say phrases on public copy', () => {
+  // From the project's never-say list: timing and load claims, live-sound
+  // claims, phone claims before a phone has met the QNX car, "first" claims,
+  // and outcome claims about real crashes.
+  const BANNED: [RegExp, string][] = [
+    [/real-time guarantee|hard real-time|deterministic|stays on time|on time under load|lower latency|faster than/i, 'timing or load claim'],
+    [/(?<!not a )live mic|live microphone|real ambulance|heard a real|on the road today|tested in a (car|vehicle)/i, 'live sound claim'],
+    [/phone buzzes|phone vibrates when|works on your phone/i, 'phone claim'],
+    [/\b(the )?first (to|car|system|app|product|of its kind)\b|\bthe only (one|system|app|product|way)\b|no one else/i, '"first" claim'],
+    [/would have (saved|prevented)|could have prevented|prevents? (a |the )?crash/i, 'outcome claim'],
+    [/our own (songs|music)/i, 'songs must be called generated'],
+    [/\bAI (detects|decides)|AI-powered/i, 'AI claim'],
+  ];
+  const surfaces = [
+    ...['index.html', 'judge/index.html', 'evidence/index.html', 'how/index.html', 'app/index.html'].map((p) => join(WEB, 'site', p)),
+    ...readdirSync(join(WEB, 'site', 'partials')).map((p) => join(WEB, 'site', 'partials', p)),
+    join(WEB, 'dash', 'index.html'),
+    join(WEB, 'site', 'src', 'content', 'qnx.json'),
+    join(WEB, 'site', 'src', 'content', 'app.json'),
+    join(WEB, 'site', 'public', 'evidence', 'replays', 'index.json'),
+  ];
+
+  it('finds a banned phrase when one is there', () => {
+    expect(BANNED.some(([re]) => re.test('The phone buzzes when QNX hears it.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('The first system to warn Deaf drivers.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('Recorded sound, not a live mic'))).toBe(false);
+    expect(BANNED.some(([re]) => re.test('The first four objects say LIVE.'))).toBe(false);
+  });
+
+  it('none is on any page, partial, dash or content file', () => {
+    expect(surfaces.length).toBeGreaterThanOrEqual(12);
+    const found: string[] = [];
+    for (const file of surfaces) {
+      const text = readFileSync(file, 'utf8');
+      for (const [re, why] of BANNED) {
+        const m = re.exec(text);
+        if (m) found.push(`${relative(WEB, file)}: "${m[0]}" (${why})`);
+      }
+    }
+    expect(found).toEqual([]);
   });
 
   it('the shipped replay is marked as a placeholder in its name and its index entry', () => {
@@ -89,6 +133,22 @@ describe('honesty lines', () => {
       if (/placeholder/i.test(r.file)) expect(r.placeholder, r.file).toBe(true);
     }
     expect(index.replays.length).toBeGreaterThan(0);
+  });
+
+  it('the home page says in its own HTML what the first replay is, before any script runs', () => {
+    const index = JSON.parse(readFileSync(join(WEB, 'site', 'public', 'evidence', 'replays', 'index.json'), 'utf8')) as {
+      replays: { file: string; placeholder: boolean; origin?: string }[];
+    };
+    const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
+    const first = index.replays[0]!;
+    const placeholder = first.placeholder || /placeholder/i.test(first.file);
+    expect(home).toContain('<li class="chip">REPLAY</li>');
+    if (placeholder) {
+      expect(home).toContain('PLACEHOLDER, not a QNX run');
+    } else {
+      expect(home).not.toContain('PLACEHOLDER, not a QNX run');
+      expect(home).toContain(`id="drive-origin">${first.origin}</li>`);
+    }
   });
 
   it('no evidence log is listed without a committed file', () => {

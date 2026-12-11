@@ -164,16 +164,16 @@ function renderReplay(): void {
   if (!frame) return;
   const view = viewOf(
     { kind: 'state', obj: frame.obj, sinceMs: player.sinceMs, lastKnown: null },
-    { placeholder: isPlaceholder(replayEntry), recordedSource: frame.recordedSource },
+    { placeholder: isPlaceholder(replayEntry), recordedSource: frame.recordedSource, origin: replayEntry.origin },
   );
   if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
   show(view);
   rpToggle.textContent = player.playing ? 'Pause' : 'Play';
   rpPos.textContent = `${fmtAge(player.positionMs)} of ${fmtAge(player.durationMs)}`;
-  extraDetails = [
-    { k: 'Replay file', v: replayEntry.file },
-    { k: 'Recorded source', v: frame.recordedSource },
-  ];
+  // The recorded `source` field is not shown raw: in the real run the first
+  // objects say LIVE with nothing connected (a known bridge defect). The chips
+  // above say what the sound was, from the replay list.
+  extraDetails = [{ k: 'Replay file', v: replayEntry.file }];
 }
 
 async function loadIndex(): Promise<ReplayEntry[]> {

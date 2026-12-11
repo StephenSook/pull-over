@@ -2,38 +2,54 @@
   "v": 1,
   "replays": [
     {
-      "file": "PLACEHOLDER-drive.jsonl",
-      "title": "Placeholder drive",
-      "placeholder": true,
+      "file": "wow-siren-under-music.jsonl",
+      "title": "Siren under the music, then the stereo crashes",
+      "placeholder": false,
+      "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
+      "sha256": "8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649",
+      "recorded": {
+        "commit": "7395026e7f5e2b7b355dd69143f61e1f2fa9353e",
+        "path": "evidence/target/wow-stream.jsonl",
+        "log": "evidence/target/wow-green.log"
+      },
       "notes": [
         {
           "t_ms": 0,
-          "text": "Music loud. Nothing to warn about."
+          "text": "No input yet: nothing plays into the mic."
         },
         {
-          "t_ms": 4000,
-          "text": "A song with a siren in it plays. No warning."
+          "t_ms": 2837,
+          "text": "The stereo plays songs we generated. They reach the mic as a software mix (MIXED)."
         },
         {
-          "t_ms": 9000,
-          "text": "A real siren. The warning comes up."
+          "t_ms": 11465,
+          "text": "A recorded clip plays into the mic: a siren 6 dB under one of those songs (REPLAY)."
         },
         {
-          "t_ms": 13000,
-          "text": "The stereo crashes. The warning stays."
+          "t_ms": 15783,
+          "text": "The clip ends. Only the stereo's mix again."
         },
         {
-          "t_ms": 18000,
-          "text": "The AI check crashes. The warning stays."
+          "t_ms": 19789,
+          "text": "The stereo is killed (kill -9). Nothing restarts it."
         },
         {
-          "t_ms": 21000,
-          "text": "The siren fades."
+          "t_ms": 20863,
+          "text": "The mic gets no sound now: in this test the stereo's mix was its only input."
         },
         {
-          "t_ms": 24000,
-          "text": "Back to listening."
+          "t_ms": 30388,
+          "text": "The same siren clip again, with the stereo gone."
+        },
+        {
+          "t_ms": 34256,
+          "text": "The clip ends. The mic gets no sound again."
         }
+      ],
+      "caveats": [
+        "The first four objects (seq 1349 to 1352) say source LIVE although nothing was connected. That is a labelling defect in the bridge, being fixed. Here they show as REPLAY, like every frame.",
+        "After the stereo is killed, the stream still lists its process and says Stereo ref OK until seq 1389, during the next clip. That is a known defect, being fixed.",
+        "The stereo's sound reached the mic as a software mix, not through the air. So while the stereo was dead the mic got no sound (NO SOUND) until the next clip."
       ]
     }
   ]

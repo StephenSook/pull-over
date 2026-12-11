@@ -6,7 +6,7 @@
 import '../../../shared/dash-view.css';
 import { byId, byIdAs, h } from '../../../shared/dom';
 import { mountDash } from '../../../shared/render';
-import { isPlaceholder, ReplayPlayer, segmentsOf, type ReplayEntry } from '../../../shared/replay';
+import { isPlaceholder, PLACEHOLDER_LABEL, ReplayPlayer, segmentsOf, type ReplayEntry } from '../../../shared/replay';
 import { fmtAge, viewOf, wordOf } from '../../../shared/view';
 import type { WarningState } from '../../../shared/protocol';
 import type { Chrome } from '../motion/chrome';
@@ -43,7 +43,7 @@ function noteAt(entry: ReplayEntry, tMs: number): string {
 export async function startHome(chrome: Chrome): Promise<void> {
   const screen = byId('drive-screen');
   const note = byId('drive-note');
-  const placeholderChip = byId('drive-placeholder');
+  const originChip = byId('drive-origin');
   const bar = byId('drive-player');
   const playBtn = byIdAs('drive-play', HTMLButtonElement);
   const track = byId('drive-track');
@@ -67,8 +67,14 @@ export async function startHome(chrome: Chrome): Promise<void> {
     return;
   }
 
+  // The chip says what is actually loaded, whatever the static HTML said.
   const placeholder = isPlaceholder(entry);
-  if (!placeholder) placeholderChip.remove();
+  if (placeholder) {
+    originChip.textContent = PLACEHOLDER_LABEL;
+    originChip.classList.add('chip--placeholder');
+  } else {
+    originChip.textContent = entry.origin ?? '';
+  }
 
   const dash = mountDash(screen, { announce: false });
   const player = new ReplayPlayer(loaded.frames);
@@ -82,13 +88,24 @@ export async function startHome(chrome: Chrome): Promise<void> {
   }
   seek.max = String(player.durationMs);
 
+  // A word that does not fit its segment is hidden, never cut: the segment
+  // keeps its pattern, and the slider names the state at every position.
+  function fitLabels(): void {
+    for (const seg of Array.from(track.children)) {
+      const word = seg.firstElementChild;
+      if (word instanceof HTMLElement) seg.classList.toggle('seg--tight', word.offsetWidth > seg.clientWidth);
+    }
+  }
+  new ResizeObserver(fitLabels).observe(track);
+  void document.fonts.ready.then(fitLabels);
+
   let lastNote = '';
   function draw(): void {
     const frame = player.frame;
     if (!frame) return;
     const view = viewOf(
       { kind: 'state', obj: frame.obj, sinceMs: player.sinceMs, lastKnown: null },
-      { placeholder, recordedSource: frame.recordedSource },
+      { placeholder, recordedSource: frame.recordedSource, origin: entry.origin },
     );
     if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
     dash.update(view);
