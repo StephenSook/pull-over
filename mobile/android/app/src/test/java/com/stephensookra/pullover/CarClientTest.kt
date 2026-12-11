@@ -122,6 +122,36 @@ class CarClientTest {
         }
     }
 
+    @Test fun readsASettingsReplyUpToTheCapAndNoFurther() {
+        val reply = """{"accepted":true,"reason":"ok"}"""
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            val atCap = reply + " ".repeat((MAX_SETTINGS_REPLY_BYTES - reply.length).toInt())
+            server.enqueue(MockResponse().setResponseCode(202).setBody(atCap))
+            assertEquals(SettingsReply(true, "ok"), runBlocking { client(server).settings(Side.right) })
+
+            // One byte more, and the same valid object at the front does not get through.
+            server.enqueue(MockResponse().setResponseCode(202).setBody("$atCap "))
+            val error = assertThrows(ProtocolError::class.java) {
+                runBlocking { client(server).settings(Side.right) }
+            }
+            assertEquals(SETTINGS_REPLY_TOO_LARGE, error.message)
+        }
+    }
+
+    @Test fun stopsReadingASettingsReplyThatNeverEnds() {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            // 8 MiB with no length header, sent in chunks. The phone must stop near the cap.
+            val endless = Buffer().writeUtf8("""{"accepted":true,"reason":"""").writeUtf8("x".repeat(8 * 1024 * 1024))
+            server.enqueue(MockResponse().setResponseCode(202).setChunkedBody(endless, 1024))
+            val error = assertThrows(ProtocolError::class.java) {
+                runBlocking { withTimeout(4_000) { client(server).settings(Side.left) } }
+            }
+            assertEquals(SETTINGS_REPLY_TOO_LARGE, error.message)
+        }
+    }
+
     @Test fun neverFollowsRedirectsFromTheCar() {
         MockWebServer().use { server ->
             server.start(InetAddress.getByName("127.0.0.1"), 0)

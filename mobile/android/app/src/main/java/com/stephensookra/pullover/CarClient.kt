@@ -25,12 +25,15 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private const val BRIDGE_DOMAIN = "pullover-bridge.invalid"
-private const val MAX_MESSAGE_BYTES = 64L * 1024
 
 // A protocol v1 state object is under 1 KiB. These caps stop a broken or hostile
 // bridge from filling memory with one endless line or one endless event.
 internal const val MAX_SSE_LINE_BYTES = 16L * 1024
 internal const val MAX_SSE_EVENT_BYTES = 64L * 1024
+
+// A settings reply is one small object: accepted, and a short reason. The phone reads this
+// much and no more, so an endless reply ends as a settings error instead of filling memory.
+internal const val MAX_SETTINGS_REPLY_BYTES = 4L * 1024
 
 class CarAddress private constructor(val host: String, val port: Int) {
     private val hostLiteral = if (':' in host) "[$host]" else host
@@ -125,6 +128,8 @@ data class PairingQr(val address: CarAddress, val code: String) {
     }
 }
 
+internal const val SETTINGS_REPLY_TOO_LARGE = "The settings reply was too large."
+
 sealed interface StreamSignal {
     data class State(val frame: StateFrame) : StreamSignal
     data object Heartbeat : StreamSignal
@@ -173,7 +178,8 @@ class CarClient(private val address: CarAddress) {
             call.execute().use { response ->
                 if (response.code != 202) throw ProtocolError("QNX returned HTTP ${response.code}")
                 val source = response.body?.source() ?: throw ProtocolError("Empty settings reply")
-                if (source.request(MAX_MESSAGE_BYTES + 1)) throw ProtocolError("Settings reply too large")
+                // request() buffers at most one byte past the cap. True means the reply is longer.
+                if (source.request(MAX_SETTINGS_REPLY_BYTES + 1)) throw ProtocolError(SETTINGS_REPLY_TOO_LARGE)
                 Protocol.settings(source.readUtf8())
             }
         }
