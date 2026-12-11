@@ -55,12 +55,13 @@ class CarAddress private constructor(val host: String, val port: Int) {
         const val EXAMPLE = "http://192.168.1.10:$DEFAULT_PORT"
         const val FORMAT = "Enter the car address, such as $EXAMPLE."
         const val HTTP_ONLY = "The car address must start with http://."
+        const val NO_HTTPS = "The car bridge does not use https. Start the car address with http://."
         const val NOT_LOCAL = "Only local and private network addresses are accepted. " +
             "Use the car's IP on this network, or its .local name."
 
         /**
          * Accepts only plain HTTP to a car on this network: localhost, a private or link-local
-         * IP literal, or a .local name. Everything else is refused with one of the three
+         * IP literal, or a .local name. Everything else is refused with one of the
          * messages above, so a typed or scanned address can never point the phone at the internet.
          */
         fun parse(input: String): CarAddress {
@@ -70,7 +71,9 @@ class CarAddress private constructor(val host: String, val port: Int) {
             } catch (_: URISyntaxException) {
                 throw IllegalArgumentException(FORMAT)
             }
-            if (uri.scheme?.equals("http", ignoreCase = true) != true) throw IllegalArgumentException(HTTP_ONLY)
+            val scheme = uri.scheme?.lowercase(Locale.ROOT)
+            if (scheme == "https") throw IllegalArgumentException(NO_HTTPS)
+            if (scheme != "http") throw IllegalArgumentException(HTTP_ONLY)
             val host = uri.host?.removeSurrounding("[", "]")?.lowercase(Locale.ROOT)
             val port = if (uri.port == -1) DEFAULT_PORT else uri.port
             val plain = uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&

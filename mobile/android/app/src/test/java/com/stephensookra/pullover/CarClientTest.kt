@@ -58,9 +58,14 @@ class CarClientTest {
     @Test fun saysWhyAnAddressIsRefused() {
         fun message(input: String) =
             assertThrows(input, IllegalArgumentException::class.java) { CarAddress.parse(input) }.message
-        for (input in listOf("https://192.168.1.5:8090", "ftp://192.168.1.5", "ws://localhost:8090")) {
+        for (input in listOf("ftp://192.168.1.5", "ws://localhost:8090", "pullover://192.168.1.5")) {
             assertEquals(input, CarAddress.HTTP_ONLY, message(input))
         }
+        // https has its own reason, even for an address that would pass as http.
+        for (input in listOf("https://192.168.1.5:8090", "HTTPS://dash.local", "https://localhost", "https://8.8.8.8")) {
+            assertEquals(input, CarAddress.NO_HTTPS, message(input))
+        }
+        assertEquals("The car bridge does not use https. Start the car address with http://.", CarAddress.NO_HTTPS)
         for (input in listOf(
             "", "http://", "127.1", "http://256.1.1.1", "http://user@localhost", "http://localhost:99999",
             "http://localhost:0", "http://localhost/state", "http://localhost?code=1", "http://localhost#code",
