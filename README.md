@@ -8,6 +8,16 @@ What runs today, each with a log in `evidence/target/`: the warning path (`mic`,
 
 Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run.
 
+## What the counted runs show
+
+`docs/PREREG.md` set the pass rules before any counted run. The 25 runs (5 conditions, 5 runs each, counts only, recorded sound, in this QEMU guest on a Mac) are in `evidence/prereg/`, with the per-run rows and everything that differs from PREREG's text.
+
+- **The warning survives faults.** With the stereo killed, a recorded siren raised the warning in every run. When the stereo's reference was cut mid-run, the screen showed it as lost and the siren still raised the warning in all 15 runs with the residual gate on. The AI check and the stereo can each die without the warning path stopping (`evidence/target/wow-green.log`, `evidence/target/classifier-green.log`).
+- **Priorities made no measurable difference here: a null.** With every process at the same priority and no fixed-priority channel (FLAT), the listener had no more late or dropped blocks than with our design under the same fixed load (0 and 0, against 1 and 0). PREREG said we would publish this, and we do. In this guest, the case for QNX rests on fault survival, not on scheduling.
+- **A siren alone:** raised the warning in time in all 25 runs.
+- **The song's own siren sound:** 1 false alarm in the 20 runs with the residual gate on; 10 in the 5 runs with it off. The gate is what keeps the music's siren from raising the warning.
+- **A real siren under the music is the weak case.** In time (within 8 blocks of its start) in 3 of 5 runs with our design, 2 of 5 with FLAT, 3 of 5 without the fixed-priority flag; the misses came late, not never. With the gate off, 1 of 5.
+
 The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
 
 ## Where QNX lives
