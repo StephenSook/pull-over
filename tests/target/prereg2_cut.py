@@ -8,7 +8,8 @@ are base+1 .. base+clip_blocks (give or take the source change). The helper poll
 `pullctl status` (not the replay's log, which pullctl writes only when it exits) and:
   blocks K   kills the stereo once the clip is K blocks in (source REPLAY or MIXED)
   siren      kills the stereo at the first SIREN with source MIXED inside the clip
-It kills the exact pid that status names as the stereo (`kill -9`), then watches that pid
+It kills the exact pid that status names as the stereo (`kill -9`; with the stereo gate off
+status names none, and the one tunes pid that pidin lists is used), then watches that pid
 until it is gone. Printed, one per line, in order:
   S seq=.. state=.. ref=.. source=.. tunes=..   each change of those fields while it polls
   TRIGGER seq=..                                the block at which it decided to cut
@@ -31,6 +32,17 @@ FIELD = re.compile(r"\b(state|mic_seq|ref|source|tunes)=(\S+)")
 def status(pullctl: str) -> dict[str, str]:
     out = subprocess.run([pullctl, "status"], capture_output=True, text=True).stdout
     return {k: v for k, v in FIELD.findall(out.split("\n", 1)[0])}
+
+
+def stereo_pid(s: dict[str, str]) -> str:
+    """The stereo's pid: from status, or (with the stereo gate off, when the listener does not
+    report it and status says 0) from pidin."""
+    pid = s.get("tunes", "0")
+    if pid not in ("0", ""):
+        return pid
+    out = subprocess.run(["sudo", "-n", "pidin", "-p", "tunes", "-F", "%a"], capture_output=True, text=True).stdout
+    pids = [w for w in out.split() if w.isdigit()]
+    return pids[0] if len(pids) == 1 else "0"
 
 
 def alive(pid: str) -> bool:
@@ -58,7 +70,7 @@ def main(argv: list[str]) -> int:
         if cut_pid is None and base < seq <= last:
             ready = (mode == "blocks" and seq - base >= k and s.get("source") in ("REPLAY", "MIXED")) or \
                     (mode == "siren" and s.get("state") == "SIREN" and s.get("source") == "MIXED")
-            pid = s.get("tunes", "0")
+            pid = stereo_pid(s) if ready else "0"
             if ready and pid not in ("0", ""):
                 print(f"TRIGGER seq={seq}", flush=True)
                 rc = subprocess.run(["sudo", "-n", "kill", "-9", pid], capture_output=True).returncode
