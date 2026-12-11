@@ -13,10 +13,9 @@
  *     {"clip": "b.wav", "label": "no-siren", "onset_block": null, "warn_block": null}
  */
 
-/** docs/PREREG.md, Definitions. */
-export const BLOCK_MS = 64;
-export const LATE_AFTER_BLOCKS = 2;
-export const LATE_AFTER_MS = BLOCK_MS * LATE_AFTER_BLOCKS;
+/** docs/PREREG.md, Definitions. The block constants live in shared/blocks.ts. */
+import { BLOCK_MS, LATE_AFTER_BLOCKS, LATE_AFTER_MS } from '../../../shared/blocks';
+export { BLOCK_MS, LATE_AFTER_BLOCKS, LATE_AFTER_MS };
 export const K_BLOCKS = 8;
 /** Two-sided 95%. */
 export const Z_95 = 1.959964;
