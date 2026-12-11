@@ -16,6 +16,8 @@ only. They are never committed.
 """
 from __future__ import annotations
 
+import os
+import secrets
 import shutil
 import tempfile
 
@@ -33,6 +35,10 @@ CLIPS = {
     "song.wav": DATA / "mixes" / "heldout" / "song_alone__late-drive_take2_seg05.wav",
     "traffic.wav": DATA / "mixes" / "heldout" / "traffic_alone__sound_650.wav",
 }
+# The bridge's pairing code (settings need it): made once on the Mac, never committed or printed.
+PAIR = ROOT / ".private" / "pair-code"
+PAIR_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0 or 1
+PAIR_GUEST = "/tmp/po/secret/pair-code"
 TUNES = {
     "city-lights-siren_take1.wav": DATA / "clean" / "own-music" / "city-lights-siren_take1.wav",
     "late-drive_take1.wav": DATA / "clean" / "own-music" / "late-drive_take1.wav",
@@ -60,7 +66,52 @@ def push() -> int:
         rc, out = guest("push", str(src), dst, *(["--exec"] if exe else []))
         print(f"push {src.name} -> {dst} rc={rc}")
         bad += rc != 0
+    bad += push_pair_code() != 0
     return 1 if bad else 0
+
+
+def pair_code() -> str:
+    """The pairing code from .private/pair-code (mode 0600), made on first use. Never printed."""
+    if not PAIR.exists():
+        PAIR.parent.mkdir(exist_ok=True)
+        code = "".join(secrets.choice(PAIR_ALPHABET) for _ in range(8))
+        fd = os.open(PAIR, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(code + "\n")
+        print(f"pairing code: made {PAIR.relative_to(ROOT)} (not shown)")
+    lines = PAIR.read_text().splitlines()
+    code = lines[0].strip() if lines else ""
+    if len(code) != 8 or any(ch not in PAIR_ALPHABET for ch in code):
+        raise SystemExit(f"{PAIR.relative_to(ROOT)} does not hold an 8-character pairing code")
+    return code
+
+
+def push_pair_code() -> int:
+    """Puts the code in the guest at PAIR_GUEST: root-owned, mode 0400, in a root-only folder.
+
+    The file pushed carries a random second line because guest.py prints the SHA-256 of what
+    it pushed, and 8 characters alone could be recovered from that hash. The bridge reads
+    only the first line. The staging folder is the login user's, mode 0700.
+    """
+    code = pair_code()
+    stage = PAIR.with_name("pair-code.push")
+    fd = os.open(stage, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(code + "\n" + secrets.token_hex(32) + "\n")
+    try:
+        rc, out = guest("run", "mkdir -p /tmp/po/stage && chmod 700 /tmp/po/stage && echo staged")
+        if rc == 0:
+            rc, out = guest("push", str(stage), "/tmp/po/stage/pc")
+    finally:
+        os.remove(stage)
+    if rc == 0:
+        rc, out = guest("run", "sudo -n sh -c 'mkdir -p /tmp/po/secret && chown 0:0 /tmp/po/secret && "
+                        "chmod 700 /tmp/po/secret && chown 0:0 /tmp/po/stage/pc && chmod 400 /tmp/po/stage/pc && "
+                        f"mv /tmp/po/stage/pc {PAIR_GUEST}' && echo placed")
+    print(f"push pairing code -> {PAIR_GUEST} (root, 0400; not shown) rc={rc}")
+    if rc != 0:
+        print(out.replace(code, "<code>"))
+    return rc
 
 
 def git(*args: str) -> str:

@@ -13,6 +13,14 @@ with tools/guest.py). Input is the replayed siren clip, so `source` is REPLAY.
      and the stream shows the new side; a malformed body gets 400; a request or preflight
      from a web page whose Origin is not listed gets 403.
   4. pullover is stopped: the stream shows STATE_DOWN instead of the last state.
+  5. The pairing code: a settings request without it, with a wrong one, or with another
+     scheme gets 401; after 5 such requests even the right code gets 429 for 30 s, then
+     works again. GET never needs it.
+  6. No usable code on the car (no file, or a file that is not root-only): every settings
+     request gets 403, even with the right code.
+
+The code is read from .private/pair-code (run.py push puts it in the guest) and never
+printed.
 """
 from __future__ import annotations
 
@@ -30,6 +38,8 @@ KEYS = {"v", "seq", "boot_id", "state", "since_ms", "age_ms", "pattern", "trend"
         "source", "procs", "qnx"}
 STATES = {"INCONCLUSIVE", "LISTENING", "SIREN", "CLEARING", "NO_SOUND", "HELD", "RESTARTING", "STATE_DOWN"}
 LINK_LOST_S = 1.5
+CODE = (ROOT / ".private" / "pair-code").read_text().splitlines()[0].strip()
+WRONG = "".join("B" if ch == "A" else "A" for ch in CODE)  # 8 characters, none equal to the code's
 
 
 def guest(cmd: str, timeout: int = 120) -> str:
@@ -38,11 +48,14 @@ def guest(cmd: str, timeout: int = 120) -> str:
     return (p.stdout + p.stderr).strip()
 
 
-def http(method: str, path: str, body: bytes | None = None, origin: str | None = None) -> tuple[int, str]:
+def http(method: str, path: str, body: bytes | None = None, origin: str | None = None,
+         auth: str | None = None) -> tuple[int, str]:
     s = socket.create_connection((HOST, PORT), timeout=5)
     head = f"{method} {path} HTTP/1.1\r\nHost: {HOST}\r\nConnection: close\r\n"
     if origin:
         head += f"Origin: {origin}\r\n"
+    if auth:
+        head += f"Authorization: {auth}\r\n"
     if body is not None:
         head += f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
     s.sendall(head.encode() + b"\r\n" + (body or b""))
@@ -52,7 +65,10 @@ def http(method: str, path: str, body: bytes | None = None, origin: str | None =
     s.close()
     head_b, _, rest = data.partition(b"\r\n\r\n")
     status = int(head_b.split(b" ", 2)[1])
-    return status, rest.decode()
+    return status, rest.decode().replace(CODE, "<code>")
+
+
+BEARER = f"Bearer {CODE}"
 
 
 def redact(obj: dict) -> dict:
@@ -152,11 +168,11 @@ def main() -> int:
     bad += check("the SIREN object is labelled REPLAY", bool(siren) and siren.get("source") == "REPLAY")
 
     print("== 3. POST /settings")
-    st, body = http("POST", "/settings", b'{"v":1,"side":"left"}')
+    st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', auth=BEARER)
     print("during the warning:", st, body)
     r = json.loads(body) if st == 202 else {}
     bad += check("a request during the warning is refused (202, accepted false)", st == 202 and r.get("accepted") is False)
-    st, body = http("POST", "/settings", b'{"side":"up"}')
+    st, body = http("POST", "/settings", b'{"side":"up"}', auth=BEARER)
     bad += check("a malformed body is 400", st == 400, f"status={st} {body}")
     st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', origin="http://other.example")
     bad += check("a request from a web page not on the list is 403", st == 403, f"status={st} {body}")
@@ -165,14 +181,35 @@ def main() -> int:
     print(guest("sudo -n /tmp/po/bin/pullctl source none"))
     calm = s.wait_for(lambda x: x["state"] not in ("SIREN", "CLEARING") and x["seq"] > siren["seq"], 40) if siren else None
     bad += check("the warning clears on the stream", calm is not None, calm["state"] if calm else "still up")
-    st, body = http("POST", "/settings", b'{"v":1,"side":"left"}')
+    st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', auth=BEARER)
     print("after it cleared:", st, body)
     r = json.loads(body) if st == 202 else {}
     bad += check("a request after it cleared is accepted", st == 202 and r.get("accepted") is True)
     left = s.wait_for(lambda x: x["side"] == "left", 5)
     bad += check("the stream shows side left", left is not None)
-    st, body = http("POST", "/settings", b'{"v":1,"side":"right"}')
+    st, body = http("POST", "/settings", b'{"v":1,"side":"right"}', auth=BEARER)
     print("restore:", st, body)
+
+    print("== 5. the pairing code")
+    req = b'{"v":1,"side":"left"}'
+    st, body = http("POST", "/settings", req)
+    bad += check("no code: 401", st == 401, f"status={st} {body}")
+    st, body = http("POST", "/settings", req, auth=f"Bearer {WRONG}")
+    bad += check("a wrong code: 401", st == 401, f"status={st} {body}")
+    st, body = http("POST", "/settings", req, auth=f"Basic {CODE}")
+    bad += check("the right code under another scheme: 401", st == 401, f"status={st} {body}")
+    st, body = http("POST", "/settings", req, auth=f"Bearer {CODE[:7]}")
+    bad += check("7 of the 8 characters: 401", st == 401, f"status={st} {body}")
+    st, body = http("POST", "/settings", req, auth=f"Bearer {WRONG}")
+    bad += check("a fifth wrong code: 401", st == 401, f"status={st} {body}")
+    st, body = http("POST", "/settings", req, auth=BEARER)
+    bad += check("after 5 wrong codes even the right one gets 429", st == 429, f"status={st} {body}")
+    st, _ = http("GET", "/state.json")
+    bad += check("GET still works during the lockout, with no code", st == 200, f"status={st}")
+    time.sleep(31)
+    st, body = http("POST", "/settings", b'{"v":1,"side":"right"}', auth=BEARER)
+    bad += check("after 30 s the right code works again", st == 202 and json.loads(body).get("accepted") is True,
+                 f"status={st} {body}")
 
     print("== 4. pullover stopped")
     print(guest("sudo -n slay -f -Q pullover; echo slayed"))
@@ -196,7 +233,24 @@ def main() -> int:
         if not seen or seen[-1] != x["state"]:
             seen.append(x["state"])
     print("states in order:", " -> ".join(seen))
-    print(guest(". /tmp/po/tests/lib.sh; cat $L/bridge.log; po_stop; echo stopped"))
+    print(guest(". /tmp/po/tests/lib.sh; cat $L/bridge.log"))
+
+    print("== 6. no usable code on the car")
+    out = guest(". /tmp/po/tests/lib.sh; sudo -n slay -f -Q bridge; sleep 1; "
+                "po_start_bridge --pair-file /tmp/po/secret/none; cat $L/bridge.log")
+    print(out)
+    st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', auth=BEARER)
+    bad += check("no code file: settings get 403 even with the code", st == 403, f"status={st} {body}")
+    st, _ = http("GET", "/health")
+    bad += check("GET /health still 200", st == 200, f"status={st}")
+    out = guest(". /tmp/po/tests/lib.sh; sudo -n slay -f -Q bridge; sleep 1; "
+                "sudo -n sh -c 'cp /tmp/po/secret/pair-code /tmp/po/secret/loose && chmod 644 /tmp/po/secret/loose'; "
+                "po_start_bridge --pair-file /tmp/po/secret/loose; cat $L/bridge.log")
+    print(out)
+    st, body = http("POST", "/settings", b'{"v":1,"side":"left"}', auth=BEARER)
+    bad += check("a code file readable by others: 403 even with the code", st == 403, f"status={st} {body}")
+    print(guest(". /tmp/po/tests/lib.sh; sudo -n python3 -c \"import os; os.remove('/tmp/po/secret/loose')\"; "
+                "po_stop; echo stopped"))
     rc = 1 if bad else 0
     print(f"C5 verdict failed_checks={bad} rc={rc}")
     return rc
