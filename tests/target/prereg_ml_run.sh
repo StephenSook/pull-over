@@ -1,15 +1,17 @@
 # One counted pass of the MIXED-path set (PREREG amendment, detection-lane build):
-#   prereg_ml_run.sh <condition>
+#   prereg_ml_run.sh <condition> <clip folder>
 # Conditions as in tests/target/prereg2_run.sh: normal, AI-off, REFGATE=0, AI-off+REFGATE=0.
-# Clips in /tmp/po/prereg-ml/ (the detection lane's fresh held-out set, exported by
-# ml/sim_eval.py export-guest and pinned by SHA-256): 13 siren segments, each after 32 blocks
-# of silence, at -15 and -21 dBFS RMS, and three 40 s songs (m01, m16, n01) at -15 dBFS RMS.
+# The clip folder (new for each batch) holds the detection lane's fresh held-out clips,
+# exported by ml/sim_eval.py export-guest, and clips.sha256, the pinned list. Only the files
+# that list names are played, in its order: 13 siren segments, each after 32 blocks of
+# silence, at -15 and -21 dBFS RMS, and three 40 s songs (m01, m16, n01) at -15 dBFS RMS.
 # For each song m01 and n01, for each siren clip: the stereo restarts on the song, then the
 # clip is replayed with the song mixed in (--mix). Then each song alone (m01, m16, n01) is
 # mixed in and watched for 40 s. Raw records only; tests/target/prereg_ml.py scores them.
 . /tmp/po/tests/lib.sh
 
 cond=$1
+D=$2
 LENV=""
 case $cond in
     normal) ;;
@@ -18,10 +20,11 @@ case $cond in
     AI-off+REFGATE=0) LENV="PO_AI=0 REFGATE=0" ;;
     *) echo "unknown condition $cond"; exit 2 ;;
 esac
+[ -f $D/clips.sha256 ] || { echo "no $D/clips.sha256"; exit 2; }
 P=$B/pullctl
-D=/tmp/po/prereg-ml
 
 seqnow() { $P status | sed -n 's/.* mic_seq=\([0-9]*\) .*/\1/p'; }
+aiword() { $P status | sed -n 's/.* ai=\([A-Z]*\) .*/\1/p'; }
 counters() { $P status | sed -n 's/.* blocks=\([0-9]*\) late=\([0-9]*\) dropped=\([0-9]*\).*/\1 \2 \3/p'; }
 start_tunes() {  # start_tunes <case> <song.wav>
     sudo -n slay -f -Q tunes > /dev/null 2>&1
@@ -44,11 +47,13 @@ sleep 2
 echo "LISTENER $(grep -h 'listener pid=' $L/listener.log)"
 lp=$(sed -n 's/.*listener pid=\([0-9]*\).*/\1/p' $L/listener.log | head -1)
 # The listener's slog2 buffer holds about 16 KB, less than a whole pass, so its new lines are
-# printed after every case (as "TR <line>", times stripped): lines already printed are
-# remembered with their times, which make each one unique.
+# printed after every case (as "TR <line>", times stripped). Lines already printed are
+# remembered with their times, which make each one unique; slog2info marks the oldest packet's
+# buffer name with "*", which is removed first so a kept line is not seen as new.
 : > $L/tr-seen.txt
 dump_tr() {
-    sudo -n slog2info -b listener 2> /dev/null | grep "listener\.$lp " > $L/tr-now.txt
+    if ! sudo -n slog2info -b listener > $L/tr-all.txt 2> /dev/null; then echo "TR_FAIL"; return; fi
+    sed -E 's/(listener\.[0-9]+ +[a-z]+)\*/\1 /' $L/tr-all.txt | grep "listener\.$lp " > $L/tr-now.txt
     # The oldest line still in the buffer must be one already printed, or lines were lost.
     if [ -s $L/tr-seen.txt ] && [ -s $L/tr-now.txt ] && ! grep -qxF "$(head -1 $L/tr-now.txt)" $L/tr-seen.txt; then
         echo "TR_GAP"
@@ -64,13 +69,14 @@ sleep 1
 echo "LOAD_START $(kill -0 $fp 2> /dev/null && echo 1 || echo 0)"
 echo "COUNTERS_START $(counters)"
 
+sirens=$(sed -n 's/^[0-9a-f]*  \(siren-.*\.wav\)$/\1/p' $D/clips.sha256)
 for song in m01 n01; do
-    for clip in $(ls $D/siren-*.wav | sort); do
-        c=$(basename $clip .wav | sed 's/^siren-//; s/dBFS$//; s/-/_/g')
+    for f in $sirens; do
+        c=$(echo $f | sed 's/^siren-//; s/dBFS\.wav$//; s/-/_/g')
         name=${song}_$c
         start_tunes $name $D/song-$song-40s.wav
-        echo "== case $name base=$(seqnow)"
-        sudo -n $P replay $clip --mix > $L/pm.log 2>&1
+        echo "== case $name base=$(seqnow) ai=$(aiword) clip=$f"
+        sudo -n $P replay $D/$f --mix > $L/pm.log 2>&1
         echo "replay_rc=$?" >> $L/pm.log
         cat $L/pm.log
         dump_tr
@@ -79,7 +85,7 @@ done
 for song in m01 m16 n01; do
     start_tunes watch_$song $D/song-$song-40s.wav
     sudo -n $P source none --mix > /dev/null
-    echo "== case watch_$song source_rc=$? from=$(seqnow)"
+    echo "== case watch_$song source_rc=$? ai=$(aiword) from=$(seqnow)"
     $P watch 40 > $L/pw.log 2>&1
     echo "watch_rc=$?"
     grep "^watch done" $L/pw.log
