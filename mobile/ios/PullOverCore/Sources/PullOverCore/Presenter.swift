@@ -51,7 +51,7 @@ public struct ScreenText: Sendable, Equatable {
     public var line: String
     /// An older state, always with its age.
     public var recall: String?
-    /// "AI check offline, warnings still work" and the stereo reference notice.
+    /// "AI check offline. The sound check is still running." and the stereo reference notice.
     public var notices: [String]
     /// Sound age, AI check, Stereo ref.
     public var facts: [ScreenFact]
@@ -64,7 +64,7 @@ public struct ScreenText: Sendable, Equatable {
 
 public enum Presenter {
     public static let watchTheDash = "Watch the dash"
-    public static let aiOfflineNotice = "AI check offline, warnings still work"
+    public static let aiOfflineNotice = "AI check offline. The sound check is still running."
     public static let refLostNotice = "Stereo reference lost, listening on the raw mic"
     public static let placeholderLabel = "PLACEHOLDER, not a QNX run"
     public static let mixedSuffix = "song mixed in software"

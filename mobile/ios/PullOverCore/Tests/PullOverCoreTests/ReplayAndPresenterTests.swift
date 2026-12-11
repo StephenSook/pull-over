@@ -198,7 +198,11 @@ struct PresenterTests {
             LiveInfo(object: CarState(seq: 1, bootID: "b", state: .listening, ref: .lost, ai: .offline), receivedAtMs: 0), nowMs: 0
         )
         #expect(plain.notices.isEmpty)
-        #expect(degraded.notices == ["AI check offline, warnings still work", "Stereo reference lost, listening on the raw mic"])
+        // With the AI helper stopped, a filmed run showed a siren under music
+        // raising no warning, so the notice promises only what is true: the
+        // sound check runs. It never says warnings still work.
+        #expect(degraded.notices == ["AI check offline. The sound check is still running.", "Stereo reference lost, listening on the raw mic"])
+        #expect(!Presenter.aiOfflineNotice.lowercased().contains("warnings still work"))
         // The word, shape and tone do not change.
         #expect(degraded.word == plain.word)
         #expect(degraded.shape == plain.shape)
