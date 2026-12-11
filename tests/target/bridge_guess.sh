@@ -1,9 +1,15 @@
-# A global limit on how many pairing codes the bridge compares per second (Codex review 1.3).
-# A test bridge on port 8099 gets 12 settings requests at once, each from its own
-# connection, each with a wrong code. The old bridge compared every one (401 after its 1 s
-# hold), so the 16 slots and the hold bounded guesses only per connection. Pass (exit 0)
-# when at most 5 of the 12 are compared (401) and the rest are turned away without a
-# comparison (429), and a request with the right code 2 s later is accepted (202).
+# How the bridge bounds pairing-code guesses without locking out the paired phone (Codex
+# review 1.3 and the security review of 88b555a). A test bridge on port 8099 (no stream
+# clients, so all 16 connection slots are free).
+#   A. 10 wrong codes and the right code, all at once from separate connections: the right
+#      one is accepted (202). The 4-a-second limit of 88b555a answered it 429.
+#   B. 10 requests with no Authorization header, then the right code: accepted (202). A
+#      request without a code must not use up any limit.
+#   C. 20 connections that each send a wrong code and close at once, then a request with
+#      the right code inside that second: 503, the table is full. A connection that sent a
+#      wrong code keeps its slot for its whole 1 s hold even if the peer closes, so at most 16
+#      codes are compared per second. 2 s later the right code is accepted (202).
+# Pass (exit 0) when A, B and C hold.
 . /tmp/po/tests/lib.sh
 
 nohup sudo -n python3 -c "$DETACH" $B/bridge 8099 > $L/bridge-guess.log 2>&1 &
@@ -18,37 +24,59 @@ wrong = "ZZZZZZZZ" if code != "ZZZZZZZZ" else "YYYYYYYY"
 body = b'{"v":1,"side":"right"}'
 
 
+def raw(bearer):
+    auth = "Authorization: Bearer " + bearer + "\r\n" if bearer is not None else ""
+    return ("POST /settings HTTP/1.1\r\nHost: car\r\n" + auth +
+            "Content-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(body)).encode() + body
+
+
 def request(bearer):
-    req = ("POST /settings HTTP/1.1\r\nHost: car\r\nAuthorization: Bearer " + bearer +
-           "\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(body)).encode() + body
     s = socket.create_connection(("127.0.0.1", 8099), timeout=10)
-    s.sendall(req)
+    s.sendall(raw(bearer))
     out = b""
-    while True:
-        b = s.recv(4096)
-        if not b:
-            break
-        out += b
+    try:
+        while True:
+            b = s.recv(4096)
+            if not b:
+                break
+            out += b
+    except OSError:
+        pass
     s.close()
-    return out.split(b"\r\n", 1)[0].decode()
+    return out.split(b"\r\n", 1)[0].decode() or "(no answer)"
 
 
-got = []
-threads = [threading.Thread(target=lambda: got.append(request(wrong))) for _ in range(12)]
+bad = 0
+got = {}
+threads = [threading.Thread(target=lambda i=i: got.__setitem__(i, request(wrong))) for i in range(10)]
+threads.append(threading.Thread(target=lambda: got.__setitem__("right", request(code))))
 for t in threads:
     t.start()
 for t in threads:
     t.join()
-n401 = sum("401" in g for g in got)
-n429 = sum("429" in g for g in got)
-print("12 wrong codes at once: %d compared (401), %d turned away (429), other: %s"
-      % (n401, n429, [g for g in got if "401" not in g and "429" not in g]))
+print("A. right code among 10 wrong ones:", got["right"], "| wrong:", sorted({v for k, v in got.items() if k != "right"}))
+bad += "202" not in got["right"]
 time.sleep(2)
+
+for _ in range(10):
+    request(None)
 right = request(code)
-print("right code 2 s later:", right)
-ok = n401 <= 5 and n429 >= 6 and "202" in right
-print("BRIDGE_GUESS probe %s" % ("PASS" if ok else "FAIL"))
-sys.exit(0 if ok else 1)
+print("B. right code after 10 requests without a code:", right)
+bad += "202" not in right
+time.sleep(2)
+
+for _ in range(20):
+    s = socket.create_connection(("127.0.0.1", 8099), timeout=10)
+    s.sendall(raw(wrong))
+    s.close()
+probe = request(code)
+print("C. right code just after 20 wrong codes from connections closed at once:", probe)
+time.sleep(2)
+later = request(code)
+print("   2 s later:", later)
+bad += "503" not in probe or "202" not in later
+print("BRIDGE_GUESS probe bad=%d %s" % (bad, "PASS" if bad == 0 else "FAIL"))
+sys.exit(1 if bad else 0)
 EOF2
 rc=$?
 p=$(sed -n 's/^bridge pid=\([0-9]*\).*/\1/p' $L/bridge-guess.log | head -1)
