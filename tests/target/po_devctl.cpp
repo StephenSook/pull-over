@@ -10,6 +10,7 @@
 //   combine    two requests sent as one combine message: refused (EBADMSG from the library,
 //              or ENOTSUP from our handler; we serve single messages)
 //   small      a request whose reply buffer is smaller than the reply: EINVAL
+//   long       a whole request whose header claims one byte more: EINVAL (exact lengths)
 // Exit 0 when every result is the one above; each line prints the result and the wanted one.
 #include <cerrno>
 #include <cstdio>
@@ -111,6 +112,15 @@ int main() {
   // The header claims a whole SideRequest; no data follows it.
   want("/dev/pullover SIDE short: header only", send(po, &side.h, sizeof side.h, &side_reply, sizeof side_reply),
        EBADMSG);
+  // A whole SideRequest whose header claims one byte more than the request (Codex round 2,
+  // LOW): lengths must match exactly.
+  struct {
+    Hdr h;
+    po::proto::SideRequest body;
+    unsigned char extra;
+  } longer{header(DCMD_PO_SIDE, sizeof(po::proto::SideRequest) + 1), {}, 0};
+  want("/dev/pullover SIDE long: header claims one byte more",
+       send(po, &longer, sizeof longer, &side_reply, sizeof side_reply), EINVAL);
   // MIC_SOURCE short: a header claiming a whole MicSource, no data. Never sent whole here, so
   // the probe never changes mic's source itself.
   const Hdr src = header(DCMD_MIC_SOURCE, sizeof(po::proto::MicSource));

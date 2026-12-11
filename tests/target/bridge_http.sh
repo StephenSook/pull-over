@@ -8,6 +8,7 @@
 #      clean 202 that echoes the origin exactly.
 #   3. Content-Length present but empty, body starting with digits: 400.
 #   4. "v":1.5: 400 (only the integer 1 is protocol version 1).
+#   4b. {"v":1,"side":"left" with no closing brace: 400 (the whole object must parse).
 #   5. Controls: GET /health 200, and a well-formed request for the right side 202. (This test
 #      bridge is not the bridge named in /po_dir, so pullover refuses its side requests:
 #      202 with accepted false.)
@@ -86,6 +87,10 @@ want("POST, empty Content-Length, body starts with digits", "400" in status(r), 
 half = b'{"v":1.5,"side":"right"}'
 r = post(half, " %d" % len(half))
 want('POST, "v":1.5', "400" in status(r), status(r))
+
+open_body = b'{"v":1,"side":"left"'
+r = post(open_body, " %d" % len(open_body))
+want("POST, a JSON object without its closing brace", "400" in status(r), status(r))
 
 r = ask(b"GET /health HTTP/1.1\r\nHost: car\r\n\r\n")
 want("control: GET /health", "200" in status(r), status(r))
