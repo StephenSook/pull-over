@@ -1,0 +1,95 @@
+# test: tests/target/po_q2_secboot.sh
+# started: 2026-12-11 16:03:50 EST
+# commit: 3099137 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=ebe7711783f3004a90c1d02ecb4996573254e48e985d9d6b2f2e5f8f0fb5040f
+# guest command: sh /tmp/po/tests/po_q2_secboot.sh
+# rc: 0
+
+== is a policy in force? (secpol -Q; nothing is pushed here)
+-r--r--r--  1 root root 49 2026-12-11 20:50 /proc/boot/secpol-boot
+policy id:f802618f (immutable)
+PASS a policy is in force (secpol -Q: a non-zero id)
+   36873 po_listener_t    proc/boot/listener                                                               
+   36874 po_mic_t         proc/boot/mic                                                                    
+   36875 po_classifier_t  proc/boot/classifier                                                             
+   36876 po_tunes_t       proc/boot/tunes                                                                  
+PASS the boot image's listener runs in po_listener_t
+PASS the boot image's mic runs in po_mic_t
+PASS the boot image's classifier runs in po_classifier_t
+PASS the boot image's tunes runs in po_tunes_t
+== the system's own services and our stack
+running procnto-smp-instr x1
+running slogger2 x1
+running pci-server x1
+running devb-eide x1
+running devc-ser8250 x1
+running io-sock x1
+running random x1
+running pipe x1
+running dumper x1
+running devc-pty x1
+running mqueue x1
+running fsevmgr x1
+running slm x2
+running pullover x1
+running listener x1
+running mic x1
+running classifier x1
+running tunes x1
+running bridge x1
+running pogate x1
+running devb-ahci x1
+== which type: the login session and a system service
+   28676 -                proc/boot/pci-server                                                             
+   49159 -                proc/boot/devb-eide                                                              
+   98323 -                system/bin/io-sock                                                               
+  176136 login_t          system/bin/qconn                                                                 
+  630819 login_t          usr/bin/sshd                                                                     
+PASS this test's login shell runs in login_t
+PASS usr/bin/sshd runs in login_t
+PASS system/bin/qconn runs in login_t
+PASS devb-eide runs in default
+== the warning path: a recorded song, then a recorded siren
+status state=LISTENING block_state=LISTENING mic_seq=48 pattern=none ref=OK ai=ON source=REPLAY listener=36873 mic=36874 pullover=32774 classifier=36875 tunes=36876 hints=0 blocks=47 late=0 dropped=0
+PASS LISTENING on the song (source rc=0)
+PASS the AI check reaches the listener (ai=ON)
+event seq=55 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=62 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+== the policy: the AI check's type and the stereo's type, both user 1000
+secpol pid=3153962 uid=1000 type=po_classifier_t connect=ok errno=0 (-)
+PASS the AI check's type may connect
+secpol pid=3194922 uid=1000 type=po_tunes_t connect=refused errno=1 (Operation not permitted)
+PASS the stereo's type is refused
+SEC :ABLE pid:3194922 able:58 (CHANNEL_CONNECT) start:0x0000000000000001 end:0x0000000000000001 DENY as non-root
+PASS the kernel logged the refused connection (po_secpol pid 3194922, the listener's type)
+== a login user (not root, type login_t) cannot register a path
+attach path=/dev/po_secboot_probe uid=1000 euid=1000 result=refused errno=1 (Operation not permitted)
+PASS an ordinary user cannot attach a path (EPERM, not root), as with no policy
+attach path=/dev/po_secboot_ctl uid=0 euid=0 result=ok errno=0 (-)
+PASS control: the same probe attaches as root in the type default
+root in login_t: attach path=/dev/po_secboot_root uid=0 euid=0 result=refused errno=13 (Permission denied) (printed, not checked)
+== tools through sudo
+PASS sudo pidin works
+PASS sudo slog2info works
+INFO the stereo (optional): running ring_writer=36876 ref=OK
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS sudo pullctl doctor passes
+== pullctl doctor without sudo (printed, not checked)
+pullctl doctor as qnxuser rc=1
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+FAIL mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=36873 mic=36874 pullover=32774
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=1
+PO_Q2_SECBOOT failed_checks=0
