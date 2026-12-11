@@ -167,7 +167,8 @@ void go_silent(const char* why, int err) noexcept {
   g.retry_at = g.done + kRetryBlocks;
 }
 
-// Opens the next song that opens, starting at g.idx. False when none does.
+// Opens the next song that opens, starting at g.idx. False when none does. After a failure
+// the stereo counts as back only when a read gives samples (fill_stream), not on an open.
 bool open_next() noexcept {
   if (g.done < g.retry_at) return false;
   if (g.paths.empty()) scan_stream_paths();
@@ -175,14 +176,7 @@ bool open_next() noexcept {
     const std::size_t i = (g.idx + k) % g.paths.size();
     if (po::wav::open_stream(g.paths[i].c_str(), g.cur) == nullptr) {
       g.idx = i;
-      if (g.silent) {
-        g.log.info("media: back after %llu silent blocks; playing %s",
-                   static_cast<unsigned long long>(g.silent_blocks), g.paths[i].c_str());
-        po::qnx::trace_event(proto::kTraceMedia, "tunes media back");
-      } else {
-        g.log.info("playing %s", g.paths[i].c_str());
-      }
-      g.silent = false;
+      if (!g.silent) g.log.info("playing %s", g.paths[i].c_str());
       return true;
     }
   }
@@ -200,8 +194,11 @@ std::size_t fill_stream(std::int16_t* out) noexcept {
     if (g.cur.fd == -1 && !open_next()) break;
     const long r = po::wav::read_stream(g.cur, out + n, kBlockSamples - n);
     if (r < 0) {
+      // A song that opens but cannot be read is passed over, so one bad file cannot keep
+      // the whole playlist silent.
       const int e = errno;
       po::wav::close_stream(g.cur);
+      if (!g.paths.empty()) g.idx = (g.idx + 1) % g.paths.size();
       go_silent("a read failed", e);
       break;
     }
@@ -210,6 +207,12 @@ std::size_t fill_stream(std::int16_t* out) noexcept {
       g.idx = g.paths.empty() ? 0 : (g.idx + 1) % g.paths.size();
       ++songs_ended;
       continue;
+    }
+    if (g.silent) {
+      g.log.info("media: back after %llu silent blocks; playing %s",
+                 static_cast<unsigned long long>(g.silent_blocks), g.paths.empty() ? "?" : g.paths[g.idx].c_str());
+      po::qnx::trace_event(proto::kTraceMedia, "tunes media back");
+      g.silent = false;
     }
     n += static_cast<std::size_t>(r);
   }
