@@ -5,6 +5,9 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
+import okio.Source
+import okio.Timeout
+import okio.buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -425,6 +428,59 @@ class CarClientTest {
         }
     }
 
+    @Test fun readsLinesEndedByCrLfOrCrLfAlike() {
+        val state = StreamSignal.State(Protocol.state(sample))
+        val one = flat(sample)
+        for (end in listOf("\n", "\r\n", "\r")) {
+            val stream = "event: state${end}data: $one$end$end: hb$end${end}event: heartbeat${end}data: {\"v\":1}$end$end"
+            assertEquals(
+                end.replace("\r", "CR").replace("\n", "LF"),
+                listOf(state, StreamSignal.Heartbeat, StreamSignal.Heartbeat),
+                readAll(stream),
+            )
+        }
+        // One stream may mix them. CRLF is one line end, never a line end and a blank line.
+        assertEquals(listOf(state, state), readAll("data: $one\r\n\r\ndata: $one\r\rjunk"))
+        assertEquals(listOf(StreamSignal.Heartbeat, state), readAll(": hb\r\ndata: $one\n\r"))
+    }
+
+    @Test fun aLoneCrStateIsNotSwallowedWhileHeartbeatsKeepTheOldStateCurrent() {
+        val listening = flat(sample).replace("\"state\":\"SIREN\"", "\"state\":\"LISTENING\"").replace("\"seq\":1042", "\"seq\":1043")
+        val tracker = StateLink(0)
+        var now = 0L
+        val shown = mutableListOf<Warning?>()
+        runBlocking {
+            readEvents(Buffer().writeUtf8("data: ${flat(sample)}\n\n: hb\n\nevent: state\rdata: $listening\r\r: hb\n\n: hb\n\n")) {
+                shown.add(tracker.signal(it, ++now).frame?.warning)
+                true
+            }
+        }
+        // The siren ends when the car says so. It is not held on screen by the heartbeats after it.
+        assertEquals(listOf(Warning.SIREN, Warning.SIREN, Warning.LISTENING, Warning.LISTENING, Warning.LISTENING), shown)
+    }
+
+    @Test fun aCrAtTheEndOfOneReadAndAnLfAtTheStartOfTheNextAreOneLineEnd() {
+        val state = StreamSignal.State(Protocol.state(sample))
+        val one = flat(sample)
+        // The reader gets these pieces one at a time, as a network read would hand them over.
+        val pieces = listOf("data: $one\r", "\n\r", "\n: hb\r", ": hb\r", "\rdata: $one\r", "\r")
+        val signals = mutableListOf<StreamSignal>()
+        runBlocking { readEvents(inPieces(pieces).buffer()) { signals.add(it) } }
+        assertEquals(listOf(state, StreamSignal.Heartbeat, StreamSignal.Heartbeat, state), signals)
+    }
+
+    @Test fun theLineLimitHoldsForEveryLineEnd() {
+        val long = "x".repeat((MAX_SSE_LINE_BYTES + 1).toInt())
+        val fits = "x".repeat((MAX_SSE_LINE_BYTES - 6).toInt())
+        for (end in listOf("\n", "\r\n", "\r")) {
+            assertEquals(listOf(StreamSignal.Error), readAll("data: $long$end$end"))
+            // A line of exactly the limit is read. It is not a state, so the event is bad data, not a long line.
+            assertEquals(listOf(StreamSignal.Error), readAll("data: $fits$end$end: hb$end"))
+            assertEquals(listOf(StreamSignal.Heartbeat), readAll(": $fits$end"))
+        }
+        assertEquals(listOf(StreamSignal.Error), readAll("data: $long"))
+    }
+
     @Test fun dropsTheStreamWithLinkErrorOnALineLongerThanTheLineLimit() {
         MockWebServer().use { server ->
             server.start(InetAddress.getByName("127.0.0.1"), 0)
@@ -468,6 +524,18 @@ class CarClientTest {
     }
 
     private fun flat(json: String) = json.lines().joinToString("") { it.trim() }
+
+    /** A source that gives one piece per read, so a line end can be split across reads. */
+    private fun inPieces(pieces: List<String>): Source = object : Source {
+        private val left = ArrayDeque(pieces)
+        override fun read(sink: Buffer, byteCount: Long): Long {
+            val piece = left.removeFirstOrNull() ?: return -1
+            sink.writeUtf8(piece)
+            return piece.length.toLong()
+        }
+        override fun timeout() = Timeout.NONE
+        override fun close() = Unit
+    }
 
     private fun client(server: MockWebServer, code: String? = "K7Q2") =
         CarClient(CarAddress.parse("127.0.0.1:${server.port}"), code)

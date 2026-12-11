@@ -13,6 +13,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSource
+import okio.ByteString
 import okio.utf8Size
 import java.io.EOFException
 import java.io.IOException
@@ -292,22 +293,51 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
     }
 }
 
+private class LineTooLong : IOException("An event stream line is over the limit")
+
+private const val CR = '\r'.code.toByte()
+private const val LF = '\n'.code.toByte()
+private val LINE_ENDS = ByteString.of(CR, LF)
+
+/**
+ * The next line of an event stream. A line ends with CR, LF or CRLF, as the event stream format
+ * says, so a car that ends lines with a lone CR is read the same way. Null at the end of the
+ * stream; a last line with no line end is dropped.
+ */
+private fun BufferedSource.eventLine(): String? {
+    var from = 0L
+    while (true) {
+        val end = buffer.indexOfElement(LINE_ENDS, from)
+        if (end == -1L) {
+            if (buffer.size > MAX_SSE_LINE_BYTES) throw LineTooLong()
+            from = buffer.size
+            if (!request(from + 1)) return null
+            continue
+        }
+        if (end > MAX_SSE_LINE_BYTES) throw LineTooLong()
+        // A CR at the very end of what has arrived may be the first half of CRLF: wait for the
+        // next byte. At the end of the stream nothing can follow, so the CR ends the line.
+        if (buffer[end] == CR && end == buffer.size - 1) request(end + 2)
+        val crlf = buffer[end] == CR && buffer.size > end + 1 && buffer[end + 1] == LF
+        val line = readUtf8(end)
+        skip(if (crlf) 2 else 1)
+        return line
+    }
+}
+
 internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSignal) -> Boolean) {
     var event = ""
     val data = StringBuilder()
     // UTF-8 bytes of every line since the last dispatch, the current line included.
     var eventBytes = 0L
     try {
-        while (!source.exhausted()) {
+        while (true) {
             val line = try {
-                source.readUtf8LineStrict(MAX_SSE_LINE_BYTES)
-            } catch (end: EOFException) {
-                // No newline within the line limit: the car is sending more than any state needs.
-                if (source.buffer.size > MAX_SSE_LINE_BYTES) {
-                    signal(StreamSignal.Error)
-                    return
-                }
-                throw end
+                source.eventLine() ?: return
+            } catch (_: LineTooLong) {
+                // No line end within the line limit: the car is sending more than any state needs.
+                signal(StreamSignal.Error)
+                return
             }
             eventBytes += line.utf8Size() + 1
             if (eventBytes > MAX_SSE_EVENT_BYTES) {
