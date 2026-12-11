@@ -71,6 +71,7 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 - STATE SERVICE DOWN and RESTARTING are shown with the last known state and its age only ("Last state: SIREN, 590 ms ago.").
 - LINK LOST says how long there has been no data. It recalls the last state only when that was SIREN or CLEARING, and always with its age.
 - `age_ms` is shown as the car computer reported it, not extrapolated. `trend` is shown only when it is not `unknown`. The arrow on the siren screen is the pull-over side, not a siren direction.
+- `source` NONE (no input selected) is shown as a "No input" chip, as on the dash. VoiceOver reads it without "Not live data", because the state itself is live.
 - HELD is shown with the reference line "The listener is not answering. Last sound 8.4 s ago." (the age is live).
 - Reading state needs no code. Settings require a pairing code sent in the Authorization header. The app stores the code in the Keychain.
 - **`GET /health` and `POST /settings` replies** are read through a 4 KiB cap (`BridgeRequests.defaultMaxReplyBytes`); a real reply is about 60 bytes. A declared length over the cap is refused before the body is read, a longer body is cut off at the cap and never read further, and a whole request ends within 10 s. The pairing screen then says "No answer" with "The answer from (address) was too large, so it was not read.", and Settings says "No clear answer" with "The reply was too large, so it was not read." A wrong status is shown as the answer and its body is not read.

@@ -339,7 +339,7 @@ struct SourceChipRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(chips.joined(separator: ". ") + ". Not live data.")
+        .accessibilityLabel(Presenter.spokenChips(chips))
     }
 }
 

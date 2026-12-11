@@ -45,6 +45,9 @@ public enum StateSource: String, Sendable, CaseIterable, Codable {
     case live = "LIVE"
     case replay = "REPLAY"
     case mixed = "MIXED"
+    /// No input is selected (the microphone process has no source). Named
+    /// `noInput`, not `none`, so it never reads as `Optional.none`.
+    case noInput = "NONE"
 }
 
 public struct CarState: Sendable, Equatable, Codable {

@@ -203,6 +203,15 @@ struct PresenterTests {
         #expect(Presenter.sourceChips(source: nil).isEmpty)
         #expect(Presenter.sourceChips(source: .replay) == ["REPLAY"])
         #expect(Presenter.sourceChips(source: .mixed) == ["MIXED, song mixed in software"])
+        // NONE: no input is selected. The web dash says "No input" too.
+        #expect(StateSource(rawValue: "NONE") == .noInput)
+        #expect(Presenter.sourceLabel(.noInput) == "No input")
+        #expect(Presenter.sourceChips(source: .noInput) == ["No input"])
+        #expect(SirenEpisodeRecord.storedSourceLabel("NONE") == "No input")
+        // VoiceOver: a missing input is not a replay, so it is not "not live data".
+        #expect(Presenter.spokenChips(["No input"]) == "No input.")
+        #expect(Presenter.spokenChips(["REPLAY", "Recorded QNX run"]) == "REPLAY. Recorded QNX run. Not live data.")
+        #expect(Presenter.spokenChips(["MIXED, song mixed in software"]) == "MIXED, song mixed in software. Not live data.")
         #expect(Presenter.sourceChips(source: .replay, placeholder: true) == ["REPLAY", "PLACEHOLDER, not a QNX run"])
     }
 
