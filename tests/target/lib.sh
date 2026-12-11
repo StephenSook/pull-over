@@ -34,30 +34,45 @@ wait_dev() {
 }
 
 # po_start [VAR=value ...]: the extra variables go to the listener (for example REFGATE=0).
+# po_t <component>: on an image that pushes our policy at boot, "on -T <type>" for that SLM
+# component's type in config/secpol/slm-types.txt ("slm" is our SLM instance: the system's
+# "system *" type), so a test starts each process in the type the boot image would; empty on
+# any other image. Under that policy only "default" may attach a path, so a server started from
+# a login shell (type login_t) without it could not serve its path.
+po_t() {
+    [ -e /proc/boot/secpol-boot ] || return 0
+    if [ "$1" = slm ]; then
+        ty=$(awk '$1 == "system" && $2 == "*" { print $3 }' /tmp/po/cfg/slm-types.txt)
+    else
+        ty=$(awk -v c="$1" '$1 == c { print $2 }' /tmp/po/cfg/slm-types.txt)
+    fi
+    [ -n "$ty" ] && echo "on -T $ty"
+}
+
 po_start() {
     # Root makes the shared-memory objects first, as the boot image does.
-    if ! sudo -n $B/po_shm_init > $L/shm_init.log 2>&1; then
+    if ! sudo -n $(po_t po-shm-init) $B/po_shm_init > $L/shm_init.log 2>&1; then
         echo "FAIL po_shm_init refused:"
         cat $L/shm_init.log
     fi
-    nohup sudo -n python3 -c "$DETACH" $B/pullover > $L/pullover.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" $(po_t po-pullover) $B/pullover > $L/pullover.log 2>&1 &
     wait_dev /dev/pullover || echo "FAIL /dev/pullover did not appear"
-    nohup sudo -n python3 -c "$DETACH" env "$@" $B/listener > $L/listener.log 2>&1 &
-    nohup sudo -n python3 -c "$DETACH" $B/mic > $L/mic.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" $(po_t po-listener) env "$@" $B/listener > $L/listener.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" $(po_t po-mic) $B/mic > $L/mic.log 2>&1 &
     wait_dev /dev/mic || echo "FAIL /dev/mic did not appear"
     sleep 2
 }
 
 # po_start_tunes [song or dir ...]: the stereo; PO_SINK=host:port streams it to the Mac.
 po_start_tunes() {
-    nohup sudo -n python3 -c "$DETACH" env ${PO_SINK:+PO_SINK=$PO_SINK} $B/tunes "$@" > $L/tunes.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" $(po_t po-tunes) env ${PO_SINK:+PO_SINK=$PO_SINK} $B/tunes "$@" > $L/tunes.log 2>&1 &
     i=0
     while [ $i -lt 10 ] && ! grep -q "tunes pid=" $L/tunes.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
 }
 
 # po_start_bridge [--pair-file <path>]: the HTTP state stream on port 8080 (the Mac sees it as 8090).
 po_start_bridge() {
-    nohup sudo -n python3 -c "$DETACH" $B/bridge "$@" > $L/bridge.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" $(po_t po-bridge) $B/bridge "$@" > $L/bridge.log 2>&1 &
     i=0
     while [ $i -lt 10 ] && ! grep -q "bridge pid=" $L/bridge.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
 }
@@ -86,14 +101,23 @@ po_slm_config() {
     fi
     # On an image that pushes our security policy at boot (tools/build_ifs_po.py --secpol-boot),
     # SLM starts no component without a type: give each the type config/secpol/slm-types.txt
-    # names, and every other "default", as the boot image does.
+    # names. As in the builder, every component must be named there once; a missing or repeated
+    # one, or no output, is a failure, never "default" by omission.
     if [ -e /proc/boot/secpol-boot ]; then
-        awk 'NR == FNR { if ($1 !~ /^#/ && NF == 2) t[$1] = $2; next }
+        awk 'FILENAME == ARGV[1] { sub(/#.*/, ""); if (NF == 0 || $1 == "system") next
+                                   if (NF != 2 || ($1 in t)) { print "bad row: " $0 > "/dev/stderr"; bad = 1 }
+                                   t[$1] = $2; next }
              { print }
-             match($0, /<SLM:component name="[^"]+"/) {
-                 n = substr($0, RSTART + 21, RLENGTH - 22)
-                 print "    <SLM:type>" (n in t ? t[n] : "default") "</SLM:type>"
-             }' /tmp/po/cfg/slm-types.txt /tmp/po/slm.xml.2 > /tmp/po/slm.xml
+             /<SLM:component/ {
+                 if (!match($0, /<SLM:component name="[^"]+">/)) { print "bad component line: " $0 > "/dev/stderr"; bad = 1; next }
+                 n = substr($0, RSTART + 21, RLENGTH - 23)
+                 if (!(n in t)) { print "no type for " n > "/dev/stderr"; bad = 1; next }
+                 print "    <SLM:type>" t[n] "</SLM:type>"; typed++
+             }
+             END { if (bad || typed == 0) exit 1 }' /tmp/po/cfg/slm-types.txt /tmp/po/slm.xml.2 > /tmp/po/slm.xml || {
+            echo "FAIL could not give our SLM config's components their types (/tmp/po/cfg/slm-types.txt)"
+            return 1
+        }
     else
         cp /tmp/po/slm.xml.2 /tmp/po/slm.xml
     fi
@@ -103,8 +127,8 @@ po_slm_config() {
 # (po_slm_config). Without it, the unsupervised C2 start: nothing restarts a process that dies.
 po_start_supervised() {
     if [ -f /tmp/po/cfg/pullover.xml ]; then
-        po_slm_config
-        nohup sudo -n python3 -c "$DETACH" /proc/boot/slm -v -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
+        po_slm_config || return 1
+        nohup sudo -n python3 -c "$DETACH" $(po_t slm) /proc/boot/slm -v -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
         wait_dev /dev/mic || echo "FAIL /dev/mic did not appear under SLM"
         sleep 2
         echo "started under our SLM instance /dev/slm-po"

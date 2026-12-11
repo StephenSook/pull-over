@@ -26,7 +26,7 @@ pass() { echo "PASS $*"; }
 echo "== tunes=$TUNES"
 po_stop
 po_start
-nohup sudo -n python3 -c "$DETACH" $TUNES --stream /tmp/po/q2/tone.wav > $L/tunes.log 2>&1 &
+nohup sudo -n python3 -c "$DETACH" $(po_t po-tunes) $TUNES --stream /tmp/po/q2/tone.wav > $L/tunes.log 2>&1 &
 sleep 4
 # po_refmon watches 260 blocks while the siren is replayed and the warning rises and clears.
 $B/po_refmon 260 > $L/refmon-duck.txt &

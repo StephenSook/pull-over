@@ -31,7 +31,7 @@ mkdir -p $Q
 echo "== bin dir $B"
 po_stop
 po_start
-nohup sudo -n python3 -c "$DETACH" $B/tunes $Q/tone.wav > $L/tunes.log 2>&1 &
+nohup sudo -n python3 -c "$DETACH" $(po_t po-tunes) $B/tunes $Q/tone.wav > $L/tunes.log 2>&1 &
 sleep 4
 sudo -n $P source wav $C/song.wav --loop > /dev/null
 sleep 3
