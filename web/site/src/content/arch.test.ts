@@ -9,9 +9,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { repoBlob } from '../links';
 import arch from './arch.json';
+import qnx from './qnx.json';
 
 const REPO_ROOT = new URL('../../../../', import.meta.url);
 const read = (path: string): string => readFileSync(new URL(path, REPO_ROOT), 'utf8');
+/** The one check every proof goes through: the pattern is found in the file. */
+const holds = (p: { file: string; pattern: string }): boolean => new RegExp(p.pattern).test(read(p.file));
 
 describe('the picture on /how/', () => {
   it('has the zones, boxes and wires it draws', () => {
@@ -34,7 +37,7 @@ describe('the picture on /how/', () => {
       const label = 'id' in item ? item.id : `${item.from}>${item.to}`;
       expect(item.proof.length, label).toBeGreaterThan(0);
       for (const p of item.proof) {
-        expect(new RegExp(p.pattern).test(read(p.file)), `${label}: ${p.pattern} in ${p.file}`).toBe(true);
+        expect(holds(p), `${label}: ${p.pattern} in ${p.file}`).toBe(true);
         checked += 1;
       }
     }
@@ -42,8 +45,17 @@ describe('the picture on /how/', () => {
     expect(checked).toBeGreaterThanOrEqual(30);
   });
 
-  it('a proof that is not in the code is caught', () => {
-    expect(read('src/mic/main.cpp').includes('no_such_symbol_in_pull_over')).toBe(false);
+  it('a proof that is not in the code is caught by the same check', () => {
+    const real = arch.nodes.find((n) => n.id === 'listener')!.proof[0]!;
+    expect(holds(real)).toBe(true);
+    expect(holds({ file: real.file, pattern: 'no_such_symbol_in_pull_over' })).toBe(false);
+    expect(() => holds({ file: 'src/no/such/file.cpp', pattern: real.pattern })).toThrow();
+  });
+
+  it('draws every reader and writer of the shared memory rings', () => {
+    const shm = arch.wires.filter((w) => w.to === 'shm').map((w) => w.from).sort();
+    // mic writes po_mic and reads po_ref; the listener and the classifier read po_mic; tunes writes po_ref.
+    expect(shm).toEqual(['classifier', 'listener', 'mic', 'tunes']);
   });
 
   it('every priority is the constant in the code', () => {
@@ -73,6 +85,9 @@ describe('the picture on /how/', () => {
       expect(m?.[1], n.name).toBe(String(n.prio));
     }
     expect(repoBlob(arch.priorityCommit, arch.priorityLog)).not.toBeNull();
+    // The link is pinned to the same commit as every log link on the page: the map's commit,
+    // which holds the log. (The commit where the code came in does not hold a later log.)
+    expect(arch.priorityCommit).toBe(qnx.map.commit);
   });
 
   it('the warning path is the three highest priorities', () => {

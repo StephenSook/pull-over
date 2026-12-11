@@ -1,68 +1,421 @@
 {
   "note": "The picture on /how/. Every name, number and arrow here is checked against the code by arch.test.ts: each proof is a file in the repository and a pattern that must be found in it, and each priority must equal the constant in src/common/priorities.h (pogate: config/slm/pullover.xml) and the pidin line in evidence/target/doctor-green.log. Priorities are ranks, not times. To change a box, edit its entry; a box with nothing in the code behind it fails the test.",
   "priorityLog": "evidence/target/doctor-green.log",
-  "priorityCommit": "38c9842fe8a70894a43843a92c599f5bbf415385",
+  "priorityCommit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
   "zones": [
-    { "id": "mac", "label": "Mac" },
-    { "id": "qnx", "label": "QNX 8.0 guest, x86_64, in QEMU" },
-    { "id": "screens", "label": "Screens" }
+    {
+      "id": "mac",
+      "label": "Mac"
+    },
+    {
+      "id": "qnx",
+      "label": "QNX 8.0 guest, x86_64, in QEMU"
+    },
+    {
+      "id": "screens",
+      "label": "Screens"
+    }
   ],
   "nodes": [
-    { "id": "clips", "zone": "mac", "name": "clips", "text": "Recorded siren WAVs, labelled REPLAY. Not a live mic.",
-      "proof": [{ "file": "src/common/proto.h", "pattern": "\"REPLAY\"" }, { "file": "host/framed_send.py", "pattern": "wav" }] },
-    { "id": "slm", "zone": "qnx", "name": "SLM /dev/slm-po", "text": "From the boot image (mkifs). Starts our programs and restarts a killed listener or gate. The stereo stays down.",
-      "proof": [{ "file": "config/ifs/slm-po.xml", "pattern": "/dev/slm-po" }, { "file": "tools/build_ifs_po.py", "pattern": "mkifs" }, { "file": "config/slm/pullover.xml", "pattern": "<SLM:repair>none</SLM:repair>" }] },
-    { "id": "pogate", "zone": "qnx", "name": "pogate", "prio": 40, "role": "network gate", "text": "Rust gate. Abilities dropped and locked.",
-      "proof": [{ "file": "gate/Cargo.toml", "pattern": "name = \"pogate\"" }, { "file": "gate/src/qnx_flags.c", "pattern": "PROCMGR_AOP_LOCK" }] },
-    { "id": "classifier", "zone": "qnx", "name": "classifier", "prio": 20, "role": "AI helper", "text": "AI helper. Sends hints, never decides alone.",
-      "proof": [{ "file": "src/classifier/main.cpp", "pattern": "MsgSend\\(" }, { "file": "src/common/priorities.h", "pattern": "never decides" }] },
-    { "id": "mic", "zone": "qnx", "name": "mic", "prio": 70, "role": "sound in", "warn": true, "text": "/dev/mic. A timer pulse per sound block.",
-      "proof": [{ "file": "src/mic/main.cpp", "pattern": "resmgr_attach\\(.*\"/dev/mic\"" }, { "file": "src/qnx/pulse_timer.cpp", "pattern": "SIGEV_PULSE_INIT" }] },
-    { "id": "listener", "zone": "qnx", "name": "listener", "prio": 69, "role": "decides", "warn": true, "text": "Decides SIREN on a fixed-priority channel.",
-      "proof": [{ "file": "src/listener/main.cpp", "pattern": "_NTO_CHF_FIXED_PRIORITY" }] },
-    { "id": "pullover", "zone": "qnx", "name": "pullover", "prio": 68, "role": "holds state", "warn": true, "text": "/dev/pullover. Holds the state.",
-      "proof": [{ "file": "src/pullover/main.cpp", "pattern": "resmgr_attach\\(.*\"/dev/pullover\"" }] },
-    { "id": "bridge", "zone": "qnx", "name": "bridge", "prio": 35, "role": "dash stream", "text": "Streams the state over io-sock.",
-      "proof": [{ "file": "src/bridge/main.cpp", "pattern": "text/event-stream" }, { "file": "src/bridge/main.cpp", "pattern": "socket\\(" }] },
-    { "id": "pullctl", "zone": "qnx", "name": "pullctl", "text": "Test tool. Picks the mic source, replays a clip.",
-      "proof": [{ "file": "src/pullctl/main.cpp", "pattern": "pullctl replay" }] },
-    { "id": "shm", "zone": "qnx", "name": "shared memory", "text": "po_mic: sound blocks. po_ref: what the stereo played. po_dir: the duck flag.",
-      "proof": [{ "file": "src/common/proto.h", "pattern": "\"/po_mic\"" }, { "file": "src/common/proto.h", "pattern": "\"/po_ref\"" }, { "file": "src/common/proto.h", "pattern": "\"/po_dir\"" }] },
-    { "id": "tunes", "zone": "qnx", "name": "tunes", "prio": 12, "role": "the stereo", "text": "The stereo. Its song is mixed into the mic.",
-      "proof": [{ "file": "src/mic/main.cpp", "pattern": "labelled MIXED" }] },
-    { "id": "dash", "zone": "screens", "name": "web dash", "text": "In a browser on the Mac.",
-      "proof": [{ "file": "web/dash/index.html", "pattern": "Pull Over dash" }] },
-    { "id": "android", "zone": "screens", "name": "Android app", "text": "A Pixel 10 read the live bridge over USB.",
-      "proof": [{ "file": "evidence/android/README.md", "pattern": "Pixel 10" }, { "file": "evidence/android/README.md", "pattern": "adb reverse" }] },
-    { "id": "iphone", "zone": "screens", "name": "iPhone app", "dashed": true, "text": "Simulator only. Plays the recorded run.",
-      "proof": [{ "file": "mobile/ios/RELEASE.md", "pattern": "demo drive is the recorded QNX run" }] }
+    {
+      "id": "clips",
+      "zone": "mac",
+      "name": "clips",
+      "text": "Recorded siren WAVs, labelled REPLAY. Not a live mic.",
+      "proof": [
+        {
+          "file": "src/common/proto.h",
+          "pattern": "\"REPLAY\""
+        },
+        {
+          "file": "host/framed_send.py",
+          "pattern": "wav"
+        }
+      ]
+    },
+    {
+      "id": "slm",
+      "zone": "qnx",
+      "name": "SLM /dev/slm-po",
+      "text": "From the boot image (mkifs). Starts our programs and restarts a killed listener or gate. The stereo stays down.",
+      "proof": [
+        {
+          "file": "config/ifs/slm-po.xml",
+          "pattern": "/dev/slm-po"
+        },
+        {
+          "file": "tools/build_ifs_po.py",
+          "pattern": "mkifs"
+        },
+        {
+          "file": "config/slm/pullover.xml",
+          "pattern": "<SLM:repair>none</SLM:repair>"
+        }
+      ]
+    },
+    {
+      "id": "pogate",
+      "zone": "qnx",
+      "name": "pogate",
+      "prio": 40,
+      "role": "network gate",
+      "text": "Rust gate. Abilities dropped and locked.",
+      "proof": [
+        {
+          "file": "gate/Cargo.toml",
+          "pattern": "name = \"pogate\""
+        },
+        {
+          "file": "gate/src/qnx_flags.c",
+          "pattern": "PROCMGR_AOP_LOCK"
+        }
+      ]
+    },
+    {
+      "id": "classifier",
+      "zone": "qnx",
+      "name": "classifier",
+      "prio": 20,
+      "role": "AI helper",
+      "text": "AI helper. Sends hints, never decides alone.",
+      "proof": [
+        {
+          "file": "src/classifier/main.cpp",
+          "pattern": "MsgSend\\("
+        },
+        {
+          "file": "src/common/priorities.h",
+          "pattern": "never decides"
+        }
+      ]
+    },
+    {
+      "id": "mic",
+      "zone": "qnx",
+      "name": "mic",
+      "prio": 70,
+      "role": "sound in",
+      "warn": true,
+      "text": "/dev/mic. A timer pulse per sound block.",
+      "proof": [
+        {
+          "file": "src/mic/main.cpp",
+          "pattern": "resmgr_attach\\(.*\"/dev/mic\""
+        },
+        {
+          "file": "src/qnx/pulse_timer.cpp",
+          "pattern": "SIGEV_PULSE_INIT"
+        }
+      ]
+    },
+    {
+      "id": "listener",
+      "zone": "qnx",
+      "name": "listener",
+      "prio": 69,
+      "role": "decides",
+      "warn": true,
+      "text": "Decides SIREN on a fixed-priority channel.",
+      "proof": [
+        {
+          "file": "src/listener/main.cpp",
+          "pattern": "_NTO_CHF_FIXED_PRIORITY"
+        }
+      ]
+    },
+    {
+      "id": "pullover",
+      "zone": "qnx",
+      "name": "pullover",
+      "prio": 68,
+      "role": "holds state",
+      "warn": true,
+      "text": "/dev/pullover. Holds the state.",
+      "proof": [
+        {
+          "file": "src/pullover/main.cpp",
+          "pattern": "resmgr_attach\\(.*\"/dev/pullover\""
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "zone": "qnx",
+      "name": "bridge",
+      "prio": 35,
+      "role": "dash stream",
+      "text": "Streams the state over io-sock.",
+      "proof": [
+        {
+          "file": "src/bridge/main.cpp",
+          "pattern": "text/event-stream"
+        },
+        {
+          "file": "src/bridge/main.cpp",
+          "pattern": "socket\\("
+        }
+      ]
+    },
+    {
+      "id": "pullctl",
+      "zone": "qnx",
+      "name": "pullctl",
+      "text": "Test tool. Picks the mic source, replays a clip.",
+      "proof": [
+        {
+          "file": "src/pullctl/main.cpp",
+          "pattern": "pullctl replay"
+        }
+      ]
+    },
+    {
+      "id": "shm",
+      "zone": "qnx",
+      "name": "shared memory",
+      "text": "po_mic: sound blocks. po_ref: what the stereo played. po_dir: the duck flag.",
+      "proof": [
+        {
+          "file": "src/common/proto.h",
+          "pattern": "\"/po_mic\""
+        },
+        {
+          "file": "src/common/proto.h",
+          "pattern": "\"/po_ref\""
+        },
+        {
+          "file": "src/common/proto.h",
+          "pattern": "\"/po_dir\""
+        }
+      ]
+    },
+    {
+      "id": "tunes",
+      "zone": "qnx",
+      "name": "tunes",
+      "prio": 12,
+      "role": "the stereo",
+      "text": "The stereo. Its song is mixed into the mic.",
+      "proof": [
+        {
+          "file": "src/mic/main.cpp",
+          "pattern": "labelled MIXED"
+        }
+      ]
+    },
+    {
+      "id": "dash",
+      "zone": "screens",
+      "name": "web dash",
+      "text": "In a browser on the Mac.",
+      "proof": [
+        {
+          "file": "web/dash/index.html",
+          "pattern": "Pull Over dash"
+        }
+      ]
+    },
+    {
+      "id": "android",
+      "zone": "screens",
+      "name": "Android app",
+      "text": "A Pixel 10 read the live bridge over USB.",
+      "proof": [
+        {
+          "file": "evidence/android/README.md",
+          "pattern": "Pixel 10"
+        },
+        {
+          "file": "evidence/android/README.md",
+          "pattern": "adb reverse"
+        }
+      ]
+    },
+    {
+      "id": "iphone",
+      "zone": "screens",
+      "name": "iPhone app",
+      "dashed": true,
+      "text": "Simulator only. Plays the recorded run.",
+      "proof": [
+        {
+          "file": "mobile/ios/RELEASE.md",
+          "pattern": "demo drive is the recorded QNX run"
+        }
+      ]
+    }
   ],
   "wires": [
-    { "from": "clips", "to": "pogate", "kind": "net", "text": "checked frames from the Mac",
-      "proof": [{ "file": "tests/target/gate.py", "pattern": "framed_send" }] },
-    { "from": "pogate", "to": "mic", "kind": "net", "text": "PCM on 127.0.0.1:7072",
-      "proof": [{ "file": "config/slm/pullover.xml", "pattern": "--forward-port 7072" }] },
-    { "from": "clips", "to": "pullctl", "kind": "copy", "text": "clips copied into the guest",
-      "proof": [{ "file": "src/pullctl/main.cpp", "pattern": "replay <clip.wav>" }] },
-    { "from": "pullctl", "to": "mic", "kind": "devctl", "text": "picks the source",
-      "proof": [{ "file": "src/pullctl/main.cpp", "pattern": "DCMD_MIC_SOURCE" }] },
-    { "from": "mic", "to": "listener", "kind": "pulse", "text": "a pulse per block",
-      "proof": [{ "file": "src/mic/main.cpp", "pattern": "MsgSendPulse" }] },
-    { "from": "classifier", "to": "listener", "kind": "pulse", "text": "a hint, as a message",
-      "proof": [{ "file": "src/classifier/main.cpp", "pattern": "MsgSend\\(" }] },
-    { "from": "listener", "to": "pullover", "kind": "devctl", "text": "state update",
-      "proof": [{ "file": "src/listener/main.cpp", "pattern": "DCMD_PO_UPDATE" }] },
-    { "from": "bridge", "to": "pullover", "kind": "devctl", "text": "reads the state",
-      "proof": [{ "file": "src/bridge/main.cpp", "pattern": "DCMD_PO_GET" }] },
-    { "from": "bridge", "to": "dash", "kind": "net", "text": "state stream, through the QEMU port forward",
-      "proof": [{ "file": "tools/qemu/run-po.sh", "pattern": "hostfwd=tcp:127\\.0\\.0\\.1:8090-:8080" }] },
-    { "from": "bridge", "to": "android", "kind": "net", "text": "the same stream",
-      "proof": [{ "file": "evidence/android/README.md", "pattern": "localhost:8090" }] },
-    { "from": "mic", "to": "shm", "kind": "shm", "text": "po_mic",
-      "proof": [{ "file": "src/common/proto.h", "pattern": "kMicRing\\[\\] = \"/po_mic\"" }] },
-    { "from": "listener", "to": "shm", "kind": "shm", "text": "reads po_mic and po_ref, sets po_dir",
-      "proof": [{ "file": "src/listener/main.cpp", "pattern": "set_duck" }] },
-    { "from": "tunes", "to": "shm", "kind": "shm", "text": "po_ref",
-      "proof": [{ "file": "src/common/proto.h", "pattern": "kRefRing\\[\\] = \"/po_ref\"" }] }
+    {
+      "from": "clips",
+      "to": "pogate",
+      "kind": "net",
+      "text": "checked frames from the Mac",
+      "proof": [
+        {
+          "file": "tests/target/gate.py",
+          "pattern": "framed_send"
+        }
+      ]
+    },
+    {
+      "from": "pogate",
+      "to": "mic",
+      "kind": "net",
+      "text": "PCM on 127.0.0.1:7072",
+      "proof": [
+        {
+          "file": "config/slm/pullover.xml",
+          "pattern": "--forward-port 7072"
+        }
+      ]
+    },
+    {
+      "from": "clips",
+      "to": "pullctl",
+      "kind": "copy",
+      "text": "clips copied into the guest",
+      "proof": [
+        {
+          "file": "src/pullctl/main.cpp",
+          "pattern": "replay <clip.wav>"
+        }
+      ]
+    },
+    {
+      "from": "pullctl",
+      "to": "mic",
+      "kind": "devctl",
+      "text": "picks the source",
+      "proof": [
+        {
+          "file": "src/pullctl/main.cpp",
+          "pattern": "DCMD_MIC_SOURCE"
+        }
+      ]
+    },
+    {
+      "from": "mic",
+      "to": "listener",
+      "kind": "pulse",
+      "text": "a pulse per block",
+      "proof": [
+        {
+          "file": "src/mic/main.cpp",
+          "pattern": "MsgSendPulse"
+        }
+      ]
+    },
+    {
+      "from": "classifier",
+      "to": "listener",
+      "kind": "pulse",
+      "text": "a hint, as a message",
+      "proof": [
+        {
+          "file": "src/classifier/main.cpp",
+          "pattern": "MsgSend\\("
+        }
+      ]
+    },
+    {
+      "from": "listener",
+      "to": "pullover",
+      "kind": "devctl",
+      "text": "state update",
+      "proof": [
+        {
+          "file": "src/listener/main.cpp",
+          "pattern": "DCMD_PO_UPDATE"
+        }
+      ]
+    },
+    {
+      "from": "bridge",
+      "to": "pullover",
+      "kind": "devctl",
+      "text": "reads the state",
+      "proof": [
+        {
+          "file": "src/bridge/main.cpp",
+          "pattern": "DCMD_PO_GET"
+        }
+      ]
+    },
+    {
+      "from": "bridge",
+      "to": "dash",
+      "kind": "net",
+      "text": "state stream, through the QEMU port forward",
+      "proof": [
+        {
+          "file": "tools/qemu/run-po.sh",
+          "pattern": "hostfwd=tcp:127\\.0\\.0\\.1:8090-:8080"
+        }
+      ]
+    },
+    {
+      "from": "bridge",
+      "to": "android",
+      "kind": "net",
+      "text": "the same stream",
+      "proof": [
+        {
+          "file": "evidence/android/README.md",
+          "pattern": "localhost:8090"
+        }
+      ]
+    },
+    {
+      "from": "mic",
+      "to": "shm",
+      "kind": "shm",
+      "text": "writes po_mic, and reads po_ref to mix the stereo in",
+      "proof": [
+        {
+          "file": "src/common/proto.h",
+          "pattern": "kMicRing\\[\\] = \"/po_mic\""
+        },
+        {
+          "file": "src/mic/main.cpp",
+          "pattern": "open_ring\\(proto::kRefRing"
+        }
+      ]
+    },
+    {
+      "from": "listener",
+      "to": "shm",
+      "kind": "shm",
+      "text": "reads po_mic and po_ref, sets po_dir",
+      "proof": [
+        {
+          "file": "src/listener/main.cpp",
+          "pattern": "set_duck"
+        }
+      ]
+    },
+    {
+      "from": "classifier",
+      "to": "shm",
+      "kind": "shm",
+      "text": "reads po_mic",
+      "proof": [
+        {
+          "file": "src/classifier/main.cpp",
+          "pattern": "open_ring\\(proto::kMicRing"
+        }
+      ]
+    },
+    {
+      "from": "tunes",
+      "to": "shm",
+      "kind": "shm",
+      "text": "po_ref",
+      "proof": [
+        {
+          "file": "src/common/proto.h",
+          "pattern": "kRefRing\\[\\] = \"/po_ref\""
+        }
+      ]
+    }
   ]
 }

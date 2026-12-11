@@ -1,5 +1,5 @@
 {
-  "note": "One sentence per row of docs/QNX-MAP.md at map.commit (main). To change a row, edit its entry here: status (WIRED, PLANNED or CUT), sentence, and evidence (a WIRED row needs at least one commit and one log; any other status needs none). A test fails if the counts per status differ from the map in the repository, or if a log is not in the repository. Log links are pinned to map.commit, which must hold every log listed here. QNX behaviour findings (what a priority test or a load test showed) stay off the site.",
+  "note": "One sentence per row of docs/QNX-MAP.md at map.commit (main). To change a row, edit its entry here: status (WIRED, PLANNED or CUT), sentence, and evidence (a WIRED row needs at least one commit and one log; any other status needs none). Each commit and log is one the map gives for that row: the commit where the code came in, or the code a log's own header names. A test fails if the counts per status differ from the map in the repository, or if a log is not in the repository. Log links are pinned to map.commit, which must hold every log listed here. QNX behaviour findings (what a priority test or a load test showed) stay off the site.",
   "map": {
     "commit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
     "path": "docs/QNX-MAP.md"
@@ -108,11 +108,7 @@
       "status": "WIRED",
       "evidence": [
         {
-          "commit": "38c9842fe8a70894a43843a92c599f5bbf415385",
-          "log": "evidence/target/doctor-green.log"
-        },
-        {
-          "commit": "6bbe2a7ab648a09305fffb2e08d8432100e826dc",
+          "commit": "4b53e461561763354524afa462b3de8e41cf837d",
           "log": "evidence/target/prio_busy-green.log"
         }
       ]
@@ -132,7 +128,7 @@
     {
       "id": "separate-programs",
       "name": "Separate programs",
-      "sentence": "The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not.",
+      "sentence": "The warning came back after the test killed the stereo, and nothing restarted the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not.",
       "status": "WIRED",
       "evidence": [
         {
@@ -164,16 +160,12 @@
     {
       "id": "slm-restart",
       "name": "SLM restart",
-      "sentence": "When the test killed the listener, SLM started it again with a new process ID, and the state read RESTARTING while it came back. The stereo is left down, by design.",
+      "sentence": "When the test killed the listener, SLM started it again with a new process ID, and the state read RESTARTING while it came back.",
       "status": "WIRED",
       "evidence": [
         {
           "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
           "log": "evidence/target/c3-green.log"
-        },
-        {
-          "commit": "fe51211eb5eac224679f7d396be23d926191da99",
-          "log": "evidence/target/wow-green.log"
         }
       ]
     },
@@ -208,7 +200,7 @@
     {
       "id": "slog2",
       "name": "slog2 logging",
-      "sentence": "Each program writes its own events to a slog2 buffer that slog2info can read.",
+      "sentence": "Our six C++ programs each write their own events to a slog2 buffer that slog2info can read.",
       "status": "WIRED",
       "evidence": [
         {

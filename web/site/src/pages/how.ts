@@ -52,6 +52,8 @@ const WIRE_PATH: Record<string, { d: string; arrow: boolean }> = {
   'bridge>android': { d: 'M940 408H982', arrow: true },
   'mic>shm': { d: 'M372 446V468H452V490', arrow: false },
   'listener>shm': { d: 'M509 446V490', arrow: false },
+  // Down the gap between the listener and pullover.
+  'classifier>shm': { d: 'M592 262H605V490', arrow: false },
   'tunes>shm': { d: 'M790 542H764', arrow: false },
 };
 
