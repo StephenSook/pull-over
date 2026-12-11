@@ -54,6 +54,11 @@ constexpr std::int64_t kHintMinGapNs = 250'000'000;  // rate cap: at most four h
 // is more than that far behind the newest block we judged, it no longer describes now.
 constexpr std::uint64_t kHintMaxLagBlocks = 16;
 constexpr std::int64_t kLateNs = 2 * kBlockPeriodNs;
+// A block older than this when the listener reaches it (the listener was stopped or
+// starved) is not judged: old audio must not decide the current warning. It still counts as
+// late (PREREG: handled more than 2 block periods after its stamp); it is not a dropped
+// block (PREREG: a gap in the sequence numbers).
+constexpr std::int64_t kStaleNs = 4 * kBlockPeriodNs;
 constexpr std::int64_t kCallBoundNs = 20'000'000;       // one update to pullover
 constexpr std::int64_t kRetryAfterNs = 250'000'000;     // pause after pullover did not answer
 
@@ -93,7 +98,8 @@ struct Listener {
   std::int64_t hint_until = 0;
   std::int64_t last_hint = 0;
   // counters (PREREG definitions: late = judged more than two block periods after its stamp)
-  std::uint64_t blocks = 0, late = 0, dropped = 0, hints = 0;
+  std::uint64_t blocks = 0, late = 0, dropped = 0, hints = 0, stale = 0;
+  std::int64_t stale_logged = 0;
 };
 Listener g;
 
@@ -255,6 +261,18 @@ void drain() noexcept {
       g.alert = po::core::AlertMemory{};
     }
     g.last_seq = seq;
+    const std::int64_t now = po::qnx::now_ns();
+    if (now - b.stamp_ns > kStaleNs) {
+      ++g.late;
+      ++g.stale;
+      if (now - g.stale_logged >= 1'000'000'000) {
+        g.log.error("seq=%llu not judged: older than %lld ms when reached (%llu so far)",
+                    static_cast<unsigned long long>(seq), static_cast<long long>(kStaleNs / 1'000'000),
+                    static_cast<unsigned long long>(g.stale));
+        g.stale_logged = now;
+      }
+      continue;
+    }
     judge(b, source);
   }
 }
