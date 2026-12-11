@@ -51,6 +51,18 @@ inline constexpr std::size_t kTapHoldBlocks = 8;  // Keep holding through a sire
 inline constexpr double kExplainedHz = 90;        // A residual peak this close to a siren-like
                                                   // reference peak is the song leaking through.
 
+// Song delay beyond the taps' reach (a song played through the air): DelayFinder.
+inline constexpr std::size_t kDelayHop = 32;      // Samples per loudness-trace value (2 ms).
+inline constexpr std::size_t kDelayWindow = 1024; // Trace values compared (about 2 s).
+inline constexpr std::size_t kDelayLags = 1024;   // Lags searched (up to about 2 s).
+inline constexpr std::size_t kDelayLagsPerBlock = 32; // Search work spread over 32 blocks.
+inline constexpr std::size_t kDelaySearchBlocks = 32; // A new search every 32 blocks (about 2 s).
+inline constexpr double kDelayMinScore = 0.3;     // Correlation the best lag must reach.
+inline constexpr double kDelayClearScore = 0.1;   // ...and its lead over every lag away from it.
+inline constexpr std::size_t kDelayAwayHops = 8;  // "Away": more than 8 trace values (16 ms) off.
+inline constexpr std::size_t kDelayAgreeHops = 2; // Two searches agree within 2 values (4 ms).
+inline constexpr std::size_t kNlmsLead = 96;      // Put the found delay 96 taps into the filter.
+inline constexpr std::size_t kRefRingSamples = 36 * kBlockSamples; // Lags plus a block and taps.
 
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.

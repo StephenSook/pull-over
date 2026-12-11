@@ -5,6 +5,11 @@
 
 namespace po::core {
 
+static_assert(tuning::kRefRingSamples >= tuning::kDelayLags * tuning::kDelayHop + kBlockSamples + tuning::kMaxTaps,
+              "the reference ring must hold the longest delay, one block and the taps");
+static_assert(kBlockSamples % tuning::kDelayHop == 0);
+static_assert(tuning::kDelayLags % tuning::kDelayLagsPerBlock == 0);
+
 Nlms::Nlms(NlmsConfig config) noexcept
     : taps_(std::clamp<std::size_t>(config.taps, 1, tuning::kMaxTaps)),
       step_(std::isfinite(config.step) ? std::clamp(config.step, 0.0, tuning::kMaxStep)
@@ -66,6 +71,121 @@ void Nlms::restart() noexcept {
   energy_ = 0;
 }
 
+// ---- DelayFinder ---------------------------------------------------------------------------
+
+void DelayFinder::add(const Samples& mic, const Block* reference) noexcept {
+  using tuning::kDelayHop;
+  for (std::size_t h = 0; h < kHops; ++h) {
+    double m = 0;
+    double r = 0;
+    for (std::size_t j = 0; j < kDelayHop; ++j) {
+      const std::size_t i = h * kDelayHop + j;
+      m += std::abs(mic[i] - mic_last_);
+      mic_last_ = mic[i];
+      if (reference) {
+        const double x = reference->samples[i] / kPcmFullScale;
+        r += std::abs(x - ref_last_);
+        ref_last_ = x;
+      }
+    }
+    if (!reference) {
+      ref_last_ = 0;
+    }
+    mic_[written_ % mic_.size()] = static_cast<float>(m);
+    ref_[written_ % ref_.size()] = static_cast<float>(r);
+    ++written_;
+  }
+  if (searching_) {
+    search_step();
+  } else if (++since_ >= tuning::kDelaySearchBlocks && written_ >= ref_.size()) {
+    since_ = 0;
+    // Copy the newest kDelayWindow microphone values and the kRefKeep reference values that
+    // end at the same moment; reference value j of the copy is kDelayLags values earlier
+    // than microphone value j.
+    const std::size_t mic_start = written_ - mic_.size();
+    const std::size_t ref_start = written_ - ref_.size();
+    double sum = 0;
+    for (std::size_t i = 0; i < mic_.size(); ++i) {
+      mic_copy_[i] = mic_[(mic_start + i) % mic_.size()];
+      sum += mic_copy_[i];
+    }
+    mic_mean_ = sum / mic_.size();
+    double norm = 0;
+    for (std::size_t i = 0; i < mic_.size(); ++i) {
+      mic_copy_[i] = static_cast<float>(mic_copy_[i] - mic_mean_);
+      norm += static_cast<double>(mic_copy_[i]) * mic_copy_[i];
+    }
+    mic_norm_ = norm;
+    ref_sum_[0] = 0;
+    ref_sq_[0] = 0;
+    for (std::size_t j = 0; j < ref_.size(); ++j) {
+      ref_copy_[j] = ref_[(ref_start + j) % ref_.size()];
+      ref_sum_[j + 1] = ref_sum_[j] + ref_copy_[j];
+      ref_sq_[j + 1] = ref_sq_[j] + static_cast<double>(ref_copy_[j]) * ref_copy_[j];
+    }
+    searching_ = true;
+    next_lag_ = 0;
+  }
+}
+
+void DelayFinder::search_step() noexcept {
+  constexpr std::size_t window = tuning::kDelayWindow;
+  constexpr std::size_t lags = tuning::kDelayLags;
+  for (std::size_t n = 0; n < tuning::kDelayLagsPerBlock && next_lag_ < lags; ++n, ++next_lag_) {
+    // Lag l pairs microphone value i with reference value i + lags - l of the copy.
+    const std::size_t start = lags - next_lag_;
+    double dot = 0;
+    for (std::size_t i = 0; i < window; ++i) {
+      dot += static_cast<double>(mic_copy_[i]) * ref_copy_[start + i];
+    }
+    const double s = ref_sum_[start + window] - ref_sum_[start];
+    const double ref_var = (ref_sq_[start + window] - ref_sq_[start]) - s * s / window;
+    const double denom = std::sqrt(std::max(0.0, mic_norm_) * std::max(0.0, ref_var));
+    score_[next_lag_] = denom > 0 ? static_cast<float>(dot / denom) : 0.0f;
+  }
+  if (next_lag_ >= lags) {
+    searching_ = false;
+    finish();
+  }
+}
+
+void DelayFinder::finish() noexcept {
+  ++searches_;
+  std::size_t best = 0;
+  for (std::size_t l = 1; l < score_.size(); ++l) {
+    if (score_[l] > score_[best]) best = l;
+  }
+  float away = -1;
+  for (std::size_t l = 0; l < score_.size(); ++l) {
+    const std::size_t gap = l > best ? l - best : best - l;
+    if (gap > tuning::kDelayAwayHops) away = std::max(away, score_[l]);
+  }
+  const bool clear = score_[best] >= tuning::kDelayMinScore && score_[best] - away >= tuning::kDelayClearScore;
+  if (!clear) {
+    have_candidate_ = false;
+    return;
+  }
+  const std::size_t gap = best > candidate_ ? best - candidate_ : candidate_ - best;
+  if (have_candidate_ && gap <= tuning::kDelayAgreeHops) {
+    lag_ = best * tuning::kDelayHop;
+    locked_ = true;
+  }
+  candidate_ = best;
+  have_candidate_ = true;
+}
+
+void DelayFinder::reset() noexcept {
+  written_ = 0;
+  mic_last_ = 0;
+  ref_last_ = 0;
+  searching_ = false;
+  next_lag_ = 0;
+  since_ = 0;
+  have_candidate_ = false;
+}
+
+// ---- ResidualGate --------------------------------------------------------------------------
+
 const char* name(RefStatus ref) noexcept {
   switch (ref) {
     case RefStatus::OK: return "OK";
@@ -78,6 +198,24 @@ const char* name(RefStatus ref) noexcept {
 ResidualGate::ResidualGate(bool expect_reference, NlmsConfig config) noexcept
     : expect_reference_(expect_reference), filter_(config) {}
 
+void ResidualGate::store_reference(const Block* reference) noexcept {
+  for (std::size_t i = 0; i < kBlockSamples; ++i) {
+    ring_[(ring_written_ + i) % ring_.size()] = reference ? reference->samples[i] : std::int16_t{0};
+  }
+  ring_written_ += kBlockSamples;
+}
+
+// The block of reference that lines up with this microphone block: bulk_ samples before the
+// newest block stored. Samples from before the first block stored are silence.
+bool ResidualGate::aligned_reference(Block& out) const noexcept {
+  const std::uint64_t end = ring_written_ - std::min<std::uint64_t>(ring_written_, bulk_);
+  for (std::size_t i = 0; i < kBlockSamples; ++i) {
+    const std::uint64_t back = kBlockSamples - i;  // 1..kBlockSamples samples before end
+    out.samples[i] = end >= back ? ring_[(end - back) % ring_.size()] : std::int16_t{0};
+  }
+  return ring_written_ >= bulk_ + kBlockSamples;
+}
+
 GateResult ResidualGate::process(const Block& mic, const Block* reference) noexcept {
   GateResult result;
   Samples input;
@@ -88,6 +226,11 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     raw_.reset();
     residual_.reset();
     filter_.reset();
+    // The time line of the stored reference no longer matches the microphone. The delay found
+    // (the path from the stereo to the mic) stays; the traces it was found on start again.
+    ring_.fill(0);
+    ring_written_ = 0;
+    delay_.reset();
     hold_ = 0;
   }
   if (!have_mic_) {
@@ -106,6 +249,9 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
       elapsed_ns(reference->stamp_ns, mic.stamp_ns) < kBlockPeriodNs &&
       (!have_reference_ || (reference->seq != reference_seq_ &&
                             reference->stamp_ns > reference_stamp_ns_));
+  // The stored reference keeps time with the microphone: a missing block is stored as silence.
+  store_reference(fresh ? reference : nullptr);
+  delay_.add(input, fresh ? reference : nullptr);
   if (!fresh) {
     if (missed_ == 0) {
       // The reference skipped samples: its history no longer lines up, but the taps (the
@@ -127,13 +273,31 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   reference_stamp_ns_ = reference->stamp_ns;
   last_paired_mic_ns_ = mic.stamp_ns;
 
+  // A song delay beyond the taps: feed the filter the reference that much later. A change
+  // smaller than half the lead stays inside the taps and is left to them.
+  if (delay_.locked()) {
+    const std::size_t lag = delay_.lag();
+    const std::size_t target = lag > tuning::kNlmsLead ? lag - tuning::kNlmsLead : 0;
+    const std::size_t change = target > bulk_ ? target - bulk_ : bulk_ - target;
+    if (change > tuning::kNlmsLead / 2) {
+      bulk_ = target;
+      filter_.reset();
+    }
+  }
+  result.aligned = bulk_ > 0;
+  aligned_.seq = mic.seq;
+  aligned_.stamp_ns = mic.stamp_ns;
+  if (!aligned_reference(aligned_)) {
+    filter_.restart();
+  }
+
   // Hold the taps while the residual shows a siren that the song does not explain: a
   // filter that keeps adapting fits part of the siren with the song's samples and puts song
   // back into the residual. A siren-like peak where the song itself has one is the song
   // leaking through, and the filter keeps learning it.
-  filter_.predict(input, *reference, ahead_);
+  filter_.predict(input, aligned_, ahead_);
   for (std::size_t i = 0; i < song_.size(); ++i) {
-    song_[i] = reference->samples[i] / kPcmFullScale;
+    song_[i] = aligned_.samples[i] / kPcmFullScale;
   }
   const SirenFeatures in_song = peek_.peek(song_);
   const auto explained = [&in_song](const SirenFeatures& f) {
@@ -146,7 +310,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   }
   result.holding = hold_ > 0;
   Samples residual;
-  filter_.subtract(input, *reference, residual, result.holding ? tuning::kHeldStep : filter_.step());
+  filter_.subtract(input, aligned_, residual, result.holding ? tuning::kHeldStep : filter_.step());
   if (!siren_seen && hold_ > 0) {
     --hold_;
   }

@@ -50,7 +50,9 @@ using po::core::kBlockPeriodNs;
 namespace proto = po::proto;
 
 // The listener reads the stereo's output 128 ms back (its output buffering); the NLMS
-// filter (16 ms of taps) finds the remaining acoustic delay.
+// filter (16 ms of taps) finds the remaining acoustic delay. When the song reaches the mic
+// later than that (played through the air from another device), the gate's DelayFinder
+// finds the offset and feeds the filter the reference that much later (core/nlms.hpp).
 constexpr std::int64_t kRefDelayNs = 2 * kBlockPeriodNs;
 constexpr std::int64_t kHintHoldNs = 1'100'000'000;  // a hint covers about two classifier windows
 constexpr std::int64_t kHintMinGapNs = 250'000'000;  // rate cap: at most four hints a second
@@ -78,6 +80,7 @@ struct Listener {
   bool ai_enabled = true;
   std::optional<po::core::ResidualGate> gate;
   bool gate_with_ref = false;
+  std::size_t logged_offset = 0;  // the gate's reference offset last logged, in samples
   po::core::AlertMemory alert;
   std::uint64_t last_seq = 0;
   std::uint32_t epoch = 0;
@@ -211,6 +214,7 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   if (!g.gate || want_ref != g.gate_with_ref) {
     g.gate.emplace(want_ref);
     g.gate_with_ref = want_ref;
+    g.logged_offset = 0;
   }
   static Block ref;  // static: keeps the 2 KiB block off the stack and out of the heap
   const Block* pref = nullptr;
@@ -222,6 +226,12 @@ void judge(const Block& b, std::uint32_t source) noexcept {
     pref = &ref;
   }
   g.last = g.gate->process(b, pref);
+  if (g.gate->bulk_delay() != g.logged_offset) {
+    // A count of samples and blocks of the input, not a time.
+    g.logged_offset = g.gate->bulk_delay();
+    g.log.info("reference offset now %zu samples (%zu blocks + %zu samples) beyond the default", g.logged_offset,
+               g.logged_offset / po::core::kBlockSamples, g.logged_offset % po::core::kBlockSamples);
+  }
   // The gate allows two missed reference blocks before LOST; a writer known dead gets no grace.
   if (want_ref && ref_writer == g.ref_dead_pid) g.last.ref = po::core::RefStatus::LOST;
   const std::int64_t now = po::qnx::now_ns();

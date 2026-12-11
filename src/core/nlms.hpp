@@ -33,6 +33,52 @@ class Nlms {
   double energy_ = 0;
 };
 
+// Finds how far the song in the microphone lags the stereo's reference, when that is more
+// than the filter's taps can reach (a song played through the air from another device).
+// It correlates two coarse loudness traces (one value per kDelayHop samples: the summed
+// size of the sample-to-sample change, which follows drums and attacks) over the last
+// kDelayWindow values, at every lag up to kDelayLags values, a few lags per block so no
+// block pays for the whole search. A lag is taken only when its correlation is high, stands
+// clear of every lag away from it, and the next search finds it again.
+class DelayFinder {
+ public:
+  // One block of microphone samples and the matching block of the reference, or none.
+  void add(const Samples& mic, const Block* reference) noexcept;
+  // The lag in samples the last two searches agreed on (0 until then).
+  std::size_t lag() const noexcept { return lag_; }
+  bool locked() const noexcept { return locked_; }
+  std::uint64_t searches() const noexcept { return searches_; }
+  void reset() noexcept;
+
+ private:
+  static constexpr std::size_t kHops = kBlockSamples / tuning::kDelayHop;
+  static constexpr std::size_t kRefKeep = tuning::kDelayWindow + tuning::kDelayLags;
+  void search_step() noexcept;
+  void finish() noexcept;
+
+  std::array<float, tuning::kDelayWindow> mic_{};
+  std::array<float, kRefKeep> ref_{};
+  std::size_t written_ = 0;  // hops written to both traces
+  double mic_last_ = 0;
+  double ref_last_ = 0;
+  // The search runs on a copy taken when it starts, so every lag sees the same stretch.
+  std::array<float, tuning::kDelayWindow> mic_copy_{};
+  std::array<float, kRefKeep> ref_copy_{};
+  std::array<float, tuning::kDelayLags> score_{};
+  bool searching_ = false;
+  std::size_t next_lag_ = 0;
+  std::size_t since_ = 0;
+  double mic_mean_ = 0;
+  double mic_norm_ = 0;
+  std::array<double, kRefKeep + 1> ref_sum_{};
+  std::array<double, kRefKeep + 1> ref_sq_{};
+  std::size_t lag_ = 0;
+  std::size_t candidate_ = 0;
+  bool have_candidate_ = false;
+  bool locked_ = false;
+  std::uint64_t searches_ = 0;
+};
+
 enum class RefStatus { OK, LOST, NONE };
 const char* name(RefStatus ref) noexcept;
 
@@ -46,6 +92,7 @@ struct GateResult {
   bool candidate_from_cabin = false;
   bool judged = true;     // False while a late reference is within its grace: no decision.
   bool holding = false;   // The filter's taps are held: a siren the song does not explain.
+  bool aligned = false;   // A song delay beyond the filter's reach was found and is applied.
   bool explained = false; // The residual's siren-like peak is where the song has one.
 };
 
@@ -54,16 +101,26 @@ class ResidualGate {
   explicit ResidualGate(bool expect_reference = true, NlmsConfig config = {}) noexcept;
   // Call once for each new mic block. A supplied reference must cover the same input interval.
   GateResult process(const Block& mic, const Block* reference) noexcept;
+  // The reference delay applied before the filter, in samples (0 until one is found).
+  std::size_t bulk_delay() const noexcept { return bulk_; }
 
  private:
+  void store_reference(const Block* reference) noexcept;
+  bool aligned_reference(Block& out) const noexcept;
 
   bool expect_reference_;
   Nlms filter_;
   SirenDetector raw_;
   SirenDetector residual_;
   SirenDetector peek_;  // stateless checks only (SirenDetector::peek)
+  DelayFinder delay_;
+  // The reference as it arrived, newest last, so the filter can be fed it later than now.
+  std::array<std::int16_t, tuning::kRefRingSamples> ring_{};
+  std::uint64_t ring_written_ = 0;  // samples written (missed blocks are written as zeros)
+  std::size_t bulk_ = 0;
   std::size_t hold_ = 0;  // blocks left in which the taps are held
   // Working space for process(), kept here and not on the caller's stack.
+  Block aligned_{};
   Samples ahead_{};
   Samples song_{};
   bool have_mic_ = false;

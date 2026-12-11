@@ -51,6 +51,7 @@ if(BUILD_TESTING)
   po_test(allocations)
   po_test(replay)
   po_test(lease)
+  po_test(delay)
   po_test(double_talk)
   # Every logit of the int8 known-answer test (ml/export/KAT.md), exactly, on the host.
   add_test(NAME kat_host COMMAND po_kat_host ${CMAKE_SOURCE_DIR}/ml/export/kat.bin)
