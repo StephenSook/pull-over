@@ -181,6 +181,13 @@ void ensure_rings(std::int64_t now) noexcept {
   }
 }
 
+// The duck: while the warning is up the stereo turns down. tunes reads this flag every tick.
+void set_duck() noexcept {
+  if (!g.dir) return;
+  const bool up = g.alert.state == po::core::AlertState::SIREN || g.alert.state == po::core::AlertState::CLEARING;
+  g.dir->duck.store(up ? 1u : 0u, std::memory_order_release);
+}
+
 void judge(const Block& b, std::uint32_t source) noexcept {
   const std::int64_t now0 = po::qnx::now_ns();
   ensure_rings(now0);
@@ -203,6 +210,7 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   const bool hint = g.ai_enabled && g.hint_until > now;
   const auto prior = g.alert.state;
   g.alert = po::core::step(g.alert, &b, now, {g.last.features.candidate, g.last.candidate_from_cabin, hint});
+  set_duck();
   g.source = source;
   g.last_block_ns = b.stamp_ns;
   g.last_judged_ns = now;
@@ -287,6 +295,7 @@ void on_tick() noexcept {
   if (now - g.last_judged_ns < kBlockPeriodNs) return;
   const auto prior = g.alert.state;
   g.alert = po::core::step(g.alert, nullptr, now);
+  set_duck();
   if (g.alert.state != prior) {
     g.log.info("no block for %llu ms: %s -> %s", static_cast<unsigned long long>(g.alert.age_ms),
                po::core::name(prior), po::core::name(g.alert.state));

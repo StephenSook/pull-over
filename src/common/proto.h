@@ -106,11 +106,15 @@ struct Dir {
   DirEntry listener;
   DirEntry tunes;
   ClassifierSlot classifier;
+  // listener -> tunes: 1 while the warning is up (SIREN or CLEARING). A shared flag, not a
+  // pulse: listener (uid 1001) and tunes (uid 1000) differ, and a pulse across uids is
+  // refused (spike S0). tunes reads it every tick; the warning path never waits for tunes.
+  std::atomic<std::uint32_t> duck;
 };
 
 inline constexpr int kPulseBlock = _PULSE_CODE_MINAVAIL + 1;  // mic -> listener: a block is in the ring
 inline constexpr int kPulseTick = _PULSE_CODE_MINAVAIL + 2;   // a process's own 64 ms timer
-inline constexpr int kPulseDuck = _PULSE_CODE_MINAVAIL + 3;   // listener -> tunes: value 1 duck, 0 restore
+// _PULSE_CODE_MINAVAIL + 3 was the duck pulse; the duck is now Dir::duck (uid rule above).
 inline constexpr int kPulseDeath = _PULSE_CODE_MINAVAIL + 4;  // procmgr: a process died (value = pid)
 
 inline constexpr std::uint16_t kMsgHello = _IO_MAX + 0x10;  // classifier -> listener: I am running

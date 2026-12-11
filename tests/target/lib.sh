@@ -46,6 +46,13 @@ po_start() {
     sleep 2
 }
 
+# po_start_tunes [song or dir ...]: the stereo; PO_SINK=host:port streams it to the Mac.
+po_start_tunes() {
+    nohup sudo -n python3 -c "$DETACH" env ${PO_SINK:+PO_SINK=$PO_SINK} $B/tunes "$@" > $L/tunes.log 2>&1 &
+    i=0
+    while [ $i -lt 10 ] && ! grep -q "tunes pid=" $L/tunes.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
+}
+
 show_prio() {
     for n in mic listener pullover; do
         sudo -n pidin -p $n -F "%a %b %N %U %p"

@@ -1,0 +1,284 @@
+// tunes (priority 12, uid 1000): the stereo. It is allowed to starve, die or stall; the
+// warning path never waits for it.
+//
+// Every 64 ms tick it takes the next 1,024 samples of the playlist (our own songs, read from
+// its own disk path), applies the duck gain, and writes the block it "played" into the
+// /po_ref ring, stamped with the tick time. The listener's NLMS gate reads that ring as the
+// reference: what the cabin microphone hears from the stereo can be removed before the
+// siren detector looks (docs/CORE.md). mic --mix adds the same ring to the microphone with
+// a fixed delay, standing in for the speaker-to-microphone path.
+//
+// The duck: the listener sets a flag in /po_dir while the warning is up (SIREN or
+// CLEARING) and tunes reads it every tick, ramping to -14 dB within one block. A shared
+// flag, not a pulse: the listener runs as uid 1001 and tunes as 1000, and a pulse across
+// uids is refused (spike S0 surprise 1). Nothing on the warning path ever sends tunes a
+// message, so a stalled stereo cannot hold it.
+//
+// With PO_SINK=host:port a second thread (priority 11) streams what it plays to
+// host/sink.py on the Mac (spike S1 fail path: no QNX audio driver for the virtual sound
+// card). Without a sink, the ring is the only output.
+//
+// Starts as root only to open /po_ref for writing and set its priority, then becomes uid
+// 1000 and locks its abilities; songs are loaded after the drop.
+//
+//   tunes [<song.wav | dir> ...]      default: /tmp/po/tunes
+#include "common/priorities.h"
+#include "common/proto.h"
+#include "common/wav.h"
+#include "qnx/qnx.hpp"
+
+#include <algorithm>
+#include <arpa/inet.h>
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <dirent.h>
+#include <netinet/in.h>
+#include <string>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/neutrino.h>
+#include <unistd.h>
+#include <vector>
+
+namespace {
+
+namespace proto = po::proto;
+using po::core::Block;
+using po::core::kBlockPeriodNs;
+using po::core::kBlockSamples;
+
+constexpr unsigned kUserUid = 1000;      // proto.h: tunes runs as user 1000
+constexpr char kDefaultDir[] = "/tmp/po/tunes";
+constexpr float kDuckGain = 0.2f;        // about -14 dB while the warning is up
+constexpr std::size_t kSinkBlocks = 16;  // about 1 s queued for the Mac sink
+
+struct Song {
+  std::string path;
+  std::vector<std::int16_t> pcm;
+};
+
+struct State {
+  po::qnx::Log log;
+  po::qnx::Channel ch;
+  po::qnx::PulseTimer tick;
+  proto::Ring* ref = nullptr;
+  const proto::Dir* dir = nullptr;
+  std::vector<Song> songs;
+  std::size_t song = 0, pos = 0;
+  float gain = 1.0f;
+  bool ducked = false;
+  std::int64_t t0 = 0;
+  std::uint64_t done = 0;
+} g;
+
+struct Sink {
+  po::qnx::PiMutex mu;
+  std::int16_t buf[kSinkBlocks][kBlockSamples];
+  std::size_t head = 0, size = 0;
+  std::uint64_t dropped = 0;
+  char where[64] = "";
+} g_sink;
+
+void add_path(const std::string& p) {
+  struct stat st{};
+  if (stat(p.c_str(), &st) != 0) {
+    g.log.error("no such song or folder: %s", p.c_str());
+    return;
+  }
+  if (S_ISDIR(st.st_mode)) {
+    std::vector<std::string> names;
+    if (DIR* d = opendir(p.c_str())) {
+      while (dirent* e = readdir(d)) {
+        const std::string n = e->d_name;
+        if (n.size() > 4 && n.compare(n.size() - 4, 4, ".wav") == 0) names.push_back(p + "/" + n);
+      }
+      closedir(d);
+    }
+    std::sort(names.begin(), names.end());
+    for (const auto& n : names) add_path(n);
+    return;
+  }
+  Song s{p, {}};
+  if (const char* err = po::wav::load(p.c_str(), s.pcm)) {
+    g.log.error("song %s: %s", p.c_str(), err);
+    return;
+  }
+  if (s.pcm.size() < kBlockSamples) return;
+  g.log.info("song %s: %zu samples", p.c_str(), s.pcm.size());
+  g.songs.push_back(std::move(s));
+}
+
+void to_sink(const Block& b) noexcept {
+  if (g_sink.where[0] == '\0') return;
+  g_sink.mu.lock();
+  if (g_sink.size == kSinkBlocks) {  // the sink is behind: drop the oldest, never wait
+    g_sink.head = (g_sink.head + 1) % kSinkBlocks;
+    --g_sink.size;
+    ++g_sink.dropped;
+  }
+  std::memcpy(g_sink.buf[(g_sink.head + g_sink.size) % kSinkBlocks], b.samples, sizeof b.samples);
+  ++g_sink.size;
+  g_sink.mu.unlock();
+}
+
+void* sink_main(void*) {
+  char host[64];
+  std::strncpy(host, g_sink.where, sizeof host - 1);
+  host[sizeof host - 1] = '\0';
+  char* colon = std::strrchr(host, ':');
+  if (!colon) return nullptr;
+  *colon = '\0';
+  sockaddr_in sa{};
+  sa.sin_family = AF_INET;
+  sa.sin_port = htons(static_cast<std::uint16_t>(std::atoi(colon + 1)));
+  if (inet_pton(AF_INET, host, &sa.sin_addr) != 1) return nullptr;
+  static std::int16_t out[kSinkBlocks][kBlockSamples];
+  int fd = -1;
+  bool told = false;
+  for (;;) {
+    if (fd == -1) {
+      fd = socket(AF_INET, SOCK_STREAM, 0);
+      if (fd != -1 && connect(fd, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == 0) {
+        static const char head[9] = {'P', 'O', 'P', 'C', 'M', '0', '0', '1', 1};
+        if (send(fd, head, sizeof head, 0) == static_cast<ssize_t>(sizeof head)) {
+          g.log.info("sink %s connected", g_sink.where);
+          told = false;
+        } else {
+          close(fd);
+          fd = -1;
+        }
+      } else {
+        if (fd != -1) close(fd);
+        fd = -1;
+        if (!told) g.log.info("sink %s not reachable (errno=%d); retrying every 2 s", g_sink.where, errno);
+        told = true;
+        sleep(2);
+        continue;
+      }
+    }
+    g_sink.mu.lock();
+    const std::size_t n = g_sink.size;
+    for (std::size_t i = 0; i < n; ++i) std::memcpy(out[i], g_sink.buf[(g_sink.head + i) % kSinkBlocks], sizeof out[i]);
+    g_sink.head = (g_sink.head + n) % kSinkBlocks;
+    g_sink.size = 0;
+    g_sink.mu.unlock();
+    bool ok = true;
+    for (std::size_t i = 0; i < n && ok; ++i) {
+      ok = send(fd, out[i], sizeof out[i], 0) == static_cast<ssize_t>(sizeof out[i]);
+    }
+    if (!ok) {
+      g.log.info("sink %s lost (errno=%d)", g_sink.where, errno);
+      close(fd);
+      fd = -1;
+      continue;
+    }
+    usleep(32'000);
+  }
+}
+
+void play(std::int64_t stamp) noexcept {
+  static Block b;
+  std::memset(&b, 0, sizeof b);
+  const bool duck = g.dir && g.dir->duck.load(std::memory_order_acquire) != 0;
+  if (duck != g.ducked) {
+    g.log.info("duck %s", duck ? "on: the warning is up" : "off");
+    g.ducked = duck;
+  }
+  const float target = duck ? kDuckGain : 1.0f;
+  if (!g.songs.empty()) {
+    const float step = (target - g.gain) / static_cast<float>(kBlockSamples);
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      const Song& s = g.songs[g.song];
+      g.gain += step;
+      const float v = static_cast<float>(s.pcm[g.pos]) * g.gain;
+      b.samples[i] = static_cast<std::int16_t>(std::clamp(v, -32768.0f, 32767.0f));
+      if (++g.pos >= s.pcm.size()) {
+        g.pos = 0;
+        g.song = (g.song + 1) % g.songs.size();
+      }
+    }
+    g.gain = target;
+  } else {
+    g.ref->h.underruns.fetch_add(1, std::memory_order_relaxed);
+  }
+  b.seq = g.ref->h.next.load(std::memory_order_relaxed);
+  b.stamp_ns = stamp;
+  proto::ring_write(*g.ref, b, 0, proto::kSrcReplay);
+  to_sink(b);
+}
+
+void on_tick() noexcept {
+  const std::int64_t now = po::qnx::now_ns();
+  const std::uint64_t due = static_cast<std::uint64_t>((now - g.t0) / kBlockPeriodNs);
+  if (due > g.done + 4) {
+    // Starved or stopped: a real stereo would have gone quiet, so skip ahead instead of
+    // writing a burst of old audio. The listener's reference sees the gap.
+    g.log.info("tunes behind by %llu blocks; skipping ahead", static_cast<unsigned long long>(due - g.done));
+    g.done = due - 1;
+  }
+  while (g.done < due) {
+    ++g.done;
+    play(g.t0 + static_cast<std::int64_t>(g.done) * kBlockPeriodNs);
+  }
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+  const int prio = po::prio::pick(po::prio::kTunes);
+  const int pe = po::qnx::set_fifo(prio);
+  g.log.init("tunes");
+  int err = 0;
+  po::qnx::ShmInfo in{};
+  g.ref = po::qnx::create_ring(proto::kRefRing, err, &in);
+  if (!g.ref) {
+    if (err == EPERM) {
+      g.log.error("ALERT %s is owned by uid %u mode %o, not root 0644: refusing to write it", proto::kRefRing,
+                  in.owner, in.mode);
+    } else {
+      g.log.error("create_ring %s errno=%d (start tunes as root)", proto::kRefRing, err);
+    }
+    return 1;
+  }
+  g.ref->h.writer_pid.store(getpid());
+  g.dir = po::qnx::open_dir(false, err, &in);
+  if (!g.dir) g.log.error("/po_dir not readable (errno=%d): no duck", err);
+  const int ce = po::qnx::make_channel(g.ch, 0, nullptr);
+  if (ce != 0) {
+    g.log.error("channel errno=%d", ce);
+    return 1;
+  }
+  if (const char* s = std::getenv("PO_SINK")) std::strncpy(g_sink.where, s, sizeof g_sink.where - 1);
+  pthread_t net{};
+  const int ne = g_sink.where[0] ? po::qnx::start_thread(net, po::prio::pick(po::prio::kTunesNet), sink_main, nullptr)
+                                 : 0;
+  const int dr = po::qnx::drop_privileges(kUserUid, nullptr, "/dev/tunes_probe", g.log);
+  if (dr != 0) {
+    g.log.error("privilege drop failed rc=%d", dr);
+    return 1;
+  }
+  if (argc > 1) {
+    for (int i = 1; i < argc; ++i) add_path(argv[i]);
+  } else {
+    add_path(kDefaultDir);
+  }
+  g.log.info("tunes pid=%d prio=%d set_fifo=%d uid=%d songs=%zu sink=%s sink_thread=%d", getpid(), prio, pe,
+             getuid(), g.songs.size(), g_sink.where[0] ? g_sink.where : "none", ne);
+  g.t0 = po::qnx::now_ns();
+  const int te = g.tick.arm(g.ch.self_coid, proto::kPulseTick, prio, kBlockPeriodNs);
+  if (te != 0) {
+    g.log.error("tick timer errno=%d", te);
+    return 1;
+  }
+  for (;;) {
+    _pulse p{};
+    const int rcvid = MsgReceive(g.ch.chid, &p, sizeof p, nullptr);
+    if (rcvid == -1) continue;
+    if (rcvid != 0) {
+      MsgError(rcvid, ENOSYS);
+      continue;
+    }
+    if (p.code == proto::kPulseTick) on_tick();
+  }
+}
