@@ -13,11 +13,11 @@ import java.net.InetAddress
 class CarClientTest {
     @Test fun acceptsLocalAddressesAndRejectsPublicOrAmbiguousAddresses() {
         for (host in listOf("127.0.0.1", "10.0.2.2", "172.31.0.1", "192.168.1.5", "169.254.4.4", "[::1]", "[fd00::2]")) {
-            val address = CarAddress.parse("http://$host:8080")
-            assertEquals("http://$host:8080", address.url)
+            val address = CarAddress.parse("http://$host:8090")
+            assertEquals("http://$host:8090", address.url)
             assertEquals(1, address.addresses().size)
         }
-        assertEquals("http://dash.local:8080", CarAddress.parse("dash.local").url)
+        assertEquals("http://dash.local:8090", CarAddress.parse("dash.local").url)
         for (address in listOf(
             "https://127.0.0.1", "192.168.1.1.example.org", "http://8.8.8.8", "http://[2001:4860::8888]",
             "http://user@localhost", "127.1", "http://localhost:99999",
@@ -25,6 +25,15 @@ class CarClientTest {
         )) {
             assertThrows(address, IllegalArgumentException::class.java) { CarAddress.parse(address) }
         }
+    }
+
+    @Test fun usesPort8090WhenTheAddressNamesNoPort() {
+        for (input in listOf("192.168.1.5", "http://192.168.1.5", "http://192.168.1.5/", "dash.local", "[fd00::2]")) {
+            assertEquals(input, 8090, CarAddress.parse(input).port)
+        }
+        assertEquals("http://localhost:8090", CarAddress.parse("localhost").url)
+        assertEquals(8080, CarAddress.parse("192.168.1.5:8080").port)
+        assertEquals("Enter the car address, such as http://192.168.1.10:8090.", CarAddress.FORMAT)
     }
 
     @Test fun acceptsOnlyTheCarNetworkRanges() {
@@ -49,24 +58,24 @@ class CarClientTest {
     @Test fun saysWhyAnAddressIsRefused() {
         fun message(input: String) =
             assertThrows(input, IllegalArgumentException::class.java) { CarAddress.parse(input) }.message
-        for (input in listOf("https://192.168.1.5:8080", "ftp://192.168.1.5", "ws://localhost:8080")) {
+        for (input in listOf("https://192.168.1.5:8090", "ftp://192.168.1.5", "ws://localhost:8090")) {
             assertEquals(input, CarAddress.HTTP_ONLY, message(input))
         }
         for (input in listOf(
             "", "http://", "127.1", "http://256.1.1.1", "http://user@localhost", "http://localhost:99999",
             "http://localhost:0", "http://localhost/state", "http://localhost?code=1", "http://localhost#code",
-            "http://[fe80::1%25wlan0]:8080", "http://exa mple.local",
-            "http://010.0.0.1:8080", "http://192.168.01.5", "http://00.0.0.0", "http://2130706433",
+            "http://[fe80::1%25wlan0]:8090", "http://exa mple.local",
+            "http://010.0.0.1:8090", "http://192.168.01.5", "http://00.0.0.0", "http://2130706433",
         )) {
             assertEquals(input, CarAddress.FORMAT, message(input))
         }
-        assertEquals(CarAddress.NOT_LOCAL, message("http://8.8.8.8:8080"))
+        assertEquals(CarAddress.NOT_LOCAL, message("http://8.8.8.8:8090"))
         assertEquals(CarAddress.NOT_LOCAL, message("example.org"))
     }
 
     @Test fun aScannedAddressPassesTheSameRule() {
         for (raw in listOf(
-            "http://8.8.8.8:8090?code=A13B", "http://example.org:8080 A13B", "http://[2001:db8::1]:8090?code=A13B",
+            "http://8.8.8.8:8090?code=A13B", "http://example.org:8090 A13B", "http://[2001:db8::1]:8090?code=A13B",
         )) {
             val error = assertThrows(raw, IllegalArgumentException::class.java) { PairingQr.parse(raw) }
             assertEquals(raw, CarAddress.NOT_LOCAL, error.message)
@@ -81,7 +90,7 @@ class CarClientTest {
         assertEquals("A13B", qr.code)
         assertEquals("A13B", PairingQr.parse("http://dash.local:8090 A13B").code)
         assertThrows(IllegalArgumentException::class.java) {
-            PairingQr.parse("http://example.org:8080?code=A13B")
+            PairingQr.parse("http://example.org:8090?code=A13B")
         }
     }
 

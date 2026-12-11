@@ -184,7 +184,7 @@ private fun AddressField(value: String, onValue: (String) -> Unit, onDone: () ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {
                         Text(
-                            "http://192.168.1.10:8080", Modifier.clearAndSetSemantics {},
+                            CarAddress.EXAMPLE, Modifier.clearAndSetSemantics {},
                             style = Type.Body, color = brand.text.copy(alpha = 0.6f),
                         )
                     }

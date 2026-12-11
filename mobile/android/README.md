@@ -4,7 +4,7 @@ The phone shows warnings from the QNX car computer. QNX decides the warning and 
 
 ## Run a drive
 
-1. Connect the phone to the car computer's local network. In Pull Over, scan the dash QR or enter its HTTP address. Include the port if it differs from 8080.
+1. Connect the phone to the car computer's local network. In Pull Over, scan the dash QR or enter its HTTP address. Include the port if it differs from 8090, the port the QEMU guest's bridge is forwarded to on the host.
 2. Tap **Start drive**. Allow notifications to get alerts when the app is in the background. On Android 14 or later, use **Settings > Full-screen alert access** if you want Android to open the alert on a locked screen. Android may use a heads-up notification while the phone is in use or if full-screen access is off.
 3. Tap **End drive** in the app or the ongoing notification when finished. Check **Drive log** for the start, observed duration, pattern and source of each siren episode.
 

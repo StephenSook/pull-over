@@ -50,7 +50,10 @@ class CarAddress private constructor(val host: String, val port: Int) {
     }
 
     companion object {
-        const val FORMAT = "Enter the car address, such as http://192.168.1.10:8080."
+        /** The port of the car bridge as this prototype is run: QEMU forwards it to the host. */
+        const val DEFAULT_PORT = 8090
+        const val EXAMPLE = "http://192.168.1.10:$DEFAULT_PORT"
+        const val FORMAT = "Enter the car address, such as $EXAMPLE."
         const val HTTP_ONLY = "The car address must start with http://."
         const val NOT_LOCAL = "Only local and private network addresses are accepted. " +
             "Use the car's IP on this network, or its .local name."
@@ -69,7 +72,7 @@ class CarAddress private constructor(val host: String, val port: Int) {
             }
             if (uri.scheme?.equals("http", ignoreCase = true) != true) throw IllegalArgumentException(HTTP_ONLY)
             val host = uri.host?.removeSurrounding("[", "]")?.lowercase(Locale.ROOT)
-            val port = if (uri.port == -1) 8080 else uri.port
+            val port = if (uri.port == -1) DEFAULT_PORT else uri.port
             val plain = uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
                 (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/")
             if (host == null || !plain || port !in 1..65535) throw IllegalArgumentException(FORMAT)
