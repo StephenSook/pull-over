@@ -10,7 +10,8 @@
 
   SLM starts children round-robin (spike S0), so each process sets SCHED_FIFO itself.
   Each starts as root, takes what needs root, then drops to its own uid
-  (docs/PRIORITIES.md). SLM restarts a component that dies, except the stereo (below).
+  (docs/PRIORITIES.md). SLM restarts a component that dies, except the stereo; the stereo's
+  media disk driver after a pause (below).
 
   Each component depends only on po-shm-init (the bridge and the gate also on po-net). They find each
   other at run time and handle a peer's restart themselves, so a restart of one (for
@@ -53,11 +54,35 @@
     <SLM:depend>po-shm-init</SLM:depend>
   </SLM:component>
 
-  <!-- The stereo (priority 12, uid 1000): plays our own songs from /tmp/po/tunes on the
-       guest's one disk (/data; there is no separate media disk). Not repaired: a crashed stereo stays down until someone starts it again,
-       and the warning path never needs it (evidence/target/wow-green.log). -->
+  <!-- The stereo's media disk: its own disk on its own AHCI (SATA) controller, with its own
+       driver process, not the system disk (IDE, devb-eide). devb-ahci names it /dev/media0
+       and mounts it at /media (tools/build_media_po.py makes the disk; tools/qemu/run-po.sh
+       attaches it). It needs the PCI server, which is in the boot image too (po-pci).
+       "pnp": with no media disk attached it stays up and idle. Repaired after 20 s: while it
+       is down the music stops and the warning path does not notice
+       (tests/target/po_q2_media.sh). Nothing depends on it. -->
+  <SLM:component name="po-pci">
+    <SLM:command>waitfor</SLM:command>
+    <SLM:args>/dev/pci 300</SLM:args>
+    <SLM:waitfor wait="exits"></SLM:waitfor>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
+
+  <SLM:component name="po-media">
+    <SLM:command>/proc/boot/devb-ahci</SLM:command>
+    <SLM:args>cam pnp,user=20:20 disk name=media blk automount=media0:/media:qnx6</SLM:args>
+    <SLM:depend>po-pci</SLM:depend>
+    <SLM:repair backoff="20">restart</SLM:repair>
+  </SLM:component>
+
+  <!-- The stereo (priority 12, uid 1000): plays our own songs from the media disk, reading
+       each block from the file as it plays (stream mode), so the music stops when the
+       media disk's driver does and comes back with it. With no media disk it is silent.
+       Not repaired: a crashed stereo stays down until someone starts it again, and the
+       warning path never needs it (evidence/target/wow-green.log). -->
   <SLM:component name="po-tunes">
     <SLM:command>/proc/boot/tunes</SLM:command>
+    <SLM:args>--stream /media/tunes</SLM:args>
     <SLM:depend>po-shm-init</SLM:depend>
     <SLM:repair>none</SLM:repair>
   </SLM:component>
