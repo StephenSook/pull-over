@@ -1,0 +1,196 @@
+# Cold boot of the po guest from ifs-po.bin to `pullctl doctor`: the guest's serial console,
+# as QEMU logged it (tools/qemu/run-po.sh, logfile serial-boot.log, logappend=off).
+# image: ifs-po.bin sha256=62b9d2bb4e9ca07deb3c9b12e27782f1353399a983cde5cd581c05ae3c618926 (tools/build_ifs_po.py on f5a0bef)
+# boot script: tools/qemu/run-po.sh
+# edits: terminal escape codes removed; the stock image's default password in its login
+# banner replaced by <redacted> (1 place); timing figures replaced by <redacted> (3 lines of
+# the stock startup scripts' `time` output, 1 gap figure from our listener), per QNX
+# licence 4.6(i). Nothing else changed.
+
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+Startup complete
+Unable to start "uname" (2)
+slog2_api: cannot connect to slogger2 server...errno=No such file or directory
+qh: context: default:all=prefix/loc/~tid,~slog=notice,slog2=info,stderr=warning,~stdout=notice-notice
+qh: context: qh:slog2=info,stderr=warning
+qh: context: slm:slog2=info,stderr=warning
+qh: slogger2 does not appear to be running.  Registration will be attempted when it is running.
+qh: Waiting for /dev/slog2
+qh: slog2 config: 'high:pages=4,min_sev=warning,low:pages=8,default:pages=1' (defaults)
+slm: [COMMAND] startup 'all'
+slm: Component 'slog2': Mark active
+slm: Set state of component 'slog2' to 'starting'
+slm: Component 'pci-server': Mark active
+slm: Component 'pci-server-patchup': Mark active
+slm: Component 'devb': Mark active
+slm: Component 'root-fs': Mark active
+slm: Component 'random': Mark active
+slm: Component 'fsevmgr': Mark active
+slm: Component 'devc': Mark active
+slm: Component 'pipe': Mark active
+slm: Component 'dumper': Mark active
+slm: Component 'devc-pty': Mark active
+slm: Component 'io-sock': Mark active
+slm: Component 'network-init': Mark active
+slm: Component 'ssh': Mark active
+slm: Component 'qconn': Mark active
+slm: Component 'console': Mark active
+slm: Component 'mqueue': Mark active
+slm: Component 'post_start': Mark active
+slm: Component 'iousb': Mark active
+slm: Component 'set-host': Mark active
+slm: Component 'ca-trust-init': Mark active
+slm: Component 'pam': Mark active
+slm: Component 'apk_start': Mark active
+slm: Component 'po-slm': Mark active
+slm: [START] Component 'slog2'
+slm: Component 'slog2': Spawned process with pid 20483
+slm: Set state of component 'slog2' to 'waiting'
+slm: [WAITFOR] Component 'slog2'
+slm: Component 'slog2': Retry waitfor action
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+/po_mic created: owner uid 0 mode 644
+/po_ref created: owner uid 0 mode 644
+/po_dir created: owner uid 0 mode 644
+po_shm_init ok rc=0
+drop: uid=1002 abilities locked; EPERM check resmgr_attach /dev/pullover_probe errno=1(Operation not permitted)
+pullover pid=86035 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=8dc4042e
+drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/listener_probe errno=1(Operation not permitted)
+listener pid=86036 prio=60 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+connected to /dev/pullover
+writer bound: listener pid=86036 (matches /po_dir)
+drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/mic_probe errno=1(Operation not permitted)
+mic pid=86037 prio=61 set_fifo=0 uid=1001 drop=0 net_thread=0 next_seq=1
+stereo reference ring found (tunes pid=0)
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+state INCONCLUSIVE -> NO_SOUND listener=86036
+---> Starting io-hid
+Not updating in init mode when /etc/ca-certificates/extracted already exists.
+---> Starting Screen...
+    <redacted>s real <redacted>s user <redacted>s system
+Unable to access /dev/screen/
+   <redacted>s real <redacted>s user <redacted>s system
+---> waitfor /dev/screen (full_startup.sh) FAILED!
+---> /dev/screen check failed! NOT STARTING Full Screen Window Manager!!! ...
+---> calling first_startup_checks.sh
+Fontconfig warning: using without calling FcInit()
+screen_create_context: No such file or directory
+---> /dev/screen check failed! NOT STARTING Demolauncher!!! ...
+---> Configuring PAM
+login: 
+login: 
+login: 
+login: 
+login: qnxuser
+Password:Unable to access /dev/screen/
+   <redacted>s real <redacted>s user <redacted>s system
+---> waitfor /dev/screen/ failed.
+/system/etc/startup/post_startup.sh[62]: cannot create /dev/screen/command: No such file or directory
+---> Error Screen not available.  Sensor framework will not be started.
+
+To exit QEMU, type <ctrl>a x
+
+Process count:31
+
+
+
+ ██████╗           ██╗  ██╗
+██╔═══██╗          ╚██╗██╔╝  
+██║   ██║███╗   ██╗ ╚███╔╝                      Welcome to QNX 8.0 Non-Commercial!
+██║▄▄ ██║████╗  ██║ ██╔██╗   
+╚██████╔╝██╔██╗ ██║██╔╝ ██╗  
+ ╚══▀▀═╝ ██║╚██╗██║╚═╝  ╚═╝
+         ██║ ╚████║ ▄▖           ▌       
+         ╚═╝  ╚═══╝ ▙▖▌▌█▌▛▘▌▌▌▌▌▛▌█▌▛▘█▌
+                    ▙▖▚▘▙▖▌ ▙▌▚▚▘▌▌▙▖▌ ▙▖
+                            ▄▌           
+
+This QNX 8 target is now ready for your QNX applications. There are
+some sample applications included here to help you get started with
+development. Find the source code for most of them at gitlab.com/qnx.
+
+Here's how to run some of the bundled samples:
+
+|-------------------------------|----------------------------------------------------------|
+| $ gles2-gears                 | Displays hardware-rendered content using OpenGL ES 2.x.  |
+| $ gles2-maze                  | Shows how to use texture, vertex, and fragment shaders.  |
+| $ camera_example3_viewfinder  | Displays a simulated camera signal or live camera feed.  |
+| $ st                          | The default terminal. Run it to open a new instance.     |
+|-------------------------------|----------------------------------------------------------|
+
+(You can use ALT-TAB to switch between windows.)
+
+The apk package manager is now available to further customize your target software.
+
+To use, run:
+
+# sudo apk update
+
+to sync with the configured repositories, and then run:
+
+# apk list --available
+
+to see the list of available packages on the repositories, and then run:
+
+# sudo apk add [PACKAGE]
+
+, as required, to add more software.
+
+Note: The VNC server is now run by default.  It is setup with a default password=<redacted>.
+It is recommended you change the default password.  To change the password run:
+
+# sudo vncserv -password=<new-password>
+
+Have questions? Find the community in Discord at https://discord.gg/Jj4EkkrFTT,
+on Reddit at https://reddit.com/r/QNX, or log an issue at https://gitlab.com/qnx.
+[qnxuser@qnxqemu ~]$ echo Bff0b514118; uname -a; echo Eff0b514118 rc=$?
+
+Bff0b514118
+QNX qnxqemu 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+Eff0b514118 rc=0
+[qnxuser@qnxqemu ~]$ echo Bdbc5e284fc; sh /tmp/po/tests/doctor.sh; echo Edbc5e284fc rc=$?
+
+Bdbc5e284fc
+== pullctl: /proc/boot/pullctl
+== our files in the boot image
+listener
+mic
+po_shm_init
+pullctl
+pullover
+pullover.xml
+== SLM instances
+     pid Arguments
+   16386 slm -Vvv /proc/boot/slm.cfg -n /dev/slm-init 
+   81934 slm -v -n /dev/slm-po /proc/boot/pullover.xml 
+== the stack (pid, priority, name, uid)
+     pid tid name                      uid prio
+   86035   1 pullover                 1002  59f
+     pid tid name                      uid prio
+   86036   1 listener                 1001  60f
+     pid tid name                      uid prio
+   86037   1 mic                      1001  61f
+   86037   2 mic                      1001  40f
+== doctor
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=86036 mic=86037 pullover=86035
+DOCTOR failed_checks=0
+DOCTOR verdict rc=0
+Edbc5e284fc rc=0
+[qnxuser@qnxqemu ~]$ 
