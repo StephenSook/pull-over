@@ -1,0 +1,90 @@
+# RED (planted, at c2f8cfb): one cell of the shipped copy of the counted runs is changed (normal run 4, case 3, MISS to HIT). The copy must no longer equal the source, its hash must no longer match the manifest, and the recount must differ from the harness totals.
+# command (in web/): npx vitest run site/src/evidence/counted.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ site/src/evidence/counted.test.ts (16 tests | 3 failed)
+   ❯ the counted sets in the manifest (5)
+     × prereg: the shipped copies are the source files without the dropped columns
+     × prereg: every run is there once, and the recount agrees with the harness totals
+   ❯ the PREREG set, against numbers recounted here from the source file (3)
+     × counts the same hits and false alarms as a plain count of the source columns
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 13 passed (16)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  site/src/evidence/counted.test.ts > the counted sets in the manifest > prereg: the shipped copies are the source files without the dropped columns
+AssertionError: expected 'cond,run,c1_hit,c1_early,c2_false_ala…' to be 'cond,run,c1_hit,c1_early,c2_false_ala…' // Object.is equality
+
+- Expected
++ Received
+
+@@ -1,10 +1,10 @@
+  cond,run,c1_hit,c1_early,c2_false_alarms,c3_hit,c3_early,c4_hit,c4_early,c4_ref_lost
+  normal,1,1,0,0,1,0,1,0,1
+  normal,2,1,0,0,1,0,1,0,1
+  normal,3,1,0,0,1,0,1,0,1
+- normal,4,1,0,0,0,0,1,0,1
++ normal,4,1,0,0,1,0,1,0,1
+  normal,5,1,0,1,0,0,1,0,1
+  FLAT,1,1,0,0,1,0,1,0,1
+  FLAT,2,1,0,0,0,0,1,0,1
+  FLAT,3,1,0,0,0,0,1,0,1
+  FLAT,4,1,0,0,0,0,1,0,1
+
+ ❯ site/src/evidence/counted.test.ts:60:27
+     58|       const shippedRuns = readFileSync(new URL(set.runs.file, PUBLIC),…
+     59|       const shippedSummary = readFileSync(new URL(set.summary.file, PU…
+     60|       expect(shippedRuns).toBe(runs.text);
+       |                           ^
+     61|       expect(shippedSummary).toBe(summary.text);
+     62|       expect(set.runs.sha256).toBe(sha(shippedRuns));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  site/src/evidence/counted.test.ts > the counted sets in the manifest > prereg: every run is there once, and the recount agrees with the harness totals
+AssertionError: normal: expected [ 'c3_hits' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "c3_hits",
++ ]
+
+ ❯ site/src/evidence/counted.test.ts:83:35
+     81|       expect(lines.length).toBe(set.conditions.length);
+     82|       for (const l of lines) {
+     83|         expect(l.differs, l.cond).toEqual([]);
+       |                                   ^
+     84|         // A comparison of nothing is not agreement.
+     85|         expect(l.compared, l.cond).toBeGreaterThanOrEqual(1 + set.case…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  site/src/evidence/counted.test.ts > the PREREG set, against numbers recounted here from the source file > counts the same hits and false alarms as a plain count of the source columns
+AssertionError: normal: expected 4 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 4
+
+ ❯ site/src/evidence/counted.test.ts:126:38
+    124|       expect(t[0]!.hits!.k, cond.id).toBe(of(cond.id).filter((r) => r[…
+    125|       expect(t[1]!.falseAlarms!.count, cond.id).toBe(of(cond.id).reduc…
+    126|       expect(t[2]!.hits!.k, cond.id).toBe(of(cond.id).filter((r) => r[…
+       |                                      ^
+    127|     }
+    128|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+

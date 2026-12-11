@@ -175,6 +175,11 @@ export function cueAt(steps: readonly Step[], index: number): string {
   return '';
 }
 
+/** The index of the step that starts at `seq`, or -1. Chapters and posters name a step this way. */
+export function indexOfSeq(steps: readonly Step[], seq: number): number {
+  return steps.findIndex((s) => s.seq === seq);
+}
+
 /**
  * How long a step stays on screen when playing. Steps change at most once in
  * STEP_MS, far below the 3 per second limit; a step that starts a caption

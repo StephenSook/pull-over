@@ -1,0 +1,10 @@
+# RED (planted, at c2f8cfb): c1_lead is taken out of the drop list, so the source has a column that is neither read by a case nor dropped. The sync script must refuse it.
+# command (in web/): npm run sync:evidence -- --check
+# exit code: 1
+
+
+> pull-over-web@0.1.0 sync:evidence
+> node scripts/sync-evidence.mjs --check
+
+sync-evidence: evidence/prereg/runs.csv: column c1_lead is neither kept nor dropped
+

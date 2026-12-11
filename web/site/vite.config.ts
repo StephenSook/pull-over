@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { withOg } from './og';
 
 const root = import.meta.dirname;
 
@@ -30,10 +31,23 @@ function partials(): Plugin {
   };
 }
 
+/** Link preview tags on every page, from the page's own title and description (og.ts). */
+function linkPreviews(): Plugin {
+  return {
+    name: 'pull-over-link-previews',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        return withOg(html, ctx.path);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   root,
   appType: 'mpa',
-  plugins: [partials()],
+  plugins: [partials(), linkPreviews()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
@@ -45,6 +59,7 @@ export default defineConfig({
         evidence: resolve(root, 'evidence/index.html'),
         how: resolve(root, 'how/index.html'),
         app: resolve(root, 'app/index.html'),
+        og: resolve(root, 'og/index.html'),
       },
     },
   },

@@ -3,7 +3,7 @@
   <head>
     <!-- include:head -->
     <title>Evidence: Pull Over</title>
-    <meta name="description" content="This page reads the bundled replay and counts its state changes in your browser. The counted QNX runs are documented in the code. Prototype, not for real-world use." />
+    <meta name="description" content="The 25 counted QNX runs, recounted in your browser from their result rows, with the hash of each file. Recorded sound, on the bench. Prototype, not for real-world use." />
   </head>
   <body data-page="evidence">
     <!-- include:curtain -->
@@ -11,26 +11,26 @@
     <main id="main" tabindex="-1">
       <section class="pagehead sheet sheet--signal curve" aria-labelledby="page-h">
         <div class="wrap">
-          <p class="hero__kicker">Read in your browser</p>
+          <p class="hero__kicker">Counted in your browser</p>
           <h1 id="page-h" class="display display--l" data-split>Check the evidence</h1>
-          <p class="lede">This page reads the bundled replay and counts its state changes. It checks the replay's hash when your browser supports that check. The counted QNX runs are documented separately, in the code.</p>
+          <p class="lede">This page loads the result row of each counted QNX run, checks the file's hash, and counts the totals again here.</p>
         </div>
       </section>
 
       <section class="sheet sheet--ink" aria-labelledby="logs-h">
-        <div class="wrap wrap--narrow">
+        <div class="wrap">
           <h2 id="logs-h" class="display display--m">Counted runs</h2>
           <div id="evidence-logs" aria-live="polite">
-            <p class="notice">Loading the list of logs.</p>
+            <p class="notice">Loading the list of runs.</p>
           </div>
-          <noscript><p class="notice">This page needs JavaScript to load the logs and count the numbers.</p></noscript>
+          <noscript><p class="notice">This page needs JavaScript to load the runs and count the numbers. The run table is in the code, at evidence/prereg/runs.csv.</p></noscript>
         </div>
       </section>
 
       <section class="sheet sheet--paper" aria-labelledby="replays-h">
         <div class="wrap wrap--narrow">
           <h2 id="replays-h" class="display display--m">Replay files</h2>
-          <p class="lede">The recorded run on the home page plays one of these, step by step.</p>
+          <p class="lede">The home page and the dash play the first of these, step by step.</p>
           <ul class="cards" id="evidence-replays"></ul>
         </div>
       </section>

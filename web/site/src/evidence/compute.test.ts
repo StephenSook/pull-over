@@ -17,7 +17,8 @@ const jsonl = (rows: unknown[]): string => rows.map((r) => JSON.stringify(r)).jo
 
 describe('manifest', () => {
   it('accepts the shipped empty manifest shape', () => {
-    expect(parseManifest({ v: 1, logs: [] })).toEqual({ v: 1, logs: [] });
+    expect(parseManifest({ v: 1, logs: [] })).toEqual({ v: 1, logs: [], counted: [] });
+    expect(parseManifest({ v: 1, logs: [], counted: 'x' })).toBeNull();
   });
   it('accepts a full entry', () => {
     const sha256 = 'a'.repeat(64);

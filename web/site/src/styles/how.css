@@ -1,0 +1,328 @@
+/*
+ * /how/: the picture of the system and the priority bars.
+ * Tokens and base styles are in site.css.
+ */
+
+/* The picture: zones, boxes and wires. Wide screens get the drawing; small
+   screens get the same boxes stacked, with the wires in words. */
+.arch__legend,
+.bars__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.6rem;
+  margin: 1.5rem 0 1.2rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.arch__legend li,
+.bars__key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* A wire kind is told by its line pattern as well as its colour. */
+.wire path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+.wire .wire__head {
+  fill: var(--ink);
+  stroke: none;
+}
+.wire--devctl path {
+  stroke: #b3122a;
+  stroke-dasharray: 14 5;
+}
+.wire--devctl .wire__head {
+  fill: #b3122a;
+}
+.wire--net path {
+  stroke: var(--blue);
+  stroke-dasharray: 7 5;
+}
+.wire--net .wire__head {
+  fill: var(--blue);
+}
+.wire--shm path {
+  stroke: #8a4b00;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+.wire--copy path {
+  stroke: #4b5568;
+  stroke-dasharray: 12 4 2 4;
+}
+.wire--copy .wire__head {
+  fill: #4b5568;
+}
+svg.wire {
+  flex: none;
+  width: 2.9rem;
+  height: 0.75rem;
+}
+.arch {
+  display: grid;
+  gap: var(--gap);
+}
+.arch__zone {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.6rem 0.9rem 0.9rem;
+  border: 0.18rem dashed var(--ink);
+  border-radius: 1.3rem;
+  position: relative;
+}
+.arch__zone--qnx {
+  border-style: solid;
+  background: rgb(255 212 0 / 16%);
+}
+.arch__zl {
+  position: absolute;
+  top: -0.85rem;
+  left: 1rem;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.arch__zone--qnx .arch__zl {
+  border: 0.16rem solid var(--ink);
+  background: var(--signal);
+}
+.arch__node {
+  padding: 0.6rem 0.7rem;
+  border: 0.18rem solid var(--ink);
+  border-radius: 0.9rem;
+  background: var(--white);
+  box-shadow: 0.3rem 0.4rem 0 rgb(6 16 42 / 30%);
+}
+.arch__node p {
+  margin: 0;
+}
+.arch__node--warn {
+  border-width: 0.26rem;
+  background: #ffe3e0;
+}
+.arch__node--pogate {
+  background: var(--signal);
+}
+.arch__node--shm {
+  background: #fff3d6;
+}
+.arch__node--slm {
+  background: var(--ink);
+  color: var(--paper);
+}
+.arch__node--slm .arch__name {
+  color: var(--signal);
+}
+.arch__node--dashed {
+  border-style: dashed;
+}
+.arch__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.arch__name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.arch__prio {
+  padding: 0.15rem 0.5rem;
+  border-radius: 99rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.arch__text {
+  margin-top: 0.35rem !important;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.arch__flag {
+  margin-top: 0.35rem !important;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.arch__wires {
+  display: none;
+}
+.arch__links {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+}
+.arch__links svg.wire {
+  display: inline-block;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+@media (min-width: 72rem) {
+  .arch {
+    position: relative;
+    display: block;
+    aspect-ratio: 1200 / 660;
+    container-type: inline-size;
+  }
+  .arch__zone,
+  .arch__node {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+  }
+  .arch__zone {
+    display: block;
+    padding: 0;
+    border-width: 0.25cqw;
+    border-radius: 1.8cqw;
+  }
+  .arch__zl {
+    top: -1.2cqw;
+    left: 1.5cqw;
+    font-size: 1.65cqw;
+  }
+  .arch__node {
+    padding: 0.7cqw 0.9cqw;
+    border-width: 0.25cqw;
+    border-radius: 1.15cqw;
+    box-shadow: 0.4cqw 0.5cqw 0 rgb(6 16 42 / 30%);
+    overflow: hidden;
+  }
+  .arch__node--warn {
+    border-width: 0.36cqw;
+  }
+  .arch__name {
+    font-size: 1.5cqw;
+  }
+  .arch__prio {
+    font-size: 1.2cqw;
+  }
+  .arch__text {
+    font-size: 1.17cqw;
+    margin-top: 0.45cqw !important;
+  }
+  .arch__flag {
+    margin-top: 0.3cqw !important;
+    font-size: 0.88cqw;
+  }
+  .arch__node--slm {
+    display: flex;
+    align-items: center;
+    gap: 1.4cqw;
+  }
+  .arch__node--slm .arch__top {
+    flex: none;
+  }
+  .arch__node--slm .arch__text {
+    margin-top: 0 !important;
+  }
+  .arch__wires {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* The drawing carries the wires here; the list stays for screen readers. */
+  .arch__talk {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Priority bars. The length of a bar is the priority number. */
+.bars {
+  display: grid;
+  gap: 0.7rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.2rem 0.9rem;
+}
+.bar p {
+  margin: 0;
+}
+.bar__name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: right;
+}
+.bar__track {
+  height: 2.3rem;
+}
+.bar__fill {
+  height: 100%;
+  min-width: 0.6rem;
+  border: 0.18rem solid var(--ink-deep);
+  border-radius: 0 0.7rem 0.7rem 0;
+  background: var(--paper);
+}
+.bar--warn .bar__fill {
+  background: repeating-linear-gradient(135deg, var(--signal) 0 0.55rem, var(--amber) 0.55rem 0.8rem);
+}
+.bar__fact {
+  grid-column: 2;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.bar__n {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.bars__swatch {
+  width: 1.5rem;
+  height: 1rem;
+  border: 0.14rem solid var(--ink-deep);
+  background: var(--paper);
+}
+.bars__swatch--warn {
+  background: repeating-linear-gradient(135deg, var(--signal) 0 0.4rem, var(--amber) 0.4rem 0.6rem);
+}
+.bars__src {
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 46rem) {
+  .bar {
+    grid-template-columns: 7rem minmax(0, 1fr) 11rem;
+  }
+  .bar__fact {
+    grid-column: 3;
+  }
+}

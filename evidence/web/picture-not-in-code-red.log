@@ -1,0 +1,91 @@
+# RED (planted, at c2f8cfb): the picture on /how/ says the listener is found by a pattern that is not in the code, and gives the mic priority 71.
+# command (in web/): npx vitest run site/src/content/arch.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ site/src/content/arch.test.ts (8 tests | 4 failed)
+   ❯ the picture on /how/ (8)
+     × every box and wire is found in the code
+     × a proof that is not in the code is caught by the same check
+     × every priority is the constant in the code
+     × every priority is what pidin read back on the booted guest
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 4 passed (8)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  site/src/content/arch.test.ts > the picture on /how/ > every box and wire is found in the code
+AssertionError: listener: _NTO_CHF_NOT_IN_THE_CODE in src/listener/main.cpp: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ site/src/content/arch.test.ts:40:65
+     38|       expect(item.proof.length, label).toBeGreaterThan(0);
+     39|       for (const p of item.proof) {
+     40|         expect(holds(p), `${label}: ${p.pattern} in ${p.file}`).toBe(t…
+       |                                                                 ^
+     41|         checked += 1;
+     42|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  site/src/content/arch.test.ts > the picture on /how/ > a proof that is not in the code is caught by the same check
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ site/src/content/arch.test.ts:50:25
+     48|   it('a proof that is not in the code is caught by the same check', ()…
+     49|     const real = arch.nodes.find((n) => n.id === 'listener')!.proof[0]…
+     50|     expect(holds(real)).toBe(true);
+       |                         ^
+     51|     expect(holds({ file: real.file, pattern: 'no_such_symbol_in_pull_o…
+     52|     expect(() => holds({ file: 'src/no/such/file.cpp', pattern: real.p…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  site/src/content/arch.test.ts > the picture on /how/ > every priority is the constant in the code
+AssertionError: mic: expected '70' to be '71' // Object.is equality
+
+Expected: "71"
+Received: "70"
+
+ ❯ site/src/content/arch.test.ts:76:93
+     74|       const name = constant[n.id];
+     75|       expect(name, n.id).toBeDefined();
+     76|       expect(new RegExp(`inline constexpr int ${name!} = (\\d+);`).exe…
+       |                                                                                             ^
+     77|     }
+     78|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  site/src/content/arch.test.ts > the picture on /how/ > every priority is what pidin read back on the booted guest
+AssertionError: mic: expected '70' to be '71' // Object.is equality
+
+Expected: "71"
+Received: "70"
+
+ ❯ site/src/content/arch.test.ts:85:30
+     83|       // The process's first thread: "  94228   1 mic   1001  70f".
+     84|       const m = new RegExp(`^\\s*\\d+\\s+1\\s+${n.name}\\s+\\d+\\s+(\\…
+     85|       expect(m?.[1], n.name).toBe(String(n.prio));
+       |                              ^
+     86|     }
+     87|     expect(repoBlob(arch.priorityCommit, arch.priorityLog)).not.toBeNu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+

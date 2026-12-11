@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { repoBlob, repoCommit } from '../links';
 import content from './qnx.json';
@@ -24,6 +24,33 @@ describe('the QNX pieces on /how/', () => {
         expect(repoCommit(e.commit), `${piece.name} ${e.commit}`).not.toBeNull();
         expect(repoBlob(content.map.commit, e.log), `${piece.name} ${e.log}`).not.toBeNull();
         expect(e.log, piece.name).toMatch(/^evidence\//);
+      }
+    }
+  });
+
+  it('has one piece per row of the map in the repository, with the same count for each status', () => {
+    // A missing map fails: never skip. When the map changes, this fails until
+    // the matching entry in qnx.json is edited (and map.commit moved).
+    const map = readFileSync(new URL('../../../../docs/QNX-MAP.md', import.meta.url), 'utf8');
+    const rows = map.split('\n').filter((l) => l.startsWith('| ') && !l.startsWith('| QNX feature') && !l.startsWith('|---'));
+    const inMap = (status: string): number => rows.filter((r) => r.split('|')[4]?.trim() === status).length;
+    const onSite = (status: string): number => content.pieces.filter((p) => p.status === status).length;
+    expect(rows.length).toBeGreaterThanOrEqual(21);
+    expect(content.pieces.length).toBe(rows.length);
+    for (const status of ['WIRED', 'PLANNED', 'CUT']) expect(onSite(status), status).toBe(inMap(status));
+    expect(onSite('WIRED')).toBeGreaterThanOrEqual(17);
+  });
+
+  it('gives every piece its own id, so one edit changes one row', () => {
+    const ids = content.pieces.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
+  });
+
+  it('every log a WIRED piece names is in the repository and is not empty', () => {
+    for (const piece of content.pieces) {
+      for (const e of piece.evidence) {
+        expect(statSync(new URL(`../../../../${e.log}`, import.meta.url)).size, `${piece.name} ${e.log}`).toBeGreaterThan(0);
       }
     }
   });

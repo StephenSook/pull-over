@@ -1,0 +1,11 @@
+# GREEN (at c2f8cfb): the committed copies of the counted runs are what the sync script makes from the source.
+# command (in web/): npm run sync:evidence -- --check
+# exit code: 0
+
+
+> pull-over-web@0.1.0 sync:evidence
+> node scripts/sync-evidence.mjs --check
+
+sync-evidence: prereg: 25 runs, columns cond,run,c1_hit,c1_early,c2_false_alarms,c3_hit,c3_early,c4_hit,c4_early,c4_ref_lost
+sync-evidence: the copies are up to date
+

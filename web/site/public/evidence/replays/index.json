@@ -2,15 +2,49 @@
   "v": 1,
   "replays": [
     {
+      "file": "wow-final.steps.json",
+      "title": "Recorded siren under a song, then the test kills the stereo",
+      "placeholder": false,
+      "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
+      "sha256": "a11f369fb767762e78af75cd024876aa4ab96d4aaca4490df681c660faca12de",
+      "recorded": {
+        "commit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
+        "path": "evidence/target/wow-final-stream.jsonl",
+        "log": "evidence/target/wow-green.log",
+        "sha256": "76547575a7e5c8a43ea9c80eb2cd98ff3717c734c83633fcac71e4795b59f723"
+      },
+      "poster": 230959,
+      "chapters": [
+        {
+          "label": "Siren under music",
+          "seq": 230959
+        },
+        {
+          "label": "Kill the stereo",
+          "seq": 230973
+        },
+        {
+          "label": "Siren again, stereo gone",
+          "seq": 230987
+        }
+      ],
+      "caveats": [
+        "The stereo's sound reached the mic as a software mix, not through the air. So while the stereo was dead the mic got no sound (NO SOUND) until the next clip.",
+        "After the first clip ends, one step reads HELD with late sound, then NO SOUND, before the stereo's mix is back.",
+        "The second clip shows SIREN, then CLEARING, then SIREN again before it ends."
+      ]
+    },
+    {
       "file": "wow-siren-under-music.steps.json",
-      "title": "Recorded siren, then the test kills the stereo",
+      "title": "Archived run on an earlier image (the phone apps play this one)",
       "placeholder": false,
       "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
       "sha256": "82c3ac0815ce8792ef368054b36f4938f4ec8dd172c8596f6e2ec99e751f77bd",
       "recorded": {
         "commit": "8fbab9b73258d85fc11cfcac151471f5480c4f24",
         "path": "evidence/replays/wow-siren-under-music.jsonl",
-        "log": "evidence/target/wow-green-7395026.log"
+        "log": "evidence/target/wow-green-7395026.log",
+        "sha256": "8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649"
       },
       "caveats": [
         "This is an archived run on an earlier image. Its first four objects (seq 1349 to 1352) say source LIVE although nothing was connected. Here they show as REPLAY, like every step. The final run on the current image (evidence/target/wow-final-stream.jsonl) says NONE there.",

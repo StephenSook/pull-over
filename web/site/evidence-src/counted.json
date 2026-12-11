@@ -1,0 +1,135 @@
+{
+  "about": "Input for the counted runs on /evidence/. Not shipped. scripts/sync-evidence.mjs copies each set's result rows and totals from the repository's evidence folder into site/public/evidence/counted/, without the columns listed in drop, and writes the set into site/public/evidence/manifest.json with the hashes. site/src/evidence/counted.test.ts fails if the shipped copies differ from the source. A new counted set is one more entry in sets.",
+  "sets": [
+    {
+      "id": "prereg",
+      "title": "25 counted runs",
+      "lede": "5 conditions, 5 runs each, in a fixed order. A run plays up to four cases. The pass rules were written before any of them.",
+      "platform": "QNX 8.0 (our image on the 805r1 quickstart) in QEMU 11.1.4 under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro",
+      "sound": "Recorded sound (REPLAY, MIXED), not a live mic",
+      "source": {
+        "commit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
+        "runs": "evidence/prereg/runs.csv",
+        "runsSha256": "e767a586b94db78cbf1cba570b7192f85435c504246552a3ba558c285693d004",
+        "summary": "evidence/prereg/summary.txt",
+        "summarySha256": "568ed11ff938817222c3daf71d5c573892d2605985abefd1814f07ba68b34bed",
+        "readme": "evidence/prereg/README.md",
+        "rules": "docs/PREREG.md"
+      },
+      "drop": [
+        "c1_lead",
+        "c3_lead",
+        "c4_lead",
+        "blocks",
+        "late",
+        "dropped"
+      ],
+      "cases": [
+        {
+          "id": "c1",
+          "label": "Siren alone",
+          "hit": "c1_hit",
+          "early": "c1_early"
+        },
+        {
+          "id": "c2",
+          "label": "Song with a siren sound in it",
+          "falseAlarms": "c2_false_alarms"
+        },
+        {
+          "id": "c3",
+          "label": "Recorded siren under the song",
+          "hit": "c3_hit",
+          "early": "c3_early"
+        },
+        {
+          "id": "c4",
+          "label": "Stereo reference cut",
+          "hit": "c4_hit",
+          "early": "c4_early",
+          "refLost": "c4_ref_lost"
+        }
+      ],
+      "conditions": [
+        {
+          "id": "normal",
+          "label": "Normal",
+          "note": "Our priorities. Filter on."
+        },
+        {
+          "id": "FLAT",
+          "label": "Flat priorities",
+          "note": "The test's processes at priority 10, and no fixed-priority flag. Filter on."
+        },
+        {
+          "id": "flag-only",
+          "label": "No fixed-priority flag",
+          "note": "Our priorities, flag removed. Filter on."
+        },
+        {
+          "id": "REFGATE=0",
+          "label": "Filter off",
+          "note": "The filter is off, so the listener uses no stereo reference and none can be lost.",
+          "noReference": true
+        },
+        {
+          "id": "stereo-kill",
+          "label": "Stereo killed",
+          "note": "The stereo is killed after case 2 and stays dead. Case 3 runs with no song, and case 4 has nothing to cut.",
+          "caseLabels": {
+            "c3": "Recorded siren, no stereo"
+          }
+        }
+      ],
+      "headlines": [
+        {
+          "label": "Siren alone",
+          "case": "c1",
+          "metric": "hits",
+          "conditions": [
+            "normal",
+            "FLAT",
+            "flag-only",
+            "REFGATE=0",
+            "stereo-kill"
+          ]
+        },
+        {
+          "label": "Siren under a song, normal runs",
+          "case": "c3",
+          "metric": "hits",
+          "conditions": [
+            "normal"
+          ]
+        },
+        {
+          "label": "Song's own siren, filter on",
+          "case": "c2",
+          "metric": "falseAlarmRuns",
+          "conditions": [
+            "normal",
+            "FLAT",
+            "flag-only",
+            "stereo-kill"
+          ]
+        },
+        {
+          "label": "Song's own siren, filter off",
+          "case": "c2",
+          "metric": "falseAlarmRuns",
+          "conditions": [
+            "REFGATE=0"
+          ]
+        },
+        {
+          "label": "Siren, stereo killed",
+          "case": "c3",
+          "metric": "hits",
+          "conditions": [
+            "stereo-kill"
+          ]
+        }
+      ]
+    }
+  ]
+}

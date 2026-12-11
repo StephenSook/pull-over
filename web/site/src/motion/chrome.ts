@@ -1,6 +1,6 @@
 /**
  * Page chrome and motion: smooth scroll, the menu sheet, heading letters,
- * section entrances, the pinned three moments and the scroll-driven band.
+ * section entrances, the pinned three results and the scroll-driven band.
  * With reduced motion none of this moves: the page is the same content, still.
  */
 import gsap from 'gsap';
@@ -159,7 +159,7 @@ function startBand(): void {
   const band = document.querySelector<HTMLElement>('.band');
   const row = document.getElementById('band-row');
   if (!band || !row) return;
-  // Repeat the two lines so the row is always wider than the screen.
+  // Repeat the lines so the row is always wider than the screen.
   const unit = Array.from(row.children);
   for (let i = 0; i < 5; i++) for (const el of unit) row.append(el.cloneNode(true));
   gsap.to(row, {
@@ -169,24 +169,38 @@ function startBand(): void {
   });
 }
 
+/**
+ * Sections move in as they enter the window. Nothing is hidden ahead of time:
+ * the content is on the page from the start, so a capture of the whole page,
+ * a print, or a visitor who never scrolls still gets every section.
+ */
 function startEntrances(): void {
   const groups = document.querySelectorAll<HTMLElement>('main > .sheet:not(.hero):not(.pagehead):not(.moments) .wrap');
   for (const wrap of groups) {
-    gsap.from(wrap.children, {
-      y: 48,
-      opacity: 0,
-      duration: 0.8,
-      ease: 'power3.out',
-      stagger: 0.08,
-      scrollTrigger: { trigger: wrap, start: 'top 82%', once: true },
+    ScrollTrigger.create({
+      trigger: wrap,
+      start: 'top bottom',
+      once: true,
+      onEnter: () => {
+        gsap.from(wrap.children, {
+          y: 48,
+          opacity: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+          stagger: 0.08,
+          clearProps: 'transform,opacity',
+        });
+      },
     });
   }
   for (const n of document.querySelectorAll<HTMLElement>('.moment__n')) {
-    gsap.from(n, {
-      scale: 0,
-      duration: 0.6,
-      ease: 'back.out(1.9)',
-      scrollTrigger: { trigger: n, start: 'top 85%', once: true },
+    ScrollTrigger.create({
+      trigger: n,
+      start: 'top bottom',
+      once: true,
+      onEnter: () => {
+        gsap.from(n, { scale: 0, duration: 0.6, ease: 'back.out(1.9)', clearProps: 'transform' });
+      },
     });
   }
 }

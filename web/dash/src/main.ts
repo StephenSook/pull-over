@@ -58,11 +58,13 @@ const cfg: Config = resolved.cfg;
 const proposal = resolved.proposal;
 /** The address that may be written to storage. Never one that came from a link. */
 let savedBridge = resolved.savedBridge;
+/** The replay file that may be written to storage: the one chosen in Setup, not one a link asked for. */
+let savedReplay = resolved.savedReplay;
 let pairingCode: string | null = null;
 
 function saveConfig(): void {
   try {
-    localStorage.setItem(STORE_KEY, toStored(cfg, savedBridge));
+    localStorage.setItem(STORE_KEY, toStored(cfg, savedBridge, savedReplay));
   } catch {
     // Private mode: the choice lasts for this page only.
   }
@@ -270,10 +272,16 @@ function isLocalOnly(url: string): boolean {
 
 function fillPair(): void {
   const url = cfg.bridge;
-  byId('qr').innerHTML = renderSVG(pairingPayload(url, pairingCode), { border: 2 });
-  byId('pair-url').textContent = url;
-  byId('pair-code-hint').hidden = pairingCode !== null;
-  byId('pair-hint').hidden = !isLocalOnly(url);
+  // A replay has no car behind it: a QR here would point a phone at an
+  // address that is not serving this screen. Say so, and show no code.
+  const replay = cfg.mode === 'replay';
+  byId('pair-replay').hidden = !replay;
+  byId('qr').hidden = replay;
+  byId('pair-url').hidden = replay;
+  byId('qr').innerHTML = replay ? '' : renderSVG(pairingPayload(url, pairingCode), { border: 2 });
+  byId('pair-url').textContent = replay ? '' : url;
+  byId('pair-code-hint').hidden = replay || pairingCode !== null;
+  byId('pair-hint').hidden = replay || !isLocalOnly(url);
 }
 
 const setupForm = byIdAs('setup-form', HTMLFormElement);
@@ -349,6 +357,7 @@ setupForm.addEventListener('submit', (e) => {
   // An address that came from a link is used for this page only.
   if (confirmed.persist) savedBridge = confirmed.bridge;
   cfg.replay = typeof replay === 'string' ? replay : '';
+  savedReplay = cfg.replay;
   saveConfig();
   byIdAs('setup', HTMLDialogElement).close();
   start();

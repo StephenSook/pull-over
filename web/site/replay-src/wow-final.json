@@ -1,0 +1,56 @@
+{
+  "about": "Input for the public step replay. Not shipped. shared/steps.test.ts makes the step file from the recorded source below and fails if the shipped file differs. Regenerate with UPDATE_STEPS=1 npx vitest run shared/steps.test.ts",
+  "source": "evidence/target/wow-final-stream.jsonl",
+  "sourceSha256": "76547575a7e5c8a43ea9c80eb2cd98ff3717c734c83633fcac71e4795b59f723",
+  "out": "wow-final.steps.json",
+  "cues": [
+    {
+      "seq": 230942,
+      "text": "No input yet: nothing plays into the mic."
+    },
+    {
+      "seq": 230946,
+      "text": "The stereo plays songs we generated. They reach the mic as a software mix (MIXED)."
+    },
+    {
+      "seq": 230956,
+      "text": "A recorded clip plays into the mic: a siren 6 dB under one of those songs (REPLAY)."
+    },
+    {
+      "seq": 230959,
+      "text": "SIREN. The arrow is the side set for pulling over, not where the siren is."
+    },
+    {
+      "seq": 230964,
+      "text": "The warning clears."
+    },
+    {
+      "seq": 230967,
+      "text": "The clip ends."
+    },
+    {
+      "seq": 230968,
+      "text": "Only the stereo's mix again."
+    },
+    {
+      "seq": 230973,
+      "text": "The test kills the stereo (kill -9). Nothing restarts it. The stereo reference is lost."
+    },
+    {
+      "seq": 230974,
+      "text": "The stereo's mix was the mic's only input, so the mic gets no sound now."
+    },
+    {
+      "seq": 230984,
+      "text": "The same siren clip again, with the stereo gone."
+    },
+    {
+      "seq": 230987,
+      "text": "SIREN again, with the stereo dead."
+    },
+    {
+      "seq": 230991,
+      "text": "The clip ends. The mic gets no sound again."
+    }
+  ]
+}

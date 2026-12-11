@@ -329,6 +329,18 @@ main > :nth-child(7) {
 .cards--one {
   grid-template-columns: 1fr;
 }
+@media (min-width: 56rem) {
+  .cards--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.card--piece {
+  padding: clamp(1rem, 1.8vw, 1.4rem);
+  font-size: 0.98rem;
+}
+.card--piece .card__h {
+  font-size: clamp(1.4rem, 2vw, 1.75rem);
+}
 .card {
   padding: clamp(1.2rem, 2.4vw, 2rem);
   border: 0.18rem solid var(--ink);
@@ -413,6 +425,17 @@ main > :nth-child(7) {
   border-radius: 0.1rem;
   background: currentColor;
 }
+.status--cut {
+  border-style: dashed;
+  text-decoration: line-through;
+}
+.status--cut::before {
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, currentColor 42% 58%, transparent 58%);
+}
 /* Commit and log links under a WIRED piece. Log paths are long: let them wrap. */
 .proof {
   display: grid;
@@ -428,44 +451,48 @@ main > :nth-child(7) {
   margin-left: 0;
 }
 .legend {
-  display: grid;
-  gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2rem;
   margin: 0 0 1rem;
   padding: 0;
   list-style: none;
 }
 
 /* ---- Header and menu --------------------------------------------------- */
+/* The header sits on its own ground, so it never runs into the page under it. */
 .top {
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
+  padding: clamp(0.5rem, 1.2vw, 0.9rem) var(--pad) 0;
+  pointer-events: none;
+  --focus: var(--signal);
+}
+.top__bar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: clamp(0.6rem, 1.4vw, 1.1rem) var(--pad);
-  pointer-events: none;
-  --focus: var(--blue);
-}
-.top > * {
+  padding: 0.4rem 0.5rem;
+  border: 0.16rem solid var(--paper);
+  border-radius: 1.25rem;
+  background: var(--ink-deep);
+  box-shadow: var(--shadow);
   pointer-events: auto;
 }
 .top__right {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.6rem;
 }
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.35rem 0.9rem 0.35rem 0.35rem;
-  border: 0.16rem solid var(--paper);
-  border-radius: 0.9rem;
-  background: var(--ink);
+  padding: 0.1rem 0.6rem 0.1rem 0.1rem;
+  border-radius: 0.8rem;
   color: var(--paper);
-  box-shadow: var(--shadow);
   text-decoration: none;
 }
 .brand__mark {
@@ -483,51 +510,48 @@ main > :nth-child(7) {
 .pill {
   display: inline-flex;
   align-items: center;
-  min-height: 3rem;
+  min-height: 2.75rem;
   padding: 0 1rem;
-  border: 0.16rem solid var(--ink);
-  border-radius: 0.9rem;
+  border: 0.16rem solid var(--paper);
+  border-radius: 0.8rem;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: var(--shadow);
   font-weight: 800;
   text-decoration: none;
 }
 .pill[aria-current='page'] {
-  background: var(--ink);
-  border-color: var(--paper);
-  color: var(--paper);
+  background: var(--signal);
+  border-color: var(--signal);
 }
 .tag {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 3rem;
+  min-height: 2.75rem;
   padding: 0 1.1rem 0 0.8rem;
   border: 0.16rem solid var(--ink);
   border-radius: 0.5rem 0.9rem 0.9rem 0.5rem;
-  background: var(--white);
+  background: var(--signal);
   color: var(--ink);
-  box-shadow: var(--shadow);
   font-family: var(--font-display);
   font-size: 1.45rem;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   cursor: pointer;
-  transform: rotate(3deg);
+  transform: rotate(2deg);
   transform-origin: 100% 0;
   transition: transform 0.2s ease;
 }
 .tag:hover {
-  transform: rotate(6deg) translateY(0.2rem);
+  transform: rotate(5deg) translateY(0.15rem);
 }
 .tag__hole {
   width: 0.8rem;
   height: 0.8rem;
   border: 0.16rem solid var(--ink);
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--paper);
 }
 .menu {
   position: fixed;
@@ -701,21 +725,68 @@ html[data-loading='inner'] .sticker,
   gap: 1rem;
 }
 .hero__art {
-  width: min(100% - 2 * var(--pad), 30rem);
+  width: min(100% - 2 * var(--pad), 34rem);
   margin: 2.5rem auto 0;
 }
-.hero__art img {
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0.5rem 0.7rem 0 rgb(6 16 42 / 30%));
+/* The car screen with the tall phone layout leaning on its corner. Both are
+   the dash renderer itself, not pictures. */
+.hero__stage {
+  position: relative;
+  padding: 0 13% 11% 0;
 }
-/* A real still says what it is under it, in the section's own colours. */
+.hero .bezel,
+.bezel--paper {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+.hero__dash .bezel__screen {
+  aspect-ratio: 4 / 3;
+}
+.hero__dash img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.phonecase {
+  padding: clamp(0.3rem, 0.6vw, 0.5rem);
+  border: 0.2rem solid var(--ink);
+  border-radius: clamp(1rem, 2.2vw, 1.9rem);
+  background: var(--ink-deep);
+  box-shadow: var(--shadow);
+}
+.phonecase__screen {
+  aspect-ratio: 9 / 18.5;
+  overflow: hidden;
+  border-radius: clamp(0.7rem, 1.7vw, 1.45rem);
+  background: #070b14;
+}
+.hero__phone {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 29%;
+  transform: rotate(4deg);
+}
+/* A live screen says what it is under it, in the section's own colours. */
 .hero__art figcaption,
-.phone__art figcaption {
+.phone__art figcaption,
+.moment__shot figcaption {
   margin-top: 1rem;
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.4;
+}
+.hero__art figcaption {
+  max-width: 60ch;
+  padding-right: 13%;
+}
+@media (min-width: 46rem) {
+  .hero__dash .bezel__screen {
+    aspect-ratio: 16 / 9;
+  }
+  .hero__phone {
+    width: 25%;
+  }
 }
 @media (min-width: 62rem) {
   .hero__title {
@@ -726,14 +797,14 @@ html[data-loading='inner'] .sticker,
     max-width: 26ch;
   }
 }
-/* Room beside the pitch: the picture sits at the bottom right, inside the first screen,
-   with its caption above the curve so the words stay on the yellow. */
-@media (min-width: 62rem) and (min-height: 50rem) {
+/* Room beside the pitch: the screens sit at the bottom right, inside the first
+   window, with the caption above the curve so the words stay on the yellow. */
+@media (min-width: 62rem) and (min-height: 44rem) {
   .hero__art {
     position: absolute;
     right: clamp(1rem, 4vw, 5rem);
-    bottom: calc(var(--curve) + 1rem);
-    width: min(38vw, 40rem);
+    bottom: calc(var(--curve) + 0.5rem);
+    width: min(45vw, calc((100svh - 27rem) * 1.15), 46rem);
     margin: 0;
   }
 }
@@ -759,7 +830,7 @@ html[data-loading='inner'] .sticker,
 }
 @media (min-width: 46rem) {
   .drive {
-    --stage: min(64rem, max(30rem, calc((100svh - 21rem) * 16 / 9)));
+    --stage: min(64rem, max(30rem, calc((100svh - 27rem) * 16 / 9)));
   }
 }
 .drive__stage {
@@ -903,6 +974,78 @@ html[data-loading='inner'] .sticker,
   border-radius: 0.3rem;
   background: var(--white);
 }
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  max-width: var(--stage);
+  margin: 0 auto 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+.chapter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.3rem 1.1rem 0.3rem 0.35rem;
+  border: 0.16rem solid var(--paper);
+  border-radius: 99rem;
+  background: transparent;
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.chapter__n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--signal);
+  color: var(--ink);
+}
+.chapter:hover {
+  background: rgb(251 247 234 / 14%);
+}
+/* The chapter in force: a filled pill and a square badge, not colour alone. */
+.chapter[aria-current] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.chapter[aria-current] .chapter__n {
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--signal);
+}
+/* What the small bottom row of the screen means, said once. */
+.key {
+  display: grid;
+  gap: 0.5rem 2rem;
+  max-width: var(--stage);
+  margin: 1.4rem auto 0;
+  font-size: 0.95rem;
+}
+.key dt {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.key dd {
+  margin: 0.1rem 0 0;
+}
+@media (min-width: 52rem) {
+  .key {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .drive__more {
   max-width: var(--stage);
   margin: 1.5rem auto 0;
@@ -925,11 +1068,13 @@ html[data-loading='inner'] .sticker,
 }
 .moment {
   position: relative;
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3rem);
 }
 .moment__n {
   display: grid;
   place-items: center;
-  width: clamp(3.2rem, 7vw, 6rem);
+  width: clamp(3.2rem, 6vw, 5rem);
   aspect-ratio: 1;
   margin: 0 0 1rem;
   border: 0.18rem solid var(--ink);
@@ -937,7 +1082,7 @@ html[data-loading='inner'] .sticker,
   background: var(--red);
   box-shadow: var(--shadow);
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4.4vw, 3.8rem);
+  font-size: clamp(2rem, 3.8vw, 3.2rem);
   font-weight: 800;
   line-height: 1;
   transform: rotate(-8deg);
@@ -951,13 +1096,67 @@ html[data-loading='inner'] .sticker,
   transform: rotate(-4deg);
 }
 .moment__line {
-  max-width: 32ch;
+  max-width: 30ch;
   margin: 1.2rem 0 0;
   font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem);
   font-weight: 600;
   line-height: 1.22;
 }
-/* Wide screens with motion allowed: the three moments pan sideways while pinned. */
+.moment__count {
+  max-width: 40ch;
+  margin: 1rem 0 0;
+  padding-left: 0.9rem;
+  border-left: 0.3rem solid var(--ink);
+  font-weight: 700;
+}
+.moment__shot {
+  margin: 0;
+}
+/* Two numbers, side by side: the same song with the filter on and off. */
+.duel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: stretch;
+}
+.duel__side {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: clamp(1rem, 2.4vw, 2rem);
+  border: 0.18rem solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+.duel__side--off {
+  background: var(--amber);
+}
+.duel__k {
+  justify-self: start;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.duel__n {
+  font-family: var(--font-display);
+  font-size: clamp(6rem, 17vw, 17rem);
+  font-weight: 800;
+  line-height: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.duel__of {
+  font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* Wide screens with motion allowed: the three results pan sideways while pinned. */
 html.pan-on .moments {
   padding-top: var(--curve);
 }
@@ -971,12 +1170,22 @@ html.pan-on .moments__track {
   padding: 0;
 }
 html.pan-on .moment {
-  display: grid;
-  align-content: center;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
   flex: none;
   width: 100vw;
   height: 100svh;
-  padding: 5rem var(--pad) 2rem;
+  padding: 6rem var(--pad) 2rem;
+}
+html.pan-on .moment__shot {
+  max-width: calc((100svh - 13rem) * 16 / 9);
+}
+/* Wide but still (reduced motion): the same two columns, one result under the other. */
+@media (min-width: 62rem) {
+  html:not(.pan-on) .moment {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+  }
 }
 
 /* ---- Band -------------------------------------------------------------- */
@@ -1029,13 +1238,30 @@ html.pan-on .moment {
   }
 }
 
-/* ---- Who, honest ------------------------------------------------------- */
-.who .hand {
-  width: fit-content;
-  margin: 2rem 0 0 auto;
-  color: var(--signal);
+/* ---- Phone small print, who ------------------------------------------- */
+.phone__small {
+  margin: -0.6rem 0 1.6rem;
+  font-weight: 600;
 }
-.honest__more {
+.who__fact {
+  max-width: 34ch;
+  margin: 2rem 0;
+  font-size: clamp(1.1rem, 1rem + 0.6vw, 1.5rem);
+  font-weight: 600;
+}
+.who__n {
+  display: block;
+  color: var(--signal);
+  font-family: var(--font-display);
+  font-size: clamp(3.6rem, 10vw, 8rem);
+  font-weight: 800;
+  line-height: 0.85;
+  text-transform: uppercase;
+}
+.who__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
   margin: 0;
 }
 
@@ -1184,12 +1410,51 @@ html.pan-on .moment {
 
 /* ---- App --------------------------------------------------------------- */
 .stores {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--gap);
   margin: 1.5rem 0 2.5rem;
   padding: 0;
   list-style: none;
+}
+.store {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.8rem;
+  padding: 1.2rem;
+  border: 0.16rem solid var(--paper);
+  border-radius: var(--radius);
+}
+.store__h {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.store__note {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.store__facts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.store__facts dt {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.store__facts dd {
+  margin: 0;
+}
+.pagehead__small {
+  margin: 1rem 0 0;
+  font-weight: 700;
 }
 .plain {
   margin: 1rem 0 0;
@@ -1197,6 +1462,71 @@ html.pan-on .moment {
 }
 .plain li {
   margin-bottom: 0.4rem;
+}
+
+/* ---- The share picture (/og/), captured at 1200 by 630 ------------------ */
+.og {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+  align-items: center;
+  gap: 2.4rem;
+  width: 1200px;
+  height: 630px;
+  padding: 2.6rem 3.2rem;
+  overflow: hidden;
+}
+.og p {
+  margin: 0;
+}
+.og__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.og__brand svg {
+  width: 3rem;
+  height: 3rem;
+}
+.og__title {
+  margin: 1.2rem 0 1rem;
+  font-size: 8.6rem;
+}
+.og__pitch {
+  max-width: 24ch;
+  margin-bottom: 1.3rem !important;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.18;
+}
+.og__chip {
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1.05rem;
+}
+.og__stage {
+  position: relative;
+  padding: 0 4.6rem 3.4rem 0;
+}
+.og .bezel {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+.og__dash .bezel__screen {
+  aspect-ratio: 16 / 10;
+}
+.og__phone {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 27%;
+  transform: rotate(4deg);
 }
 
 /* ---- Footer ------------------------------------------------------------ */

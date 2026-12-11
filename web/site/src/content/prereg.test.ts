@@ -50,18 +50,22 @@ describe('the bench numbers on the site match the PREREG results', () => {
   it('siren under a song: the normal hits, and that the misses warned late', () => {
     // A miss with a lead was a late warning, not a missing one.
     expect(misses.every((r) => Number(r.c3_lead) > 0)).toBe(true);
-    const line = `met the hit rule in ${normal.c3_hits} of ${normal.runs} runs. The other ${misses.length} warned late.`;
+    const line = `the warning came inside the test window in ${normal.c3_hits} of ${normal.runs}. In the other ${misses.length} it came late.`;
     expect(home).toContain(line);
-    expect(how).toContain(`met the hit rule in ${normal.c3_hits} of ${normal.runs} runs`);
+    expect(how).toContain(`inside the test window in ${normal.c3_hits} of ${normal.runs} runs`);
   });
 
-  it('song with a siren in it: false alarms with the filter on and off', () => {
-    const line = `raised ${fa} false alarm${fa === 1 ? '' : 's'} in ${faRuns} runs. With it off, ${gateOff.c2_false_alarms} in ${gateOff.runs} runs.`;
-    expect(home).toContain(line);
-    expect(how).toContain(`raised ${fa} false alarm${fa === 1 ? '' : 's'} in ${faRuns} runs with this filter on, and ${gateOff.c2_false_alarms} in ${gateOff.runs} runs with it off`);
+  it('song with a siren in it: false alarms with the filter on and off, each count next to its own number of runs', () => {
+    const s1 = fa === 1 ? '' : 's';
+    const s2 = gateOff.c2_false_alarms === 1 ? '' : 's';
+    expect(home).toContain(`<span class="duel__n">${fa}</span><span class="duel__of">false alarm${s1} across ${faRuns} runs</span>`);
+    expect(home).toContain(`<span class="duel__n">${gateOff.c2_false_alarms}</span><span class="duel__of">false alarm${s2} across ${gateOff.runs} runs</span>`);
+    expect(how).toContain(`${fa} false alarm${s1} across ${faRuns} runs with the filter on, and ${gateOff.c2_false_alarms} false alarm${s2} across ${gateOff.runs} runs with it off`);
+    // Unequal run counts are never written as "N in M runs" side by side.
+    for (const page of [home, how]) expect(page).not.toMatch(/\d+ in \d+ runs/);
   });
 
   it('stereo killed: the siren still raised the warning', () => {
-    expect(home).toContain(`still raised the warning in ${kill.c3_hits} of ${kill.runs} runs.`);
+    expect(home).toContain(`still raised the warning in ${kill.c3_hits} of ${kill.runs} counted runs.`);
   });
 });

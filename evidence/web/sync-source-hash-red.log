@@ -1,0 +1,10 @@
+# RED (planted, at c2f8cfb): the input pins a different SHA-256 for evidence/prereg/runs.csv. The sync script must stop, never copy.
+# command (in web/): npm run sync:evidence -- --check
+# exit code: 1
+
+
+> pull-over-web@0.1.0 sync:evidence
+> node scripts/sync-evidence.mjs --check
+
+sync-evidence: evidence/prereg/runs.csv has SHA-256 e767a586b94db78cbf1cba570b7192f85435c504246552a3ba558c285693d004, the input says 0000a586b94db78cbf1cba570b7192f85435c504246552a3ba558c285693d004. A changed source needs a reviewed change to counted.json.
+

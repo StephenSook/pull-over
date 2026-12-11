@@ -3,7 +3,7 @@
   <head>
     <!-- include:head -->
     <title>How Pull Over works</title>
-    <meta name="description" content="How Pull Over listens for a siren under the car's own music, what the bench tests showed, and where QNX 8.0 is used. Prototype, not for real-world use." />
+    <meta name="description" content="How Pull Over listens for a siren under the car's own music, what the bench tests showed, and every QNX 8.0 piece with its log. Prototype, not for real-world use." />
   </head>
   <body data-page="how">
     <!-- include:curtain -->
@@ -13,7 +13,7 @@
         <div class="wrap">
           <p class="hero__kicker">In plain words</p>
           <h1 id="page-h" class="display display--l" data-split>How it works</h1>
-          <p class="lede">Four steps. Then the QNX pieces, one sentence each.</p>
+          <p class="lede">Four steps, one picture, then every QNX piece with its log.</p>
         </div>
       </section>
 
@@ -25,45 +25,63 @@
               <div class="how__pic how__pic--mic" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">The mic listens</h3>
-                <p>A cabin microphone is meant to listen all the time, in small blocks of sound. In this prototype the sound is recorded clips played inside QNX, not a live mic.</p>
+                <p>Sound comes in as small blocks. In this prototype it is recorded clips played inside QNX, not a live mic.</p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">The stereo's own sound is taken out</h3>
-                <p>Pull Over knows what the stereo is playing and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm in 20 runs with this filter on, and 10 in 5 runs with it off. A recorded siren under a song met the hit rule in 3 of 5 runs. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/evidence/prereg/README.md" rel="noopener">The counted runs</a></p>
+                <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off. In the normal counted runs, a recorded siren under a song warned inside the test window in 3 of 5 runs. <a class="link" href="/evidence/">The counted runs</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--arrow" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">A siren is left: warn</h3>
-                <p>The dash shows SIREN and the side to pull over to. On the bench, a Pixel 10 read the QNX stream over USB through a Mac relay: the same recorded clip played twice, and Android logged a vibration for each warning. iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a></p>
+                <p>The dash shows SIREN and the side to pull over to. On the bench, a Pixel 10 read the QNX stream over USB: the same recorded clip played twice, and Android logged a vibration for each warning. iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--split" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">Fault tests</h3>
-                <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md">the film record</a>). When the listener was killed, SLM started it again and the state read RESTARTING while it came back.</p>
+                <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md" rel="noopener">the film record</a>). When the listener was killed, SLM started it again.</p>
               </div>
             </li>
           </ol>
         </div>
       </section>
 
-      <section class="sheet sheet--paper" id="qnx" aria-labelledby="qnx-h">
+      <section class="sheet sheet--paper" id="picture" aria-labelledby="picture-h">
+        <div class="wrap">
+          <h2 id="picture-h" class="display display--m">One picture</h2>
+          <p class="lede">Seven of our programs on QNX 8.0, and how they talk. Every name here is a name in the code.</p>
+          <div id="arch"></div>
+          <noscript><p class="notice notice--paper">This picture needs JavaScript. The same parts are listed in docs/QNX-MAP.md in the code.</p></noscript>
+        </div>
+      </section>
+
+      <section class="sheet sheet--blue" id="priorities" aria-labelledby="prio-h">
         <div class="wrap wrap--narrow">
+          <h2 id="prio-h" class="display display--m">The warning path goes first</h2>
+          <p class="lede">A priority is a rank. QNX runs the highest rank that is ready. It is not a time.</p>
+          <div id="prio"></div>
+        </div>
+      </section>
+
+      <section class="sheet sheet--paper" id="qnx" aria-labelledby="qnx-h">
+        <div class="wrap">
           <h2 id="qnx-h" class="display display--m">The QNX pieces</h2>
-          <p class="lede">Pull Over runs on QNX 8.0. Each piece below has a status word.</p>
-          <ul class="legend">
-            <li><span class="status status--planned">PLANNED</span> Not built yet.</li>
+          <p class="lede">One row per QNX feature, each with a status word.</p>
+          <ul class="legend" id="qnx-legend">
             <li><span class="status status--wired">WIRED</span> Built, with a committed log that shows it ran.</li>
+            <li><span class="status status--planned">PLANNED</span> Not built yet.</li>
+            <li><span class="status status--cut">CUT</span> Dropped. The row says why.</li>
           </ul>
-          <ul class="cards cards--one" id="qnx-list"></ul>
+          <ul class="cards cards--two" id="qnx-list"></ul>
           <noscript><p class="notice notice--paper">This list needs JavaScript. The same map is in docs/QNX-MAP.md in the code.</p></noscript>
-          <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
+          <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/c7c35fe05f8da39a724b196f66430a0dcd190e48/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
         </div>
       </section>
     </main>
