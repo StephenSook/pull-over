@@ -176,9 +176,17 @@ void reply(Client& c, const char* status, const char* type, const char* body, st
   drop(c, nullptr);
 }
 
+// /dev/pullover for reading and, when its mode lets the bridge (group 1000), writing: a side
+// request needs a writable open. Falls back to reading only, so the state still flows.
+int open_pullover() noexcept {
+  const int fd = po::qnx::open_bounded("/dev/pullover", O_RDWR, kReadBoundNs);
+  if (fd != -1 || errno != EACCES) return fd;
+  return po::qnx::open_bounded("/dev/pullover", O_RDONLY, kReadBoundNs);
+}
+
 int read_view(proto::StateView& v) {
   if (g.pfd == -1) {
-    g.pfd = po::qnx::open_bounded("/dev/pullover", O_RDONLY, kReadBoundNs);
+    g.pfd = open_pullover();
     if (g.pfd == -1) return errno;
   }
   po::qnx::bound_next_call(kReadBoundNs);
@@ -276,7 +284,7 @@ void settings(Client& c, std::string_view body, std::string_view acao) {
   r.side = static_cast<std::uint8_t>(side);
   int e = EOK;
   if (g.pfd == -1) {
-    g.pfd = po::qnx::open_bounded("/dev/pullover", O_RDONLY, kReadBoundNs);
+    g.pfd = open_pullover();
     if (g.pfd == -1) e = errno;
   }
   if (e == EOK) {
@@ -578,6 +586,17 @@ int main(int argc, char** argv) {
   std::signal(SIGPIPE, SIG_IGN);  // a client that closes mid-send is an errno, not a signal
   if (const char* o = std::getenv("PO_BRIDGE_ORIGINS")) std::snprintf(g_origins, sizeof g_origins, "%s", o);
   const char* pair_why = load_pair_code(pair_file);  // before the drop: the file is root-only
+  // Also while root: name this process in /po_dir, the one bridge pullover takes side
+  // requests from. /po_dir is unmapped again before the drop, so no write access is kept.
+  {
+    int e = 0;
+    if (proto::Dir* d = po::qnx::open_dir(true, e)) {
+      d->bridge_pid.store(getpid(), std::memory_order_release);
+      po::qnx::close_dir(d);
+    } else {
+      g.log.error("cannot name the bridge in /po_dir (errno=%d): side requests will be refused", e);
+    }
+  }
   utsname u{};
   if (uname(&u) == 0) std::snprintf(g.qnx, sizeof g.qnx, "%.32s %.48s %.32s %.32s", u.sysname, u.nodename, u.release, u.machine);
   g.lfd = socket(AF_INET, SOCK_STREAM, 0);

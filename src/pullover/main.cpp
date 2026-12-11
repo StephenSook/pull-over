@@ -41,6 +41,7 @@
 #include <cstring>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
+#include <sys/neutrino.h>
 #include <sys/utsname.h>
 #include <unistd.h>
 
@@ -101,6 +102,27 @@ int published_listener() noexcept {
   const int pid = d->magic == po::proto::kDirMagic ? d->listener.pid.load(std::memory_order_acquire) : 0;
   po::qnx::close_dir(d);
   return pid;
+}
+
+// The sender's effective uid, or -1 when it cannot be read.
+int caller_euid(resmgr_context_t* ctp) noexcept {
+  _client_info info{};
+  if (ConnectClientInfo(ctp->info.scoid, &info, 0) == -1) return -1;
+  return static_cast<int>(info.cred.euid);
+}
+
+// True when the sender of a side request is the bridge /po_dir names (and runs as the bridge's
+// uid), or runs as root.
+bool side_caller_allowed(resmgr_context_t* ctp) noexcept {
+  const int euid = caller_euid(ctp);
+  if (euid == 0) return true;
+  if (euid != static_cast<int>(po::proto::kUserUid)) return false;
+  int e = 0;
+  const po::proto::Dir* d = po::qnx::open_dir(false, e);
+  if (!d) return false;
+  const int bridge = d->magic == po::proto::kDirMagic ? d->bridge_pid.load(std::memory_order_acquire) : 0;
+  po::qnx::close_dir(d);
+  return bridge > 0 && ctp->info.pid == bridge;
 }
 
 // True when this PO_UPDATE may change the state. Binds the listener when the writer is the
@@ -199,7 +221,10 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
   const std::int64_t now = po::qnx::now_ns();
   std::size_t out = 0;
   if (dcmd == static_cast<unsigned>(DCMD_PO_UPDATE)) {
+    // The device is group-writable for the bridge's side requests, so the uid rule for
+    // updates is checked here: the warning-path uid or root, as well as the listener's pid.
     if (!(ocb->ioflag & _IO_FLAG_WR)) return EPERM;
+    if (const int euid = caller_euid(ctp); euid != static_cast<int>(po::proto::kWarnUid) && euid != 0) return EPERM;
     if (const int e = po::qnx::check_devctl(ctp, msg, sizeof(StateUpdate), 0)) return e;
     StateUpdate u;
     std::memcpy(&u, data, sizeof u);
@@ -227,6 +252,8 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
   } else if (dcmd == static_cast<unsigned>(DCMD_PO_SIDE)) {
     if (const int e = po::qnx::check_devctl(ctp, msg, sizeof(po::proto::SideRequest), sizeof(po::proto::SideRequest)))
       return e;
+    // A side request needs a writable open, from the bridge (its pid is in /po_dir) or root.
+    if (!(ocb->ioflag & _IO_FLAG_WR) || !side_caller_allowed(ctp)) return EPERM;
     po::proto::SideRequest r;
     std::memcpy(&r, data, sizeof r);
     refresh(now);
@@ -299,9 +326,12 @@ int main() {
   iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &g_connect, _RESMGR_IO_NFUNCS, &g_io);
   g_io.read = io_read;
   g_io.devctl = io_devctl;
-  iofunc_attr_init(&g_attr, S_IFNAM | 0644, nullptr, nullptr);
-  g_attr.uid = po::proto::kWarnUid;  // only the warning-path uid may write; everyone may read
-  g_attr.gid = po::proto::kWarnUid;
+  // Writable by the warning-path uid (state updates, accepted only from the bound listener)
+  // and by group 1000 (the bridge's side requests, accepted only from the bridge's pid).
+  // Everyone may read.
+  iofunc_attr_init(&g_attr, S_IFNAM | 0664, nullptr, nullptr);
+  g_attr.uid = po::proto::kWarnUid;
+  g_attr.gid = po::proto::kUserUid;
   if (resmgr_attach(dpp, &ra, "/dev/pullover", _FTYPE_ANY, 0, &g_connect, &g_io, &g_attr) == -1) {
     g.log.error("resmgr_attach /dev/pullover errno=%d (needs root at start)", errno);
     return 1;

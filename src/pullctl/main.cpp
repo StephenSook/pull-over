@@ -339,7 +339,7 @@ int cmd_side(int argc, char** argv) {
   if (side != "left" && side != "right") return usage();
   proto::SideRequest r{};
   r.side = side == "left" ? 1 : 0;
-  const int fd = open("/dev/pullover", O_RDONLY);
+  const int fd = open("/dev/pullover", O_RDWR);  // a side request needs a writable open (and root)
   if (fd == -1) return 4;
   const int e = devctl(fd, DCMD_PO_SIDE, &r, sizeof r, nullptr);
   close(fd);

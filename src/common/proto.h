@@ -83,6 +83,7 @@ inline bool ring_read(const Ring& r, std::uint64_t seq, core::Block& out, std::u
 // pullover runs as its own uid; bridge, classifier and tunes as the ordinary user 1000.
 inline constexpr unsigned kWarnUid = 1001;
 inline constexpr unsigned kStateUid = 1002;
+inline constexpr unsigned kUserUid = 1000;  // ordinary processes: bridge, classifier, tunes, gate
 
 // ---- Names, pulse codes and messages -----------------------------------------------------
 inline constexpr char kListenerName[] = "po_listener";  // name_attach by listener
@@ -110,6 +111,9 @@ struct Dir {
   // pulse: listener (uid 1001) and tunes (uid 1000) differ, and a pulse across uids is
   // refused (spike S0). tunes reads it every tick; the warning path never waits for tunes.
   std::atomic<std::uint32_t> duck;
+  // The bridge's pid, published by the bridge while still root (it then drops to uid 1000).
+  // pullover accepts a side request only from this pid or from root.
+  std::atomic<std::int32_t> bridge_pid;
 };
 
 inline constexpr int kPulseBlock = _PULSE_CODE_MINAVAIL + 1;  // mic -> listener: a block is in the ring
