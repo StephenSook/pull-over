@@ -16,6 +16,9 @@ The bridge compares the code in constant time.
 A wrong or missing code gets 401 after a 1 second delay.
 A correct code always passes the pairing check.
 If the bridge has no pairing code set, every settings request gets 403.
+The bridge can answer a settings request with 429 for up to 1 second after wrong codes. The wrong codes can come from any device, and the 429 can come even to a correct code.
+Clients SHOULD wait 1 second after a 429 and send that request once more. After a second 429, they show "The car is busy. Try again in a second."
+Clients never send a settings request again by themselves after 401 or 403.
 
 Clients accept codes of 1 to 32 characters from `[A-Za-z0-9-]`.
 Generated codes use eight characters from an unambiguous uppercase alphabet.

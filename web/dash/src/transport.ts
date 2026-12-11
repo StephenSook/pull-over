@@ -123,16 +123,39 @@ export interface SettingsAnswer {
   text: string;
 }
 
-/** POST /settings is a request, never a command. Returns the car's answer in words. */
-export async function requestSide(bridge: string, side: 'left' | 'right', code: string | null): Promise<SettingsAnswer> {
+/** The wait before the one retry of a settings request that the car answered with 429. */
+export const BUSY_RETRY_MS = 1000;
+
+/** The car answered 429 twice: it takes no settings requests for a moment after wrong codes. */
+export const CAR_BUSY = 'The car is busy. Try again in a second.';
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * POST /settings is a request, never a command. Returns the car's answer in words.
+ *
+ * The car can answer 429 for up to a second after wrong codes from any device, even to the right
+ * code. Then the request is sent once more after BUSY_RETRY_MS, and a second 429 gives CAR_BUSY.
+ * No other answer is asked again: a refused code (401) or a car with no code (403) would only be
+ * refused again. `wait` waits before the one retry.
+ */
+export async function requestSide(
+  bridge: string, side: 'left' | 'right', code: string | null, wait: (ms: number) => Promise<void> = pause,
+): Promise<SettingsAnswer> {
   if (!code) return { ok: false, text: CODE_NEEDED };
+  const send = (): Promise<Response> => fetch(stateUrl(bridge, '/settings'), {
+    method: 'POST',
+    redirect: 'error',
+    headers: { Authorization: `Bearer ${code}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ v: 1, side }),
+  });
   try {
-    const res = await fetch(stateUrl(bridge, '/settings'), {
-      method: 'POST',
-      redirect: 'error',
-      headers: { Authorization: `Bearer ${code}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ v: 1, side }),
-    });
+    let res = await send();
+    if (res.status === 429) {
+      await wait(BUSY_RETRY_MS);
+      res = await send();
+      if (res.status === 429) return { ok: false, text: CAR_BUSY };
+    }
     if (res.status === 401) return { ok: false, text: 'Wrong or missing pairing code' };
     if (res.status === 403) return { ok: false, text: 'This car has no pairing code set' };
     if (res.status !== 202) return { ok: false, text: `The car refused the request (${res.status}).` };

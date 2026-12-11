@@ -18,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
@@ -220,8 +221,8 @@ class CarClientTest {
                 assertEquals(1, server.requestCount)
             }
         }
-        // Any other status is a settings error, not an answer.
-        for (status in listOf(200, 400, 429, 500)) {
+        // Any other status is a settings error, not an answer. (429 has its own rule: see the busy car test.)
+        for (status in listOf(200, 400, 500)) {
             MockWebServer().use { server ->
                 server.start(InetAddress.getByName("127.0.0.1"), 0)
                 server.enqueue(MockResponse().setResponseCode(status).setBody("""{"accepted":true,"reason":""}"""))
@@ -330,6 +331,60 @@ class CarClientTest {
             }
             assertEquals("QNX returned HTTP 503", error.message)
             assertEquals(1, server.requestCount)
+        }
+    }
+
+    @Test fun aBusyCarIsAskedOnceMoreAfterOneSecond() {
+        val accepted = """{"accepted":true,"reason":"side set to left"}"""
+        fun busy() = MockResponse().setResponseCode(429).setBody("too many wrong codes; try again in a second")
+        // answers: what the car sends, in order. Returns the result or the error, the waits and the requests.
+        fun ask(vararg answers: MockResponse): Triple<Any, List<Long>, List<String?>> = MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            answers.forEach(server::enqueue)
+            // One more good answer than any case may use: a request too many would take it.
+            server.enqueue(MockResponse().setResponseCode(202).setBody(accepted))
+            val waits = mutableListOf<Long>()
+            val result: Any = try {
+                runBlocking { withTimeout(5_000) { client(server).settings(Side.left) { waits += it } } }
+            } catch (error: IOException) {
+                error
+            }
+            val sent = List(server.requestCount) { server.takeRequest() }
+            assertEquals(List(sent.size) { "POST /settings" }, sent.map { "${it.method} ${it.path}" })
+            Triple(result, waits, sent.map { it.getHeader("Authorization") })
+        }
+        // 429 and then the answer: one wait of one second, the same request with the same code, and the answer counts.
+        ask(busy(), MockResponse().setResponseCode(202).setBody(accepted)).let { (result, waits, sent) ->
+            assertEquals(SettingsReply(true, "side set to left"), result)
+            assertEquals(listOf(1_000L), waits)
+            assertEquals(listOf<String?>("Bearer K7Q2", "Bearer K7Q2"), sent)
+        }
+        // 429 twice: no third request. The message names the cause and what to do.
+        ask(busy(), busy()).let { (result, waits, sent) ->
+            assertTrue(result.toString(), result is SettingsDenied)
+            assertEquals("The car is busy. Try again in a second.", (result as SettingsDenied).message)
+            assertEquals(Presenter.CAR_BUSY, result.message)
+            assertEquals(listOf(1_000L), waits)
+            assertEquals(2, sent.size)
+        }
+        // A refused code or a car with no code is never asked again: more tries would only add wrong codes.
+        for ((code, message) in listOf(401 to Presenter.CODE_NOT_ACCEPTED, 403 to Presenter.NO_CODE_ON_CAR)) {
+            ask(MockResponse().setResponseCode(code)).let { (result, waits, sent) ->
+                assertEquals(message, (result as SettingsDenied).message)
+                assertEquals(emptyList<Long>(), waits)
+                assertEquals(1, sent.size)
+            }
+            // The same when it is the answer to the one retry.
+            ask(busy(), MockResponse().setResponseCode(code)).let { (result, waits, sent) ->
+                assertEquals(message, (result as SettingsDenied).message)
+                assertEquals(listOf(1_000L), waits)
+                assertEquals(2, sent.size)
+            }
+        }
+        // Any other failure is not retried either.
+        ask(MockResponse().setResponseCode(500)).let { (result, waits, sent) ->
+            assertEquals("QNX returned HTTP 500", (result as ProtocolError).message)
+            assertEquals(emptyList<Long>() to 1, waits to sent.size)
         }
     }
 
