@@ -1,0 +1,63 @@
+"""Check the WAV sender and its shared gate fixtures without opening a socket."""
+
+from __future__ import annotations
+
+import struct
+import sys
+import wave
+import zlib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "host"))
+
+import framed_send  # noqa: E402
+
+
+def test_shared_golden_frames():
+    previous = None
+    for name, sequence, sample, corrupt in [
+        ("valid", 0, 1, False),
+        ("bad_crc", 1, 2, True),
+        ("gap", 3, 3, False),
+    ]:
+        wire = bytes.fromhex((ROOT / f"tests/data/gate/{name}.hex").read_text(encoding="ascii"))
+        pcm = struct.pack("<hh", sample, -sample)
+        assert wire == framed_send.encode_frame(pcm, sequence, corrupt=corrupt)
+        assert struct.unpack("<4sBBHIII", wire[:20]) == (b"POGT", 1, 2, 0, sequence, 16_000, 4)
+        assert wire[24:] == pcm
+        expected_crc = zlib.crc32(wire[:20] + bytes(4) + pcm)
+        assert int.from_bytes(wire[20:24], "little") == expected_crc ^ int(corrupt)
+        if name == "gap":
+            assert sequence == previous + 3
+        if not corrupt:
+            previous = sequence
+
+
+def test_wav_frames_inject_faults_and_keep_the_short_tail(tmp_path):
+    path = tmp_path / "four-frames.wav"
+    payloads = [struct.pack("<h", i) * 320 for i in range(1, 4)] + [b"\xfe\xff"]
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, 16_000, 0, "NONE", ""))
+        wav.writeframes(b"".join(payloads))
+    with wave.open(str(path), "rb") as wav:
+        frames = list(framed_send.wav_frames(wav, corrupt_every=2, gap_at=3, garbage_at=4))
+    assert frames == [
+        (framed_send.encode_frame(payloads[0], 0), 320),
+        (framed_send.encode_frame(payloads[1], 1, corrupt=True), 320),
+        (framed_send.encode_frame(payloads[2], 3), 320),
+        (framed_send.GARBAGE, 0),
+        (framed_send.encode_frame(payloads[3], 4, corrupt=True), 1),
+    ]
+
+
+@pytest.mark.parametrize("channels,width,rate", [(2, 2, 16_000), (1, 1, 16_000), (1, 2, 8_000)])
+def test_wav_frames_rejects_other_audio_formats(tmp_path, channels, width, rate):
+    path = tmp_path / "wrong-format.wav"
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((channels, width, rate, 0, "NONE", ""))
+        wav.writeframes(bytes(width * channels))
+    with wave.open(str(path), "rb") as wav, pytest.raises(ValueError, match="16 kHz mono"):
+        next(framed_send.wav_frames(wav))

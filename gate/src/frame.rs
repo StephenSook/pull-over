@@ -302,6 +302,31 @@ mod tests {
     }
 
     #[test]
+    fn parses_python_sender_golden_frames() {
+        let fixtures = [
+            include_str!("../../tests/data/gate/valid.hex"),
+            include_str!("../../tests/data/gate/bad_crc.hex"),
+            include_str!("../../tests/data/gate/gap.hex"),
+        ];
+        let bytes = fixtures.map(|fixture| {
+            let hex = fixture.trim();
+            assert_eq!(hex.len() % 2, 0);
+            (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("fixture is hex"))
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(
+            parse(bytes),
+            [
+                Seen::Frame(0, 0, vec![1, 0, 255, 255]),
+                Seen::Drop(DropReason::Crc),
+                Seen::Frame(3, 2, vec![3, 0, 253, 255])
+            ]
+        );
+    }
+
+    #[test]
     fn bad_magic() {
         let mut bytes = frame(0, &[1, 2]);
         bytes[0] = b'X';

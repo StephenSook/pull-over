@@ -59,6 +59,19 @@ The gate prints cumulative counters to stderr every 5 seconds. `frames_ok`
 counts frames that pass validation. Output drops have their own counters.
 `gaps` counts forward jumps.
 
+## Send a WAV file
+
+```sh
+python3 host/framed_send.py input.wav --host 127.0.0.1 --port 7071
+```
+
+Use a 16 kHz mono signed 16-bit PCM WAV. A full frame holds 320 samples.
+The sender marks WAV audio as REPLAY and starts at sequence 0.
+`--fast` turns off pacing. Fault options use frame numbers starting at 1.
+`--corrupt-every N` flips a CRC bit on each Nth frame. `--gap-at N` skips a
+sequence number before frame N. `--garbage-at N` inserts bytes before frame N.
+Both languages check the shared frames in `tests/data/gate/`.
+
 ## QNX ability drop
 
 **UNTESTED ON QNX.** After binding both sockets, the QNX build asks
