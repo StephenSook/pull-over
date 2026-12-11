@@ -5,9 +5,11 @@
   python3 -I host/framed_send.py --mic "MacBook Pro Microphone" --serve 7071 [--seconds N]
                                                                      source byte 1 (LIVE)
 
---mic reads the named macOS microphone with ffmpeg (avfoundation, 16 kHz mono s16le) and
-needs the macOS microphone permission, which only the Mac's owner can grant. It prints the
-device name and, at the end, how many frames it sent.
+--mic reads the named macOS microphone as 16 kHz mono s16le with host/mic16k.swift
+(AVAudioEngine; --capture ffmpeg uses ffmpeg's avfoundation input, which kept up with only
+about 89% of real time here) and needs the macOS microphone permission, which only the
+Mac's owner can grant. It prints the device name and, at the end, how many frames it sent
+and what share of the Mac's wall time they cover.
 """
 
 from __future__ import annotations
@@ -107,20 +109,32 @@ def mic_command(device_spec: str) -> list[str]:
             "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "-"]
 
 
+def mic16k() -> Path:
+    """host/mic16k.swift built into build-host/ (rebuilt when the source is newer)."""
+    src = Path(__file__).resolve().parent / "mic16k.swift"
+    exe = src.parents[1] / "build-host" / "mic16k"
+    if not exe.exists() or exe.stat().st_mtime < src.stat().st_mtime:
+        exe.parent.mkdir(exist_ok=True)
+        subprocess.run(["swiftc", "-O", str(src), "-o", str(exe)], check=True, capture_output=True, timeout=600)
+    return exe
+
+
 def send_mic(args: argparse.Namespace) -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import macaudio  # Mac only; imported here so WAV sending works anywhere
 
     try:
         spec = macaudio.input_spec(args.mic)
+        command = [str(mic16k()), args.mic] if args.capture == "avaudioengine" else mic_command(spec)
     except (LookupError, OSError, subprocess.SubprocessError) as error:
         print(f"framed_send: {error}", file=sys.stderr)
         return 1
     max_samples = None if args.seconds is None else args.seconds * SAMPLE_RATE
     frames = samples = 0
+    started, first = 0.0, 0
     # A stop by SIGTERM still prints the count below.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    print(f"framed_send: LIVE input device={args.mic!r} (avfoundation {spec!r}); frames carry source 1 (LIVE)",
+    print(f"framed_send: LIVE input device={args.mic!r} (capture: {args.capture}); frames carry source 1 (LIVE)",
           file=sys.stderr, flush=True)
     host = "127.0.0.1" if args.host is None else args.host
     port = 7071 if args.port is None else args.port
@@ -134,7 +148,7 @@ def send_mic(args: argparse.Namespace) -> int:
         with open_upstream(host, port, args.serve, args.peer_pid) as upstream:
             upstream.settimeout(10)
             print("framed_send: gate connected; capture starts now", file=sys.stderr, flush=True)
-            proc = subprocess.Popen(mic_command(spec), stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
+            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
             tee = wave.open(args.tee, "wb") if args.tee else None
             if tee:
                 tee.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
@@ -143,6 +157,8 @@ def send_mic(args: argparse.Namespace) -> int:
                     upstream.sendall(frame)
                     if tee:
                         tee.writeframes(frame[HEADER.size:])
+                    if not frames:  # the share of wall time is counted from the first frame
+                        started, first = time.monotonic(), n
                     frames += 1
                     samples += n
             finally:
@@ -154,7 +170,9 @@ def send_mic(args: argparse.Namespace) -> int:
         print(f"framed_send: {error} after {frames} frames", file=sys.stderr)
         return 1
     finally:
-        print(f"framed_send: sent {frames} LIVE frames ({samples} samples) from device={args.mic!r}",
+        wall = time.monotonic() - started if started else 0.0
+        fill = f"; {(samples - first) / SAMPLE_RATE / wall:.3f} of the Mac's wall time" if wall > 1 else ""
+        print(f"framed_send: sent {frames} LIVE frames ({samples} samples) from device={args.mic!r}{fill}",
               file=sys.stderr, flush=True)
     return 0 if frames else 1  # no audio at all (for example no microphone permission) is a failure
 
@@ -214,6 +232,8 @@ def main() -> int:
     parser.add_argument("--mic", metavar="DEVICE", help="send this macOS microphone live (LIVE) instead of a WAV")
     parser.add_argument("--seconds", type=positive, help="with --mic: stop after this many seconds of audio")
     parser.add_argument("--tee", metavar="WAV", help="with --mic: also write what was sent to a local WAV")
+    parser.add_argument("--capture", choices=("avaudioengine", "ffmpeg"), default="avaudioengine",
+                        help="with --mic: host/mic16k.swift (default) or ffmpeg's avfoundation input")
     parser.add_argument("--peer-pid", type=positive, metavar="PID",
                         help="with --serve: accept only a client whose socket that process holds (lsof)")
     parser.add_argument("--host", help="gate host to dial (default: 127.0.0.1)")
