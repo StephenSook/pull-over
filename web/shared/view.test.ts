@@ -79,6 +79,7 @@ describe('labels and notices', () => {
   it('labels REPLAY and MIXED on the frame', () => {
     expect(viewOf(stateScreen({ source: 'REPLAY' })).labels).toEqual(['REPLAY']);
     expect(viewOf(stateScreen({ source: 'MIXED' })).labels).toEqual(['MIXED, song mixed in software']);
+    expect(viewOf(stateScreen({ source: 'NONE' })).labels).toEqual(['No input']);
     expect(viewOf(stateScreen({ source: 'REPLAY' }), { recordedSource: 'MIXED' }).labels).toEqual([
       'REPLAY, song mixed in software',
     ]);

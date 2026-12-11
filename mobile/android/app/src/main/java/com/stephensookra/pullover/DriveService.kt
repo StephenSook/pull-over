@@ -21,6 +21,13 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class DriveService : Service() {
     private val drive get() = (application as PullOverApp).drive
@@ -29,6 +36,8 @@ class DriveService : Service() {
         getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PullOver:drive")
     }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var watching = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -50,19 +59,7 @@ class DriveService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(DRIVE_CHANNEL, "Drive connection", NotificationManager.IMPORTANCE_LOW),
         )
-        val stopIntent = PendingIntent.getService(
-            this, 2, Intent(this, DriveService::class.java).setAction(STOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val ongoing = NotificationCompat.Builder(this, DRIVE_CHANNEL)
-            .setSmallIcon(R.drawable.ic_pullover)
-            .setContentTitle("Pull Over drive active")
-            .setContentText("Monitoring the car link")
-            .setContentIntent(openMain(this))
-            .setOngoing(true)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, "End drive", stopIntent)
-            .build()
+        val ongoing = ongoing(NotificationWords("CONNECTING", "Looking for the car.", null))
         val serviceType = if (Build.VERSION.SDK_INT >= 29) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         } else {
@@ -70,11 +67,46 @@ class DriveService : Service() {
         }
         ServiceCompat.startForeground(this, DRIVE_NOTIFICATION, ongoing, serviceType)
         if (!driveWakeLock.isHeld) driveWakeLock.acquire()
-        drive.live(address, alert)
+        // The pairing code stays in memory for this drive. It is never written to storage.
+        val code = intent?.getStringExtra(CODE)?.takeIf(PairingQr::isCode)
+        drive.live(address, code, alert)
+        if (!watching) {
+            watching = true
+            // The ongoing notification names the state in words. It changes only when the state does.
+            scope.launch {
+                drive.view.map { it?.let(Presenter::notification) }.distinctUntilChanged().collect { words ->
+                    if (words != null) manager.notify(DRIVE_NOTIFICATION, ongoing(words))
+                }
+            }
+        }
         return START_NOT_STICKY
     }
 
+    private fun ongoing(words: NotificationWords): Notification {
+        val stopIntent = PendingIntent.getService(
+            this, 2, Intent(this, DriveService::class.java).setAction(STOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, DRIVE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_pullover)
+            .setColor(BRAND_INK)
+            .setContentTitle(words.title)
+            .setContentText(words.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(words.text))
+            .setSubText(words.label)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(openMain(this))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(0, "End drive", stopIntent)
+            .build()
+    }
+
     override fun onDestroy() {
+        scope.cancel()
         drive.stopLive(alert)
         alert.end()
         if (driveWakeLock.isHeld) driveWakeLock.release()
@@ -83,13 +115,16 @@ class DriveService : Service() {
 
     companion object {
         private const val ADDRESS = "car_address"
+        private const val CODE = "pairing_code"
         private const val STOP = "end_drive"
         private const val DRIVE_CHANNEL = "drive"
         private const val DRIVE_NOTIFICATION = 1
+        private const val BRAND_INK = 0xFF0A1633.toInt()
 
-        fun start(context: Context, address: CarAddress) {
+        fun start(context: Context, address: CarAddress, code: String?) {
             ContextCompat.startForegroundService(
-                context, Intent(context, DriveService::class.java).putExtra(ADDRESS, address.url),
+                context,
+                Intent(context, DriveService::class.java).putExtra(ADDRESS, address.url).putExtra(CODE, code),
             )
         }
     }
@@ -148,12 +183,15 @@ class DriveAlert(private val context: Context) {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        // A word and the one action, in the words of the dash. The phone is never the safety path.
         val sourceLabel = if (frame.source == Source.LIVE) "" else "${frame.source.name} | "
+        val text = "${Presenter.action(frame.side)}. ${Presenter.WATCH_THE_DASH}."
         val notification = NotificationCompat.Builder(context, ALERT_CHANNEL)
-            .setSmallIcon(R.drawable.ic_pullover)
-            .setContentTitle("${sourceLabel}Siren detected")
-            .setContentText("Pull over ${frame.side.name} when safe")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("Pull over ${frame.side.name} when safe"))
+            .setSmallIcon(R.drawable.ic_stat_pullover)
+            .setColor(ALERT_RED)
+            .setContentTitle("${sourceLabel}SIREN")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -177,5 +215,6 @@ class DriveAlert(private val context: Context) {
     companion object {
         private const val ALERT_CHANNEL = "siren"
         private const val ALERT_NOTIFICATION = 2
+        private const val ALERT_RED = 0xFFA80018.toInt()
     }
 }

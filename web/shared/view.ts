@@ -98,6 +98,8 @@ function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
     if (opts.origin) labels.push(opts.origin);
   } else if (source === 'MIXED') {
     labels.push('MIXED, song mixed in software');
+  } else if (source === 'NONE') {
+    labels.push('No input');
   }
   else if (recall && !opts.placeholder) labels.push('LIVE');
   if (opts.placeholder) labels.push(PLACEHOLDER_LABEL);
