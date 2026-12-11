@@ -575,8 +575,23 @@ def pct(k: int, n: int) -> str:
     return f"{k}/{n} ({100 * k / n:.0f}%, {100 * lo:.0f} to {100 * hi:.0f})" if n else "0/0"
 
 
+def load_results(path: Path) -> list[dict]:
+    """results.jsonl as written by run, or the committed results.csv (evidence/ml/fresh-*)."""
+    if path.suffix != ".csv":
+        return [json.loads(line) for line in open(path)]
+    ints = ("ratio", "hop", "onset", "blocks", "first_siren", "warnings", "late_warnings", "hints", "windows",
+            "ref_dropped", "bulk")
+    rows = []
+    for r in csv.DictReader(open(path, newline="")):
+        for k in ints:
+            r[k] = int(r[k]) if r.get(k, "") not in ("", None) else None
+        r["drop"] = float(r["drop"])
+        rows.append(r)
+    return rows
+
+
 def report(path: Path, part: str | None = None) -> str:
-    rows = [json.loads(line) for line in open(path)]
+    rows = load_results(path)
     if part:
         rows = [r for r in rows if r["part"] == part]
     lines = []
