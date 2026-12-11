@@ -20,6 +20,10 @@ Every number below is in `src/common/priorities.h`. Each process sets `SCHED_FIF
 
 ## Why the listener's channel has `_NTO_CHF_FIXED_PRIORITY`
 
+The channel is the listener's own (`make_channel` in `src/listener/main.cpp`, named `po_listener`), and the listener runs at 60. Its senders are the classifier (20, a hint by `MsgSend`, which waits for the reply), the listener's own 64 ms timer and procmgr's death notices (pulses at 60), and `mic` (61, one pulse per block). The usual trap with this flag is a low-priority server with a high-priority client that waits for it: the flag stops the server from being raised, and the client waits on low-priority work. Here the receiver is above the only sender that waits for it, so inheritance could only lower the listener, and the flag prevents that.
+
+One sender is above the receiver: `mic` at 61. It sends pulses only, and `MsgSendPulse` never waits for the listener, so the listener running at its own 60 cannot hold `mic` back. Each block is in the shared-memory ring before its pulse is sent, and each pulse makes the listener read every block it has not judged yet, so a late pulse delays blocks but drops none while they are still in the ring.
+
 On a plain QNX channel, the receiving thread runs at the sender's priority while it handles a message or pulse. That is priority inheritance, and it is usually what you want for a server.
 
 The listener is not a server for low-priority work. The classifier (priority 20) sends it hints. On a plain channel, the listener's only thread would drop to 20 while it handles a hint. Then the stereo (12) is still below it, but the bridge (35) and the load generator (30) are above it. A block that arrives at that moment would wait behind work that does not matter for safety.
