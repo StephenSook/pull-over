@@ -273,7 +273,7 @@ int main(int argc, char** argv) {
   }
   for (;;) {
     _pulse p{};
-    const int rcvid = MsgReceive(g.ch.chid, &p, sizeof p, nullptr);
+    const rcvid_t rcvid = MsgReceive(g.ch.chid, &p, sizeof p, nullptr);  // 64-bit in QNX 8
     if (rcvid == -1) continue;
     if (rcvid != 0) {
       MsgError(rcvid, ENOSYS);

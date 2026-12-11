@@ -144,7 +144,7 @@ struct Load {
   std::atomic<int> stage{0};
   sem_t wake;
   proto::MicSource req{};
-  int rcvid = -1;
+  rcvid_t rcvid = -1;  // the waiting client (64-bit in QNX 8, never an int)
   std::vector<std::int16_t> clip;  // the new clip, then the old one to free
   const char* err = nullptr;
 };
@@ -335,7 +335,9 @@ void apply_load() noexcept {
   iov_t iov[2];
   SETIOV(&iov[0], &head, sizeof head);
   SETIOV(&iov[1], &s, sizeof s);
-  (void)MsgReplyv(g_load.rcvid, EOK, iov, 2);  // a client that has gone needs no answer
+  if (MsgReplyv(g_load.rcvid, EOK, iov, 2) == -1) {
+    g.log.error("source reply failed errno=%d (the client has gone)", errno);
+  }
   g_load.rcvid = -1;
   g_load.stage.store(3, std::memory_order_release);
   sem_post(&g_load.wake);

@@ -378,7 +378,7 @@ void on_tick() noexcept {
 // that /po_dir names bind. Hints count only from the bound connection, only when fresh,
 // and at most four a second. A hint only lets core::step() raise sooner while our own DSP
 // already sees a candidate on the residual.
-void on_message(int rcvid, const proto::HintMsg& m, const _msg_info& info) noexcept {
+void on_message(rcvid_t rcvid, const proto::HintMsg& m, const _msg_info& info) noexcept {
   const std::int64_t now = po::qnx::now_ns();
   if (m.type == proto::kMsgHello) {
     const int listed = g.dir ? g.dir->classifier.pid.load(std::memory_order_acquire) : 0;
@@ -468,7 +468,7 @@ int main() {
   } buf;
   for (;;) {
     _msg_info info{};
-    const int rcvid = MsgReceive(g.ch.chid, &buf, sizeof buf, &info);
+    const rcvid_t rcvid = MsgReceive(g.ch.chid, &buf, sizeof buf, &info);  // 64-bit in QNX 8
     if (rcvid == -1) continue;
     if (rcvid == 0) {
       switch (buf.pulse.code) {
