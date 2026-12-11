@@ -1,0 +1,747 @@
+===== normal run 1 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=6217 blocks=79
+event seq=6217 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=6224 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=6232 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=6249 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=6251 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=6295 pattern=wail ref=OK ai=ON source=REPLAY listener=24891426 mic=24891427 pullover=24838166 classifier=24965157 tunes=24965156 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=773 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=6960 blocks=79
+event seq=6960 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=6967 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=6992 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=7038 pattern=wail ref=OK ai=ON source=MIXED listener=24891426 mic=24891427 pullover=24838166 classifier=24965157 tunes=24965156 hints=31 blocks=822 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=7046 blocks=79
+event seq=7046 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=7053 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=7083 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=7124 pattern=wail ref=LOST ai=ON source=REPLAY listener=24891426 mic=24891427 pullover=24838166 classifier=24965157 tunes=0 hints=38 blocks=908 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=normal run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=0 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=0 dropped=0
+
+===== normal run 2 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=7125 blocks=79
+event seq=7125 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=7132 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=7140 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=7157 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=7159 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=7203 pattern=wail ref=OK ai=ON source=REPLAY listener=25964574 mic=25964579 pullover=25911318 classifier=26038306 tunes=26038309 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=773 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=7870 blocks=79
+event seq=7870 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=7877 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=7907 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=7948 pattern=none ref=OK ai=ON source=MIXED listener=25964574 mic=25964579 pullover=25911318 classifier=26038306 tunes=26038309 hints=33 blocks=824 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=7957 blocks=79
+event seq=7957 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=7964 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=7988 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=7989 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=7994 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=8035 pattern=wail ref=LOST ai=ON source=REPLAY listener=25964574 mic=25964579 pullover=25911318 classifier=26038306 tunes=0 hints=40 blocks=911 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=normal run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=911 late=0 dropped=0
+
+===== normal run 3 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=8036 blocks=79
+event seq=8036 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=8043 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=8051 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=8068 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=8070 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=8114 pattern=none ref=OK ai=ON source=REPLAY listener=27140126 mic=27140131 pullover=27086870 classifier=27213858 tunes=27213861 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=773 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=8778 blocks=79
+event seq=8778 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=8785 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=8815 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=8856 pattern=none ref=OK ai=ON source=MIXED listener=27140126 mic=27140131 pullover=27086870 classifier=27213858 tunes=27213861 hints=31 blocks=821 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=8865 blocks=79
+event seq=8865 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=8872 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=8896 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=8897 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=8902 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=8943 pattern=wail ref=LOST ai=ON source=REPLAY listener=27140126 mic=27140131 pullover=27086870 classifier=27213858 tunes=0 hints=38 blocks=908 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=normal run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=0 dropped=0
+
+===== normal run 4 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=8944 blocks=79
+event seq=8944 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=8951 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=8959 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=8976 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=8978 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=9022 pattern=wail ref=OK ai=ON source=REPLAY listener=28213282 mic=28213283 pullover=28160022 classifier=28287006 tunes=28287013 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=765 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=9687 blocks=79
+event seq=9687 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=9694 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=9732 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=9765 pattern=none ref=OK ai=ON source=MIXED listener=28213282 mic=28213283 pullover=28160022 classifier=28287006 tunes=28287013 hints=33 blocks=822 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=9774 blocks=79
+event seq=9774 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=9781 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=9811 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=9852 pattern=wail ref=LOST ai=ON source=REPLAY listener=28213282 mic=28213283 pullover=28160022 classifier=28287006 tunes=0 hints=40 blocks=909 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=normal run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=13 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=909 late=0 dropped=0
+
+===== normal run 5 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=9853 blocks=79
+event seq=9853 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=9860 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=9868 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=9885 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=9887 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=9931 pattern=wail ref=OK ai=ON source=REPLAY listener=29286435 mic=29286430 pullover=29233174 classifier=29360164 tunes=29360165 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=763 read_failures=0 siren_raises=1
+watch state=SIREN block_state=SIREN mic_seq=10356 pattern=none ref=OK ai=ON source=MIXED listener=29286435 mic=29286430 pullover=29233174 classifier=29360164 tunes=29360165 hints=22 blocks=504 late=1 dropped=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=10596 blocks=79
+event seq=10596 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=10603 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=10641 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=10674 pattern=none ref=OK ai=ON source=MIXED listener=29286435 mic=29286430 pullover=29233174 classifier=29360164 tunes=29360165 hints=34 blocks=822 late=1 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=10682 blocks=79
+event seq=10682 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=10689 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=10719 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=10760 pattern=wail ref=LOST ai=ON source=REPLAY listener=29286435 mic=29286430 pullover=29233174 classifier=29360164 tunes=0 hints=40 blocks=908 late=1 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=normal run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=1 c3_hit=0 c3_early=0 c3_lead=13 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=1 dropped=0
+
+===== FLAT run 1 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=10761 blocks=79
+event seq=10761 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=10768 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=10776 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=10793 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=10795 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=10839 pattern=wail ref=OK ai=ON source=REPLAY listener=30359586 mic=30359587 pullover=30306326 classifier=30433317 tunes=30433316 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=774 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=11504 blocks=79
+event seq=11504 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=11511 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=11544 state=SIREN pattern=wail ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=11582 pattern=none ref=OK ai=ON source=MIXED listener=30359586 mic=30359587 pullover=30306326 classifier=30433317 tunes=30433316 hints=32 blocks=822 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=11592 blocks=79
+event seq=11592 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=11599 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=11622 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=11624 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=11629 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=11670 pattern=wail ref=LOST ai=ON source=REPLAY listener=30359586 mic=30359587 pullover=30306326 classifier=30433317 tunes=0 hints=39 blocks=910 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=10 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=FLAT run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=8 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=910 late=0 dropped=0
+
+===== FLAT run 2 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=11671 blocks=79
+event seq=11671 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=11678 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=11686 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=11703 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=11705 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=11749 pattern=wail ref=OK ai=ON source=REPLAY listener=31432734 mic=31432739 pullover=31379478 classifier=31506469 tunes=31506468 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=775 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=12415 blocks=79
+event seq=12415 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=12422 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=12457 state=SIREN pattern=wail ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=12493 pattern=none ref=OK ai=ON source=MIXED listener=31432734 mic=31432739 pullover=31379478 classifier=31506469 tunes=31506468 hints=29 blocks=823 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=12503 blocks=79
+event seq=12503 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=12510 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=12540 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=12581 pattern=wail ref=LOST ai=ON source=REPLAY listener=31432734 mic=31432739 pullover=31379478 classifier=31506469 tunes=0 hints=36 blocks=911 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=10 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=FLAT run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=911 late=0 dropped=0
+
+===== FLAT run 3 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=12582 blocks=79
+event seq=12582 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=12589 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=12597 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=12614 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=12616 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=12660 pattern=wail ref=OK ai=ON source=REPLAY listener=32505886 mic=32505891 pullover=32452630 classifier=32579621 tunes=32579620 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=772 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=13326 blocks=79
+event seq=13326 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=13333 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=13368 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=13404 pattern=none ref=OK ai=ON source=MIXED listener=32505886 mic=32505891 pullover=32452630 classifier=32579621 tunes=32579620 hints=34 blocks=823 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=13411 blocks=79
+event seq=13411 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=13418 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=13448 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=13489 pattern=wail ref=LOST ai=ON source=REPLAY listener=32505886 mic=32505891 pullover=32452630 classifier=32579621 tunes=0 hints=40 blocks=908 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=10 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=FLAT run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=908 late=0 dropped=0
+
+===== FLAT run 4 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=13490 blocks=79
+event seq=13490 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=13497 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=13505 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=13522 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=13524 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=13568 pattern=wail ref=OK ai=ON source=REPLAY listener=33579042 mic=33579043 pullover=33525782 classifier=33652766 tunes=33652773 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=773 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=14231 blocks=79
+event seq=14231 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=14238 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=14276 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=14309 pattern=none ref=OK ai=ON source=MIXED listener=33579042 mic=33579043 pullover=33525782 classifier=33652766 tunes=33652773 hints=31 blocks=820 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=14315 blocks=79
+event seq=14315 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=14322 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=14352 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=14393 pattern=wail ref=LOST ai=ON source=REPLAY listener=33579042 mic=33579043 pullover=33525782 classifier=33652766 tunes=0 hints=37 blocks=904 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=10 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=FLAT run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=13 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=904 late=0 dropped=0
+
+===== FLAT run 5 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=14394 blocks=79
+event seq=14394 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=14401 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=14409 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=14426 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=14428 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=14472 pattern=wail ref=OK ai=ON source=REPLAY listener=34754595 mic=34754594 pullover=34701334 classifier=34828325 tunes=34828324 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=757 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=15151 blocks=79
+event seq=15151 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=15158 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=15188 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=15229 pattern=none ref=OK ai=ON source=MIXED listener=34754595 mic=34754594 pullover=34701334 classifier=34828325 tunes=34828324 hints=32 blocks=836 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=15242 blocks=79
+event seq=15242 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=15249 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=15273 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=15274 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=15279 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=15320 pattern=wail ref=LOST ai=ON source=REPLAY listener=34754595 mic=34754594 pullover=34701334 classifier=34828325 tunes=0 hints=40 blocks=927 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=10 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=FLAT run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=927 late=0 dropped=0
+
+===== flag-only run 1 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=15321 blocks=79
+event seq=15321 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=15328 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=15336 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=15353 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=15355 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=15399 pattern=none ref=OK ai=ON source=REPLAY listener=35827747 mic=35827746 pullover=35774486 classifier=35901464 tunes=35901477 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=758 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=16069 blocks=79
+event seq=16069 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=16076 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=16111 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=16147 pattern=none ref=OK ai=ON source=MIXED listener=35827747 mic=35827746 pullover=35774486 classifier=35901464 tunes=35901477 hints=31 blocks=827 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=16187 blocks=79
+event seq=16187 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=16194 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=16224 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=16265 pattern=wail ref=LOST ai=ON source=REPLAY listener=35827747 mic=35827746 pullover=35774486 classifier=35901464 tunes=0 hints=39 blocks=945 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=flag-only run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=945 late=0 dropped=0
+
+===== flag-only run 2 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=16266 blocks=79
+event seq=16266 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=16273 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=16281 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=16298 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=16300 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=16344 pattern=none ref=OK ai=ON source=REPLAY listener=36917282 mic=36917283 pullover=36855830 classifier=36991012 tunes=37003285 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=776 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=17009 blocks=79
+event seq=17009 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=17016 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=17046 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=17087 pattern=wail ref=OK ai=ON source=MIXED listener=36917282 mic=36917283 pullover=36855830 classifier=36991012 tunes=37003285 hints=29 blocks=822 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=17097 blocks=79
+event seq=17097 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=17104 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=17134 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=17175 pattern=wail ref=LOST ai=ON source=REPLAY listener=36917282 mic=36917283 pullover=36855830 classifier=36991012 tunes=0 hints=37 blocks=910 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=flag-only run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=910 late=0 dropped=0
+
+===== flag-only run 3 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=17176 blocks=79
+event seq=17176 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=17183 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=17191 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=17208 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=17210 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=17254 pattern=none ref=OK ai=ON source=REPLAY listener=37990435 mic=37990434 pullover=37937174 classifier=38064158 tunes=38064165 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=767 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=17925 blocks=79
+event seq=17925 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=17932 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=17962 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=18003 pattern=none ref=OK ai=ON source=MIXED listener=37990435 mic=37990434 pullover=37937174 classifier=38064158 tunes=38064165 hints=32 blocks=828 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=18014 blocks=79
+event seq=18014 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=18021 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=18051 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=18092 pattern=wail ref=LOST ai=ON source=REPLAY listener=37990435 mic=37990434 pullover=37937174 classifier=38064158 tunes=0 hints=39 blocks=917 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=flag-only run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=917 late=0 dropped=0
+
+===== flag-only run 4 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=18093 blocks=79
+event seq=18093 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=18100 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=18108 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=18125 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=18127 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=18171 pattern=wail ref=OK ai=ON source=REPLAY listener=39063587 mic=39063586 pullover=39010326 classifier=39137317 tunes=39137316 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=772 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=18838 blocks=79
+event seq=18838 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=18845 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=18875 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=18916 pattern=wail ref=OK ai=ON source=MIXED listener=39063587 mic=39063586 pullover=39010326 classifier=39137317 tunes=39137316 hints=35 blocks=824 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=18927 blocks=79
+event seq=18927 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=18934 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=18964 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=19005 pattern=wail ref=LOST ai=ON source=REPLAY listener=39063587 mic=39063586 pullover=39010326 classifier=39137317 tunes=0 hints=42 blocks=913 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=flag-only run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=913 late=0 dropped=0
+
+===== flag-only run 5 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=19006 blocks=79
+event seq=19006 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=19013 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=19021 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=19038 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=19040 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=19084 pattern=wail ref=OK ai=ON source=REPLAY listener=40136739 mic=40136738 pullover=40083478 classifier=40210468 tunes=40210469 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=774 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=19749 blocks=79
+event seq=19749 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=19756 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=19791 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=19827 pattern=yelp ref=OK ai=ON source=MIXED listener=40136739 mic=40136738 pullover=40083478 classifier=40210468 tunes=40210469 hints=30 blocks=822 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=19834 blocks=79
+event seq=19834 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=19841 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=19865 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=19866 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=19871 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=19912 pattern=wail ref=LOST ai=ON source=REPLAY listener=40136739 mic=40136738 pullover=40083478 classifier=40210468 tunes=0 hints=37 blocks=907 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=flag-only run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=0 c3_early=0 c3_lead=10 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=1 blocks=907 late=0 dropped=0
+
+===== REFGATE=0 run 1 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=19913 blocks=79
+event seq=19913 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=19920 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=19928 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=19945 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=19950 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=19991 pattern=wail ref=NONE ai=ON source=REPLAY listener=41209891 mic=41209890 pullover=41156630 classifier=41283614 tunes=0 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=739 read_failures=0 siren_raises=2
+watch state=SIREN block_state=SIREN mic_seq=20336 pattern=none ref=NONE ai=ON source=MIXED listener=41209891 mic=41209890 pullover=41156630 classifier=41283614 tunes=0 hints=20 blocks=424 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=20465 pattern=wail ref=NONE ai=ON source=MIXED listener=41209891 mic=41209890 pullover=41156630 classifier=41283614 tunes=0 hints=22 blocks=553 late=0 dropped=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=20661 blocks=79
+event seq=20661 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=20668 state=LISTENING pattern=none ref=NONE source=MIXED
+event seq=20696 state=SIREN pattern=yelp ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=20739 pattern=none ref=NONE ai=ON source=MIXED listener=41209891 mic=41209890 pullover=41156630 classifier=41283614 tunes=0 hints=33 blocks=827 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=20755 blocks=79
+event seq=20755 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=20762 state=LISTENING pattern=none ref=NONE source=MIXED
+event seq=20792 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=20833 pattern=wail ref=NONE ai=ON source=REPLAY listener=41209891 mic=41209890 pullover=41156630 classifier=41283614 tunes=0 hints=40 blocks=921 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=REFGATE=0 run=1 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=1 c3_early=0 c3_lead=3 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=921 late=0 dropped=0
+
+===== REFGATE=0 run 2 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=20834 blocks=79
+event seq=20834 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=20841 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=20849 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=20866 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=20871 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=20912 pattern=wail ref=NONE ai=ON source=REPLAY listener=42283042 mic=42283043 pullover=42229782 classifier=42356772 tunes=0 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=755 read_failures=0 siren_raises=2
+watch state=SIREN block_state=SIREN mic_seq=21255 pattern=none ref=NONE ai=ON source=MIXED listener=42283042 mic=42283043 pullover=42229782 classifier=42356772 tunes=0 hints=19 blocks=422 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=21384 pattern=wail ref=NONE ai=ON source=MIXED listener=42283042 mic=42283043 pullover=42229782 classifier=42356772 tunes=0 hints=20 blocks=551 late=0 dropped=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=21606 blocks=79
+event seq=21606 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=21613 state=LISTENING pattern=none ref=NONE source=MIXED
+replay final state=LISTENING block_state=LISTENING mic_seq=21685 pattern=none ref=NONE ai=ON source=MIXED listener=42283042 mic=42283043 pullover=42229782 classifier=42356772 tunes=0 hints=31 blocks=852 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=21759 blocks=79
+event seq=21759 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=21766 state=LISTENING pattern=none ref=NONE source=MIXED
+event seq=21796 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=21837 pattern=wail ref=NONE ai=ON source=REPLAY listener=42283042 mic=42283043 pullover=42229782 classifier=42356772 tunes=0 hints=45 blocks=1004 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=REFGATE=0 run=2 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=none c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=1004 late=0 dropped=0
+
+===== REFGATE=0 run 3 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=21838 blocks=79
+event seq=21838 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=21845 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=21853 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=21870 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=21875 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=21916 pattern=wail ref=NONE ai=ON source=REPLAY listener=43458595 mic=43458594 pullover=43405334 classifier=43532318 tunes=0 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=771 read_failures=0 siren_raises=2
+watch state=SIREN block_state=SIREN mic_seq=22270 pattern=none ref=NONE ai=ON source=MIXED listener=43458595 mic=43458594 pullover=43405334 classifier=43532318 tunes=0 hints=20 blocks=433 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=22392 pattern=wail ref=NONE ai=ON source=MIXED listener=43458595 mic=43458594 pullover=43405334 classifier=43532318 tunes=0 hints=22 blocks=555 late=0 dropped=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=22584 blocks=79
+event seq=22584 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=22591 state=LISTENING pattern=none ref=NONE source=MIXED
+event seq=22640 state=SIREN pattern=wail ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=22662 pattern=none ref=NONE ai=ON source=MIXED listener=43458595 mic=43458594 pullover=43405334 classifier=43532318 tunes=0 hints=33 blocks=825 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=22673 blocks=79
+event seq=22673 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=22680 state=LISTENING pattern=none ref=NONE source=MIXED
+event seq=22704 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=22705 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=22710 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=22751 pattern=wail ref=NONE ai=ON source=REPLAY listener=43458595 mic=43458594 pullover=43405334 classifier=43532318 tunes=0 hints=41 blocks=914 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=REFGATE=0 run=3 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=24 c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=914 late=0 dropped=0
+
+===== REFGATE=0 run 4 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=22752 blocks=79
+event seq=22752 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=22759 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=22767 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=22784 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=22789 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=22830 pattern=wail ref=NONE ai=ON source=REPLAY listener=44531747 mic=44531746 pullover=44478486 classifier=44605476 tunes=0 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=770 read_failures=0 siren_raises=2
+watch state=SIREN block_state=SIREN mic_seq=23190 pattern=none ref=NONE ai=ON source=MIXED listener=44531747 mic=44531746 pullover=44478486 classifier=44605476 tunes=0 hints=20 blocks=439 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=23319 pattern=wail ref=NONE ai=ON source=MIXED listener=44531747 mic=44531746 pullover=44478486 classifier=44605476 tunes=0 hints=20 blocks=568 late=0 dropped=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=23497 blocks=79
+event seq=23497 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=23504 state=LISTENING pattern=none ref=NONE source=MIXED
+replay final state=LISTENING block_state=LISTENING mic_seq=23575 pattern=none ref=NONE ai=ON source=MIXED listener=44531747 mic=44531746 pullover=44478486 classifier=44605476 tunes=0 hints=31 blocks=824 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=23589 blocks=79
+event seq=23589 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=23597 state=LISTENING pattern=none ref=NONE source=MIXED
+event seq=23626 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=23667 pattern=wail ref=NONE ai=ON source=REPLAY listener=44531747 mic=44531746 pullover=44478486 classifier=44605476 tunes=0 hints=38 blocks=916 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=REFGATE=0 run=4 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=none c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=916 late=0 dropped=0
+
+===== REFGATE=0 run 5 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=23668 blocks=79
+event seq=23668 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=23675 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=23683 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=23700 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=23705 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=23746 pattern=wail ref=NONE ai=ON source=REPLAY listener=45604899 mic=45604898 pullover=45551638 classifier=45678622 tunes=0 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=756 read_failures=0 siren_raises=2
+watch state=SIREN block_state=SIREN mic_seq=24093 pattern=none ref=NONE ai=ON source=MIXED listener=45604899 mic=45604898 pullover=45551638 classifier=45678622 tunes=0 hints=21 blocks=426 late=0 dropped=0
+watch state=SIREN block_state=SIREN mic_seq=24222 pattern=wail ref=NONE ai=ON source=MIXED listener=45604899 mic=45604898 pullover=45551638 classifier=45678622 tunes=0 hints=23 blocks=555 late=0 dropped=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=24412 blocks=79
+event seq=24412 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=24419 state=LISTENING pattern=none ref=NONE source=MIXED
+replay final state=LISTENING block_state=LISTENING mic_seq=24490 pattern=none ref=NONE ai=ON source=MIXED listener=45604899 mic=45604898 pullover=45551638 classifier=45678622 tunes=0 hints=33 blocks=823 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+== case 4
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=24499 blocks=79
+event seq=24499 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=24506 state=LISTENING pattern=none ref=NONE source=MIXED
+event seq=24529 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=24531 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=24536 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=24577 pattern=wail ref=NONE ai=ON source=REPLAY listener=45604899 mic=45604898 pullover=45551638 classifier=45678622 tunes=0 hints=39 blocks=910 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=REFGATE=0 run=5 c1_hit=1 c1_early=0 c1_lead=5 c2_false_alarms=2 c3_hit=0 c3_early=0 c3_lead=none c4_hit=1 c4_early=0 c4_lead=5 c4_ref_lost=0 blocks=910 late=0 dropped=0
+
+===== stereo-kill run 1 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=24578 blocks=79
+event seq=24578 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=24585 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=24593 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=24610 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=24612 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=24656 pattern=wail ref=OK ai=ON source=REPLAY listener=46678050 mic=46678051 pullover=46624790 classifier=46751780 tunes=46751781 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=762 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=25320 blocks=79
+event seq=25320 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=25327 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=25335 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=25352 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=25357 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=25398 pattern=wail ref=LOST ai=ON source=REPLAY listener=46678050 mic=46678051 pullover=46624790 classifier=46751780 tunes=0 hints=34 blocks=821 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=stereo-kill run=1 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=821 late=0 dropped=0
+
+===== stereo-kill run 2 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=25399 blocks=79
+event seq=25399 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=25406 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=25414 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=25431 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=25433 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=25477 pattern=wail ref=OK ai=ON source=REPLAY listener=47661090 mic=47661091 pullover=47607830 classifier=47734821 tunes=47734820 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=776 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=26142 blocks=79
+event seq=26142 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=26149 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=26157 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=26174 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=26179 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=26220 pattern=wail ref=LOST ai=ON source=REPLAY listener=47661090 mic=47661091 pullover=47607830 classifier=47734821 tunes=0 hints=35 blocks=822 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=stereo-kill run=2 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=822 late=0 dropped=0
+
+===== stereo-kill run 3 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=26221 blocks=79
+event seq=26221 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=26228 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=26236 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=26253 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=26255 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=26299 pattern=wail ref=OK ai=ON source=REPLAY listener=48644130 mic=48644131 pullover=48590870 classifier=48717861 tunes=48717860 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=771 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=26966 blocks=79
+event seq=26966 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=26973 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=26981 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=26998 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=27003 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=27044 pattern=wail ref=LOST ai=ON source=REPLAY listener=48644130 mic=48644131 pullover=48590870 classifier=48717861 tunes=0 hints=33 blocks=824 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=stereo-kill run=3 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=824 late=0 dropped=0
+
+===== stereo-kill run 4 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=27045 blocks=79
+event seq=27045 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=27052 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=27060 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=27077 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=27079 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=27123 pattern=none ref=OK ai=ON source=REPLAY listener=49729566 mic=49729571 pullover=49676310 classifier=49803298 tunes=49803301 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=776 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=27789 blocks=79
+event seq=27789 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=27796 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=27804 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=27821 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=27826 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=27867 pattern=wail ref=LOST ai=ON source=REPLAY listener=49729566 mic=49729571 pullover=49676310 classifier=49803298 tunes=0 hints=35 blocks=823 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=stereo-kill run=4 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=823 late=0 dropped=0
+
+===== stereo-kill run 5 rc=0
+== case 1
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY first_seq=27868 blocks=79
+event seq=27868 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=27875 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=27883 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=27900 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=27902 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=27946 pattern=wail ref=OK ai=ON source=REPLAY listener=50712611 mic=50712610 pullover=50659350 classifier=50786334 tunes=50786341 hints=8 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== case 2
+watch done samples=770 read_failures=0 siren_raises=0
+== case 3
+replay /tmp/po/prereg/siren-lead.wav source=REPLAY+MIXED first_seq=28612 blocks=79
+event seq=28612 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=28619 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=28627 state=NO_SOUND pattern=none ref=LOST source=REPLAY
+event seq=28644 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=28649 state=SIREN pattern=yelp ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=28690 pattern=wail ref=LOST ai=ON source=REPLAY listener=50712611 mic=50712610 pullover=50659350 classifier=50786334 tunes=0 hints=33 blocks=823 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+== floodgen
+po_floodgen threads=4 priority=30 busy_ms=6 idle_ms=4 seconds=100
+RESULT cond=stereo-kill run=5 c1_hit=1 c1_early=0 c1_lead=2 c2_false_alarms=0 c3_hit=1 c3_early=0 c3_lead=5 c4_hit=n/a c4_early=n/a c4_lead=n/a c4_ref_lost=n/a blocks=823 late=0 dropped=0
+
