@@ -82,14 +82,8 @@ iofunc_attr_t g_attr;
 void notify_listener(std::uint64_t seq) noexcept {
   if (!g.dir) {
     int e = 0;
-    unsigned owner = ~0u;
-    g.dir = po::qnx::open_dir(false, e, &owner);
+    g.dir = po::qnx::open_dir(false, e);  // refuses a /po_dir root did not write
     if (!g.dir) return;
-    if (owner != proto::kWarnUid && owner != 0) {  // not written by the listener: ignore it
-      po::qnx::close_dir(g.dir);
-      g.dir = nullptr;
-      return;
-    }
   }
   const int pid = g.dir->listener.pid.load(std::memory_order_acquire);
   const int chid = g.dir->listener.chid.load(std::memory_order_acquire);

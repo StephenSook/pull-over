@@ -12,7 +12,7 @@
 //
 // REFGATE=0 turns the residual gate off (detection on the raw microphone only).
 //
-// Starts as root: creates /po_dir owned by the warning-path uid, then drops to that uid.
+// Starts as root: opens the root-owned /po_dir for writing, then drops to the warning-path uid.
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/refwin.h"
@@ -217,8 +217,9 @@ int main() {
   }
   dir->listener.chid.store(g.ch.chid, std::memory_order_relaxed);
   dir->listener.pid.store(getpid(), std::memory_order_release);
-  // Started as root so /po_dir is owned by the warning-path uid (pullover trusts only that
-  // owner). Now become that uid, the same as mic's, and lock the dangerous abilities.
+  // Started as root: /po_dir is writable only by root, and this mapping stays writable after
+  // the drop. Now become the warning-path uid, the same as mic's, and lock the dangerous
+  // abilities.
   const int dr = po::qnx::drop_privileges(proto::kWarnUid, nullptr, "/dev/listener_probe", g.log);
   if (dr != 0) {
     g.log.error("privilege drop failed rc=%d", dr);

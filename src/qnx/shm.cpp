@@ -67,36 +67,33 @@ void close_ring(const proto::Ring* r) noexcept {
   if (r) munmap(const_cast<proto::Ring*>(r), sizeof(proto::Ring));
 }
 
-proto::Dir* open_dir(bool writable, int& err, unsigned* owner) noexcept {
-  int fd = shm_open(proto::kDir, writable ? (O_RDWR | O_CREAT) : O_RDONLY, 0644);
-  struct stat st {};
-  if (fd != -1) fstat(fd, &st);
-  if (writable && fd != -1 && st.st_uid != 0 && st.st_uid != proto::kWarnUid) {
-    // Someone else made the name first: replace it with our own object.
-    close(fd);
-    shm_unlink(proto::kDir);
-    fd = shm_open(proto::kDir, O_RDWR | O_CREAT | O_EXCL, 0644);
-    st = {};
-  }
+proto::Dir* open_dir(bool writable, int& err, unsigned* owner, unsigned* mode) noexcept {
+  // Only root can write /po_dir (owner root, mode 0644). The listener opens it for writing
+  // while it is still root and keeps the mapping after it drops to its own uid. A /po_dir
+  // owned by anyone else, or writable by group or others, is refused, never replaced.
+  const int fd = shm_open(proto::kDir, writable ? (O_RDWR | O_CREAT) : O_RDONLY, 0644);
   if (fd == -1) {
     err = errno;
     return nullptr;
   }
-  if (writable) {
-    if (geteuid() == 0 && fchown(fd, proto::kWarnUid, proto::kWarnUid) == -1) {
-      err = errno;
-      close(fd);
-      return nullptr;
-    }
-    fchmod(fd, 0644);
-    fstat(fd, &st);
-    if (st.st_size < static_cast<off_t>(sizeof(proto::Dir)) && ftruncate(fd, sizeof(proto::Dir)) == -1) {
-      err = errno;
-      close(fd);
-      return nullptr;
-    }
+  struct stat st {};
+  if (fstat(fd, &st) == -1) {
+    err = errno;
+    close(fd);
+    return nullptr;
   }
-  if (owner) *owner = st.st_uid;
+  if (owner) *owner = static_cast<unsigned>(st.st_uid);
+  if (mode) *mode = static_cast<unsigned>(st.st_mode & 07777);
+  if (st.st_uid != 0 || (st.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+    err = EPERM;
+    close(fd);
+    return nullptr;
+  }
+  if (writable && st.st_size < static_cast<off_t>(sizeof(proto::Dir)) && ftruncate(fd, sizeof(proto::Dir)) == -1) {
+    err = errno;
+    close(fd);
+    return nullptr;
+  }
   void* p = mmap(nullptr, sizeof(proto::Dir), writable ? (PROT_READ | PROT_WRITE) : PROT_READ, MAP_SHARED, fd, 0);
   err = p == MAP_FAILED ? errno : 0;
   close(fd);

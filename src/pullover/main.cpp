@@ -8,11 +8,12 @@
 //
 // Who may write: /dev/pullover is owned by the warning-path uid (1001) with mode 0644, so
 // only that uid and root can open it for writing. Among those, PO_UPDATE is accepted only
-// from the listener: the pid the listener published in /po_dir (an object owned by the
-// warning-path uid), or, before /po_dir exists, the first writer OCB. That binding holds
-// until procmgr reports the bound pid dead; then the state is RESTARTING until the new
-// listener writes. Anything else gets EPERM, the state does not change, and slog2 names
-// the refused pid.
+// from the pid listed in /po_dir, an object only root can write (the listener fills it in
+// while it is still root). With no trusted /po_dir, or no pid in it, every update is
+// refused and the state stays INCONCLUSIVE (fail closed). The binding holds until procmgr
+// reports the bound pid dead; then the state is RESTARTING until the listener /po_dir
+// names writes. Anything else gets EPERM, the state does not change, and slog2 names the
+// refused pid.
 //
 // Starts as root only to attach /dev/pullover and register for death notices, then
 // becomes its own uid (1002) and locks its abilities. The state is never blank: before
@@ -46,9 +47,8 @@ struct Pullover {
   std::int64_t last_update_ns = 0;
   // The writer binding (see the header comment).
   int bound_pid = 0;
-  bool bound_by_dir = false;
-  iofunc_ocb_t* bound_ocb = nullptr;
   bool restarting = false;
+  unsigned dir_warned_owner = ~0u;
   int dead_listener = 0;
   // Refusal logging: one line per new refused pid, then at most one a second.
   int refused_pid = 0;
@@ -72,41 +72,49 @@ unsigned decide(std::int64_t now) noexcept {
   return g.last.state;
 }
 
-// The listener pid published in /po_dir, or 0 if there is none we trust.
+// The listener pid in /po_dir, or 0 when /po_dir is missing, untrusted or empty.
 int published_listener() noexcept {
   int e = 0;
-  unsigned owner = ~0u;
-  const po::proto::Dir* d = po::qnx::open_dir(false, e, &owner);
-  if (!d) return 0;
-  int pid = 0;
-  if (d->magic == po::proto::kDirMagic && (owner == po::proto::kWarnUid || owner == 0)) {
-    pid = d->listener.pid.load(std::memory_order_acquire);
-  } else {
-    g.log.error("ignoring /po_dir: owner uid %u is not the warning path's", owner);
+  unsigned owner = ~0u, mode = 0;
+  const po::proto::Dir* d = po::qnx::open_dir(false, e, &owner, &mode);
+  if (!d) {
+    if (e == EPERM && owner != g.dir_warned_owner) {
+      g.log.error("ALERT /po_dir is owned by uid %u mode %o, not root-only: no writer will be accepted", owner,
+                  mode);
+      g.dir_warned_owner = owner;
+    }
+    return 0;
   }
+  const int pid = d->magic == po::proto::kDirMagic ? d->listener.pid.load(std::memory_order_acquire) : 0;
   po::qnx::close_dir(d);
   return pid;
 }
 
-// True when this PO_UPDATE may change the state; binds the listener on first contact.
-bool accept_writer(int pid, iofunc_ocb_t* ocb, std::int64_t now) noexcept {
+// True when this PO_UPDATE may change the state. Binds the listener when the writer is the
+// pid /po_dir names; never binds anything else.
+bool accept_writer(int pid, std::int64_t now) noexcept {
+  int listed = 0;
   if (g.bound_pid == 0) {
-    const int listed = published_listener();
-    if (listed > 0 ? pid == listed : true) {
+    listed = published_listener();
+    if (listed > 0 && pid == listed) {
       g.bound_pid = pid;
-      g.bound_by_dir = listed > 0;
-      g.bound_ocb = ocb;
       g.restarting = false;
-      g.log.info("writer bound: listener pid=%d (%s)", pid, g.bound_by_dir ? "matches /po_dir" : "first writer");
+      g.log.info("writer bound: listener pid=%d (matches /po_dir)", pid);
       return true;
     }
-  } else if (pid == g.bound_pid && (g.bound_by_dir || ocb == g.bound_ocb)) {
+  } else if (pid == g.bound_pid) {
     return true;
   }
   ++g.refused;
   if (pid != g.refused_pid || now - g.refused_logged_ns >= 1'000'000'000) {
-    g.log.error("refused PO_UPDATE from pid=%d: not the listener (bound pid=%d); state unchanged, %llu refused so far",
-                pid, g.bound_pid, static_cast<unsigned long long>(g.refused));
+    if (g.bound_pid != 0) {
+      g.log.error("refused PO_UPDATE from pid=%d: not the bound listener pid=%d; state unchanged, %llu refused so far",
+                  pid, g.bound_pid, static_cast<unsigned long long>(g.refused));
+    } else {
+      g.log.error("refused PO_UPDATE from pid=%d: no trusted /po_dir names it (lists pid=%d); state unchanged, %llu "
+                  "refused so far",
+                  pid, listed, static_cast<unsigned long long>(g.refused));
+    }
     g.refused_pid = pid;
     g.refused_logged_ns = now;
   }
@@ -184,7 +192,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     StateUpdate u;
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
-    if (!accept_writer(ctp->info.pid, ocb, now)) return EPERM;
+    if (!accept_writer(ctp->info.pid, now)) return EPERM;
     g.last = u;
     g.have_update = true;
     g.last_update_ns = now;
@@ -226,7 +234,6 @@ int on_death(message_context_t* ctp, int, unsigned, void*) {
     g.log.info("listener pid=%d died: RESTARTING until a new listener writes", pid);
     g.dead_listener = pid;
     g.bound_pid = 0;
-    g.bound_ocb = nullptr;
     g.restarting = true;
     refresh(now);
   }

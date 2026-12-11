@@ -76,8 +76,9 @@ inline bool ring_read(const Ring& r, std::uint64_t seq, core::Block& out, std::u
 
 // ---- Identities ------------------------------------------------------------------------
 // mic and listener run as the warning-path uid. Only that uid (and root) may open
-// /dev/pullover for writing, and only the listener's pid is accepted as its writer. mic and
-// listener share the uid because a pulse across uids is refused (spike S0 probe 1).
+// /dev/pullover for writing, and only the pid listed in /po_dir (writable by root alone) is
+// accepted as its writer. mic and listener share the uid because a pulse across uids is
+// refused (spike S0 probe 1).
 // pullover runs as its own uid; bridge, classifier and tunes as the ordinary user 1000.
 inline constexpr unsigned kWarnUid = 1001;
 inline constexpr unsigned kStateUid = 1002;

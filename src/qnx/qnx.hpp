@@ -77,10 +77,10 @@ proto::Ring* create_ring(const char* name, int& err) noexcept;
 // A reader maps an existing ring read-only. Null with err = ENOENT if it does not exist yet.
 const proto::Ring* open_ring(const char* name, int& err) noexcept;
 void close_ring(const proto::Ring* r) noexcept;
-// The small /po_dir table. The listener creates it (as root, then owned by the warning-path
-// uid, mode 0644); mic and pullover map it read-only. A read-only open reports the
-// object's owner in *owner, so a reader can refuse a directory nobody trusted wrote.
-proto::Dir* open_dir(bool writable, int& err, unsigned* owner = nullptr) noexcept;
+// The small /po_dir table: owner root, mode 0644. The listener opens it for writing while
+// still root; mic and pullover map it read-only. Any other owner, or group or other write
+// permission, is refused with err = EPERM (the object's owner and mode are reported).
+proto::Dir* open_dir(bool writable, int& err, unsigned* owner = nullptr, unsigned* mode = nullptr) noexcept;
 void close_dir(const proto::Dir* d) noexcept;
 
 // ---- slog2.cpp -------------------------------------------------------------------------
