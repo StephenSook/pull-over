@@ -62,6 +62,8 @@ fi
 sudo -n $P source wav $C/song.wav --loop > /dev/null
 sleep 3
 
+tp=$(po_pid tunes)
+echo "tunes pid=$tp"
 echo "== before: what the stereo plays (32 blocks)"
 $B/po_refmon 32 > $L/refmon-before.txt
 cat $L/refmon-before.txt
@@ -88,8 +90,9 @@ cat $L/refmon-after.txt
 silent=$(grep '^refmon' $L/refmon-after.txt | field silent)
 [ "${silent:-0}" -ge 40 ] && pass "the music stopped: silent blocks=$silent of 48" || \
     fail "the music did not stop: silent blocks=${silent:-none} of 48"
-grep -q "media: a read failed" $L/tunes.log 2>/dev/null || sudo -n slog2info -b tunes 2>/dev/null | grep -q "media: a read failed"
-[ $? -eq 0 ] && pass "the stereo reported its media read failed" || fail "the stereo did not report a failed media read"
+# Only this tunes' own lines (buffer tunes.<pid>): the slog2 buffers of earlier runs stay.
+sudo -n slog2info -b tunes 2>/dev/null | grep "tunes\.$tp " | grep -q "media: a read failed" && \
+    pass "this stereo (pid $tp) reported its media read failed" || fail "this stereo (pid $tp) did not report a failed media read"
 
 s1=$($P status)
 echo "$s1"
@@ -129,7 +132,7 @@ else
 fi
 
 echo "== the stereo's own log (no times)"
-sudo -n slog2info -b tunes 2>/dev/null | sed -E 's/^([A-Z][a-z][a-z] +[0-9]+ +)?[0-9:.]+ +//' | \
+sudo -n slog2info -b tunes 2>/dev/null | grep "tunes\.$tp " | sed -E 's/^([A-Z][a-z][a-z] +[0-9]+ +)?[0-9:.]+ +//' | \
     grep -E "tunes pid=|playing|media:" | tail -6
 echo "PO_Q2_MEDIA mode=$mode failed_checks=$bad"
 [ $bad -eq 0 ]
