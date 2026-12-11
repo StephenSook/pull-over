@@ -1,0 +1,35 @@
+{
+  "song": "alarm-drop",
+  "generated": "2026-12-10, Suno V6 through the kie.ai API (ml/DATA-CARD.md section 3)",
+  "request": {
+    "model": "ai-music-api/generate",
+    "input": {
+      "instrumental": true,
+      "custom_mode": true,
+      "model": "V6",
+      "style": "EDM festival, big room, wailing siren synth lead, big drops",
+      "title": "Alarm Drop"
+    }
+  },
+  "service_model": "chirp-hawk",
+  "takes": [
+    {
+      "title": "Alarm Drop",
+      "model_name": "chirp-hawk",
+      "duration_s": 198.68,
+      "tags": "EDM festival, big room, wailing siren synth lead, big drops"
+    },
+    {
+      "title": "Alarm Drop",
+      "model_name": "chirp-hawk",
+      "duration_s": 192.0,
+      "tags": "EDM festival, big room, wailing siren synth lead, big drops"
+    }
+  ],
+  "files": {
+    "take1.mp3": "65e2ded4e5da38294651dc0cdf631a6ccc5dd8ec80583b20758630c1422a66e7",
+    "alarm-drop_take1.wav": "10ca88869da78be6b383ba28dde1ea45054533a1659bd1f8ae8786402316088c",
+    "take2.mp3": "0b94842962601445f94af89cafdf15fd23ec34e2816b7e3ade47a58cc4ab563f",
+    "alarm-drop_take2.wav": "3fbb7056d347eafb0afdfe931ed8e8e778a005b761a4f04ffef498b9ccd14304"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "song": "windows-down",
+  "generated": "2026-12-10, Suno V6 through the kie.ai API (ml/DATA-CARD.md section 3)",
+  "request": {
+    "model": "ai-music-api/generate",
+    "input": {
+      "instrumental": false,
+      "custom_mode": true,
+      "model": "V6",
+      "style": "upbeat summer pop, female vocals, radio",
+      "title": "Windows Down",
+      "lyrics": "[Verse]\nSun on the dashboard, nowhere to be\nWindows rolled down, just you and me\n[Chorus]\nTurn it up, turn it up, let the city go by\nWindows down, we are learning to fly"
+    }
+  },
+  "service_model": "chirp-hawk",
+  "takes": [
+    {
+      "title": "Windows Down",
+      "model_name": "chirp-hawk",
+      "duration_s": 25.12,
+      "tags": "upbeat summer pop, female vocals, radio"
+    },
+    {
+      "title": "Windows Down",
+      "model_name": "chirp-hawk",
+      "duration_s": 26.64,
+      "tags": "upbeat summer pop, female vocals, radio"
+    }
+  ],
+  "files": {
+    "take1.mp3": "c44c2d65e757020dc4c6311c6609daf0afaa67add467acc17ebb7ae4b101796e",
+    "windows-down_take1.wav": "e416676867e635604480fb70ca1d7721148b77170a36dba45dc6be406dfa95ea",
+    "take2.mp3": "0dffb1363131bbbebc151ae464db478588d9f7fdcf64b331630c275d85cafd29",
+    "windows-down_take2.wav": "fd7546e4cc44b7ad7924de9426bc5003648029dc720b452755f93d74347d5198"
+  }
+}

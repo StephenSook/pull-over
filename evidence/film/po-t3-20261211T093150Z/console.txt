@@ -1,0 +1,11 @@
+$ sudo -n pidin -p mic -F '%a %b %N %U %p' | head -1; for n in mic listener pullover bridge classifier tunes pogate; do sudo -n pidin -p $n -F '%a %b %N %U %p' | tail -n +2; done
+     pid tid name                      uid prio
+   94226   1 mic                      1001  70f
+   94226   2 mic                      1001  40f
+   94226   3 mic                      1001  15f
+   90132   1 listener                 1001  69f
+   90131   1 pullover                 1002  68f
+ 1626135   1 bridge                   1000  35f
+   94229   1 classifier               1000  20f
+   94230   1 tunes                    1000  12f
+   94232   1 pogate                   1000  40r

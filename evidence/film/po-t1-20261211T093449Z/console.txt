@@ -1,0 +1,29 @@
+$ uname -a
+QNX qnxqemu 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+$ sudo -n pidin -p listener -F '%a %b %N %U %p'
+     pid tid name                      uid prio
+   90132   1 listener                 1001  69f
+$ sudo -n /proc/boot/pullctl source none --mix
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0
+$ sudo -n /proc/boot/pullctl replay /tmp/po/clips/under-music.wav
+replay /tmp/po/clips/under-music.wav source=REPLAY first_seq=104 blocks=47
+event seq=104 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=111 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=126 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=141 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=149 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=150 pattern=none ref=OK ai=ON source=REPLAY listener=90132 mic=94226 pullover=90131 classifier=94229 tunes=94230 hints=8 blocks=149 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+$ t=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' '); echo tunes=$t; sudo -n kill -9 $t
+tunes=94230
+$ sudo -n pidin -p tunes
+     pid tid name                         prio STATE          Blocked                     
+$ sudo -n /proc/boot/pullctl replay /tmp/po/clips/under-music.wav
+replay /tmp/po/clips/under-music.wav source=REPLAY first_seq=151 blocks=47
+event seq=151 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=158 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=175 state=SIREN pattern=wail ref=LOST source=REPLAY
+event seq=188 state=CLEARING pattern=none ref=LOST source=REPLAY
+event seq=196 state=SIREN pattern=none ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=197 pattern=none ref=LOST ai=ON source=REPLAY listener=90132 mic=94226 pullover=90131 classifier=94229 tunes=0 hints=12 blocks=196 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0

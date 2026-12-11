@@ -1,0 +1,30 @@
+$ uname -a
+QNX qnxqemu 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+$ sudo -n pidin -p listener -F '%a %b %N %U %p'
+     pid tid name                      uid prio
+   90132   1 listener                 1001  69f
+$ sudo -n /proc/boot/pullctl source none --mix
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0
+$ sudo -n /proc/boot/pullctl replay /tmp/po/clips/under-music.wav
+replay /tmp/po/clips/under-music.wav source=REPLAY first_seq=105 blocks=47
+event seq=105 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=112 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=122 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=142 state=CLEARING pattern=none ref=OK source=REPLAY
+replay final state=CLEARING block_state=CLEARING mic_seq=151 pattern=none ref=OK ai=ON source=REPLAY listener=90132 mic=94227 pullover=90130 classifier=94229 tunes=94230 hints=4 blocks=150 late=0 dropped=0
+replay verdict expect=- final=CLEARING rc=0
+$ sudo -n /proc/boot/pullctl source none --mix
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0
+$ t=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' '); echo tunes=$t; sudo -n kill -9 $t
+tunes=94230
+$ sudo -n pidin -p tunes
+     pid tid name                         prio STATE          Blocked                     
+$ sudo -n /proc/boot/pullctl replay /tmp/po/clips/under-music.wav
+replay /tmp/po/clips/under-music.wav source=REPLAY first_seq=227 blocks=47
+event seq=227 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=234 state=LISTENING pattern=none ref=LOST source=REPLAY
+event seq=251 state=SIREN pattern=wail ref=LOST source=REPLAY
+event seq=264 state=CLEARING pattern=none ref=LOST source=REPLAY
+event seq=272 state=SIREN pattern=none ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=273 pattern=none ref=LOST ai=ON source=REPLAY listener=90132 mic=94227 pullover=90130 classifier=94229 tunes=0 hints=14 blocks=272 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0

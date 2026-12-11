@@ -1,0 +1,6 @@
+$ sudo -n /proc/boot/pullctl source none --mix
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0
+$ sudo -n /proc/boot/pullctl source wav /tmp/po/clips/under-music.wav --loop
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=73 blocks=47
+$ sudo -n /proc/boot/pullctl source none --mix
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0
