@@ -13,6 +13,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSource
+import okio.utf8Size
 import java.io.EOFException
 import java.io.IOException
 import java.net.InetAddress
@@ -25,6 +26,11 @@ import java.util.concurrent.TimeUnit
 
 private const val BRIDGE_DOMAIN = "pullover-bridge.invalid"
 private const val MAX_MESSAGE_BYTES = 64L * 1024
+
+// A protocol v1 state object is under 1 KiB. These caps stop a broken or hostile
+// bridge from filling memory with one endless line or one endless event.
+internal const val MAX_SSE_LINE_BYTES = 16L * 1024
+internal const val MAX_SSE_EVENT_BYTES = 64L * 1024
 
 class CarAddress private constructor(val host: String, val port: Int) {
     private val hostLiteral = if (':' in host) "[$host]" else host
@@ -167,13 +173,30 @@ class CarClient(private val address: CarAddress) {
     }
 }
 
-private suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSignal) -> Unit) {
+internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSignal) -> Unit) {
     var event = ""
     val data = StringBuilder()
+    // UTF-8 bytes of every line since the last dispatch, the current line included.
+    var eventBytes = 0L
     try {
         while (!source.exhausted()) {
-            val line = source.readUtf8LineStrict(MAX_MESSAGE_BYTES)
+            val line = try {
+                source.readUtf8LineStrict(MAX_SSE_LINE_BYTES)
+            } catch (end: EOFException) {
+                // No newline within the line limit: the car is sending more than any state needs.
+                if (source.buffer.size > MAX_SSE_LINE_BYTES) {
+                    signal(StreamSignal.Error)
+                    return
+                }
+                throw end
+            }
+            eventBytes += line.utf8Size() + 1
+            if (eventBytes > MAX_SSE_EVENT_BYTES) {
+                signal(StreamSignal.Error)
+                return
+            }
             if (line.isEmpty()) {
+                eventBytes = 0
                 when {
                     event == "heartbeat" -> signal(StreamSignal.Heartbeat)
                     event == "state" || (event.isEmpty() && data.isNotEmpty()) -> {
@@ -196,13 +219,7 @@ private suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSi
             val value = line.substringAfter(':', "").removePrefix(" ")
             when (line.substringBefore(':')) {
                 "event" -> event = value
-                "data" -> {
-                    if (data.length + value.length + 1 > MAX_MESSAGE_BYTES) {
-                        signal(StreamSignal.Error)
-                        return
-                    }
-                    data.appendLine(value)
-                }
+                "data" -> data.appendLine(value)
             }
         }
     } catch (_: EOFException) {
