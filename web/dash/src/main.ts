@@ -101,7 +101,7 @@ function renderLive(): void {
   const now = performance.now();
   show(viewOf(screenOf(client, now)));
   extraDetails = [
-    { k: 'Car address', v: cfg.bridge },
+    { k: 'Bridge address', v: cfg.bridge },
     { k: 'Link', v: client.link },
     { k: 'Link errors', v: String(client.errorCount) },
   ];
@@ -369,7 +369,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-side]')) {
 function showAddress(): void {
   const on = cfg.mode === 'live' && differsFromDefault(cfg.bridge, DEFAULT_BRIDGE);
   addrLine.hidden = !on;
-  addrLine.textContent = on ? `Car address: ${cfg.bridge}` : '';
+  addrLine.textContent = on ? `Bridge address: ${cfg.bridge}` : '';
 }
 
 function start(): void {
