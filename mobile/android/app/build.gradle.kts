@@ -41,6 +41,15 @@ kotlin {
     }
 }
 
+// The unit tests read these repository files directly. Name them as inputs, so a change to one of
+// them runs the tests again. Without this Gradle calls the tests up to date and shows the old result.
+tasks.withType<Test>().configureEach {
+    inputs.file("../../../docs/contract/vectors.json")
+    inputs.dir("../../shared/replays")
+    inputs.file("src/main/AndroidManifest.xml")
+    inputs.file("build.gradle.kts")
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.08.00"))
     implementation("androidx.activity:activity-compose:1.10.1")
