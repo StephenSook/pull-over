@@ -60,10 +60,12 @@ int make_channel(Channel& ch, unsigned flags, const char* name) noexcept;
 dispatch_t* make_dispatch() noexcept;
 
 // ---- deadline.cpp ----------------------------------------------------------------------
-// A timer that sends SIGALRM to the calling thread when `ns` has passed. A thread blocked
-// sending to a server that does not receive (a stopped process) returns EINTR. The
-// handler does nothing and stays installed, so a signal that arrives after the call
-// returned is harmless.
+// A timer that sends SIGALRM to the calling thread when `ns` has passed, and again every
+// 5 ms after that until the Deadline is destroyed, so a signal that arrives before the
+// call blocks cannot lose the deadline. A thread blocked sending to a server that does not
+// receive (a stopped process) returns EINTR. The handler does nothing and stays installed,
+// so a signal that arrives after the call returned is harmless. If the timer cannot be
+// armed, armed() is false and callers refuse the call (fail closed).
 class Deadline {
  public:
   explicit Deadline(std::int64_t ns) noexcept;
@@ -78,11 +80,13 @@ class Deadline {
   timer_t id_{};
   bool armed_ = false;
 };
-// open(), name_open() and close() each send several kernel messages, so TimerTimeout (one
-// call) cannot bound them. These run them under a Deadline: a server that does not answer
-// within `ns` gives -1 with errno ETIMEDOUT.
+// open() and name_open() each make several kernel calls, so TimerTimeout (one call) cannot
+// bound them. These run them under a Deadline: a server that does not answer within `ns`
+// gives -1 with errno ETIMEDOUT; a Deadline that cannot be armed gives -1 with EAGAIN and
+// the call is not made.
 int open_bounded(const char* path, int flags, std::int64_t ns) noexcept;
 int open_name_bounded(const char* name, std::int64_t ns) noexcept;
+// Drops a connection without sending _IO_CLOSE (ConnectDetach), so it never blocks.
 int close_bounded(int fd, std::int64_t ns) noexcept;
 
 // ---- pulse_timer.cpp -------------------------------------------------------------------
