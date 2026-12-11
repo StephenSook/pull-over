@@ -37,7 +37,7 @@
       "id": "slm",
       "zone": "qnx",
       "name": "SLM /dev/slm-po",
-      "text": "From the boot image (mkifs). Starts our programs and restarts a killed listener or gate. The stereo stays down.",
+      "text": "From the boot image (mkifs). Starts our programs and restarts a killed listener or gate. Restarts a killed stereo after a pause.",
       "proof": [
         {
           "file": "config/ifs/slm-po.xml",
@@ -49,7 +49,11 @@
         },
         {
           "file": "config/slm/pullover.xml",
-          "pattern": "<SLM:repair>none</SLM:repair>"
+          "pattern": "<SLM:component name=\"po-tunes\">[\\s\\S]*?<SLM:repair backoff=\"\\d+\">restart</SLM:repair>"
+        },
+        {
+          "file": "evidence/po-q2/po_q2_tunes_repair.log",
+          "pattern": "PASS SLM started a new tunes"
         }
       ]
     },
@@ -235,11 +239,15 @@
       "zone": "screens",
       "name": "iPhone app",
       "dashed": true,
-      "text": "Simulator only. Plays the recorded run.",
+      "text": "Read the QNX stream in the iOS Simulator only.",
       "proof": [
         {
-          "file": "mobile/ios/RELEASE.md",
-          "pattern": "demo drive is the recorded QNX run"
+          "file": "evidence/ios/live-bridge/README.md",
+          "pattern": "This is the first time the iPhone app read the real QNX bridge"
+        },
+        {
+          "file": "evidence/ios/live-bridge/README.md",
+          "pattern": "Not a physical iPhone"
         }
       ]
     }
@@ -362,6 +370,18 @@
         {
           "file": "evidence/android/README.md",
           "pattern": "localhost:8090"
+        }
+      ]
+    },
+    {
+      "from": "bridge",
+      "to": "iphone",
+      "kind": "net",
+      "text": "the same stream, in the iOS Simulator",
+      "proof": [
+        {
+          "file": "evidence/ios/live-bridge/README.md",
+          "pattern": "the bridge at `127\\.0\\.0\\.1:8090`"
         }
       ]
     },
