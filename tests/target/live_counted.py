@@ -2,6 +2,7 @@
 """The live condition of the PREREG amendment of 2026-12-11: 5 room runs, then 5 music runs.
 
   python3 -I tests/target/live_counted.py [--out evidence/prereg-2026-12-11/live]
+  python3 -I tests/target/live_counted.py rescore <folder>    parse that batch's logs again
 
 Each run is tests/target/live.py (the Mac's speaker and microphone, through the Rust gate,
 labelled LIVE) with --listen-seconds 20 and --siren-plays 3:
@@ -41,7 +42,7 @@ PREREQ = [
     ("source", r"^PASS pullctl source gate --live is accepted"),
     ("live", r"^PASS the stream shows source LIVE and a live judgment"),
     ("stream", r"^PASS the stream kept coming while listening"),
-    ("sender", r"^PASS this run's sender was the connected one"),
+    ("sender", r"^PASS this run's sender was the one connected"),
     ("live-before-stop", r"^PASS the input was live just before the stop"),
 ]
 
@@ -93,7 +94,38 @@ def summarize(rows: list[dict[str, str]]) -> list[str]:
     return lines
 
 
+def write(out_dir: Path, rows: list[dict[str, str]]) -> list[str]:
+    with open(out_dir / "live-runs.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, "err") for k in FIELDS})
+    lines = summarize(rows)
+    (out_dir / "live-summary.txt").write_text("\n".join(lines) + "\n")
+    return lines
+
+
+def rescore(out: str) -> int:
+    """Parse the batch's logs again (the logs are the record; the CSV and summary come from them)."""
+    out_dir = ROOT / out
+    old = {r["tag"]: r for r in csv.DictReader(open(out_dir / "live-runs.csv"))}
+    rows = []
+    for cabin, _ in SETS:
+        for k in range(1, RUNS + 1):
+            tag = f"{cabin}-{k}"
+            log = out_dir / f"live-{tag}.log"
+            row = {"tag": tag, "cabin": cabin, "child_rc": old.get(tag, {}).get("child_rc", "err")}
+            row.update(parse(log.read_text(), cabin) if log.exists() else
+                       {"valid": "0", "invalid_why": "no log", "log_rc": "err"})
+            rows.append(row)
+            print(" ".join(f"{k}={row.get(k, 'err')}" for k in FIELDS))
+    print("\n".join(write(out_dir, rows)))
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 2 and argv[0] == "rescore":
+        return rescore(argv[1])
     out = argv[1] if len(argv) == 2 and argv[0] == "--out" else "evidence/prereg-2026-12-11/live"
     why = prereg2.preflight()
     if why:
@@ -116,14 +148,7 @@ def main(argv: list[str]) -> int:
                        {"valid": "0", "invalid_why": "no log", "log_rc": "err"})
             rows.append(row)
             print(" ".join(f"{k}={row.get(k, 'err')}" for k in FIELDS), flush=True)
-    with open(out_dir / "live-runs.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
-        w.writeheader()
-        for r in rows:
-            w.writerow({k: r.get(k, "err") for k in FIELDS})
-    lines = summarize(rows)
-    (out_dir / "live-summary.txt").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    print("\n".join(write(out_dir, rows)))
     return 0 if len(rows) == RUNS * len(SETS) else 1
 
 
