@@ -1,0 +1,43 @@
+# Planted attack: an ordinary process says hello to the listener before the real
+# classifier starts, then sends siren hints. Pass: the real classifier still binds
+# (pullctl shows its pid, ai=ON) and every message from the squatter is refused, so none
+# of its hints can reach the fusion rule.
+. /tmp/po/tests/lib.sh
+
+po_stop
+po_start
+sudo -n $B/pullctl source wav $C/siren.wav --loop
+sleep 2
+rm -f $L/squat_go
+echo "== squatter (uid 1000) says hello first"
+nohup sudo -n $B/po_squat --uid 1000 --go $L/squat_go > $L/squat.log 2>&1 &
+sp=$!
+sleep 2
+cat $L/squat.log
+echo "== the real classifier starts"
+nohup sudo -n python3 -c "$DETACH" $B/classifier > $L/classifier.log 2>&1 &
+i=0
+while [ $i -lt 15 ] && ! grep -q "connected to the listener\|refused hello" $L/classifier.log 2> /dev/null; do
+    sleep 1
+    i=$((i + 1))
+done
+cat $L/classifier.log
+cpid=$(po_pid classifier)
+s=$($B/pullctl status)
+echo "$s"
+bound=1
+echo "$s" | grep -q "ai=ON" && echo "$s" | grep -q "classifier=$cpid " && grep -q "connected to the listener" $L/classifier.log && bound=0
+echo "real classifier pid=$cpid bound -> rc=$bound"
+echo "== squatter sends siren hints"
+touch $L/squat_go
+wait $sp
+sq=$?
+cat $L/squat.log
+echo "== listener log"
+grep -i "classifier\|hello" $L/listener.log | tail -6
+sudo -n $B/pullctl source none > /dev/null
+po_stop
+rc=1
+[ $bound -eq 0 ] && [ $sq -eq 0 ] && rc=0
+echo "SQUAT verdict classifier_bound_rc=$bound squatter_rc=$sq rc=$rc"
+exit $rc
