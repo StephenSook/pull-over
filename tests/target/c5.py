@@ -13,9 +13,11 @@ with tools/guest.py). Input is the replayed siren clip, so `source` is REPLAY.
      and the stream shows the new side; a malformed body gets 400; a request or preflight
      from a web page whose Origin is not listed gets 403.
   4. pullover is stopped: the stream shows STATE_DOWN instead of the last state.
-  5. The pairing code: a settings request without it, with a wrong one, or with another
-     scheme gets 401; after 5 such requests even the right code gets 429 for 30 s, then
-     works again. GET never needs it.
+  5. The pairing code: a settings request without it, with a wrong one, with another
+     scheme or with 7 of 8 characters gets 401, and only after a 1 s hold; /state.json
+     answers at once meanwhile; there is no lockout (the right code is accepted right after
+     many wrong ones); a burst of 20 wrong codes is held up to the client cap and the rest
+     are turned away. GET never needs a code.
   6. No usable code on the car (no file, or a file that is not root-only): every settings
      request gets 403, even with the right code.
 
@@ -38,6 +40,7 @@ KEYS = {"v", "seq", "boot_id", "state", "since_ms", "age_ms", "pattern", "trend"
         "source", "procs", "qnx"}
 STATES = {"INCONCLUSIVE", "LISTENING", "SIREN", "CLEARING", "NO_SOUND", "HELD", "RESTARTING", "STATE_DOWN"}
 LINK_LOST_S = 1.5
+HOLD_S = 0.9  # a wrong or missing code is answered no sooner than this (the bridge holds it 1 s)
 CODE = (ROOT / ".private" / "pair-code").read_text().splitlines()[0].strip()
 WRONG = "".join("B" if ch == "A" else "A" for ch in CODE)  # 8 characters, none equal to the code's
 
@@ -192,23 +195,46 @@ def main() -> int:
 
     print("== 5. the pairing code")
     req = b'{"v":1,"side":"left"}'
-    st, body = http("POST", "/settings", req)
-    bad += check("no code: 401", st == 401, f"status={st} {body}")
-    st, body = http("POST", "/settings", req, auth=f"Bearer {WRONG}")
-    bad += check("a wrong code: 401", st == 401, f"status={st} {body}")
-    st, body = http("POST", "/settings", req, auth=f"Basic {CODE}")
-    bad += check("the right code under another scheme: 401", st == 401, f"status={st} {body}")
-    st, body = http("POST", "/settings", req, auth=f"Bearer {CODE[:7]}")
-    bad += check("7 of the 8 characters: 401", st == 401, f"status={st} {body}")
-    st, body = http("POST", "/settings", req, auth=f"Bearer {WRONG}")
-    bad += check("a fifth wrong code: 401", st == 401, f"status={st} {body}")
-    st, body = http("POST", "/settings", req, auth=BEARER)
-    bad += check("after 5 wrong codes even the right one gets 429", st == 429, f"status={st} {body}")
+    for name, auth in (("no code", None), ("a wrong code", f"Bearer {WRONG}"),
+                       ("the right code under another scheme", f"Basic {CODE}"),
+                       ("7 of the 8 characters", f"Bearer {CODE[:7]}")):
+        t0 = time.monotonic()
+        st, body = http("POST", "/settings", req, auth=auth)
+        held = time.monotonic() - t0 >= HOLD_S
+        bad += check(f"{name}: 401, answered only after the 1 s hold", st == 401 and held, f"status={st} {body}")
+    holder = threading.Thread(target=http, args=("POST", "/settings", req), kwargs={"auth": f"Bearer {WRONG}"})
+    holder.start()
+    time.sleep(0.2)
+    t0 = time.monotonic()
     st, _ = http("GET", "/state.json")
-    bad += check("GET still works during the lockout, with no code", st == 200, f"status={st}")
-    time.sleep(31)
+    prompt = time.monotonic() - t0 < 0.5
+    holder.join()
+    bad += check("/state.json answers at once while a wrong code is held", st == 200 and prompt, f"status={st}")
+    for _ in range(6):
+        http("POST", "/settings", req, auth=f"Bearer {WRONG}")
     st, body = http("POST", "/settings", b'{"v":1,"side":"right"}', auth=BEARER)
-    bad += check("after 30 s the right code works again", st == 202 and json.loads(body).get("accepted") is True,
+    bad += check("after 6 more wrong codes in a row the right code is accepted (no lockout)",
+                 st == 202 and json.loads(body).get("accepted") is True, f"status={st} {body}")
+    results: list[object] = []
+
+    def guess() -> None:
+        try:
+            results.append(http("POST", "/settings", req, auth=f"Bearer {WRONG}")[0])
+        except OSError as e:  # refused at the client cap before the 503 could be read
+            results.append(type(e).__name__)
+
+    burst = [threading.Thread(target=guess) for _ in range(20)]
+    for th in burst:
+        th.start()
+    for th in burst:
+        th.join()
+    n401 = results.count(401)
+    capped = len(results) - n401
+    bad += check("20 wrong codes at once: each is 401 or turned away at the client cap, none accepted",
+                 n401 >= 1 and capped >= 1 and all(r == 401 or r == 503 or isinstance(r, str) for r in results),
+                 f"401={n401} turned_away={capped} other={[r for r in results if r not in (401, 503) and not isinstance(r, str)]}")
+    st, body = http("POST", "/settings", b'{"v":1,"side":"right"}', auth=BEARER)
+    bad += check("right after the burst the right code is accepted", st == 202 and json.loads(body).get("accepted") is True,
                  f"status={st} {body}")
 
     print("== 4. pullover stopped")
