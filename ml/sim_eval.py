@@ -392,6 +392,42 @@ def write_manifest(out: Path, items: list[dict]) -> None:
     print(f"{len(items)} items in {out}, content sha256 {h.hexdigest()}")
 
 
+def export_guest(out: Path) -> None:
+    """Clips for the guest's MIXED-path runs (lane PO-Q1), from the fresh set, with SHA-256.
+
+    For each siren recording, its first 3.0 s segment: 32 blocks of silence, then the
+    segment at -15 dBFS RMS (0 dB against the songs) and at -21 dBFS RMS (-6 dB). Three
+    songs (m01 vocal rock, m16 trap, n01 the siren-sound piece): 40 s from the middle, at
+    -15 dBFS RMS over the 40 s. The guest's mic adds the stereo at full level (MIXED), so
+    these are the levels the listener hears, clamped where they pass full scale.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    lines = []
+    seen = set()
+    for sid, start in fresh_segments():
+        if sid in seen:
+            continue
+        seen.add(sid)
+        x = read_wav(FRESH_CLEAN / f"{sid}.wav")[start:start + 3 * SR]
+        for db in (-15, -21):
+            y = np.concatenate([np.zeros(ONSET * B), gain_to(x, db) * x])
+            c = min(1.0, 0.99 / max(np.abs(y).max(), 1e-9))
+            name = f"siren-{sid}-{abs(db)}dBFS.wav"
+            write_wav(out / name, y * c, False)
+            lines.append(f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}")
+    for sid in ("m01", "m16", "n01"):
+        s = read_wav(FRESH_CLEAN / f"{sid}.wav")
+        mid = len(s) // 2 - 20 * SR
+        y = s[mid:mid + 40 * SR]
+        y = gain_to(y, SONG_DB) * y
+        c = min(1.0, 0.99 / max(np.abs(y).max(), 1e-9))
+        name = f"song-{sid}-40s.wav"
+        write_wav(out / name, y * c, False)
+        lines.append(f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}")
+    (out / "guest-clips.sha256").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 # ---- binaries ------------------------------------------------------------------------------
 CXX = os.environ.get("CXX", "c++")
 FLAGS = ["-std=c++20", "-O2", "-DNDEBUG", "-Wall", "-Wextra", "-Werror"]
@@ -614,6 +650,8 @@ def main() -> int:
     r.add_argument("--out", type=Path)
     r.add_argument("--only", help="development: LABEL=PATH runs one binary on the lane's conditions")
     r.add_argument("--fast", action="store_true", help="development: headroom mix, gate on, no drops")
+    eg = sub.add_parser("export-guest")
+    eg.add_argument("out", type=Path)
     rp = sub.add_parser("report")
     rp.add_argument("results", type=Path)
     rp.add_argument("--part")
@@ -622,6 +660,8 @@ def main() -> int:
         build_dev(a.clean) if a.set == "dev" else build_fresh()
     elif a.cmd == "bins":
         bins(a.base)
+    elif a.cmd == "export-guest":
+        export_guest(a.out)
     elif a.cmd == "run":
         run(a.set, a.final, a.out, a.only, a.fast)
     else:
