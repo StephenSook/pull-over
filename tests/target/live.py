@@ -195,12 +195,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--siren-plays", type=int, default=3)
     ap.add_argument("--listen-seconds", type=int, default=30)
     ap.add_argument("--trial", action="store_true", help="write the log to .private/live/ (not evidence)")
+    ap.add_argument("--outdir", help="a folder under evidence/ for the log (default evidence/live)")
     a = ap.parse_args(argv)
+    if a.outdir and not re.fullmatch(r"evidence(/[a-z0-9.-]+)+", a.outdir):
+        ap.error("--outdir must be a folder under evidence/")
     if not re.fullmatch(r"[a-z0-9-]+", a.tag) or (a.music != "none" and not re.fullmatch(r"[A-Za-z0-9_.-]+\.wav", a.music)):
         ap.error("bad --tag or --music")
-    OUT.mkdir(parents=True, exist_ok=True)
     PRIV.mkdir(parents=True, exist_ok=True)
-    out_dir = PRIV if a.trial else OUT
+    out_dir = PRIV if a.trial else (ROOT / a.outdir if a.outdir else OUT)
+    out_dir.mkdir(parents=True, exist_ok=True)
     log = out_dir / f"live-{a.tag}.log"
     jsonl = out_dir / f"live-{a.tag}-stream.jsonl"
     music = a.music != "none"
