@@ -46,7 +46,7 @@ data class NotificationWords(val title: String, val text: String, val label: Str
 
 object Presenter {
     const val WATCH_THE_DASH = "Watch the dash"
-    const val AI_OFFLINE_NOTICE = "AI check offline, warnings still work"
+    const val AI_OFFLINE_NOTICE = "AI check offline. The sound check is still running."
     const val REF_LOST_NOTICE = "Stereo reference lost, listening on the raw mic"
     const val PLACEHOLDER_LABEL = "PLACEHOLDER, not a QNX run"
 
