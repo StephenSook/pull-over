@@ -21,12 +21,23 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
       return pr;
     }
   }
-  if (static_cast<unsigned>(getuid()) != uid) {
+  // All four ids must end at uid: a real uid that already matches says nothing about the
+  // effective one (a process can hold real uid 1000 and effective uid 0).
+  const auto dropped = [uid] {
+    return static_cast<unsigned>(getuid()) == uid && static_cast<unsigned>(geteuid()) == uid &&
+           static_cast<unsigned>(getgid()) == uid && static_cast<unsigned>(getegid()) == uid;
+  };
+  if (!dropped()) {
     if (setgid(uid) == -1 || setuid(uid) == -1) {
       const int e = errno;
       log.error("drop: setgid/setuid(%u) failed errno=%d (start this process as root)", uid, e);
       return e ? e : EPERM;
     }
+  }
+  if (!dropped()) {
+    log.error("drop: uid=%d euid=%d gid=%d egid=%d after setuid, want %u", static_cast<int>(getuid()),
+              static_cast<int>(geteuid()), static_cast<int>(getgid()), static_cast<int>(getegid()), uid);
+    return EPERM;
   }
   if (dpp == nullptr) dpp = dispatch_create();
   if (dpp == nullptr) return errno;
@@ -45,7 +56,11 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
   // Without keep_prio the PRIORITY ability is denied and locked too (with it, it is already
   // locked to its subrange above).
   const int dp = keep_prio > 0 ? EOK : procmgr_ability(0, kDeny | PROCMGR_AID_PRIORITY, PROCMGR_AID_EOL);
-  if (dp != EOK) log.error("drop: denying PRIORITY failed rc=%d", dp);
+  // A failed change is a failed drop, whatever the effect check below finds.
+  if (dr != EOK || dp != EOK) {
+    log.error("drop: procmgr_ability failed rc=%d (priority rc=%d)", dr, dp);
+    return dr != EOK ? dr : dp;
+  }
   // our S0 probe saw EOK from procmgr_ability when nothing changed (spike S0 item 5): check the effect.
   static resmgr_connect_funcs_t cf;
   static resmgr_io_funcs_t io;
