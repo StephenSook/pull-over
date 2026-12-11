@@ -98,16 +98,20 @@ def push_pair_code() -> int:
     fd = os.open(stage, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(code + "\n" + secrets.token_hex(32) + "\n")
+    # A fresh name each time: a file left by a failed earlier push is root-owned and cannot
+    # be overwritten by the login user (it can be removed, since the folder is the user's).
+    staged = f"/tmp/po/stage/pc-{secrets.token_hex(4)}"
     try:
-        rc, out = guest("run", "mkdir -p /tmp/po/stage && chmod 700 /tmp/po/stage && echo staged")
+        rc, out = guest("run", "mkdir -p /tmp/po/stage && chmod 700 /tmp/po/stage && python3 -c "
+                        "\"import glob,os; [os.remove(f) for f in glob.glob('/tmp/po/stage/pc*')]\" && echo staged")
         if rc == 0:
-            rc, out = guest("push", str(stage), "/tmp/po/stage/pc")
+            rc, out = guest("push", str(stage), staged)
     finally:
         os.remove(stage)
     if rc == 0:
         rc, out = guest("run", "sudo -n sh -c 'mkdir -p /tmp/po/secret && chown 0:0 /tmp/po/secret && "
-                        "chmod 700 /tmp/po/secret && chown 0:0 /tmp/po/stage/pc && chmod 400 /tmp/po/stage/pc && "
-                        f"mv -f /tmp/po/stage/pc {PAIR_GUEST}' && echo placed")
+                        f"chmod 700 /tmp/po/secret && chown 0:0 {staged} && chmod 400 {staged} && "
+                        f"mv -f {staged} {PAIR_GUEST}' && echo placed")
     print(f"push pairing code -> {PAIR_GUEST} (root, 0400; not shown) rc={rc}")
     if rc != 0:
         print(out.replace(code, "<code>"))
