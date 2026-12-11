@@ -188,12 +188,12 @@ allow po_mic_t po_listener_t : channel connect;
 allow po_classifier_t po_listener_t : channel connect;
 
 # No connect rule names "default" or login_t, on purpose. Connecting to a channel of the type
-# "default" (every service) needs no rule. A rule "allow X Y : channel connect" turns X's
-# channel_connect into a list of the types named, so it would take away a type's root reach to
-# the typed channels: measured, with "allow default ... : channel connect" in force, root could
-# no longer look up /dev/mic and our SLM's waitfor on it timed out. Without such a rule, a root
-# process of either type keeps its unrestricted channel_connect (sudo pullctl doctor works) and a
-# process that is not root has none, so it reaches only "default" channels.
+# "default" (every service) needs no rule. Adding one took away root's reach to the typed
+# channels: measured, with "allow default ... : channel connect" in force, root could no longer
+# look up /dev/mic and our SLM's waitfor on it timed out (our reading: the rule narrows the type's
+# channel_connect to the types it names). Without such a rule, root in either type reaches the
+# typed channels (sudo pullctl doctor passes) and a process that is not root reaches only
+# "default" channels and the ones a connect rule names for its type.
 
 # The others send pulses to their own channels (their block timers).
 allow po_mic_t self : channel connect;
