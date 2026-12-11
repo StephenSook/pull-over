@@ -39,7 +39,7 @@ It does not have `_NTO_CHF_UNBLOCK`. With that flag, QNX keeps a client that is 
 
 ## Where priority inheritance is kept on purpose
 
-`/dev/pullover` and `/dev/mic` are resource managers on plain channels. While `pullover` handles the listener's state update, it runs at the listener's 69: the state the screens read is updated at the decider's priority. Its thread takes the priority of each message it receives, so `pidin` shows the priority of what it handled last. Our captures show `pullover` at `35f` with the system idle (the bridge reads it at 35 every 100 ms; `evidence/target/doctor-gate-boot.log`) and at `68f`, its own priority, while four threads spun at 63 and the bridge could not run (`prio_busy-green.log`). We have no capture taken during a listener update at 69.
+`/dev/mic` is a resource manager on a plain channel. `/dev/pullover`'s channel has `_NTO_CHF_FIXED_PRIORITY` (off under FLAT and `PULLOVER_NOFIXED=1`), so `pullover` handles every request at its own 68: a read from the bridge at 35 cannot lower the thread that holds the state, and the listener's update at 69 is handled at 68, just below the decider. So `pullover` keeps the PRIORITY ability only up to 68. Before this change its thread took the priority of each message (captures at `35f` idle in `evidence/target/doctor-gate-boot.log`); `prio_busy-plainchannel.log` measured reads during the load on that plain channel and found them live (10 of 10), so the change was not needed to pass that test.
 
 ## Who runs as whom
 

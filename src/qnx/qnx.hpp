@@ -64,7 +64,9 @@ int make_channel(Channel& ch, unsigned flags, const char* name) noexcept;
 // the old one is replied to, and MsgReply to a thread that is not REPLY-blocked fails
 // with ESRCH. A server that defers replies or receives on several threads must keep
 // _NTO_CHF_UNBLOCK and handle unblock pulses instead.
-dispatch_t* make_dispatch() noexcept;
+// extra_flags: for example _NTO_CHF_FIXED_PRIORITY, so every message is handled at the
+// server's own priority instead of the sender's.
+dispatch_t* make_dispatch(unsigned extra_flags = 0) noexcept;
 
 // ---- deadline.cpp ----------------------------------------------------------------------
 // A timer that sends SIGALRM to the calling thread when `ns` has passed, and again every

@@ -20,8 +20,8 @@ int make_channel(Channel& ch, unsigned flags, const char* name) noexcept {
   return 0;
 }
 
-dispatch_t* make_dispatch() noexcept {
-  const int chid = ChannelCreate(_NTO_CHF_DISCONNECT);
+dispatch_t* make_dispatch(unsigned extra_flags) noexcept {
+  const int chid = ChannelCreate(_NTO_CHF_DISCONNECT | extra_flags);
   if (chid == -1) return nullptr;
   dispatch_t* dpp = dispatch_create_channel(chid, 0);
   if (dpp == nullptr) ChannelDestroy(chid);

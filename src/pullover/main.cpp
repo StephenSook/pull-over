@@ -324,7 +324,10 @@ int main() {
     g.key = po::qnx::open_key(false, false, po::proto::kStateUid, e);
     if (!g.key) g.log.error("/po_bkey not usable (errno=%d): side requests from the bridge will be refused", e);
   }
-  dispatch_t* dpp = po::qnx::make_dispatch();
+  // Fixed priority: every request is handled at pullover's own 68, so a low-priority reader
+  // (the bridge at 35) never lowers the thread that holds the state (off under FLAT and
+  // PULLOVER_NOFIXED, like the listener's channel).
+  dispatch_t* dpp = po::qnx::make_dispatch(po::prio::fixed_channel() ? _NTO_CHF_FIXED_PRIORITY : 0u);
   if (!dpp) {
     g.log.error("make_dispatch errno=%d", errno);
     return 1;
@@ -360,8 +363,11 @@ int main() {
     g.log.error("tick timer errno=%d", errno);
     return 1;
   }
+  // With a fixed-priority channel pullover never runs above its own priority; on a plain
+  // channel (FLAT, flag-only) inheritance can raise it to the listener's.
   const int dr = po::qnx::drop_privileges(po::proto::kStateUid, dpp, "/dev/pullover_probe", g.log,
-                                             std::max(prio, po::prio::pick(po::prio::kListener)));
+                                             po::prio::fixed_channel() ? prio
+                                                                       : std::max(prio, po::prio::pick(po::prio::kListener)));
   g.log.info("pullover pid=%d prio=%d set_fifo=%d uid=%d drop=%d boot_id=%s", getpid(), prio, pe, getuid(), dr,
              g.view.boot_id);
   if (dr != 0) return 1;
