@@ -146,6 +146,8 @@ Mic g;
 // read itself can hold off the next WAV request.
 // stage: 0 idle, 1 asked (dispatch -> loader), 2 loaded (loader -> dispatch), 3 swapped in
 // or given up (dispatch -> loader: free the clip it holds).
+constexpr char kOutOfMemory[] = "out of memory";
+
 struct Load {
   std::atomic<int> stage{0};
   sem_t wake;
@@ -172,7 +174,7 @@ void* load_main(void*) {
         if (!g_load.err && g_load.clip.empty()) g_load.err = "the clip has no samples";
       } catch (const std::bad_alloc&) {
         std::vector<std::int16_t>().swap(g_load.clip);
-        g_load.err = "out of memory";
+        g_load.err = kOutOfMemory;
       }
       g_load.stage.store(2, std::memory_order_release);
     }
@@ -343,7 +345,9 @@ void apply_load() noexcept {
   }
   proto::MicSource s = g_load.req;
   if (g_load.err) {
-    s.rc = std::strcmp(g_load.err, "the clip has no samples") == 0 ? EINVAL : ENOENT;
+    s.rc = g_load.err == kOutOfMemory                                 ? ENOMEM
+           : std::strcmp(g_load.err, "the clip has no samples") == 0 ? EINVAL
+                                                                     : ENOENT;
     g.log.error("source kind=%u path=%s refused rc=%d (%s)", s.kind, s.path, s.rc, g_load.err);
   } else {
     begin_source(s);

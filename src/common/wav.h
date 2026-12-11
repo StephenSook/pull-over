@@ -20,7 +20,16 @@ inline std::uint32_t u32(const unsigned char* p) noexcept {
 }
 inline std::uint16_t u16(const unsigned char* p) noexcept { return static_cast<std::uint16_t>(p[0] | (p[1] << 8)); }
 
-// Returns nullptr on success, or a short reason.
+// Closes the file however load() leaves (a return, or a std::bad_alloc from a buffer).
+struct FileCloser {
+  std::FILE* f;
+  ~FileCloser() {
+    if (f) std::fclose(f);
+  }
+};
+
+// Returns nullptr on success, or a short reason. A buffer that cannot be allocated throws
+// std::bad_alloc; the file is closed either way (Codex round 4).
 // A file larger than max_bytes is refused before anything is read (the caller's thread may
 // be one that must not wait on a long read). mic: kClipMaxBytes; tunes: kSongMaxBytes.
 inline constexpr std::size_t kClipMaxBytes = 4u << 20;   // about 2 minutes of 16 kHz mono
@@ -46,6 +55,7 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
     ::close(fd);
     return "cannot open file";
   }
+  const FileCloser closer{f};
   unsigned char hdr[12];
   const char* err = nullptr;
   unsigned channels = 0;
@@ -100,7 +110,6 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
       err = "bad chunk";
     }
   }
-  std::fclose(f);
   return err;
 }
 
