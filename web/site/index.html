@@ -21,8 +21,17 @@
           </div>
         </div>
         <figure class="hero__art">
-          <img src="/art/dash-siren-bench.webp" width="1600" height="688" alt="The dash screen, red, under a REPLAY label: SIREN, PULL OVER RIGHT and a large arrow pointing right." />
-          <figcaption>The dash during a recorded-siren bench test in a QNX 8.0 guest.</figcaption>
+          <div class="hero__stage">
+            <div class="bezel hero__dash">
+              <div class="bezel__screen" id="hero-dash">
+                <noscript><img src="/art/dash-siren-bench.webp" width="1600" height="688" alt="The dash screen, red, under a REPLAY label: SIREN, PULL OVER RIGHT and a large arrow pointing right." /></noscript>
+              </div>
+            </div>
+            <div class="phonecase hero__phone" aria-hidden="true">
+              <div class="phonecase__screen" id="hero-phone"></div>
+            </div>
+          </div>
+          <figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. Prototype, not for real-world use.</figcaption>
         </figure>
       </section>
 
@@ -35,7 +44,8 @@
               <li class="chip" id="drive-origin">QNX 8.0 in QEMU. Recorded sound, not a live mic</li>
             </ul>
           </div>
-          <p class="lede">One recorded QNX run, played back step by step on the real dash screen.</p>
+          <p class="lede">One recorded QNX run on the real dash screen. Jump to a moment, or play it step by step.</p>
+          <ol class="chapters" id="drive-chapters" aria-label="Jump to a moment in the run" hidden></ol>
           <div class="drive__stage">
             <div class="bezel">
               <div class="bezel__screen" id="drive-screen">
@@ -45,35 +55,60 @@
             <p class="drive__note" id="drive-note" aria-live="polite"></p>
           </div>
           <div class="player" id="drive-player" hidden>
-            <button type="button" class="btn btn--signal" id="drive-play">Play</button>
+            <button type="button" class="btn btn--signal" id="drive-play">Play from the start</button>
             <div class="timeline">
               <div class="timeline__track" id="drive-track" aria-hidden="true"></div>
               <input class="timeline__seek" id="drive-seek" type="range" min="0" max="0" step="100" value="0" aria-label="Position in the replay" />
             </div>
             <p class="player__pos" id="drive-pos"></p>
           </div>
-          <p class="drive__more"><a class="link" href="/dash/?replay=1" data-plain>Open the dash screen by itself</a></p>
+          <dl class="key" id="drive-key" hidden>
+            <div><dt>Sound</dt><dd>Fresh, or late when the newest block of sound is old, as when nothing is playing.</dd></div>
+            <div><dt>Stereo ref</dt><dd>The stereo's own signal, used by the filter: OK, LOST, or NONE when none has been reported yet.</dd></div>
+            <div><dt>AI check</dt><dd>ON means the helper program is running.</dd></div>
+          </dl>
+          <p class="drive__more"><a class="link" href="/dash/?replay=1&amp;theme=night" data-plain>Open the dash screen by itself</a></p>
         </div>
       </section>
 
       <section class="moments sheet sheet--paper curve" id="moments" aria-labelledby="moments-h">
-        <h2 id="moments-h" class="vh">Three moments</h2>
+        <h2 id="moments-h" class="vh">Three results from the bench</h2>
         <div class="moments__pin">
           <ol class="moments__track">
             <li class="moment">
-              <p class="moment__n" aria-hidden="true">1</p>
-              <h3 class="display display--xl">Music playing</h3>
-              <p class="moment__line">Pull Over tries to take the stereo's own sound out of the mic. On the bench, a recorded siren under a song met the hit rule in 3 of 5 runs. The other 2 warned late.</p>
+              <div class="moment__words">
+                <p class="moment__n" aria-hidden="true">1</p>
+                <h3 class="display display--l">Siren under a song</h3>
+                <p class="moment__line">A recorded siren, 6 dB under a song we generated. The dash went red.</p>
+                <p class="moment__count">Counted runs: the warning came inside the test window in 3 of 5. In the other 2 it came late.</p>
+              </div>
+              <figure class="moment__shot">
+                <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="0"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
+                <figcaption>A step of the recorded run.</figcaption>
+              </figure>
             </li>
             <li class="moment">
-              <p class="moment__n" aria-hidden="true">2</p>
-              <h3 class="display display--xl">Siren in the song</h3>
-              <p class="moment__line">With the filter on, a song we generated with a siren sound in it raised 1 false alarm in 20 runs. With it off, 10 in 5 runs.</p>
+              <div class="moment__words">
+                <p class="moment__n" aria-hidden="true">2</p>
+                <h3 class="display display--l">A siren in the song</h3>
+                <p class="moment__line">A song we generated has a siren sound in it. The filter knows what the stereo plays.</p>
+              </div>
+              <div class="duel">
+                <p class="duel__side"><span class="duel__k">Filter on</span><span class="duel__n">1</span><span class="duel__of">false alarm across 20 runs</span></p>
+                <p class="duel__side duel__side--off"><span class="duel__k">Filter off</span><span class="duel__n">10</span><span class="duel__of">false alarms across 5 runs</span></p>
+              </div>
             </li>
             <li class="moment">
-              <p class="moment__n" aria-hidden="true">3</p>
-              <h3 class="display display--xl">Stereo killed</h3>
-              <p class="moment__line">The test killed the stereo. A recorded siren still raised the warning in 5 of 5 runs.</p>
+              <div class="moment__words">
+                <p class="moment__n" aria-hidden="true">3</p>
+                <h3 class="display display--l">Stereo killed</h3>
+                <p class="moment__line">The test killed the stereo. The same recorded siren raised the warning again.</p>
+                <p class="moment__count">Counted runs: with the stereo dead, a recorded siren still raised the warning in 5 of 5 counted runs.</p>
+              </div>
+              <figure class="moment__shot">
+                <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="2"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
+                <figcaption>A later step of the same run, after kill -9.</figcaption>
+              </figure>
             </li>
           </ol>
         </div>
@@ -81,47 +116,33 @@
 
       <div class="band" aria-hidden="true">
         <div class="band__row" id="band-row">
-          <span>Advisory, not a safety system</span><span class="band__dot"></span>
-          <span>Prototype, not for real-world use</span><span class="band__dot"></span>
+          <span>See it on the dash</span><span class="band__dot"></span>
+          <span>Feel it on the phone</span><span class="band__dot"></span>
+          <span>Bench-tested on QNX 8.0</span><span class="band__dot"></span>
         </div>
       </div>
 
       <section class="phone sheet sheet--ink" id="phone" aria-labelledby="phone-h">
         <div class="wrap phone__grid">
           <figure class="phone__art">
-            <img src="/art/phone-siren-bench.webp" width="560" height="980" loading="lazy" alt="A phone screen, red, under a REPLAY label: a large arrow pointing right, then SIREN, PULL OVER RIGHT, Wail." />
+            <img src="/art/phone-siren-bench.webp" width="560" height="980" alt="A phone screen, red, under a REPLAY label: a large arrow pointing right, then SIREN, PULL OVER RIGHT, Wail." />
             <figcaption>The Android app on a Pixel 10 during a recorded-siren bench test, reading the QNX stream over USB.</figcaption>
           </figure>
           <div>
             <h2 id="phone-h" class="display display--l">On the phone too</h2>
-            <p class="lede">The phone app shows the same warning and vibrates, so you feel it as well as see it. On the bench, a Pixel 10 read the QNX stream over USB and logged a buzz at each SIREN, with none during CLEARING. iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/0c74a2242b267b8ca71d72e6e20666956f8e6ded/evidence/film/phone/README.md" rel="noopener">The phone record</a></p>
+            <p class="lede">The phone app shows the same warning and vibrates. On the bench, a Pixel 10 read the QNX stream over USB and logged a buzz at each SIREN, with none during CLEARING.</p>
+            <p class="phone__small">iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/0c74a2242b267b8ca71d72e6e20666956f8e6ded/evidence/film/phone/README.md" rel="noopener">The phone record</a></p>
             <a class="btn btn--signal btn--big" href="/app/">Get the phone app</a>
           </div>
         </div>
       </section>
 
-      <section class="who sheet sheet--blue curve" id="who" aria-labelledby="who-h">
+      <section class="who sheet sheet--blue" id="who" aria-labelledby="who-h">
         <div class="wrap wrap--narrow">
           <h2 id="who-h" class="display display--l">Who it is for</h2>
           <p class="lede">Deaf and hard-of-hearing drivers. A siren is made to be heard. Pull Over is built to turn it into something you can see and feel.</p>
-          <p class="hand" aria-hidden="true">Recorded bench test.</p>
-        </div>
-      </section>
-
-      <section class="honest sheet sheet--paper" aria-labelledby="honest-h">
-        <div class="wrap wrap--narrow">
-          <h2 id="honest-h" class="display display--m">What this is, plainly</h2>
-          <ul class="cards">
-            <li class="card">
-              <h3 class="card__h">Prototype, not for real-world use</h3>
-              <p>It runs on QNX 8.0 in QEMU on a Mac. It has never been fitted to a vehicle.</p>
-            </li>
-            <li class="card">
-              <h3 class="card__h">Advisory, not a safety system</h3>
-              <p>It adds a warning you can see and feel. It never replaces your own attention to the road.</p>
-            </li>
-          </ul>
-          <p class="honest__more"><a class="link" href="/how/">How it works</a> <a class="link" href="/evidence/">Check the evidence</a></p>
+          <p class="who__fact"><span class="who__n">37.5 million</span> American adults report some trouble hearing. <a class="link" href="https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing" rel="noopener">Source: NIDCD</a></p>
+          <p class="who__links"><a class="btn btn--signal" href="/how/">How it works</a> <a class="btn btn--paper" href="/evidence/">Check the evidence</a></p>
         </div>
       </section>
     </main>

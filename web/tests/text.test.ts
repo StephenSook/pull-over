@@ -97,14 +97,18 @@ describe('the hero says what the tests were', () => {
   });
 });
 
-describe('the pictures are real stills from bench tests, not promises', () => {
+describe('the pictures are live screens or real stills from bench tests, not promises', () => {
   const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
   const app = readFileSync(join(WEB, 'site', 'app', 'index.html'), 'utf8');
   const art = join(WEB, 'site', 'public', 'art');
 
-  it('the hero shows the dash still from the PO-T1 take, with its caption', () => {
-    expect(home).toContain('src="/art/dash-siren-bench.webp"');
-    expect(home).toContain('<figcaption>The dash during a recorded-siren bench test in a QNX 8.0 guest.</figcaption>');
+  it('the hero mounts the live dash and the tall layout, says what they are, and keeps the PO-T1 still for a browser without scripts', () => {
+    expect(home).toContain('id="hero-dash"');
+    expect(home).toContain('id="hero-phone"');
+    expect(home).toContain(
+      '<figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. Prototype, not for real-world use.</figcaption>',
+    );
+    expect(home).toMatch(/<noscript><img src="\/art\/dash-siren-bench\.webp"[^>]*><\/noscript>/);
     expect(statSync(join(art, 'dash-siren-bench.webp')).size).toBeGreaterThan(1000);
   });
 
