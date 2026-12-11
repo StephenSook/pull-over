@@ -84,6 +84,11 @@ async function shootDash(browser, bname, vp, dir) {
         problems.push(`dash ${bname} ${vp.name} ${theme} ${scenario}: never reached ${key}`);
       }
       await page.waitForTimeout(250);
+      // Some screens come and go (LINK ERROR clears on the next stream's first
+      // valid frame): wait for the screen again right before the picture.
+      await page.waitForSelector(`.po-dash[data-screen="${key}"]`, { timeout: 8000 }).catch(() => {
+        problems.push(`dash ${bname} ${vp.name} ${theme} ${scenario}: ${key} did not come back for the picture`);
+      });
       await page.screenshot({ path: join(dir, `dash-${scenario}-${theme}-${vp.name}-${bname}.png`) });
       if (theme === 'night' && bname === 'chromium') await axe(page, `dash-${scenario}-${vp.name}`);
       if (errors.length > 0) problems.push(`dash ${scenario}: page errors ${errors.join(' | ')}`);
@@ -99,6 +104,15 @@ async function shootDash(browser, bname, vp, dir) {
   await page.screenshot({ path: join(dir, `dash-replay-listening-${vp.name}-${bname}.png`) });
   await page.waitForSelector('.po-dash[data-screen="SIREN:right"]', { timeout: 15000 });
   await page.screenshot({ path: join(dir, `dash-replay-siren-${vp.name}-${bname}.png`) });
+  await page.waitForSelector('.po-dash[data-screen="CLEARING"]', { timeout: 15000 });
+  await page.screenshot({ path: join(dir, `dash-replay-clearing-${vp.name}-${bname}.png`) });
+  // The second siren, after the stereo crash: the warning with the reference-lost notice.
+  await page.waitForFunction(
+    () => document.querySelector('.po-dash')?.getAttribute('data-screen') === 'SIREN:right' && document.querySelector('.po-dash__notice') !== null,
+    null,
+    { timeout: 30000 },
+  );
+  await page.screenshot({ path: join(dir, `dash-replay-siren-reflost-${vp.name}-${bname}.png`) });
   for (const id of ['details', 'pair', 'setup']) {
     await page.click(`[data-open="${id}"]`);
     await page.waitForSelector(`#${id}[open]`);
