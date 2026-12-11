@@ -25,10 +25,12 @@ po_stop() {
     sleep 1
 }
 
+# As root: under a security policy a process that is not root and has no type cannot look up a
+# typed process's path (for example /dev/mic on an image built with --secpol-boot).
 wait_dev() {
     i=0
-    while [ $i -lt 20 ] && [ ! -e "$1" ]; do sleep 1; i=$((i + 1)); done
-    [ -e "$1" ]
+    while [ $i -lt 20 ] && ! sudo -n ls "$1" > /dev/null 2>&1; do sleep 1; i=$((i + 1)); done
+    sudo -n ls "$1" > /dev/null 2>&1
 }
 
 # po_start [VAR=value ...]: the extra variables go to the listener (for example REFGATE=0).
