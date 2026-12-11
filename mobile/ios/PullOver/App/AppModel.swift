@@ -21,7 +21,13 @@ final class AppModel {
     init() {
         if let data = defaults.data(forKey: Self.pairingKey),
            let saved = try? JSONDecoder().decode(PairingInfo.self, from: data) {
-            pairing = saved
+            // The address rule is checked again on every launch. A saved car
+            // that fails it is forgotten, and the app starts as not paired.
+            if let checked = PairingParser.recheck(saved) {
+                pairing = checked
+            } else {
+                defaults.removeObject(forKey: Self.pairingKey)
+            }
         }
         do {
             container = try ModelContainer(for: SirenEpisode.self, configurations: ModelConfiguration(isStoredInMemoryOnly: Self.logInMemory))
@@ -61,11 +67,17 @@ final class AppModel {
     }
 
     /// pullover://pair?url=...&code=... opens the pairing screen pre-filled.
-    /// It never pairs on its own: the driver confirms.
+    /// It never pairs on its own: the driver confirms. A link to an address
+    /// that is not private still opens the screen, which says it is refused.
     func handle(url: URL) -> Bool {
-        guard url.scheme?.lowercased() == "pullover", PairingParser.parse(url.absoluteString) != nil else { return false }
-        pendingPairingText = url.absoluteString
-        return true
+        guard url.scheme?.lowercased() == "pullover" else { return false }
+        switch PairingParser.check(url.absoluteString) {
+        case .success, .failure(.notPrivate):
+            pendingPairingText = url.absoluteString
+            return true
+        case .failure(.notAnAddress):
+            return false
+        }
     }
 
     func loadDemoReplay() -> DemoReplay? {

@@ -23,6 +23,8 @@ struct PairingView: View {
     enum CheckResult: Equatable {
         case paired(String)
         case invalid
+        /// The address, for display. It is not this phone or a private network.
+        case notPrivate(String)
         case noAnswer(String)
     }
 
@@ -135,6 +137,10 @@ struct PairingView: View {
             NoticeBox(heading: "Not an address") {
                 Text("Use an address like 192.168.1.20:8080.")
             }
+        case .notPrivate(let shown):
+            NoticeBox(heading: "Not a private address") {
+                Text("\(shown) is refused. Only this phone or a private network address is accepted, like 192.168.1.20:8080.")
+            }
         case .noAnswer(let text):
             NoticeBox(heading: "No answer") {
                 Text(text)
@@ -152,16 +158,31 @@ struct PairingView: View {
     }
 
     private func fill(from text: String) {
-        guard let info = PairingParser.parse(text) else {
+        switch PairingParser.check(text) {
+        case .success(let info):
+            address = info.displayAddress
+            code = info.code ?? ""
+        case .failure(.notPrivate(let shown)):
+            // Show what the link or code asked for, and that it is refused.
+            address = shown
+            code = ""
+            candidate = nil
+            result = .notPrivate(shown)
+        case .failure(.notAnAddress):
             address = text
-            return
         }
-        address = info.displayAddress
-        code = info.code ?? ""
     }
 
     private func check() async {
-        guard let info = PairingParser.parse(address, typedCode: code) else {
+        let info: PairingInfo
+        switch PairingParser.check(address, typedCode: code) {
+        case .success(let checked):
+            info = checked
+        case .failure(.notPrivate(let shown)):
+            result = .notPrivate(shown)
+            candidate = nil
+            return
+        case .failure(.notAnAddress):
             result = .invalid
             candidate = nil
             return

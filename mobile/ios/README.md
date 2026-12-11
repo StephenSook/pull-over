@@ -4,7 +4,7 @@ A second sense for the driver. The car computer (QNX) decides every warning. The
 
 ## What it does
 
-- **Pair** with the car by scanning the QR code on the dash, opening a `pullover://pair?...` link, or typing the address (`host:port`, default port 8080) and the pairing code. A link only fills the pairing screen in; the driver confirms it. The app checks `GET /health` before it saves the car.
+- **Pair** with the car by scanning the QR code on the dash, opening a `pullover://pair?...` link, or typing the address (`host:port`, default port 8080) and the pairing code. A link only fills the pairing screen in; the driver confirms it. Only an address on this phone or on a private or link-local network is accepted (see the rules below). The app checks `GET /health` before it saves the car.
 - **Live** reads `GET /state` (Server-Sent Events). During a drive the Live tab is the warning screen: the same state word, shape, line and state colours as the dash. Dark mode is the night theme and light mode is the day theme. The screen stays awake for the whole drive.
 - **Siren** fills the screen: the block arrow on the side to pull over to, the word SIREN, and PULL OVER RIGHT or LEFT as the largest text, with a repeating strong Core Haptics pattern. It arrives as a cut. The white frame steps between full and 30% once a second and is solid with Reduce Motion on.
 - **Link lost / link error** follow `docs/STATE-PROTOCOL.md` (see the rules below). Both say "This screen can not warn you now." and "Watch the dash". The phone never shows an old clear state as current.
@@ -71,6 +71,7 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 - `age_ms` is shown as the car computer reported it, not extrapolated. `trend` is shown only when it is not `unknown`. The arrow on the siren screen is the pull-over side, not a siren direction.
 - HELD is shown with the reference line "The listener is not answering. Last sound 8.4 s ago." (the age is live).
 - The pairing code is stored and shown. Protocol v1 has no pairing check, so the code does not secure anything yet.
+- **Car addresses** are `http` or `https` only, and the host must be `localhost`, 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, `::1`, `fe80::/10`, `fd00::/8` or a `.local` name (`PullOverCore/Pairing.swift`, `PrivateNetwork`). Any other host is refused on the pairing screen with "Not a private address", whether it was typed, scanned or came from a link. A saved car is checked again at every launch and forgotten if it fails. The phone has no default car address, so the rule has no exception. The rule looks at the address as written; it does not check where a `.local` name resolves.
 
 ## Limits
 
