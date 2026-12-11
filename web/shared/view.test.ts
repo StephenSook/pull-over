@@ -160,7 +160,7 @@ describe('labels and notices', () => {
     expect(viewOf(stateScreen({ source: 'LIVE' }), { origin: 'QNX 8.0 in QEMU' }).labels).toEqual([]);
   });
   it('shows the AI OFFLINE line in the words the protocol gives', () => {
-    expect(AI_OFFLINE_NOTICE).toBe('AI check offline, warnings still work');
+    expect(AI_OFFLINE_NOTICE).toBe('AI check offline. The sound check is still running.');
     expect(viewOf(stateScreen({ ai: 'OFFLINE', state: 'SIREN' })).notices).toContain(AI_OFFLINE_NOTICE);
     expect(viewOf(stateScreen({ ai: 'OFF' })).notices).toEqual([]);
   });

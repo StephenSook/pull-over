@@ -78,7 +78,7 @@ Every state has three things: a **word**, a **shape** and a **tone**. A state is
 | (client) bad data | LINK ERROR | Triangle with an exclamation mark | link | Grey ground, no frame |
 | (client) before the first state | CONNECTING | Three dots | link | Grey ground, no frame |
 
-**AI OFFLINE is not a state.** It is a notice line on top of the current state: a small circled "i" and the words "AI check offline, warnings still work". The state word, shape and tone do not change. The same goes for "Stereo reference lost, listening on the raw mic".
+**AI OFFLINE is not a state.** It is a notice line on top of the current state: a small circled "i" and the words "AI check offline. The sound check is still running.". The state word, shape and tone do not change. The same goes for "Stereo reference lost, listening on the raw mic".
 
 Tone colours, night theme (the default in a car):
 
@@ -328,7 +328,7 @@ Fixed strings (source: `web/shared/view.ts`):
 | LINK LOST | No data for 2.0 s. This screen can not warn you now. (plus "Last heard: SIREN, 2.0 s ago." only for SIREN or CLEARING) |
 | LINK ERROR | Bad data from the car. This screen can not warn you now. |
 | CONNECTING | Looking for the car. |
-| Notice | AI check offline, warnings still work |
+| Notice | AI check offline. The sound check is still running. |
 | Notice | Stereo reference lost, listening on the raw mic |
 | Pairing | Pair with the code on the car screen to change settings. |
 
