@@ -23,6 +23,7 @@
 		419E87258020C3F8D108039C /* InterTight-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B8B9B51492D31F5D2E3F8825 /* InterTight-Variable.ttf */; };
 		54CEF73093ACCBB1989B77EB /* Chips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0723BF97559B32361DFF0CDC /* Chips.swift */; };
 		600D4602667188B1AD809DD4 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3ABF2ECE12868199A4C317BF /* ActivityKit.framework */; };
+		6A5F80D188897CA855B3D9B6 /* WarningBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EA02E82BCCA1E1F46C3FAE5 /* WarningBoard.swift */; };
 		740E536BF06C902C3D67F36B /* StateShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E5BF684D4F6EC36B6E4532 /* StateShapes.swift */; };
 		78F1234716C819FA2A276CB4 /* PullOverActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF17D638584BE3669B8FAD5 /* PullOverActivityAttributes.swift */; };
 		9504067FAED562F31E287905 /* BarlowCondensed-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6BDE3EEA388CC32CC4C9B768 /* BarlowCondensed-OFL.txt */; };
@@ -100,6 +101,7 @@
 		933DF9B43EF0EB2D53C3118C /* PullOverCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PullOverCore; path = PullOverCore; sourceTree = SOURCE_ROOT; };
 		9A156B72E28FC56981C363A6 /* SirenEpisode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SirenEpisode.swift; sourceTree = "<group>"; };
 		9C313E73A8B85D41C8667810 /* PullOver.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PullOver.entitlements; sourceTree = "<group>"; };
+		9EA02E82BCCA1E1F46C3FAE5 /* WarningBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarningBoard.swift; sourceTree = "<group>"; };
 		A683ADC8D2F49D04652E797B /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
 		AF5BE1C8B450446FEEFD4900 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		B420C5D19EAEB8363ED04F83 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -159,6 +161,7 @@
 				B420C5D19EAEB8363ED04F83 /* RootView.swift */,
 				FC34054AA4D758DFF7CC3B63 /* SettingsView.swift */,
 				6CB13964D9F677017CC2EC8D /* SirenAlertView.swift */,
+				9EA02E82BCCA1E1F46C3FAE5 /* WarningBoard.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -442,6 +445,7 @@
 				FE5AB141991F576B46AD39A0 /* StatePalette.swift in Sources */,
 				740E536BF06C902C3D67F36B /* StateShapes.swift in Sources */,
 				CAE69847F0857C22F5A30B30 /* Tokens.swift in Sources */,
+				6A5F80D188897CA855B3D9B6 /* WarningBoard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

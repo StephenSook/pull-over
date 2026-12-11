@@ -28,13 +28,23 @@ final class AlertNotifier {
 
     func postSiren(side: PullOverSide, sourceLabel: String?) {
         let content = UNMutableNotificationContent()
-        content.title = sourceLabel.map { "Siren (\($0))" } ?? "Siren"
-        content.body = "\(Presenter.sideInstruction(side)). Watch the dash."
+        let copy = Self.sirenCopy(side: side, sourceLabel: sourceLabel)
+        content.title = copy.title
+        content.body = copy.body
         content.interruptionLevel = .timeSensitive
         content.sound = .default
         content.threadIdentifier = Self.sirenID
         let request = UNNotificationRequest(identifier: Self.sirenID, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { _ in }
+    }
+
+    /// The words of the siren notification: the state word, the source label
+    /// when the data is not live, the action, and where to look.
+    static func sirenCopy(side: PullOverSide, sourceLabel: String?) -> (title: String, body: String) {
+        (
+            title: sourceLabel.map { "SIREN (\($0))" } ?? "SIREN",
+            body: "\(Presenter.sideInstruction(side)). \(Presenter.watchTheDash)."
+        )
     }
 
     /// The siren is over on a live link: no stale alert stays on the lock screen.

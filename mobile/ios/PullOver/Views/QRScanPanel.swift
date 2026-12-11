@@ -22,9 +22,9 @@ struct QRScanPanel: View {
                 QRScannerRepresentable(onCode: onCode)
                     .accessibilityLabel("Camera. Point it at the pairing code on the dash.")
             case .denied:
-                message("Camera access is off. Allow it in iOS Settings, or type the address below.", symbol: "camera.fill")
+                message("Camera access is off. Allow it in iOS Settings, or type the address.", symbol: "camera.fill")
             case .noCamera:
-                message("No camera here. Type the address below.", symbol: "camera")
+                message("No camera here. Type the address.", symbol: "camera")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -32,16 +32,16 @@ struct QRScanPanel: View {
     }
 
     private func message(_ text: String, symbol: String) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Space.s12) {
             Image(systemName: symbol)
                 .font(.largeTitle)
-                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text(text)
+                .font(.poSmall)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .minimumScaleFactor(0.7)
         }
-        .padding()
+        .padding(Space.s12)
     }
 
     private static func resolveAccess() async -> CameraAccess {
