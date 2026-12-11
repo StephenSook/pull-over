@@ -30,14 +30,14 @@ namespace {
 
 constexpr std::size_t kSecondBlocks = 16; // any 1 s window holds at most 16 block stamps
 
-std::vector<AlertState> run(std::uint64_t first_seq, const std::string& decisions) {
+std::vector<AlertState> run(std::uint64_t first_seq, const std::string& decisions, bool cabin = false) {
   std::vector<AlertState> out;
   AlertMemory alert;
   std::uint64_t seq = first_seq;
   for (const char d : decisions) {
     auto block = new_block(seq++);
     block.samples[0] = 1;
-    alert = step(alert, &block, block.stamp_ns + 5 * kNanosecondsPerMillisecond, {d == 'P'});
+    alert = step(alert, &block, block.stamp_ns + 5 * kNanosecondsPerMillisecond, {d == 'P', cabin && d == 'P'});
     out.push_back(alert.state);
   }
   return out;
@@ -131,6 +131,8 @@ void random_inputs() {
       d = b.substr(0, d.size());
     }
     const auto states = run(1000, d);
+    // The same bound when the decisions come from the cabin residual (raised on 6 of 8).
+    CHECK(worst_warning(run(1000, d, true)) <= 2);
     const auto legacy = legacy_active(d, tuning::kClearBlocks);
     const auto first = legacy_active(d, 10);  // the first state machine cleared after 10 misses
     CHECK(worst_warning(states) <= 2);

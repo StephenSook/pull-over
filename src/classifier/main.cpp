@@ -2,9 +2,10 @@
 // never decides.
 //
 // Every 64 ms tick it reads new blocks from the microphone ring (/po_mic, read-only),
-// computes the log-mel front end (two frames per block, ml/frontend.md) and, every 16
-// frames (0.512 s), runs the int8 SirenNet (ml/export/pullover_model.h) on the last 32
-// frames (1.056 s). The inference is src/classifier/sirennet.hpp: no allocation, the same
+// computes the log-mel front end (two frames per block, ml/frontend.md) and, every 8
+// frames (0.256 s), runs the int8 SirenNet (ml/export/pullover_model.h) on the last 32
+// frames (1.056 s). The model's own evaluation steps 16 frames (ml/DATA-CARD.md); the
+// process steps 8 so a hint can arrive within the hit window (docs/lanes/po-ml.md). The inference is src/classifier/sirennet.hpp: no allocation, the same
 // code the known-answer test runs (tests/target/po_kat.cpp).
 //
 // When a window's margin is above the model threshold it sends the listener a hint
@@ -44,7 +45,7 @@ constexpr std::int64_t kCallBoundNs = 20'000'000;        // one hint or hello to
 constexpr std::int64_t kOpenBoundNs = 250'000'000;       // name_open of the listener
 constexpr std::int64_t kRetryNs = 500'000'000;           // after the listener was not there
 constexpr std::int64_t kHintMinGapNs = 250'000'000;      // rate cap, the same as the listener's
-constexpr std::size_t kWindowHopFrames = 16;             // ml/frontend.md: window hop
+constexpr std::size_t kWindowHopFrames = 8;              // a window every 4 blocks (256 ms), the hint rate cap
 constexpr std::size_t kFrames = static_cast<std::size_t>(nm::kFrames);
 constexpr std::size_t kHalf = po::core::kBlockSamples / 2;
 static_assert(po::core::kBlockSamples == static_cast<std::size_t>(pc::fe::kFft));
