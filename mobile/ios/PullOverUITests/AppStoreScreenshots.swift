@@ -53,17 +53,28 @@ final class AppStoreScreenshots: XCTestCase {
         XCTAssertTrue(any("label BEGINSWITH %@", "SIREN").waitForExistence(timeout: 20))
         shoot("03-siren")
 
-        // The same clip after the stereo process was killed: the car computer
-        // reports the stereo reference lost and still raises SIREN.
-        let second = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "SIREN", "raw mic")).firstMatch
-        XCTAssertTrue(second.waitForExistence(timeout: 30))
-        shoot("04-siren-stereo-gone")
-
-        XCTAssertTrue(any("label CONTAINS[c] %@", "Demo drive finished").waitForExistence(timeout: 20))
+        XCTAssertTrue(any("label CONTAINS[c] %@", "Demo drive finished").waitForExistence(timeout: 45))
         app.tabBars.buttons["Log"].tap()
         XCTAssertTrue(any("label BEGINSWITH %@", "Siren").waitForExistence(timeout: 5))
         shoot("07-drive-log")
+    }
+
+    /// The same clip after the stereo process was killed: the car computer
+    /// reports the stereo reference lost and still raises SIREN. That SIREN
+    /// is on screen for under a second, so a poll can miss it; try up to
+    /// three demo drives.
+    func testSecondSirenWithTheStereoGone() {
+        let second = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "SIREN", "raw mic")).firstMatch
+        for _ in 0..<3 {
+            launch(["-po-memory-log", "-po-drive", "demo"])
+            XCTAssertTrue(any("label CONTAINS %@", "raw mic").waitForExistence(timeout: 45))
+            if second.waitForExistence(timeout: 4) {
+                shoot("04-siren-stereo-gone")
+                return
+            }
+        }
+        XCTFail("the second SIREN was not caught in three demo drives")
     }
 
     func testDetailsNamesTheReplaySource() {
