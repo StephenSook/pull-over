@@ -1,0 +1,19 @@
+# apksigner verify --verbose --print-certs pullover-0.1-release.apk (build-tools 36.0.0), 2026-12-11T18:02:17Z
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Pull Over, O=Stephen Sookra
+Signer #1 certificate SHA-256 digest: 8bd2f1ab978db2497a062c55b169031ec364a7fae123d55d189728946c06d945
+Signer #1 certificate SHA-1 digest: 56e4e01344487d02f68b632d929747e45d333a99
+Signer #1 certificate MD5 digest: b25d8d5c91f0f978df7157f3dca30ad7
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 4096
+Signer #1 public key SHA-256 digest: b42a8ab8f884128790e994a9c5389c228d1a8c0ae878bbf3837003b8db86576b
+Signer #1 public key SHA-1 digest: 7843d7f4ff620d10f514b9c1196d2728679b1789
+Signer #1 public key MD5 digest: bc00f6018c8ee54098ec4e6f967c195d
+# apksigner exit 0
