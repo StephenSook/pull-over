@@ -61,7 +61,7 @@ STEPS: dict[str, list[tuple]] = {
                 "2>&1 & sleep 2; sudo -n pidin -p tunes -F '%a %b %N %U %p'", "start tunes"),
         ("cmd", f"sudo -n {P} source none --mix", "source none --mix"),
         ("hold", 4.0),
-        ("cmd", f"sudo -n {P} replay {CLIP} --loop", "replay looped"),
+        ("cmd", f"sudo -n {P} source wav {CLIP} --loop", "clip looped"),
         ("hold", 22.0),  # the phone lane cuts its relay about 3 s after SIREN, for about 10 s
         ("cmd", f"sudo -n {P} source none --mix", "loop stopped"),
         ("hold", 3.0),
