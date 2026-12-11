@@ -13,7 +13,7 @@ microphone.
 The cabin, on the Mac:
   - speaker: the CoreAudio device "MacBook Pro Speakers", by name (the Mac's default output
     can be a headset). Its mute flag is read, cleared for the run and put back after.
-  - microphone: the avfoundation device "MacBook Pro Microphone", by name.
+  - microphone: "MacBook Pro Microphone", by name, captured by host/mic16k.swift (AVAudioEngine).
   - the stereo: host/sink.py --play --device <speaker> plays what the guest's tunes plays.
   - the siren: a recorded siren clip (held-out sireNNet police recording, CC BY 4.0), played
     from the same speaker with ffmpeg.
@@ -215,11 +215,11 @@ def main(argv: list[str]) -> int:
     load = subprocess.run(["sysctl", "-n", "vm.loadavg"], capture_output=True, text=True).stdout.strip()
     say(f"# Mac load average at start (other work shares this Mac): {load}")
     say("# input: LIVE, the Mac's own microphone through the air; no sound is mixed in software")
-    say(f"# microphone: {MIC!r} (avfoundation, by name); speaker: {SPEAKER!r} (CoreAudio, by name)")
+    say(f"# microphone: {MIC!r} (by name, captured by host/mic16k.swift); speaker: {SPEAKER!r} (CoreAudio, by name)")
     say(f"# siren clip: {SIREN.name} (held-out sireNNet police recording, CC BY 4.0) sha256 {sha(SIREN)}; "
         f"played {a.siren_plays} times from the speaker")
     say(f"# stereo: {('/tmp/po/tunes/' + a.music + ' through host/sink.py to the speaker') if music else 'none in the cabin'}")
-    for f in ("host/framed_send.py", "host/sink.py", "host/macaudio.py"):
+    for f in ("host/framed_send.py", "host/mic16k.swift", "host/sink.py", "host/macaudio.py"):
         say(f"# {f} sha256 {sha(ROOT / f)}")
     say()
 
