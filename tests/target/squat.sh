@@ -35,6 +35,17 @@ touch $L/squat_go
 wait $sp
 sq=$?
 cat $L/squat.log
+echo "== forged death pulses while the classifier runs"
+sudo -n $B/po_squat --uid 1000 --fake-death $cpid
+f1=$?
+sudo -n $B/po_squat --uid 0 --fake-death $cpid
+f0=$?
+sleep 3
+slot=$($B/po_squat --show-slot)
+echo "$slot"
+kept=1
+[ $f1 -eq 3 ] && [ $f0 -eq 0 ] && echo "$slot" | grep -q "pid=$cpid " && kept=0
+echo "uid 1000 pulse refused (rc=$f1, want 3); root pulse delivered (rc=$f0) but the live classifier keeps its entry -> rc=$kept"
 echo "== kill -9 the real classifier pid=$cpid"
 $B/po_squat --show-slot
 sudo -n kill -9 $cpid
@@ -49,6 +60,6 @@ grep -i "classifier\|hello" $L/listener.log | tail -6
 sudo -n $B/pullctl source none > /dev/null
 po_stop
 rc=1
-[ $bound -eq 0 ] && [ $sq -eq 0 ] && [ $cleared -eq 0 ] && rc=0
-echo "SQUAT verdict classifier_bound_rc=$bound squatter_rc=$sq slot_cleared_rc=$cleared rc=$rc"
+[ $bound -eq 0 ] && [ $sq -eq 0 ] && [ $kept -eq 0 ] && [ $cleared -eq 0 ] && rc=0
+echo "SQUAT verdict classifier_bound_rc=$bound squatter_rc=$sq forged_death_rc=$kept slot_cleared_rc=$cleared rc=$rc"
 exit $rc

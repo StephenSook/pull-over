@@ -4,6 +4,8 @@
 //
 //   po_squat --uid 1000 --go <file> [--rounds N]
 //   po_squat --show-slot     print the classifier entry of /po_dir (pid, generation)
+//   po_squat [--uid N] --fake-death <pid>   send the listener a forged procmgr death pulse
+//                            for <pid>; exit 0 if delivered, 3 if the kernel refused it
 //
 // Started as root, it becomes `uid`, sends hello at once and reports the answer. Its hello
 // carries the generation it reads from /po_dir (readable by everyone), so the refusal must
@@ -30,13 +32,14 @@
 namespace proto = po::proto;
 
 int main(int argc, char** argv) {
-  int uid = 1000, rounds = 10;
+  int uid = 1000, rounds = 10, fake = 0;
   const char* go = nullptr;
   for (int i = 1; i < argc; ++i) {
     const std::string_view a = argv[i];
     if (a == "--uid" && i + 1 < argc) uid = std::atoi(argv[++i]);
     if (a == "--rounds" && i + 1 < argc) rounds = std::atoi(argv[++i]);
     if (a == "--go" && i + 1 < argc) go = argv[++i];
+    if (a == "--fake-death" && i + 1 < argc) fake = std::atoi(argv[++i]);
     if (a == "--show-slot") {
       int e = 0;
       const proto::Dir* d = po::qnx::open_dir(false, e);
@@ -51,6 +54,17 @@ int main(int argc, char** argv) {
   if (getuid() == 0 && (setgid(uid) == -1 || setuid(uid) == -1)) {
     std::printf("SQUAT setuid(%d) failed errno=%d\n", uid, errno);
     return 2;
+  }
+  if (fake > 0) {
+    int e = 0;
+    const proto::Dir* d = po::qnx::open_dir(false, e);
+    if (!d) return 2;
+    const int lc = ConnectAttach(0, d->listener.pid.load(), d->listener.chid.load(), _NTO_SIDE_CHANNEL, 0);
+    const int r = lc == -1 ? -1 : MsgSendPulse(lc, 10, proto::kPulseDeath, fake);
+    const int pe = r == -1 ? errno : 0;
+    std::printf("FAKE uid=%d death pulse for pid %d -> %s errno=%d (%s)\n", (int)getuid(), fake,
+                r == -1 ? "refused" : "delivered", pe, std::strerror(pe));
+    return r == -1 ? 3 : 0;
   }
   const int coid = name_open(proto::kListenerName, 0);
   if (coid == -1) {

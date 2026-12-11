@@ -30,6 +30,7 @@
 #include "qnx/qnx.hpp"
 
 #include <cerrno>
+#include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <devctl.h>
@@ -87,6 +88,8 @@ struct Listener {
   proto::Dir* dir = nullptr;        // root-owned; classifier.pid names the one we accept
   int refused_hello_pid = 0;
   std::int64_t refused_hello_logged = 0;
+  std::int32_t pending_dead = 0;  // a death report for the classifier not yet confirmed
+  int pending_ticks = 0;
   std::int64_t hint_until = 0;
   std::int64_t last_hint = 0;
   // counters (PREREG definitions: late = judged more than two block periods after its stamp)
@@ -250,7 +253,35 @@ void drain() noexcept {
 
 // Every block period: catch up on the ring, then, if no block was judged in the last
 // period, run the no-input timeout and send the state as a heartbeat.
+// A death pulse alone does not clear the classifier's slot: a uid-1001 or root process can
+// send one (other uids are refused by the kernel, spike S0). The pid must really be gone.
+// A process that has died but is not yet reaped still exists, so an unconfirmed report is
+// re-checked every tick for about 2 s, then dropped with the slot kept.
+bool pid_gone(std::int32_t pid) noexcept { return kill(pid, 0) == -1 && errno == ESRCH; }
+
+void classifier_death_report(std::int32_t pid) noexcept {
+  if (!g.dir || pid <= 0 || g.dir->classifier.pid.load(std::memory_order_acquire) != pid) return;
+  if (pid_gone(pid)) {
+    if (proto::slot_clear_if(g.dir->classifier, pid)) g.log.info("classifier pid=%d died: its /po_dir entry is cleared", pid);
+    g.pending_dead = 0;
+    return;
+  }
+  g.pending_dead = pid;
+  g.pending_ticks = 32;
+}
+
+void recheck_pending_death() noexcept {
+  if (g.pending_dead == 0) return;
+  if (pid_gone(g.pending_dead)) {
+    classifier_death_report(g.pending_dead);
+  } else if (--g.pending_ticks <= 0) {
+    g.log.info("death report for classifier pid=%d not confirmed (still running): its entry is kept", g.pending_dead);
+    g.pending_dead = 0;
+  }
+}
+
 void on_tick() noexcept {
+  recheck_pending_death();
   drain();
   const std::int64_t now = po::qnx::now_ns();
   if (now - g.last_judged_ns < kBlockPeriodNs) return;
@@ -373,9 +404,7 @@ int main() {
           on_tick();
           break;
         case proto::kPulseDeath:
-          if (g.dir && proto::slot_clear_if(g.dir->classifier, buf.pulse.value.sival_int)) {
-            g.log.info("classifier pid=%d died: its /po_dir entry is cleared", buf.pulse.value.sival_int);
-          }
+          classifier_death_report(buf.pulse.value.sival_int);
           break;
         case _PULSE_CODE_DISCONNECT:
           if (buf.pulse.scoid == g.ai_scoid) {
