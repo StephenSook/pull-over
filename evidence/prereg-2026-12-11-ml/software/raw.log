@@ -1,0 +1,2737 @@
+===== normal run 1 rc=0
+RUN cond=normal run=1
+LISTENER listener pid=141455394 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=141631518
+== case c1 base=66572 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=66573 blocks=79
+event seq=66573 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=66580 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=66588 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=66605 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=66607 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=66651 pattern=none ref=OK ai=ON source=REPLAY listener=141455394 mic=141455395 pullover=141406230 classifier=141512727 tunes=141631518 hints=16 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=141881374
+== case c2 source_rc=0 from=66651
+watch_rc=0
+watch done samples=781 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=67311
+TUNES case=c3 songs1=1 pid=142118942
+== case c3 base=67347 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=67352 blocks=79
+event seq=67352 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=67359 state=LISTENING pattern=yelp ref=OK source=MIXED
+event seq=67386 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=67430 pattern=wail ref=OK ai=ON source=MIXED listener=141455394 mic=141455395 pullover=141406230 classifier=141512727 tunes=142118942 hints=65 blocks=858 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=142340126
+== case r1 base=67464
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=67469 blocks=79
+event seq=67469 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=67476 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=67511 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=67547 pattern=none ref=LOST ai=ON source=REPLAY listener=141455394 mic=141455395 pullover=141406230 classifier=141512727 tunes=0 hints=79 blocks=975 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=67475 state=INCONCLUSIVE ref=OK source=REPLAY tunes=142340126
+S seq=67477 state=LISTENING ref=OK source=REPLAY tunes=142340126
+TRIGGER seq=67480
+KILL pid=142340126 rc=0
+S seq=67483 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=67483
+S seq=67513 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=67547 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=67547 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=144834590
+== case r2 base=67547
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=67548 blocks=173
+event seq=67548 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=67555 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=67582 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=67720 pattern=wail ref=LOST ai=ON source=REPLAY listener=141455394 mic=141455395 pullover=141406230 classifier=141512727 tunes=0 hints=109 blocks=1148 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=67552 state=INCONCLUSIVE ref=OK source=MIXED tunes=144834590
+S seq=67556 state=LISTENING ref=OK source=MIXED tunes=144834590
+S seq=67583 state=SIREN ref=OK source=MIXED tunes=144834590
+TRIGGER seq=67583
+KILL pid=144834590 rc=0
+S seq=67586 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=67586
+S seq=67589 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=67720 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=67720 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=148508702
+== case ca base=67751 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=67756 blocks=92
+event seq=67756 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=67763 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=67847 pattern=none ref=OK ai=ON source=REPLAY listener=141455394 mic=141455395 pullover=141406230 classifier=141512727 tunes=148508702 hints=116 blocks=1275 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=67847 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=67848 blocks=719
+event seq=67848 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=67855 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=68349 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=68408 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=68428 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=68438 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=68446 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=68459 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=68470 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=68515 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=68528 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=68536 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=68544 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=68550 state=NO_SOUND pattern=yelp ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=68566 pattern=none ref=OK ai=ON source=REPLAY listener=141455394 mic=141455395 pullover=141406230 classifier=141512727 tunes=148508702 hints=127 blocks=1994 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 1994 0 0
+== listener transitions pid=141455394
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=66580 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=66588 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=66605 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=66607 LISTENING -> SIREN score=0.989 pattern=NONE ref=OK hint=1 source=REPLAY
+stereo (tunes) pid=141631518 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=66659 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=141881374 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=67316 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=67359 INCONCLUSIVE -> LISTENING score=0.754 pattern=YELP ref=OK hint=0 source=MIXED
+seq=67386 LISTENING -> SIREN score=0.988 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=142118942 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=67435 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=67476 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=142340126 died: reference LOST, detection continues on the raw microphone
+seq=67511 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=67555 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=67582 LISTENING -> SIREN score=0.966 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=144834590 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=67721 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=67763 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=67855 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68349 LISTENING -> SIREN score=0.997 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=68408 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68428 CLEARING -> SIREN score=0.992 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68438 SIREN -> CLEARING score=0.596 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68446 CLEARING -> SIREN score=0.747 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68459 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68470 CLEARING -> SIREN score=0.641 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68515 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68528 CLEARING -> SIREN score=0.884 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68536 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=68544 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=68550 LISTENING -> NO_SOUND score=0.889 pattern=YELP ref=OK hint=1 source=REPLAY
+== end
+
+===== normal run 2 rc=0
+RUN cond=normal run=2
+LISTENER listener pid=149344291 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=149520414
+== case c1 base=68566 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=68567 blocks=79
+event seq=68567 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=68574 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=68582 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=68599 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=68601 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=68645 pattern=wail ref=OK ai=ON source=REPLAY listener=149344291 mic=149344290 pullover=149295126 classifier=149401623 tunes=149520414 hints=14 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=149770270
+== case c2 source_rc=0 from=68646
+watch_rc=0
+watch done samples=779 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=69306
+TUNES case=c3 songs1=1 pid=150007838
+== case c3 base=69342 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=69347 blocks=79
+event seq=69347 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=69354 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=69381 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=69425 pattern=wail ref=OK ai=ON source=MIXED listener=149344291 mic=149344290 pullover=149295126 classifier=149401623 tunes=150007838 hints=60 blocks=859 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=150229022
+== case r1 base=69462
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=69467 blocks=79
+event seq=69467 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=69474 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=69509 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=69545 pattern=none ref=LOST ai=ON source=REPLAY listener=149344291 mic=149344290 pullover=149295126 classifier=149401623 tunes=0 hints=73 blocks=979 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=69475 state=LISTENING ref=OK source=REPLAY tunes=150229022
+TRIGGER seq=69479
+KILL pid=150229022 rc=0
+S seq=69482 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=69482
+S seq=69510 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=69545 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=69545 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=152903710
+== case r2 base=69545
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=69546 blocks=173
+event seq=69546 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=69553 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=69580 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=69718 pattern=wail ref=LOST ai=ON source=REPLAY listener=149344291 mic=149344290 pullover=149295126 classifier=149401623 tunes=0 hints=98 blocks=1152 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=69551 state=INCONCLUSIVE ref=OK source=MIXED tunes=152903710
+S seq=69553 state=LISTENING ref=OK source=MIXED tunes=152903710
+S seq=69581 state=SIREN ref=OK source=MIXED tunes=152903710
+TRIGGER seq=69581
+KILL pid=152903710 rc=0
+S seq=69584 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=69584
+S seq=69588 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=69718 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=69718 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=156708894
+== case ca base=69751 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=69756 blocks=92
+event seq=69756 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=69763 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=69847 pattern=none ref=OK ai=ON source=REPLAY listener=149344291 mic=149344290 pullover=149295126 classifier=149401623 tunes=156708894 hints=105 blocks=1281 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=69847 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=69848 blocks=719
+event seq=69848 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=69855 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=70346 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=70362 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=70370 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=70401 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=70416 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=70425 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=70442 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=70455 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=70476 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=70487 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=70523 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=70531 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=70550 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=70566 pattern=none ref=OK ai=ON source=REPLAY listener=149344291 mic=149344290 pullover=149295126 classifier=149401623 tunes=156708894 hints=116 blocks=2000 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2000 0 0
+== listener transitions pid=149344291
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=68574 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68582 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=68599 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=68601 LISTENING -> SIREN score=0.989 pattern=NONE ref=OK hint=1 source=REPLAY
+stereo (tunes) pid=149520414 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=68653 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=149770270 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=69311 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=69354 INCONCLUSIVE -> LISTENING score=0.513 pattern=NONE ref=OK hint=0 source=MIXED
+seq=69381 LISTENING -> SIREN score=0.981 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=150007838 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=69430 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=69474 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=150229022 died: reference LOST, detection continues on the raw microphone
+seq=69509 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=69553 INCONCLUSIVE -> LISTENING score=0.399 pattern=NONE ref=OK hint=0 source=MIXED
+seq=69580 LISTENING -> SIREN score=0.804 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=152903710 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=69719 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=69763 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=69855 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70346 LISTENING -> SIREN score=0.986 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=70362 SIREN -> CLEARING score=0.496 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70370 CLEARING -> SIREN score=0.802 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=70401 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70416 CLEARING -> SIREN score=0.964 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70425 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70442 CLEARING -> SIREN score=0.751 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70455 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70476 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70487 LISTENING -> SIREN score=0.736 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70523 SIREN -> CLEARING score=0.437 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70531 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70550 LISTENING -> NO_SOUND score=0.564 pattern=NONE ref=OK hint=1 source=REPLAY
+== end
+
+===== normal run 3 rc=0
+RUN cond=normal run=3
+LISTENER listener pid=157646883 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=157823006
+== case c1 base=70566 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=70567 blocks=79
+event seq=70567 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=70574 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=70582 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=70599 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=70601 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=70645 pattern=wail ref=OK ai=ON source=REPLAY listener=157646883 mic=157646882 pullover=157597718 classifier=157704215 tunes=157823006 hints=15 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=158072862
+== case c2 source_rc=0 from=70645
+watch_rc=0
+watch done samples=781 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=71305
+TUNES case=c3 songs1=1 pid=158310430
+== case c3 base=71344 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=71350 blocks=79
+event seq=71350 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=71357 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=71384 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=71428 pattern=wail ref=OK ai=ON source=MIXED listener=157646883 mic=157646882 pullover=157597718 classifier=157704215 tunes=158310430 hints=64 blocks=862 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=158531614
+== case r1 base=71465
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=71469 blocks=79
+event seq=71469 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=71476 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=71511 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=71547 pattern=none ref=LOST ai=ON source=REPLAY listener=157646883 mic=157646882 pullover=157597718 classifier=157704215 tunes=0 hints=77 blocks=981 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=71475 state=INCONCLUSIVE ref=OK source=REPLAY tunes=158531614
+S seq=71477 state=LISTENING ref=OK source=REPLAY tunes=158531614
+TRIGGER seq=71482
+KILL pid=158531614 rc=0
+S seq=71485 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=71485
+S seq=71512 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=71547 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=71547 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=161116190
+== case r2 base=71547
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=71548 blocks=173
+event seq=71548 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=71555 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=71585 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=71720 pattern=wail ref=LOST ai=ON source=REPLAY listener=157646883 mic=157646882 pullover=157597718 classifier=157704215 tunes=0 hints=107 blocks=1154 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=71568 state=LISTENING ref=OK source=MIXED tunes=161116190
+S seq=71585 state=SIREN ref=OK source=MIXED tunes=161116190
+TRIGGER seq=71585
+KILL pid=161116190 rc=0
+S seq=71588 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=71588
+S seq=71593 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=71720 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=71720 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=164814878
+== case ca base=71754 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=71759 blocks=92
+event seq=71759 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=71766 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=71850 pattern=none ref=OK ai=ON source=REPLAY listener=157646883 mic=157646882 pullover=157597718 classifier=157704215 tunes=164814878 hints=115 blocks=1284 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=71850 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=71851 blocks=719
+event seq=71851 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=71858 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=72351 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=72403 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=72414 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=72422 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=72444 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=72499 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=72518 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=72532 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=72542 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=72550 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=72553 state=NO_SOUND pattern=yelp ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=72569 pattern=none ref=OK ai=ON source=REPLAY listener=157646883 mic=157646882 pullover=157597718 classifier=157704215 tunes=164814878 hints=125 blocks=2003 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2003 0 0
+== listener transitions pid=157646883
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=70574 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70582 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=70599 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=70601 LISTENING -> SIREN score=0.989 pattern=NONE ref=OK hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=157823006 died: reference LOST, detection continues on the raw microphone
+seq=70653 INCONCLUSIVE -> LISTENING score=0.535 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=158072862 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=71310 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=71357 INCONCLUSIVE -> LISTENING score=0.438 pattern=NONE ref=OK hint=0 source=MIXED
+seq=71384 LISTENING -> SIREN score=0.986 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=158310430 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=71432 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=71476 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=158531614 died: reference LOST, detection continues on the raw microphone
+seq=71511 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=71555 INCONCLUSIVE -> LISTENING score=0.352 pattern=NONE ref=OK hint=0 source=MIXED
+seq=71585 LISTENING -> SIREN score=0.984 pattern=YELP ref=OK hint=0 source=MIXED
+stereo (tunes) pid=161116190 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=71721 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=71766 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=71858 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72351 LISTENING -> SIREN score=0.993 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=72403 SIREN -> CLEARING score=0.370 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72414 CLEARING -> SIREN score=0.922 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72422 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72444 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72499 LISTENING -> SIREN score=0.986 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72518 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72532 CLEARING -> SIREN score=0.661 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72542 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=72550 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=72553 LISTENING -> NO_SOUND score=0.916 pattern=YELP ref=OK hint=1 source=REPLAY
+== end
+
+===== normal run 4 rc=0
+RUN cond=normal run=4
+LISTENER listener pid=165650466 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=165826590
+== case c1 base=72569 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=72570 blocks=79
+event seq=72570 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=72577 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=72585 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=72602 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=72604 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=72648 pattern=wail ref=OK ai=ON source=REPLAY listener=165650466 mic=165650467 pullover=165601302 classifier=165707799 tunes=165826590 hints=12 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=166076446
+== case c2 source_rc=0 from=72650
+watch_rc=0
+watch done samples=783 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=73311
+TUNES case=c3 songs1=1 pid=166314014
+== case c3 base=73349 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=73354 blocks=79
+event seq=73354 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=73361 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=73388 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=73432 pattern=wail ref=OK ai=ON source=MIXED listener=165650466 mic=165650467 pullover=165601302 classifier=165707799 tunes=166314014 hints=63 blocks=863 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=166535198
+== case r1 base=73468
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=73473 blocks=79
+event seq=73473 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=73480 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=73515 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=73551 pattern=none ref=LOST ai=ON source=REPLAY listener=165650466 mic=165650467 pullover=165601302 classifier=165707799 tunes=0 hints=78 blocks=982 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=73480 state=LISTENING ref=OK source=REPLAY tunes=166535198
+TRIGGER seq=73485
+KILL pid=166535198 rc=0
+S seq=73487 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=73487
+S seq=73515 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=73551 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=73551 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=169037854
+== case r2 base=73551
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=73552 blocks=173
+event seq=73552 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=73559 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=73586 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=73724 pattern=wail ref=LOST ai=ON source=REPLAY listener=165650466 mic=165650467 pullover=165601302 classifier=165707799 tunes=0 hints=106 blocks=1155 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=73557 state=INCONCLUSIVE ref=OK source=MIXED tunes=169037854
+S seq=73560 state=LISTENING ref=OK source=MIXED tunes=169037854
+S seq=73587 state=SIREN ref=OK source=MIXED tunes=169037854
+TRIGGER seq=73587
+KILL pid=169037854 rc=0
+S seq=73590 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=73590
+S seq=73594 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=73724 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=73724 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=172679198
+== case ca base=73755 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=73759 blocks=92
+event seq=73759 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=73766 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=73850 pattern=none ref=OK ai=ON source=REPLAY listener=165650466 mic=165650467 pullover=165601302 classifier=165707799 tunes=172679198 hints=114 blocks=1281 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=73850 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=73851 blocks=719
+event seq=73851 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=73858 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=74493 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=74524 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=74532 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=74553 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=74569 pattern=none ref=OK ai=ON source=REPLAY listener=165650466 mic=165650467 pullover=165601302 classifier=165707799 tunes=172679198 hints=125 blocks=2000 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2000 0 0
+== listener transitions pid=165650466
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=72577 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72585 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=72602 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=72604 LISTENING -> SIREN score=0.989 pattern=NONE ref=OK hint=1 source=REPLAY
+stereo (tunes) pid=165826590 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=72656 INCONCLUSIVE -> LISTENING score=0.592 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=166076446 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=73316 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=73361 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=73388 LISTENING -> SIREN score=0.971 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=166314014 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=73437 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=73480 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=166535198 died: reference LOST, detection continues on the raw microphone
+seq=73515 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=73559 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=73586 LISTENING -> SIREN score=0.981 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=169037854 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=73725 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=73766 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=73858 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=74493 LISTENING -> SIREN score=0.910 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=74524 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=74532 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=74553 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=1 source=REPLAY
+== end
+
+===== normal run 5 rc=0
+RUN cond=normal run=5
+LISTENER listener pid=173514786 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=173690910
+== case c1 base=74569 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=74570 blocks=79
+event seq=74570 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=74577 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=74585 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=74602 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=74604 state=SIREN pattern=none ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=74648 pattern=wail ref=OK ai=ON source=REPLAY listener=173514786 mic=173514787 pullover=173465622 classifier=173572119 tunes=173690910 hints=15 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=173940766
+== case c2 source_rc=0 from=74649
+watch_rc=0
+watch done samples=781 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=75310
+TUNES case=c3 songs1=1 pid=174178334
+== case c3 base=75344 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=75349 blocks=79
+event seq=75349 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=75356 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=75383 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=75427 pattern=wail ref=OK ai=ON source=MIXED listener=173514786 mic=173514787 pullover=173465622 classifier=173572119 tunes=174178334 hints=65 blocks=858 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=174399518
+== case r1 base=75465
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=75469 blocks=79
+event seq=75469 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=75476 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=75511 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=75547 pattern=none ref=LOST ai=ON source=REPLAY listener=173514786 mic=173514787 pullover=173465622 classifier=173572119 tunes=0 hints=81 blocks=978 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=75475 state=INCONCLUSIVE ref=OK source=REPLAY tunes=174399518
+S seq=75476 state=LISTENING ref=OK source=REPLAY tunes=174399518
+TRIGGER seq=75481
+KILL pid=174399518 rc=0
+S seq=75484 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=75484
+S seq=75511 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=75547 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=75547 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=177192990
+== case r2 base=75547
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=75548 blocks=173
+event seq=75548 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=75555 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=75582 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=75720 pattern=wail ref=LOST ai=ON source=REPLAY listener=173514786 mic=173514787 pullover=173465622 classifier=173572119 tunes=0 hints=113 blocks=1151 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=75553 state=INCONCLUSIVE ref=OK source=MIXED tunes=177192990
+S seq=75555 state=LISTENING ref=OK source=MIXED tunes=177192990
+S seq=75583 state=SIREN ref=OK source=MIXED tunes=177192990
+TRIGGER seq=75583
+KILL pid=177192990 rc=0
+S seq=75585 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=75585
+S seq=75589 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=75720 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=75720 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=180932638
+== case ca base=75748 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=75753 blocks=92
+event seq=75753 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=75760 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=75844 pattern=none ref=OK ai=ON source=REPLAY listener=173514786 mic=173514787 pullover=173465622 classifier=173572119 tunes=180932638 hints=121 blocks=1275 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=75844 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=75845 blocks=719
+event seq=75845 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=75852 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=76348 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=76404 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=76415 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=76428 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=76445 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=76493 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=76504 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=76523 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=76531 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=76547 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=76563 pattern=none ref=OK ai=ON source=REPLAY listener=173514786 mic=173514787 pullover=173465622 classifier=173572119 tunes=180932638 hints=132 blocks=1994 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 1994 0 0
+== listener transitions pid=173514786
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=74577 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=74585 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=74602 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=74604 LISTENING -> SIREN score=0.989 pattern=NONE ref=OK hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=173690910 died: reference LOST, detection continues on the raw microphone
+seq=74656 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=173940766 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=75315 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=75356 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=75383 LISTENING -> SIREN score=0.989 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=174178334 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=75433 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=75476 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=174399518 died: reference LOST, detection continues on the raw microphone
+seq=75511 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=75555 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=75582 LISTENING -> SIREN score=0.949 pattern=NONE ref=OK hint=1 source=MIXED
+stereo (tunes) pid=177192990 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=75721 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=75760 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=75852 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76348 LISTENING -> SIREN score=0.971 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=76404 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76415 CLEARING -> SIREN score=0.789 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76428 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76445 CLEARING -> SIREN score=0.740 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76493 SIREN -> CLEARING score=0.209 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76504 CLEARING -> SIREN score=0.925 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76523 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76531 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=1 source=REPLAY
+seq=76547 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=1 source=REPLAY
+== end
+
+===== AI-off run 1 rc=0
+RUN cond=AI-off run=1
+LISTENER listener pid=181768227 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=181944350
+== case c1 base=76563 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=76564 blocks=79
+event seq=76564 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=76571 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=76579 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=76596 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=76601 state=SIREN pattern=yelp ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=76642 pattern=wail ref=OK ai=OFF source=REPLAY listener=181768227 mic=181768226 pullover=181719062 classifier=181825559 tunes=181944350 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=182194206
+== case c2 source_rc=0 from=76643
+watch_rc=0
+watch done samples=782 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=77304
+TUNES case=c3 songs1=1 pid=182431774
+== case c3 base=77336 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=77341 blocks=79
+event seq=77341 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=77348 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=77377 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=77419 pattern=wail ref=OK ai=OFF source=MIXED listener=181768227 mic=181768226 pullover=181719062 classifier=181825559 tunes=182431774 hints=0 blocks=856 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=182652958
+== case r1 base=77453
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=77458 blocks=79
+event seq=77458 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=77465 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=77500 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=77536 pattern=none ref=LOST ai=OFF source=REPLAY listener=181768227 mic=181768226 pullover=181719062 classifier=181825559 tunes=0 hints=0 blocks=973 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=77465 state=LISTENING ref=OK source=REPLAY tunes=182652958
+TRIGGER seq=77471
+KILL pid=182652958 rc=0
+S seq=77474 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=77474
+S seq=77500 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=77536 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=77536 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=185171998
+== case r2 base=77536
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=77537 blocks=173
+event seq=77537 state=INCONCLUSIVE pattern=yelp ref=OK source=MIXED
+event seq=77544 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=77574 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=77709 pattern=wail ref=LOST ai=OFF source=REPLAY listener=181768227 mic=181768226 pullover=181719062 classifier=181825559 tunes=0 hints=0 blocks=1146 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=77543 state=INCONCLUSIVE ref=OK source=MIXED tunes=185171998
+S seq=77545 state=LISTENING ref=OK source=MIXED tunes=185171998
+S seq=77574 state=SIREN ref=OK source=MIXED tunes=185171998
+TRIGGER seq=77574
+KILL pid=185171998 rc=0
+S seq=77576 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=77576
+S seq=77581 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=77709 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=77709 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=188903454
+== case ca base=77738 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=77745 blocks=92
+event seq=77745 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=77752 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=77836 pattern=none ref=OK ai=OFF source=REPLAY listener=181768227 mic=181768226 pullover=181719062 classifier=181825559 tunes=188903454 hints=0 blocks=1273 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=77836 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=77837 blocks=719
+event seq=77837 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=77844 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=78349 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=78386 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=78394 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=78449 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=78531 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=78539 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=78555 pattern=none ref=OK ai=OFF source=REPLAY listener=181768227 mic=181768226 pullover=181719062 classifier=181825559 tunes=188903454 hints=0 blocks=1992 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 1992 0 0
+== listener transitions pid=181768227
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=76571 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76579 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76596 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=76601 LISTENING -> SIREN score=0.986 pattern=YELP ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=181944350 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=76650 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=182194206 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=77309 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=77348 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=77377 LISTENING -> SIREN score=0.990 pattern=YELP ref=OK hint=0 source=MIXED
+stereo (tunes) pid=182431774 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=77424 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=77465 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=182652958 died: reference LOST, detection continues on the raw microphone
+seq=77500 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=77544 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=77574 LISTENING -> SIREN score=0.949 pattern=YELP ref=OK hint=0 source=MIXED
+stereo (tunes) pid=185171998 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=77710 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=77752 INCONCLUSIVE -> LISTENING score=0.317 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=77844 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78349 LISTENING -> SIREN score=0.713 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78386 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78394 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78449 LISTENING -> SIREN score=0.706 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78531 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78539 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+== end
+
+===== AI-off run 2 rc=0
+RUN cond=AI-off run=2
+LISTENER listener pid=189739042 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=189915166
+== case c1 base=78555 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=78556 blocks=79
+event seq=78556 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=78563 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=78571 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=78588 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=78593 state=SIREN pattern=yelp ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=78634 pattern=wail ref=OK ai=OFF source=REPLAY listener=189739042 mic=189739043 pullover=189689878 classifier=189796375 tunes=189915166 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=190165022
+== case c2 source_rc=0 from=78635
+watch_rc=0
+watch done samples=778 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=79295
+TUNES case=c3 songs1=1 pid=190504990
+== case c3 base=79333 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=79338 blocks=79
+event seq=79338 state=INCONCLUSIVE pattern=yelp ref=OK source=MIXED
+event seq=79345 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=79377 state=SIREN pattern=wail ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=79416 pattern=wail ref=OK ai=OFF source=MIXED listener=189739042 mic=189739043 pullover=189689878 classifier=189796375 tunes=190504990 hints=0 blocks=861 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=190726174
+== case r1 base=79453
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=79458 blocks=79
+event seq=79458 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=79465 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=79500 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=79536 pattern=none ref=LOST ai=OFF source=REPLAY listener=189739042 mic=189739043 pullover=189689878 classifier=189796375 tunes=0 hints=0 blocks=981 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=79467 state=LISTENING ref=OK source=REPLAY tunes=190726174
+TRIGGER seq=79469
+KILL pid=190726174 rc=0
+S seq=79472 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=79472
+S seq=79501 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=79536 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=79536 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=193253406
+== case r2 base=79536
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=79537 blocks=173
+event seq=79537 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=79544 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=79574 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=79709 pattern=wail ref=LOST ai=OFF source=REPLAY listener=189739042 mic=189739043 pullover=189689878 classifier=189796375 tunes=0 hints=0 blocks=1154 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=79544 state=LISTENING ref=OK source=MIXED tunes=193253406
+S seq=79574 state=SIREN ref=OK source=MIXED tunes=193253406
+TRIGGER seq=79574
+KILL pid=193253406 rc=0
+S seq=79578 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=79578
+S seq=79582 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=79709 state=HELD ref=LOST source=REPLAY tunes=0
+S seq=79709 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=79709 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=196902942
+== case ca base=79746 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=79753 blocks=92
+event seq=79753 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=79760 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=79844 pattern=none ref=OK ai=OFF source=REPLAY listener=189739042 mic=189739043 pullover=189689878 classifier=189796375 tunes=196902942 hints=0 blocks=1289 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=79844 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=79845 blocks=719
+event seq=79845 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=79852 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=80339 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=80393 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=80404 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=80413 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=80434 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=80476 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=80484 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=80493 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=80505 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=80516 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=80525 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=80543 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=80547 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=80563 pattern=none ref=OK ai=OFF source=REPLAY listener=189739042 mic=189739043 pullover=189689878 classifier=189796375 tunes=196902942 hints=0 blocks=2008 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2008 0 0
+== listener transitions pid=189739042
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=78563 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78571 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78588 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=78593 LISTENING -> SIREN score=0.986 pattern=YELP ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=189915166 died: reference LOST, detection continues on the raw microphone
+seq=78642 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=190165022 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=79300 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=79345 INCONCLUSIVE -> LISTENING score=0.739 pattern=NONE ref=OK hint=0 source=MIXED
+seq=79377 LISTENING -> SIREN score=0.983 pattern=WAIL ref=OK hint=0 source=MIXED
+stereo (tunes) pid=190504990 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=79421 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=79465 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=190726174 died: reference LOST, detection continues on the raw microphone
+seq=79500 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=79544 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=79574 LISTENING -> SIREN score=0.973 pattern=YELP ref=OK hint=0 source=MIXED
+stereo (tunes) pid=193253406 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=79710 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=79760 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=79852 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80339 LISTENING -> SIREN score=0.904 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=80393 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80404 CLEARING -> SIREN score=0.930 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80413 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80434 CLEARING -> SIREN score=0.809 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80476 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80484 CLEARING -> LISTENING score=0.587 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80493 LISTENING -> SIREN score=0.967 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=80505 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80516 CLEARING -> SIREN score=0.982 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80525 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80543 CLEARING -> LISTENING score=0.809 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80547 LISTENING -> NO_SOUND score=0.863 pattern=NONE ref=OK hint=0 source=REPLAY
+== end
+
+===== AI-off run 3 rc=0
+RUN cond=AI-off run=3
+LISTENER listener pid=197738531 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=197914654
+== case c1 base=80563 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=80564 blocks=79
+event seq=80564 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=80571 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=80579 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=80596 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=80601 state=SIREN pattern=yelp ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=80642 pattern=wail ref=OK ai=OFF source=REPLAY listener=197738531 mic=197738530 pullover=197689366 classifier=197795863 tunes=197914654 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=198164510
+== case c2 source_rc=0 from=80643
+watch_rc=0
+watch done samples=784 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=81307
+TUNES case=c3 songs1=1 pid=198402078
+== case c3 base=81349 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=81357 blocks=79
+event seq=81357 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=81364 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=81394 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=81435 pattern=wail ref=OK ai=OFF source=MIXED listener=197738531 mic=197738530 pullover=197689366 classifier=197795863 tunes=198402078 hints=0 blocks=872 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=198623262
+== case r1 base=81473
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=81479 blocks=79
+event seq=81479 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=81486 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=81521 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=81557 pattern=none ref=LOST ai=OFF source=REPLAY listener=197738531 mic=197738530 pullover=197689366 classifier=197795863 tunes=0 hints=0 blocks=994 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=81489 state=LISTENING ref=OK source=REPLAY tunes=198623262
+TRIGGER seq=81489
+KILL pid=198623262 rc=0
+S seq=81493 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=81493
+S seq=81521 state=SIREN ref=LOST source=REPLAY tunes=0
+END seq=81557 state=SIREN ref=LOST
+TUNES case=r2 songs1=1 pid=199159838
+== case r2 base=81557
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=81558 blocks=173
+event seq=81558 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=81565 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=81598 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=81730 pattern=wail ref=LOST ai=OFF source=REPLAY listener=197738531 mic=197738530 pullover=197689366 classifier=197795863 tunes=0 hints=0 blocks=1167 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=81568 state=LISTENING ref=OK source=MIXED tunes=199159838
+S seq=81599 state=SIREN ref=OK source=MIXED tunes=199159838
+TRIGGER seq=81599
+KILL pid=199159838 rc=0
+S seq=81604 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=81604
+S seq=81610 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=81730 state=HELD ref=LOST source=REPLAY tunes=0
+S seq=81730 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=81730 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=202731550
+== case ca base=81764 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=81771 blocks=92
+event seq=81771 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=81778 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=81862 pattern=none ref=OK ai=OFF source=REPLAY listener=197738531 mic=197738530 pullover=197689366 classifier=197795863 tunes=202731550 hints=0 blocks=1299 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=81862 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=81863 blocks=719
+event seq=81863 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=81870 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=82356 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=82414 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=82422 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=82507 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=82552 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=82560 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=82565 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=82581 pattern=none ref=OK ai=OFF source=REPLAY listener=197738531 mic=197738530 pullover=197689366 classifier=197795863 tunes=202731550 hints=0 blocks=2018 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2018 0 0
+== listener transitions pid=197738531
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=80571 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80579 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80596 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=80601 LISTENING -> SIREN score=0.986 pattern=YELP ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=197914654 died: reference LOST, detection continues on the raw microphone
+seq=80650 INCONCLUSIVE -> LISTENING score=0.507 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=198164510 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=81316 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=81364 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=81394 LISTENING -> SIREN score=0.984 pattern=YELP ref=OK hint=0 source=MIXED
+stereo (tunes) pid=198402078 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=81441 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=81486 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=198623262 died: reference LOST, detection continues on the raw microphone
+seq=81521 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=81565 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=81598 LISTENING -> SIREN score=1.000 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=199159838 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=81731 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=81778 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=81870 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82356 LISTENING -> SIREN score=0.880 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=82414 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82422 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82507 LISTENING -> SIREN score=0.936 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82552 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82560 CLEARING -> LISTENING score=0.773 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82565 LISTENING -> NO_SOUND score=0.793 pattern=NONE ref=OK hint=0 source=REPLAY
+== end
+
+===== AI-off run 4 rc=0
+RUN cond=AI-off run=4
+LISTENER listener pid=203567138 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=203743262
+== case c1 base=82581 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=82582 blocks=79
+event seq=82582 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=82589 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=82597 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=82614 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=82619 state=SIREN pattern=yelp ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=82660 pattern=wail ref=OK ai=OFF source=REPLAY listener=203567138 mic=203567139 pullover=203517974 classifier=203624471 tunes=203743262 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=203993118
+== case c2 source_rc=0 from=82662
+watch_rc=0
+watch done samples=779 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=83322
+TUNES case=c3 songs1=1 pid=204230686
+== case c3 base=83358 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=83362 blocks=79
+event seq=83362 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=83369 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=83399 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=83440 pattern=wail ref=OK ai=OFF source=MIXED listener=203567138 mic=203567139 pullover=203517974 classifier=203624471 tunes=204230686 hints=0 blocks=859 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=204451870
+== case r1 base=83476
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=83480 blocks=79
+event seq=83480 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=83487 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=83522 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=83558 pattern=none ref=LOST ai=OFF source=REPLAY listener=203567138 mic=203567139 pullover=203517974 classifier=203624471 tunes=0 hints=0 blocks=977 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=83486 state=INCONCLUSIVE ref=OK source=REPLAY tunes=204451870
+S seq=83488 state=LISTENING ref=OK source=REPLAY tunes=204451870
+TRIGGER seq=83492
+KILL pid=204451870 rc=0
+S seq=83494 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=83494
+S seq=83523 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=83558 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=83558 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=206970910
+== case r2 base=83558
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=83559 blocks=173
+event seq=83559 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=83566 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=83597 state=SIREN pattern=none ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=83731 pattern=wail ref=LOST ai=OFF source=REPLAY listener=203567138 mic=203567139 pullover=203517974 classifier=203624471 tunes=0 hints=0 blocks=1150 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=83564 state=INCONCLUSIVE ref=OK source=MIXED tunes=206970910
+S seq=83566 state=LISTENING ref=OK source=MIXED tunes=206970910
+S seq=83597 state=SIREN ref=OK source=MIXED tunes=206970910
+TRIGGER seq=83597
+KILL pid=206970910 rc=0
+S seq=83600 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=83600
+S seq=83604 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=83731 state=HELD ref=LOST source=REPLAY tunes=0
+S seq=83731 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=83731 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=210677790
+== case ca base=83763 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=83767 blocks=92
+event seq=83767 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=83774 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=83858 pattern=none ref=OK ai=OFF source=REPLAY listener=203567138 mic=203567139 pullover=203517974 classifier=203624471 tunes=210677790 hints=0 blocks=1277 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=83858 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=83859 blocks=719
+event seq=83859 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=83866 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=84361 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=84415 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=84424 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=84439 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=84458 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=84513 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=84544 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=84552 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=84561 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=84577 pattern=none ref=OK ai=OFF source=REPLAY listener=203567138 mic=203567139 pullover=203517974 classifier=203624471 tunes=210677790 hints=0 blocks=1996 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 1996 0 0
+== listener transitions pid=203567138
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=82589 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82597 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82614 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=82619 LISTENING -> SIREN score=0.986 pattern=YELP ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=203743262 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=82668 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=203993118 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=83326 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=83369 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=83399 LISTENING -> SIREN score=0.964 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=204230686 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=83444 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=83487 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=204451870 died: reference LOST, detection continues on the raw microphone
+seq=83522 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=83566 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=83597 LISTENING -> SIREN score=0.992 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=206970910 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=83732 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=83774 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=83866 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84361 LISTENING -> SIREN score=0.982 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=84415 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84424 CLEARING -> SIREN score=0.851 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84439 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84458 CLEARING -> LISTENING score=0.348 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84513 LISTENING -> SIREN score=0.839 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84544 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84552 CLEARING -> LISTENING score=0.658 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84561 LISTENING -> NO_SOUND score=0.492 pattern=NONE ref=OK hint=0 source=REPLAY
+== end
+
+===== AI-off run 5 rc=0
+RUN cond=AI-off run=5
+LISTENER listener pid=211513378 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=211689502
+== case c1 base=84577 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=84578 blocks=79
+event seq=84578 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=84585 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=84593 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=84610 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=84615 state=SIREN pattern=yelp ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=84656 pattern=wail ref=OK ai=OFF source=REPLAY listener=211513378 mic=211513379 pullover=211464214 classifier=211570711 tunes=211689502 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=211939358
+== case c2 source_rc=0 from=84657
+watch_rc=0
+watch done samples=773 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=85318
+TUNES case=c3 songs1=1 pid=212176926
+== case c3 base=85357 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=85364 blocks=79
+event seq=85364 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=85371 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=85401 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=85442 pattern=wail ref=OK ai=OFF source=MIXED listener=211513378 mic=211513379 pullover=211464214 classifier=211570711 tunes=212176926 hints=0 blocks=865 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=212500510
+== case r1 base=85479
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=85483 blocks=79
+event seq=85483 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=85490 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=85525 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=85561 pattern=none ref=LOST ai=OFF source=REPLAY listener=211513378 mic=211513379 pullover=211464214 classifier=211570711 tunes=0 hints=0 blocks=984 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=85488 state=INCONCLUSIVE ref=OK source=REPLAY tunes=212500510
+S seq=85490 state=LISTENING ref=OK source=REPLAY tunes=212500510
+TRIGGER seq=85495
+KILL pid=212500510 rc=0
+S seq=85498 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=85498
+S seq=85526 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=85561 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=85561 state=NO_SOUND ref=LOST
+TUNES case=r2 songs1=1 pid=214994974
+== case r2 base=85561
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=85562 blocks=173
+event seq=85562 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=85569 state=LISTENING pattern=none ref=OK source=MIXED
+event seq=85599 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=85734 pattern=wail ref=LOST ai=OFF source=REPLAY listener=211513378 mic=211513379 pullover=211464214 classifier=211570711 tunes=0 hints=0 blocks=1157 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=85576 state=LISTENING ref=OK source=MIXED tunes=214994974
+S seq=85599 state=SIREN ref=OK source=MIXED tunes=214994974
+TRIGGER seq=85599
+KILL pid=214994974 rc=0
+S seq=85607 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=85607
+S seq=85614 state=SIREN ref=LOST source=REPLAY tunes=0
+S seq=85734 state=NO_SOUND ref=LOST source=NONE tunes=0
+END seq=85734 state=NO_SOUND ref=LOST
+TUNES case=ca songs1=1 pid=218415134
+== case ca base=85763 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=85767 blocks=92
+event seq=85767 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=85774 state=LISTENING pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=85858 pattern=none ref=OK ai=OFF source=REPLAY listener=211513378 mic=211513379 pullover=211464214 classifier=211570711 tunes=218415134 hints=0 blocks=1281 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=85858 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=85859 blocks=719
+event seq=85859 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=85866 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=86376 state=SIREN pattern=wail ref=OK source=REPLAY
+event seq=86416 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=86439 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=86476 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=86527 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=86539 state=SIREN pattern=none ref=OK source=REPLAY
+event seq=86551 state=CLEARING pattern=none ref=OK source=REPLAY
+event seq=86559 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=86561 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=86577 pattern=none ref=OK ai=OFF source=REPLAY listener=211513378 mic=211513379 pullover=211464214 classifier=211570711 tunes=218415134 hints=0 blocks=2000 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2000 0 0
+== listener transitions pid=211513378
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=84585 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84593 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84610 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=84615 LISTENING -> SIREN score=0.986 pattern=YELP ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=211689502 died: reference LOST, detection continues on the raw microphone
+seq=84664 INCONCLUSIVE -> LISTENING score=0.791 pattern=NONE ref=OK hint=0 source=MIXED
+stereo (tunes) pid=211939358 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=85323 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=85371 INCONCLUSIVE -> LISTENING score=0.392 pattern=NONE ref=OK hint=0 source=MIXED
+seq=85401 LISTENING -> SIREN score=0.846 pattern=YELP ref=OK hint=0 source=MIXED
+stereo (tunes) pid=212176926 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=85447 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=85490 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+stereo (tunes) pid=212500510 died: reference LOST, detection continues on the raw microphone
+seq=85525 LISTENING -> SIREN score=0.943 pattern=WAIL ref=LOST hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=85569 INCONCLUSIVE -> LISTENING score=0.319 pattern=NONE ref=OK hint=0 source=MIXED
+seq=85599 LISTENING -> SIREN score=0.985 pattern=YELP ref=OK hint=0 source=MIXED
+stereo (tunes) pid=214994974 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=85735 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+seq=85774 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=85866 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86376 LISTENING -> SIREN score=0.976 pattern=WAIL ref=OK hint=0 source=REPLAY
+seq=86416 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86439 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86476 LISTENING -> SIREN score=0.841 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86527 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86539 CLEARING -> SIREN score=0.631 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86551 SIREN -> CLEARING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86559 CLEARING -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+seq=86561 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY
+== end
+
+===== REFGATE=0 run 1 rc=0
+RUN cond=REFGATE=0 run=1
+LISTENER listener pid=219250723 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=219426846
+== case c1 base=86577 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=86578 blocks=79
+event seq=86578 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=86585 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=86593 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=86610 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=86615 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=86656 pattern=wail ref=NONE ai=ON source=REPLAY listener=219250723 mic=219250722 pullover=219201558 classifier=219308055 tunes=0 hints=13 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=219676702
+== case c2 source_rc=0 from=86657
+watch_rc=0
+watch done samples=757 read_failures=0 siren_raises=4
+watch_lines_mixed=17
+== case c2 to=87317
+TUNES case=c3 songs1=1 pid=219914270
+== case c3 base=87352 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=87356 blocks=79
+event seq=87356 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=87363 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=87385 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=87393 state=SIREN pattern=yelp ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=87434 pattern=wail ref=NONE ai=ON source=MIXED listener=219250723 mic=219250722 pullover=219201558 classifier=219308055 tunes=0 hints=62 blocks=857 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=220135454
+== case r1 base=87474
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=87479 blocks=79
+event seq=87479 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=87486 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=87521 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=87557 pattern=none ref=NONE ai=ON source=REPLAY listener=219250723 mic=219250722 pullover=219201558 classifier=219308055 tunes=0 hints=77 blocks=980 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=87486 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=87491
+KILL pid=220135454 rc=0
+GONE seq=87496
+S seq=87522 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=87557 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=87557 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=222617630
+== case r2 base=87557
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=87558 blocks=173
+event seq=87558 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=87565 state=LISTENING pattern=wail ref=NONE source=MIXED
+event seq=87566 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=87579 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=87587 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=87590 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=87595 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=87730 pattern=wail ref=NONE ai=ON source=REPLAY listener=219250723 mic=219250722 pullover=219201558 classifier=219308055 tunes=0 hints=108 blocks=1153 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=87563 state=INCONCLUSIVE ref=NONE source=MIXED tunes=0
+S seq=87566 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=87566
+KILL pid=222617630 rc=0
+S seq=87571 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=87571
+S seq=87576 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=87580 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=87588 state=NO_SOUND ref=NONE source=REPLAY tunes=0
+S seq=87590 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=87596 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=87730 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=87730 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=226304030
+== case ca base=87763 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=87767 blocks=92
+event seq=87767 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=87774 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=87858 pattern=none ref=NONE ai=ON source=REPLAY listener=219250723 mic=219250722 pullover=219201558 classifier=219308055 tunes=0 hints=115 blocks=1281 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=87858 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=87859 blocks=719
+event seq=87859 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=87866 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=88561 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=88577 pattern=none ref=NONE ai=ON source=REPLAY listener=219250723 mic=219250722 pullover=219201558 classifier=219308055 tunes=0 hints=126 blocks=2000 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2000 0 0
+== listener transitions pid=219250723
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=86585 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=86593 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=86610 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=86615 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=219426846 died: reference LOST, detection continues on the raw microphone
+seq=86664 INCONCLUSIVE -> LISTENING score=0.963 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=86667 LISTENING -> SIREN score=0.906 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=86686 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=86694 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87001 LISTENING -> SIREN score=0.790 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87009 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87018 CLEARING -> SIREN score=0.668 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87052 SIREN -> CLEARING score=0.349 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=87060 CLEARING -> SIREN score=0.669 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=87088 SIREN -> CLEARING score=0.363 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87096 CLEARING -> LISTENING score=0.641 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87129 LISTENING -> SIREN score=0.854 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=87159 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87167 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87258 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=87311 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87319 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=219676702 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=87322 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=87332 LISTENING -> SIREN score=0.925 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=87363 INCONCLUSIVE -> SIREN score=0.967 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=87385 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=87393 CLEARING -> SIREN score=0.744 pattern=YELP ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=219914270 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=87440 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=87450 LISTENING -> SIREN score=0.978 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=87486 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=220135454 died: reference LOST, detection continues on the raw microphone
+seq=87521 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=87565 INCONCLUSIVE -> LISTENING score=0.938 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=87566 LISTENING -> SIREN score=0.896 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=222617630 died: reference LOST, detection continues on the raw microphone
+seq=87579 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=87587 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=87590 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=87595 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=87731 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=87741 LISTENING -> SIREN score=0.959 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=87774 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=87866 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=88561 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+== end
+
+===== REFGATE=0 run 2 rc=0
+RUN cond=REFGATE=0 run=2
+LISTENER listener pid=227242019 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=227418142
+== case c1 base=88577 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=88578 blocks=79
+event seq=88578 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=88585 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=88593 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=88610 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=88615 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=88656 pattern=wail ref=NONE ai=ON source=REPLAY listener=227242019 mic=227242018 pullover=227192854 classifier=227299351 tunes=0 hints=13 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=227667998
+== case c2 source_rc=0 from=88658
+watch_rc=0
+watch done samples=761 read_failures=0 siren_raises=4
+watch_lines_mixed=12
+== case c2 to=89319
+TUNES case=c3 songs1=1 pid=227905566
+== case c3 base=89357 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=89362 blocks=79
+event seq=89362 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=89369 state=SIREN pattern=wail ref=NONE source=MIXED
+event seq=89388 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=89396 state=SIREN pattern=none ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=89440 pattern=none ref=NONE ai=ON source=MIXED listener=227242019 mic=227242018 pullover=227192854 classifier=227299351 tunes=0 hints=55 blocks=863 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=228126750
+== case r1 base=89479
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=89484 blocks=79
+event seq=89484 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=89491 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=89526 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=89562 pattern=none ref=NONE ai=ON source=REPLAY listener=227242019 mic=227242018 pullover=227192854 classifier=227299351 tunes=0 hints=72 blocks=985 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=89489 state=INCONCLUSIVE ref=NONE source=REPLAY tunes=0
+S seq=89492 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=89496
+KILL pid=228126750 rc=0
+GONE seq=89501
+S seq=89526 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=89562 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=89562 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=230649886
+== case r2 base=89562
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=89563 blocks=173
+event seq=89563 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=89570 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=89586 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=89594 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=89595 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=89600 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=89735 pattern=wail ref=NONE ai=ON source=REPLAY listener=227242019 mic=227242018 pullover=227192854 classifier=227299351 tunes=0 hints=100 blocks=1158 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=89569 state=INCONCLUSIVE ref=NONE source=MIXED tunes=0
+S seq=89572 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=89572
+KILL pid=230649886 rc=0
+GONE seq=89578
+S seq=89582 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=89587 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=89595 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=89602 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=89735 state=HELD ref=NONE source=REPLAY tunes=0
+S seq=89735 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=89735 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=234295326
+== case ca base=89767 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=89771 blocks=92
+event seq=89771 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=89778 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=89862 pattern=none ref=NONE ai=ON source=REPLAY listener=227242019 mic=227242018 pullover=227192854 classifier=227299351 tunes=0 hints=107 blocks=1285 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=89862 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=89863 blocks=719
+event seq=89863 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=89870 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=90565 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=90581 pattern=none ref=NONE ai=ON source=REPLAY listener=227242019 mic=227242018 pullover=227192854 classifier=227299351 tunes=0 hints=119 blocks=2004 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2004 0 0
+== listener transitions pid=227242019
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=88585 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=88593 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=88610 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=88615 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=227418142 died: reference LOST, detection continues on the raw microphone
+seq=88664 INCONCLUSIVE -> SIREN score=0.888 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=88684 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=88692 CLEARING -> LISTENING score=0.457 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=89134 LISTENING -> SIREN score=0.841 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89156 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89164 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89180 LISTENING -> SIREN score=0.956 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89204 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89212 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89256 LISTENING -> SIREN score=0.963 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=89309 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=89317 CLEARING -> LISTENING score=0.457 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=227667998 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=89325 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89335 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=89369 INCONCLUSIVE -> SIREN score=0.734 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=89388 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=89396 CLEARING -> SIREN score=0.843 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=227905566 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=89446 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89456 LISTENING -> SIREN score=0.955 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=89491 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=228126750 died: reference LOST, detection continues on the raw microphone
+seq=89526 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=89570 INCONCLUSIVE -> SIREN score=0.955 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=230649886 died: reference LOST, detection continues on the raw microphone
+seq=89586 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=89594 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=89595 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=89600 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=89736 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=89746 LISTENING -> SIREN score=0.963 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=89778 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=89870 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=90565 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+== end
+
+===== REFGATE=0 run 3 rc=0
+RUN cond=REFGATE=0 run=3
+LISTENER listener pid=235130910 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=235307042
+== case c1 base=90581 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=90582 blocks=79
+event seq=90582 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=90589 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=90597 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=90614 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=90619 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=90660 pattern=wail ref=NONE ai=ON source=REPLAY listener=235130910 mic=235130915 pullover=235081750 classifier=235188247 tunes=0 hints=13 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=235556898
+== case c2 source_rc=0 from=90661
+watch_rc=0
+watch done samples=761 read_failures=0 siren_raises=4
+watch_lines_mixed=15
+== case c2 to=91321
+TUNES case=c3 songs1=1 pid=235794466
+== case c3 base=91356 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=91362 blocks=79
+event seq=91362 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=91369 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=91389 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=91398 state=SIREN pattern=none ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=91440 pattern=none ref=NONE ai=ON source=MIXED listener=235130910 mic=235130915 pullover=235081750 classifier=235188247 tunes=0 hints=60 blocks=859 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=236060709
+== case r1 base=91478
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=91482 blocks=79
+event seq=91482 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=91489 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=91524 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=91560 pattern=none ref=NONE ai=ON source=REPLAY listener=235130910 mic=235130915 pullover=235081750 classifier=235188247 tunes=0 hints=76 blocks=979 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=91489 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=91494
+KILL pid=236060709 rc=0
+S seq=91498 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=91498
+S seq=91503 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=91524 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=91560 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=91560 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=238665762
+== case r2 base=91560
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=91561 blocks=173
+event seq=91561 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=91568 state=LISTENING pattern=none ref=NONE source=MIXED
+replay final state=LISTENING block_state=LISTENING mic_seq=91733 pattern=none ref=NONE ai=ON source=MIXED listener=235130910 mic=235130915 pullover=235081750 classifier=235188247 tunes=0 hints=101 blocks=1152 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+S seq=91565 state=INCONCLUSIVE ref=NONE source=MIXED tunes=0
+S seq=91569 state=LISTENING ref=NONE source=MIXED tunes=0
+NOTRIGGER
+END seq=91738 state=LISTENING ref=NONE
+TUNES case=ca songs1=1 pid=239603746
+== case ca base=91772 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=91777 blocks=92
+event seq=91777 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=91784 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=91868 pattern=none ref=NONE ai=ON source=REPLAY listener=235130910 mic=235130915 pullover=235081750 classifier=235188247 tunes=0 hints=106 blocks=1287 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=91868 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=91869 blocks=719
+event seq=91869 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=91876 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=92571 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=92587 pattern=none ref=NONE ai=ON source=REPLAY listener=235130910 mic=235130915 pullover=235081750 classifier=235188247 tunes=0 hints=118 blocks=2006 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2006 0 0
+== listener transitions pid=235130910
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=90589 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=90597 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=90614 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=90619 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=235307042 died: reference LOST, detection continues on the raw microphone
+seq=90668 INCONCLUSIVE -> LISTENING score=0.970 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=90671 LISTENING -> SIREN score=0.930 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=90691 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=90699 CLEARING -> LISTENING score=0.267 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91006 LISTENING -> SIREN score=0.735 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91056 SIREN -> CLEARING score=0.341 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=91064 CLEARING -> SIREN score=0.663 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=91092 SIREN -> CLEARING score=0.448 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91100 CLEARING -> LISTENING score=0.396 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91133 LISTENING -> SIREN score=0.977 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=91163 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91171 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91262 LISTENING -> SIREN score=0.976 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=91316 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91324 CLEARING -> LISTENING score=0.267 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=235556898 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=91326 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=91335 LISTENING -> SIREN score=0.975 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=91369 INCONCLUSIVE -> SIREN score=0.930 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=91389 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=91398 CLEARING -> SIREN score=0.988 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=235794466 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=91446 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=91456 LISTENING -> SIREN score=0.936 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=91489 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=236060709 died: reference LOST, detection continues on the raw microphone
+seq=91524 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=91568 INCONCLUSIVE -> LISTENING score=0.504 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=238665762 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=91745 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=91755 LISTENING -> SIREN score=0.939 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=91784 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=91876 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=92571 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+== end
+
+===== REFGATE=0 run 4 rc=0
+RUN cond=REFGATE=0 run=4
+LISTENER listener pid=240439330 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=240615454
+== case c1 base=92587 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=92588 blocks=79
+event seq=92588 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=92595 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=92603 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=92620 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=92625 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=92666 pattern=wail ref=NONE ai=ON source=REPLAY listener=240439330 mic=240439331 pullover=240390166 classifier=240496663 tunes=0 hints=12 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=240865310
+== case c2 source_rc=0 from=92667
+watch_rc=0
+watch done samples=756 read_failures=0 siren_raises=4
+watch_lines_mixed=14
+== case c2 to=93328
+TUNES case=c3 songs1=1 pid=241102878
+== case c3 base=93369 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=93375 blocks=79
+event seq=93375 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=93382 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=93398 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=93406 state=LISTENING pattern=none ref=NONE source=MIXED
+replay final state=LISTENING block_state=LISTENING mic_seq=93453 pattern=none ref=NONE ai=ON source=MIXED listener=240439330 mic=240439331 pullover=240390166 classifier=240496663 tunes=0 hints=57 blocks=866 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=241324062
+== case r1 base=93494
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=93498 blocks=79
+event seq=93498 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=93505 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=93540 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=93576 pattern=none ref=NONE ai=ON source=REPLAY listener=240439330 mic=240439331 pullover=240390166 classifier=240496663 tunes=0 hints=72 blocks=989 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=93505 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=93512
+KILL pid=241324062 rc=0
+GONE seq=93518
+S seq=93540 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=93576 state=HELD ref=NONE source=REPLAY tunes=0
+S seq=93576 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=93576 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=243839006
+== case r2 base=93576
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=93577 blocks=173
+event seq=93577 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=93584 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=93601 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=93609 state=SIREN pattern=none ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=93749 pattern=wail ref=NONE ai=ON source=REPLAY listener=240439330 mic=240439331 pullover=240390166 classifier=240496663 tunes=0 hints=97 blocks=1162 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=93581 state=INCONCLUSIVE ref=NONE source=MIXED tunes=0
+S seq=93586 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=93586
+KILL pid=243839006 rc=0
+S seq=93592 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=93592
+S seq=93596 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=93602 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=93610 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=93749 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=93749 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=247492638
+== case ca base=93780 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=93786 blocks=92
+event seq=93786 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=93793 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=93877 pattern=none ref=NONE ai=ON source=REPLAY listener=240439330 mic=240439331 pullover=240390166 classifier=240496663 tunes=0 hints=104 blocks=1290 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=93877 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=93878 blocks=719
+event seq=93878 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=93885 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=94580 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=94596 pattern=none ref=NONE ai=ON source=REPLAY listener=240439330 mic=240439331 pullover=240390166 classifier=240496663 tunes=0 hints=114 blocks=2009 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2009 0 0
+== listener transitions pid=240439330
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=92595 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=92603 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=92620 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=92625 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=240615454 died: reference LOST, detection continues on the raw microphone
+seq=92674 INCONCLUSIVE -> SIREN score=0.930 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=92694 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=92702 CLEARING -> LISTENING score=0.269 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93009 LISTENING -> SIREN score=0.735 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93059 SIREN -> CLEARING score=0.342 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93067 CLEARING -> SIREN score=0.663 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93095 SIREN -> CLEARING score=0.448 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93103 CLEARING -> LISTENING score=0.394 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93136 LISTENING -> SIREN score=0.977 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=93166 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=93174 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=93265 LISTENING -> SIREN score=0.976 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=93319 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93327 CLEARING -> LISTENING score=0.269 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=240865310 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=93335 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=93345 LISTENING -> SIREN score=0.958 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=93382 INCONCLUSIVE -> SIREN score=0.893 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=93398 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=93406 CLEARING -> LISTENING score=0.391 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=241102878 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=93459 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=93469 LISTENING -> SIREN score=0.941 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=93505 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=241324062 died: reference LOST, detection continues on the raw microphone
+seq=93540 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=93584 INCONCLUSIVE -> SIREN score=0.942 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=243839006 died: reference LOST, detection continues on the raw microphone
+seq=93601 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=93609 CLEARING -> SIREN score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=93750 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=93760 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=93793 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=93885 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=94580 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+== end
+
+===== REFGATE=0 run 5 rc=0
+RUN cond=REFGATE=0 run=5
+LISTENER listener pid=248430626 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=1
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=248606750
+== case c1 base=94596 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=94597 blocks=79
+event seq=94597 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=94604 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=94612 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=94629 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=94634 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=94675 pattern=wail ref=NONE ai=ON source=REPLAY listener=248430626 mic=248430627 pullover=248381462 classifier=248487959 tunes=0 hints=13 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=248856606
+== case c2 source_rc=0 from=94677
+watch_rc=0
+watch done samples=758 read_failures=0 siren_raises=3
+watch_lines_mixed=9
+== case c2 to=95338
+TUNES case=c3 songs1=1 pid=249094174
+== case c3 base=95374 ai=ON
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=95379 blocks=79
+event seq=95379 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=95386 state=LISTENING pattern=wail ref=NONE source=MIXED
+event seq=95388 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=95407 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=95415 state=SIREN pattern=yelp ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=95457 pattern=none ref=NONE ai=ON source=MIXED listener=248430626 mic=248430627 pullover=248381462 classifier=248487959 tunes=0 hints=66 blocks=861 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=249315358
+== case r1 base=95493
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=95497 blocks=79
+event seq=95497 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=95504 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=95539 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=95575 pattern=none ref=NONE ai=ON source=REPLAY listener=248430626 mic=248430627 pullover=248381462 classifier=248487959 tunes=0 hints=81 blocks=979 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=95503 state=INCONCLUSIVE ref=NONE source=REPLAY tunes=0
+S seq=95504 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=95510
+KILL pid=249315358 rc=0
+S seq=95515 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=95515
+S seq=95519 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=95539 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=95575 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=95575 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=251871262
+== case r2 base=95575
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=95576 blocks=173
+event seq=95576 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=95583 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=95600 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=95608 state=SIREN pattern=none ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=95748 pattern=wail ref=NONE ai=ON source=REPLAY listener=248430626 mic=248430627 pullover=248381462 classifier=248487959 tunes=0 hints=111 blocks=1152 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=95586 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=95586
+KILL pid=251871262 rc=0
+S seq=95592 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=95592
+S seq=95596 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=95600 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=95609 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=95748 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=95748 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=255582238
+== case ca base=95783 ai=ON
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=95787 blocks=92
+event seq=95787 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=95794 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=95878 pattern=none ref=NONE ai=ON source=REPLAY listener=248430626 mic=248430627 pullover=248381462 classifier=248487959 tunes=0 hints=119 blocks=1282 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=95878 ai=ON
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=95879 blocks=719
+event seq=95879 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=95886 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=96581 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=96597 pattern=none ref=NONE ai=ON source=REPLAY listener=248430626 mic=248430627 pullover=248381462 classifier=248487959 tunes=0 hints=131 blocks=2001 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2001 0 0
+== listener transitions pid=248430626
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=94604 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=94612 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=94629 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=94634 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=248606750 died: reference LOST, detection continues on the raw microphone
+seq=94683 INCONCLUSIVE -> SIREN score=0.954 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=94705 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=94713 CLEARING -> LISTENING score=0.189 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=95156 LISTENING -> SIREN score=1.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=95179 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=95187 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=95277 LISTENING -> SIREN score=0.961 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=95330 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=95338 CLEARING -> LISTENING score=0.189 pattern=NONE ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=248856606 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=95344 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=95354 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=95386 INCONCLUSIVE -> LISTENING score=0.914 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=95388 LISTENING -> SIREN score=0.887 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=95407 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=MIXED
+seq=95415 CLEARING -> SIREN score=0.911 pattern=YELP ref=NONE hint=1 source=MIXED
+stereo (tunes) pid=249094174 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=95463 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=95473 LISTENING -> SIREN score=0.961 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=95504 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=249315358 died: reference LOST, detection continues on the raw microphone
+seq=95539 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=95583 INCONCLUSIVE -> SIREN score=0.934 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=251871262 died: reference LOST, detection continues on the raw microphone
+seq=95600 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+seq=95608 CLEARING -> SIREN score=0.994 pattern=NONE ref=NONE hint=1 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=95749 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=95759 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=1 source=MIXED
+seq=95794 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=95886 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=96581 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=1 source=REPLAY
+== end
+
+===== AI-off+REFGATE=0 run 1 rc=0
+RUN cond=AI-off+REFGATE=0 run=1
+LISTENER listener pid=256417822 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=256593954
+== case c1 base=96597 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=96598 blocks=79
+event seq=96598 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=96605 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=96613 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=96630 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=96635 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=96676 pattern=wail ref=NONE ai=OFF source=REPLAY listener=256417822 mic=256417827 pullover=256368662 classifier=256475159 tunes=0 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=256843810
+== case c2 source_rc=0 from=96677
+watch_rc=0
+watch done samples=756 read_failures=0 siren_raises=3
+watch_lines_mixed=9
+== case c2 to=97337
+TUNES case=c3 songs1=1 pid=257081378
+== case c3 base=97374 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=97379 blocks=79
+event seq=97379 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=97386 state=SIREN pattern=wail ref=NONE source=MIXED
+event seq=97404 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=97412 state=SIREN pattern=none ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=97457 pattern=none ref=NONE ai=OFF source=MIXED listener=256417822 mic=256417827 pullover=256368662 classifier=256475159 tunes=0 hints=0 blocks=860 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=257302562
+== case r1 base=97494
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=97499 blocks=79
+event seq=97499 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=97506 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=97541 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=97577 pattern=none ref=NONE ai=OFF source=REPLAY listener=256417822 mic=256417827 pullover=256368662 classifier=256475159 tunes=0 hints=0 blocks=980 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=97506 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=97510
+KILL pid=257302562 rc=0
+S seq=97514 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=97514
+S seq=97518 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=97542 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=97577 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=97577 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=259919906
+== case r2 base=97577
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=97578 blocks=173
+event seq=97578 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=97585 state=SIREN pattern=wail ref=NONE source=MIXED
+event seq=97601 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=97609 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=97610 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=97615 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=97750 pattern=wail ref=NONE ai=OFF source=REPLAY listener=256417822 mic=256417827 pullover=256368662 classifier=256475159 tunes=0 hints=0 blocks=1153 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=97588 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=97588
+KILL pid=259919906 rc=0
+S seq=97592 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=97592
+S seq=97596 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=97601 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=97609 state=NO_SOUND ref=NONE source=REPLAY tunes=0
+S seq=97611 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=97615 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=97750 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=97750 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=263614498
+== case ca base=97786 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=97791 blocks=92
+event seq=97791 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=97798 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=97882 pattern=none ref=NONE ai=OFF source=REPLAY listener=256417822 mic=256417827 pullover=256368662 classifier=256475159 tunes=0 hints=0 blocks=1285 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=97882 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=97883 blocks=719
+event seq=97883 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=97890 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=98585 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=98601 pattern=none ref=NONE ai=OFF source=REPLAY listener=256417822 mic=256417827 pullover=256368662 classifier=256475159 tunes=0 hints=0 blocks=2004 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2004 0 0
+== listener transitions pid=256417822
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=96605 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=96613 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=96630 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=96635 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=256593954 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=96684 INCONCLUSIVE -> SIREN score=0.967 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=96706 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=96714 CLEARING -> LISTENING score=0.341 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97162 LISTENING -> SIREN score=0.899 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97175 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97183 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97278 LISTENING -> SIREN score=0.928 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=97331 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97339 CLEARING -> LISTENING score=0.341 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=256843810 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=97341 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97351 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=97386 INCONCLUSIVE -> SIREN score=0.914 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=97404 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97412 CLEARING -> SIREN score=0.969 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=257081378 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=97461 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97471 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=97506 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=257302562 died: reference LOST, detection continues on the raw microphone
+seq=97541 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=97585 INCONCLUSIVE -> SIREN score=0.936 pattern=WAIL ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=259919906 died: reference LOST, detection continues on the raw microphone
+seq=97601 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=97609 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=97610 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=97615 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=97751 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=97761 LISTENING -> SIREN score=0.931 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=97798 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=97890 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=98585 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end
+
+===== AI-off+REFGATE=0 run 2 rc=0
+RUN cond=AI-off+REFGATE=0 run=2
+LISTENER listener pid=264450083 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=264626206
+== case c1 base=98601 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=98602 blocks=79
+event seq=98602 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=98609 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=98617 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=98634 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=98639 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=98680 pattern=wail ref=NONE ai=OFF source=REPLAY listener=264450083 mic=264450082 pullover=264400918 classifier=264507415 tunes=0 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=264876062
+== case c2 source_rc=0 from=98681
+watch_rc=0
+watch done samples=758 read_failures=0 siren_raises=4
+watch_lines_mixed=14
+== case c2 to=99343
+TUNES case=c3 songs1=1 pid=265113630
+== case c3 base=99383 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=99387 blocks=79
+event seq=99387 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=99394 state=LISTENING pattern=none ref=NONE source=MIXED
+replay final state=LISTENING block_state=LISTENING mic_seq=99465 pattern=none ref=NONE ai=OFF source=MIXED listener=264450083 mic=264450082 pullover=264400918 classifier=264507415 tunes=0 hints=0 blocks=864 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=265334814
+== case r1 base=99502
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=99507 blocks=79
+event seq=99507 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=99514 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=99549 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=99585 pattern=none ref=NONE ai=OFF source=REPLAY listener=264450083 mic=264450082 pullover=264400918 classifier=264507415 tunes=0 hints=0 blocks=984 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=99512 state=INCONCLUSIVE ref=NONE source=REPLAY tunes=0
+S seq=99514 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=99518
+KILL pid=265334814 rc=0
+S seq=99525 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=99525
+S seq=99529 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=99549 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=99585 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=99585 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=267874334
+== case r2 base=99585
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=99586 blocks=173
+event seq=99586 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=99593 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=99607 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=99615 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=99618 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=99623 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=99758 pattern=wail ref=NONE ai=OFF source=REPLAY listener=264450083 mic=264450082 pullover=264400918 classifier=264507415 tunes=0 hints=0 blocks=1157 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=99590 state=INCONCLUSIVE ref=NONE source=MIXED tunes=0
+S seq=99594 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=99594
+KILL pid=267874334 rc=0
+S seq=99598 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=99598
+S seq=99602 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=99607 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=99617 state=NO_SOUND ref=NONE source=REPLAY tunes=0
+S seq=99619 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=99623 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=99758 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=99758 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=271593502
+== case ca base=99790 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=99794 blocks=92
+event seq=99794 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=99801 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=99885 pattern=none ref=NONE ai=OFF source=REPLAY listener=264450083 mic=264450082 pullover=264400918 classifier=264507415 tunes=0 hints=0 blocks=1284 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=99885 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=99886 blocks=719
+event seq=99886 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=99893 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=100588 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=100604 pattern=none ref=NONE ai=OFF source=REPLAY listener=264450083 mic=264450082 pullover=264400918 classifier=264507415 tunes=0 hints=0 blocks=2003 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2003 0 0
+== listener transitions pid=264450083
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=98609 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=98617 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=98634 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=98639 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=264626206 died: reference LOST, detection continues on the raw microphone
+seq=98688 INCONCLUSIVE -> SIREN score=0.913 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=98711 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=98719 CLEARING -> LISTENING score=0.205 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99060 LISTENING -> SIREN score=0.732 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99077 SIREN -> CLEARING score=0.562 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99085 CLEARING -> SIREN score=0.714 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99130 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99138 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99162 LISTENING -> SIREN score=1.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99185 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99193 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99283 LISTENING -> SIREN score=0.959 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=99336 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99344 CLEARING -> LISTENING score=0.205 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=264876062 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=99348 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99358 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=99394 INCONCLUSIVE -> LISTENING score=0.518 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=265113630 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=99470 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99480 LISTENING -> SIREN score=0.922 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=99514 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=265334814 died: reference LOST, detection continues on the raw microphone
+seq=99549 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=99593 INCONCLUSIVE -> SIREN score=0.924 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=267874334 died: reference LOST, detection continues on the raw microphone
+seq=99607 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=99615 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=99618 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=99623 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=99759 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=99768 LISTENING -> SIREN score=0.978 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=99801 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=99893 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=100588 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end
+
+===== AI-off+REFGATE=0 run 3 rc=0
+RUN cond=AI-off+REFGATE=0 run=3
+LISTENER listener pid=272531491 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=272707614
+== case c1 base=100604 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=100605 blocks=79
+event seq=100605 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=100612 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=100620 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=100637 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=100642 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=100683 pattern=wail ref=NONE ai=OFF source=REPLAY listener=272531491 mic=272531490 pullover=272482326 classifier=272588823 tunes=0 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=272957470
+== case c2 source_rc=0 from=100683
+watch_rc=0
+watch done samples=757 read_failures=0 siren_raises=4
+watch_lines_mixed=12
+== case c2 to=101346
+TUNES case=c3 songs1=1 pid=273195038
+== case c3 base=101383 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=101388 blocks=79
+event seq=101388 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=101395 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=101413 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=101421 state=SIREN pattern=none ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=101466 pattern=none ref=NONE ai=OFF source=MIXED listener=272531491 mic=272531490 pullover=272482326 classifier=272588823 tunes=0 hints=0 blocks=862 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=273416222
+== case r1 base=101506
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=101511 blocks=79
+event seq=101511 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=101518 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=101553 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=101589 pattern=none ref=NONE ai=OFF source=REPLAY listener=272531491 mic=272531490 pullover=272482326 classifier=272588823 tunes=0 hints=0 blocks=985 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=101515 state=INCONCLUSIVE ref=NONE source=REPLAY tunes=0
+S seq=101519 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=101523
+KILL pid=273416222 rc=0
+S seq=101529 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=101529
+S seq=101533 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=101553 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=101589 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=101589 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=275972126
+== case r2 base=101589
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=101590 blocks=173
+event seq=101590 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=101597 state=SIREN pattern=wail ref=NONE source=MIXED
+event seq=101611 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=101619 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=101622 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=101627 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=101762 pattern=wail ref=NONE ai=OFF source=REPLAY listener=272531491 mic=272531490 pullover=272482326 classifier=272588823 tunes=0 hints=0 blocks=1158 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=101595 state=INCONCLUSIVE ref=NONE source=MIXED tunes=0
+S seq=101597 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=101597
+KILL pid=275972126 rc=0
+S seq=101602 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=101602
+S seq=101605 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=101611 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=101619 state=NO_SOUND ref=NONE source=REPLAY tunes=0
+S seq=101623 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=101627 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=101762 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=101762 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=279666718
+== case ca base=101799 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=101805 blocks=92
+event seq=101805 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=101812 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=101896 pattern=none ref=NONE ai=OFF source=REPLAY listener=272531491 mic=272531490 pullover=272482326 classifier=272588823 tunes=0 hints=0 blocks=1292 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=101896 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=101897 blocks=719
+event seq=101897 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=101904 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=102599 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=102615 pattern=none ref=NONE ai=OFF source=REPLAY listener=272531491 mic=272531490 pullover=272482326 classifier=272588823 tunes=0 hints=0 blocks=2011 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2011 0 0
+== listener transitions pid=272531491
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=100612 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=100620 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=100637 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=100642 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=272707614 died: reference LOST, detection continues on the raw microphone
+seq=100691 INCONCLUSIVE -> SIREN score=0.947 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=100714 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=100722 CLEARING -> LISTENING score=0.384 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101164 LISTENING -> SIREN score=0.809 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101186 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101194 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101210 LISTENING -> SIREN score=0.972 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101234 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101242 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101286 LISTENING -> SIREN score=0.954 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=101339 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101347 CLEARING -> LISTENING score=0.384 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=272957470 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=101350 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101360 LISTENING -> SIREN score=0.958 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=101395 INCONCLUSIVE -> SIREN score=0.925 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101413 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101421 CLEARING -> SIREN score=0.913 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=273195038 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=101472 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101482 LISTENING -> SIREN score=0.930 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=101518 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=273416222 died: reference LOST, detection continues on the raw microphone
+seq=101553 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=101597 INCONCLUSIVE -> SIREN score=0.947 pattern=WAIL ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=275972126 died: reference LOST, detection continues on the raw microphone
+seq=101611 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=101619 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=101622 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=101627 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=101763 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=101773 LISTENING -> SIREN score=0.928 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=101812 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=101904 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=102599 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end
+
+===== AI-off+REFGATE=0 run 4 rc=0
+RUN cond=AI-off+REFGATE=0 run=4
+LISTENER listener pid=280502307 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=280678430
+== case c1 base=102615 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=102616 blocks=79
+event seq=102616 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=102623 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=102631 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=102648 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=102653 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=102694 pattern=wail ref=NONE ai=OFF source=REPLAY listener=280502307 mic=280502306 pullover=280453142 classifier=280559639 tunes=0 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=280928286
+== case c2 source_rc=0 from=102695
+watch_rc=0
+watch done samples=756 read_failures=0 siren_raises=3
+watch_lines_mixed=9
+== case c2 to=103354
+TUNES case=c3 songs1=1 pid=281268254
+== case c3 base=103390 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=103394 blocks=79
+event seq=103394 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=103401 state=SIREN pattern=wail ref=NONE source=MIXED
+event seq=103422 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=103430 state=SIREN pattern=yelp ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=103472 pattern=none ref=NONE ai=OFF source=MIXED listener=280502307 mic=280502306 pullover=280453142 classifier=280559639 tunes=0 hints=0 blocks=857 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=281489438
+== case r1 base=103510
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=103515 blocks=79
+event seq=103515 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=103522 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=103557 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=103593 pattern=none ref=NONE ai=OFF source=REPLAY listener=280502307 mic=280502306 pullover=280453142 classifier=280559639 tunes=0 hints=0 blocks=978 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=103521 state=INCONCLUSIVE ref=NONE source=REPLAY tunes=0
+S seq=103523 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=103527
+KILL pid=281489438 rc=0
+GONE seq=103534
+S seq=103557 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=103593 state=HELD ref=NONE source=REPLAY tunes=0
+S seq=103593 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=103593 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=284114974
+== case r2 base=103593
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=103594 blocks=173
+event seq=103594 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=103601 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=103613 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=103621 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=103626 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=103631 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=103766 pattern=wail ref=NONE ai=OFF source=REPLAY listener=280502307 mic=280502306 pullover=280453142 classifier=280559639 tunes=0 hints=0 blocks=1151 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=103601 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=103601
+KILL pid=284114974 rc=0
+S seq=103605 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=103605
+S seq=103609 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=103613 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=103621 state=NO_SOUND ref=NONE source=REPLAY tunes=0
+S seq=103626 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=103632 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=103766 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=103766 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=287834142
+== case ca base=103798 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=103804 blocks=92
+event seq=103804 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=103811 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=103895 pattern=none ref=NONE ai=OFF source=REPLAY listener=280502307 mic=280502306 pullover=280453142 classifier=280559639 tunes=0 hints=0 blocks=1280 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=103895 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=103896 blocks=719
+event seq=103896 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=103903 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=104598 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=104614 pattern=none ref=NONE ai=OFF source=REPLAY listener=280502307 mic=280502306 pullover=280453142 classifier=280559639 tunes=0 hints=0 blocks=1999 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 1999 0 0
+== listener transitions pid=280502307
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=102623 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=102631 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=102648 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=102653 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=280678430 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=102702 INCONCLUSIVE -> LISTENING score=0.514 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=102708 LISTENING -> SIREN score=0.892 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=102727 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=102735 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103170 LISTENING -> SIREN score=0.723 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103200 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103208 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103299 LISTENING -> SIREN score=0.962 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=103352 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=280928286 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: CLEARING -> NO_SOUND
+seq=103359 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103369 LISTENING -> SIREN score=0.903 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=103401 INCONCLUSIVE -> SIREN score=0.938 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=103422 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103430 CLEARING -> SIREN score=0.839 pattern=YELP ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=281268254 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=103477 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103487 LISTENING -> SIREN score=0.956 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=103522 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=281489438 died: reference LOST, detection continues on the raw microphone
+seq=103557 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=103601 INCONCLUSIVE -> SIREN score=0.964 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=284114974 died: reference LOST, detection continues on the raw microphone
+seq=103613 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=103621 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=103626 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=103631 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=103767 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=103777 LISTENING -> SIREN score=0.958 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=103811 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=103903 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=104598 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end
+
+===== AI-off+REFGATE=0 run 5 rc=0
+RUN cond=AI-off+REFGATE=0 run=5
+LISTENER listener pid=288669730 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=0 ai=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c1 songs1=1 pid=288845854
+== case c1 base=104614 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=104615 blocks=79
+event seq=104615 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=104622 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=104630 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=104647 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=104652 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=104693 pattern=wail ref=NONE ai=OFF source=REPLAY listener=288669730 mic=288669731 pullover=288620566 classifier=288727063 tunes=0 hints=0 blocks=79 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=c2 songs1=1 pid=289095710
+== case c2 source_rc=0 from=104694
+watch_rc=0
+watch done samples=759 read_failures=0 siren_raises=3
+watch_lines_mixed=9
+== case c2 to=105356
+TUNES case=c3 songs1=1 pid=289333278
+== case c3 base=105393 ai=OFF
+replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=105397 blocks=79
+event seq=105397 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=105404 state=SIREN pattern=wail ref=NONE source=MIXED
+event seq=105425 state=CLEARING pattern=none ref=NONE source=MIXED
+event seq=105433 state=SIREN pattern=yelp ref=NONE source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=105475 pattern=none ref=NONE ai=OFF source=MIXED listener=288669730 mic=288669731 pullover=288620566 classifier=288727063 tunes=0 hints=0 blocks=861 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+TUNES case=r1 songs1=1 pid=289554462
+== case r1 base=105516
+replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=105520 blocks=79
+event seq=105520 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=105527 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=105562 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=105598 pattern=none ref=NONE ai=OFF source=REPLAY listener=288669730 mic=288669731 pullover=288620566 classifier=288727063 tunes=0 hints=0 blocks=984 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=105528 state=LISTENING ref=NONE source=REPLAY tunes=0
+TRIGGER seq=105533
+KILL pid=289554462 rc=0
+S seq=105537 state=LISTENING ref=LOST source=REPLAY tunes=0
+GONE seq=105537
+S seq=105541 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=105562 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=105598 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=105598 state=NO_SOUND ref=NONE
+TUNES case=r2 songs1=1 pid=292077598
+== case r2 base=105598
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=105599 blocks=173
+event seq=105599 state=INCONCLUSIVE pattern=none ref=NONE source=MIXED
+event seq=105606 state=SIREN pattern=none ref=NONE source=MIXED
+event seq=105619 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=105627 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=105631 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=105636 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=105771 pattern=wail ref=NONE ai=OFF source=REPLAY listener=288669730 mic=288669731 pullover=288620566 classifier=288727063 tunes=0 hints=0 blocks=1157 late=0 dropped=0
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+S seq=105602 state=INCONCLUSIVE ref=NONE source=MIXED tunes=0
+S seq=105606 state=SIREN ref=NONE source=MIXED tunes=0
+TRIGGER seq=105606
+KILL pid=292077598 rc=0
+S seq=105610 state=SIREN ref=LOST source=MIXED tunes=0
+GONE seq=105610
+S seq=105615 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=105620 state=CLEARING ref=NONE source=REPLAY tunes=0
+S seq=105627 state=NO_SOUND ref=NONE source=REPLAY tunes=0
+S seq=105631 state=LISTENING ref=NONE source=REPLAY tunes=0
+S seq=105637 state=SIREN ref=NONE source=REPLAY tunes=0
+S seq=105771 state=NO_SOUND ref=NONE source=NONE tunes=0
+END seq=105771 state=NO_SOUND ref=NONE
+TUNES case=ca songs1=1 pid=295772190
+== case ca base=105801 ai=OFF
+replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=105806 blocks=92
+event seq=105806 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=105813 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=105897 pattern=none ref=NONE ai=OFF source=REPLAY listener=288669730 mic=288669731 pullover=288620566 classifier=288727063 tunes=0 hints=0 blocks=1283 late=0 dropped=0
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+== case cb base=105897 ai=OFF
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=105898 blocks=719
+event seq=105898 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=105905 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=106600 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=106616 pattern=none ref=NONE ai=OFF source=REPLAY listener=288669730 mic=288669731 pullover=288620566 classifier=288727063 tunes=0 hints=0 blocks=2002 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+LOAD_END 1
+COUNTERS_END 2002 0 0
+== listener transitions pid=288669730
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=104622 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=104630 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=104647 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=104652 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+stereo (tunes) pid=288845854 died: reference LOST, detection continues on the raw microphone
+seq=104701 INCONCLUSIVE -> SIREN score=0.787 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=104720 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=104728 CLEARING -> LISTENING score=0.395 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105162 LISTENING -> SIREN score=0.975 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105192 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105200 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105292 LISTENING -> SIREN score=0.939 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=105345 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105353 CLEARING -> LISTENING score=0.395 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=289095710 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=105362 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105372 LISTENING -> SIREN score=0.906 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=105404 INCONCLUSIVE -> SIREN score=0.938 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=105425 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105433 CLEARING -> SIREN score=0.838 pattern=YELP ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=289333278 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=105480 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105490 LISTENING -> SIREN score=0.963 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=105527 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+stereo (tunes) pid=289554462 died: reference LOST, detection continues on the raw microphone
+seq=105562 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=105606 INCONCLUSIVE -> SIREN score=0.967 pattern=NONE ref=NONE hint=0 source=MIXED
+stereo (tunes) pid=292077598 died: reference LOST, detection continues on the raw microphone
+seq=105619 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=105627 CLEARING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=105631 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=105636 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: SIREN -> NO_SOUND
+seq=105772 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=MIXED
+seq=105782 LISTENING -> SIREN score=0.966 pattern=WAIL ref=NONE hint=0 source=MIXED
+seq=105813 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=105905 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=106600 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end
+
