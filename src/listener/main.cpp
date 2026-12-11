@@ -19,7 +19,7 @@
 // last period, sends pullover the current state as a heartbeat (pullover shows HELD when
 // these stop).
 //
-// Every call into pullover (priority 59) is bounded: the update, the open and the close.
+// Every call into pullover (priority 68) is bounded: the update, the open and the close.
 // If pullover does not answer, the listener keeps judging and retries after a short pause,
 // so a stopped pullover can never hold the warning path.
 //

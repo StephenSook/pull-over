@@ -1,4 +1,4 @@
-// mic (priority 61): turns the incoming audio into 64 ms blocks on a fixed timer.
+// mic (priority 70): turns the incoming audio into 64 ms blocks on a fixed timer.
 //
 // Every 64 ms a timer pulse wakes the main thread. It takes 1,024 samples from the current
 // source, stamps the block with its nominal time, writes it into the /po_mic shared-memory

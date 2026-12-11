@@ -1,4 +1,4 @@
-// pullover (priority 59): holds the warning state that the screens read.
+// pullover (priority 68): holds the warning state that the screens read.
 //
 // /dev/pullover
 //   read()              the STATE-PROTOCOL v1 JSON object, one line
