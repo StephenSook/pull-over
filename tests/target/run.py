@@ -3,6 +3,7 @@
 
   python3 -I tests/target/run.py push                 binaries, scripts and clips to /tmp/po
   python3 -I tests/target/run.py run <test> [--tag T]  run tests/target/<test>.sh in the guest
+  python3 -I tests/target/run.py host-kat [--tag T]    build po_kat with the Mac's c++ and run it
 
 `run` writes evidence/target/<test>[-<tag>].log: the git commit and whether the tree was
 dirty, the guest command, the rc tools/guest.py returned (the script's own exit code; 124
@@ -12,6 +13,9 @@ Clips come from the gitignored training data in the main checkout and go to the 
 only. They are never committed.
 """
 from __future__ import annotations
+
+import shutil
+import tempfile
 
 import subprocess
 import sys
@@ -48,6 +52,7 @@ def push() -> int:
     items += [(p, f"/tmp/po/cfg/{p.name}", False) for p in sorted((ROOT / "config" / "slm").glob("*.xml"))]
     items += [(src, f"/tmp/po/clips/{name}", False) for name, src in CLIPS.items() if src.exists()]
     items += [(src, f"/tmp/po/tunes/{name}", False) for name, src in TUNES.items() if src.exists()]
+    items += [(ROOT / "ml" / "export" / "kat.bin", "/tmp/po/clips/kat.bin", False)]
     bad = 0
     for src, dst, exe in items:
         rc, out = guest("push", str(src), dst, *(["--exec"] if exe else []))
@@ -58,6 +63,44 @@ def push() -> int:
 
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+CODE_PATHS = ("src", "Makefile.qnx", "ml/export", "config", "tests/target")
+
+
+def code_state() -> str:
+    return "dirty" if git("status", "--porcelain", "--", *CODE_PATHS) else "clean"
+
+
+def host_kat(tag: str | None) -> int:
+    """The KAT on the Mac: the same po_kat.cpp and sirennet.hpp the guest runs."""
+    exe = ROOT / "build-host" / "po_kat"
+    exe.parent.mkdir(exist_ok=True)
+    cc = ["c++", "-std=c++20", "-O2", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-ffp-contract=off",
+          "-Isrc", "-Iml/export", "tests/target/po_kat.cpp", "-o", str(exe.relative_to(ROOT))]
+    p = subprocess.run(cc, cwd=ROOT, capture_output=True, text=True)
+    version = subprocess.run(["c++", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
+    out = p.stdout + p.stderr
+    rc = p.returncode
+    started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
+    if rc == 0:
+        with tempfile.TemporaryDirectory() as d:
+            for name, src in CLIPS.items():
+                if src.exists():
+                    shutil.copyfile(src, Path(d) / name)
+            q = subprocess.run([str(exe), "ml/export/kat.bin", d], cwd=ROOT, capture_output=True, text=True)
+            out += q.stdout.replace(d, "<clips>") + q.stderr
+            rc = q.returncode
+    log = ROOT / "evidence" / "target" / f"kat-host{'-' + tag if tag else ''}.log"
+    log.write_text(
+        f"# test: po_kat on the host (Mac){'  tag: ' + tag if tag else ''}\n# started: {started}\n"
+        f"# commit: {git('rev-parse', '--short', 'HEAD')} (code under test {code_state()})\n"
+        f"# compiler: {version}\n# build: {' '.join(cc)}\n"
+        f"# run: build-host/po_kat ml/export/kat.bin <clips>\n# rc: {rc}\n\n{out}"
+    )
+    print(out[-2500:])
+    print(f"kat-host: rc={rc} log={log.relative_to(ROOT)}")
+    return rc
 
 
 def run(test: str, tag: str | None, timeout: int) -> int:
@@ -71,7 +114,7 @@ def run(test: str, tag: str | None, timeout: int) -> int:
     started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     rc, out = guest("run", "--timeout", str(timeout), cmd, timeout=timeout)
     head = git("rev-parse", "--short", "HEAD")
-    dirty = "dirty" if git("status", "--porcelain", "--", "src", "Makefile.qnx", "ml/export", "config") else "clean"
+    dirty = code_state()
     log = ROOT / "evidence" / "target" / f"{test}{'-' + tag if tag else ''}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
@@ -90,6 +133,8 @@ def main(argv: list[str]) -> int:
         return 2
     if argv[0] == "push":
         return push()
+    if argv[0] == "host-kat":
+        return host_kat(argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "run" and len(argv) >= 2:
         tag = argv[argv.index("--tag") + 1] if "--tag" in argv else None
         timeout = int(argv[argv.index("--timeout") + 1]) if "--timeout" in argv else 300

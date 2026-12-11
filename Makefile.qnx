@@ -11,10 +11,10 @@ OBJ      := $(OUT)/obj
 CORE_SRC := $(wildcard src/core/*.cpp)
 QNX_SRC  := $(wildcard src/qnx/*.cpp)
 LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
-HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h ml/export/*.h)
+HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/classifier/*.hpp ml/export/*.h)
 
 PROCS := po_shm_init mic listener pullover pullctl
-TESTS := po_forge po_deadline
+TESTS := po_forge po_deadline po_kat
 BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
 LDLIBS := -lslog2 -lsocket -lm
 
