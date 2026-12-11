@@ -37,7 +37,7 @@
 
     <dialog id="pair" class="sheet" aria-labelledby="pair-h">
       <h2 id="pair-h">Pair a phone</h2>
-      <p class="sheet__warn"><strong>No pairing password.</strong> Protocol v1 has no pairing check. Anyone on this network can read the state.</p>
+      <p class="sheet__hint" id="pair-code-hint">Pair with the code on the car screen to change settings.</p>
       <div id="qr" class="qr" role="img" aria-label="QR code with the car address"></div>
       <p id="pair-url" class="mono"></p>
       <p id="pair-hint" class="sheet__hint" hidden>This address only works on this machine. Set the car address in Setup first.</p>
@@ -54,9 +54,13 @@
           <label><input type="radio" name="mode" value="replay" /> Replay a recorded run</label>
         </fieldset>
         <label class="field">Car address
-          <input type="url" name="bridge" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setup-help setup-error" />
+          <input type="url" id="setup-bridge" name="bridge" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setup-help setup-error" />
         </label>
         <p id="setup-help" class="sheet__hint">Only this machine or a private network address is accepted.</p>
+        <label class="field">Pairing code
+          <input type="password" id="setup-code" autocomplete="off" maxlength="32" aria-describedby="code-help" />
+        </label>
+        <p id="code-help" class="sheet__hint">Enter the car code to share it in the QR and change settings.</p>
         <p id="setup-error" class="sheet__error" role="alert"></p>
         <label class="field">Replay file
           <select name="replay"></select>

@@ -1,15 +1,10 @@
-/**
- * Reads the state stream from the QNX bridge. Any bytes that arrive count as
- * a heartbeat; `state` events carry a state object. The reducer in
- * shared/client.ts decides what the screen shows.
- */
+/** Read the event stream and reconnect after a fault or transport close. */
 import type { ClientEvent } from '../../shared/client';
 import { carriesState, SseParser } from '../../shared/sse';
+import { CODE_NEEDED } from './config';
 
 export interface Transport {
   stop(): void;
-  /** Drop the stream and connect again (used after bad data). */
-  resync(): void;
 }
 
 const STALL_MS = 3000;
@@ -18,11 +13,13 @@ const RETRY_MAX_MS = 2000;
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const t = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => {
-      clearTimeout(t);
+    const done = (): void => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
       resolve();
-    });
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done, { once: true });
   });
 }
 
@@ -30,77 +27,95 @@ export function stateUrl(bridge: string, path: string): string {
   return `${bridge.replace(/\/+$/, '')}${path}`;
 }
 
-export function connect(bridge: string, onEvent: (e: ClientEvent) => void, now: () => number): Transport {
-  const stopAll = new AbortController();
-  let attempt: AbortController | null = null;
+export function streamFault(status: number, contentType: string | null): string | null {
+  if (status !== 200) return `The state stream answered ${status}.`;
+  const mediaType = contentType?.split(';', 1)[0]?.trim().toLowerCase();
+  return mediaType === 'text/event-stream' ? null : 'The car did not send an event stream.';
+}
 
-  async function once(emit: (e: ClientEvent) => void, signal: AbortSignal): Promise<void> {
-    // The latest state first, so a heartbeat-only stream still has a state.
-    try {
-      const snap = await fetch(stateUrl(bridge, '/state.json'), { signal, cache: 'no-store' });
-      if (snap.ok) emit({ type: 'state', text: await snap.text(), at: now() });
-    } catch {
-      // The stream below reports the link; a missing snapshot is not an error.
-    }
-    const res = await fetch(stateUrl(bridge, '/state'), {
-      signal,
-      cache: 'no-store',
-      headers: { Accept: 'text/event-stream' },
-    });
-    if (!res.ok || !res.body) throw new Error(`stream answered ${res.status}`);
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    const parser = new SseParser();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return;
-      for (const msg of parser.push(decoder.decode(value, { stream: true }))) {
-        if (carriesState(msg)) emit({ type: 'state', text: msg.data, at: now() });
-        else emit({ type: 'heartbeat', at: now() });
-      }
-    }
-  }
+export function connect(bridge: string, onEvent: (e: ClientEvent) => boolean, now: () => number): Transport {
+  const stopAll = new AbortController();
 
   async function run(): Promise<void> {
     let wait = RETRY_MIN_MS;
     while (!stopAll.signal.aborted) {
-      const mine = new AbortController();
-      attempt = mine;
-      const signal = AbortSignal.any([stopAll.signal, mine.signal]);
+      const attempt = new AbortController();
+      const signal = AbortSignal.any([stopAll.signal, attempt.signal]);
+      const aborted = (): boolean => signal.aborted;
       let lastBytes = now();
-      const emit = (e: ClientEvent): void => {
-        lastBytes = now();
-        wait = RETRY_MIN_MS;
-        onEvent(e);
+      let accepted = false;
+      let failed = false;
+      const fault = (error: string): void => {
+        failed = true;
+        onEvent({ type: 'fault', error, at: now() });
       };
-      // A stream that stays open but silent is dropped and opened again.
       const watchdog = setInterval(() => {
-        if (now() - lastBytes > STALL_MS) mine.abort();
+        if (now() - lastBytes >= STALL_MS) attempt.abort();
       }, 500);
       try {
-        await once(emit, signal);
+        const res = await fetch(stateUrl(bridge, '/state'), {
+          signal,
+          cache: 'no-store',
+          redirect: 'error',
+          headers: { Accept: 'text/event-stream' },
+        });
+        if (!aborted()) {
+          const error = streamFault(res.status, res.headers.get('Content-Type'));
+          if (error || !res.body) {
+            fault(error ?? 'The state response has no body.');
+          } else {
+            onEvent({ type: 'opened', at: now() });
+            const reader = res.body.getReader();
+            const parser = new SseParser();
+            const decoder = new TextDecoder('utf-8', { fatal: true });
+            try {
+              while (!failed && !aborted()) {
+                const { done, value } = await reader.read();
+                if (done || aborted()) break;
+                lastBytes = now();
+                let chunk: string;
+                try {
+                  chunk = decoder.decode(value, { stream: true });
+                } catch {
+                  fault('The state stream contains invalid UTF-8.');
+                  break;
+                }
+                for (const msg of parser.push(chunk)) {
+                  const at = now();
+                  if (carriesState(msg)) {
+                    if (!onEvent({ type: 'state', text: msg.data, at })) {
+                      failed = true;
+                      break;
+                    }
+                    accepted = true;
+                  } else {
+                    onEvent({ type: 'heartbeat', at });
+                  }
+                }
+              }
+            } finally {
+              reader.releaseLock();
+            }
+          }
+        }
       } catch {
-        // Fall through to reconnect.
+        // A blocked redirect and an unreachable bridge both reject fetch before headers.
+        // The reducer times the silence after a transport failure.
+      } finally {
+        clearInterval(watchdog);
+        attempt.abort();
       }
-      clearInterval(watchdog);
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stop() may run during the await above
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stop() may run during an await
       if (stopAll.signal.aborted) return;
       onEvent({ type: 'closed', at: now() });
+      if (accepted && !failed) wait = RETRY_MIN_MS;
       await sleep(wait, stopAll.signal);
       wait = Math.min(wait * 2, RETRY_MAX_MS);
     }
   }
 
   void run();
-
-  return {
-    stop: () => {
-      stopAll.abort();
-    },
-    resync: () => {
-      attempt?.abort();
-    },
-  };
+  return { stop: () => { stopAll.abort(); } };
 }
 
 export interface SettingsAnswer {
@@ -109,14 +124,18 @@ export interface SettingsAnswer {
 }
 
 /** POST /settings is a request, never a command. Returns the car's answer in words. */
-export async function requestSide(bridge: string, side: 'left' | 'right'): Promise<SettingsAnswer> {
+export async function requestSide(bridge: string, side: 'left' | 'right', code: string | null): Promise<SettingsAnswer> {
+  if (!code) return { ok: false, text: CODE_NEEDED };
   try {
     const res = await fetch(stateUrl(bridge, '/settings'), {
       method: 'POST',
-      // text/plain keeps this a simple request, so the bridge needs no preflight handler.
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      redirect: 'error',
+      headers: { Authorization: `Bearer ${code}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ v: 1, side }),
     });
+    if (res.status === 401) return { ok: false, text: 'Wrong or missing pairing code' };
+    if (res.status === 403) return { ok: false, text: 'This car has no pairing code set' };
+    if (res.status !== 202) return { ok: false, text: `The car refused the request (${res.status}).` };
     const body = (await res.json()) as { accepted?: unknown; reason?: unknown };
     const reason = typeof body.reason === 'string' && body.reason !== '' ? `: ${body.reason}` : '';
     if (body.accepted === true) return { ok: true, text: `The car accepted ${side}${reason}.` };

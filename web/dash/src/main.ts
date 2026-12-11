@@ -21,9 +21,12 @@ import {
 } from '../../shared/replay';
 import { fmtAge, viewOf, type DashView, type Fact } from '../../shared/view';
 import {
+  CODE_NEEDED,
   confirmBridge,
   defaultBridgeFor,
   differsFromDefault,
+  pairingPayload,
+  parsePairing,
   resolveConfig,
   STORE_KEY,
   toStored,
@@ -33,7 +36,6 @@ import { connect, requestSide, type Transport } from './transport';
 
 const REPLAY_DIR = './evidence/replays/';
 const REFRESH_MS = 250;
-const ERROR_HOLD_MS = 1000;
 
 const DEFAULT_BRIDGE = defaultBridgeFor(location.hostname);
 
@@ -61,6 +63,7 @@ const cfg: Config = resolved.cfg;
 const proposal = resolved.proposal;
 /** The address that may be written to storage. Never one that came from a link. */
 let savedBridge = resolved.savedBridge;
+let pairingCode: string | null = null;
 
 function saveConfig(): void {
   try {
@@ -98,7 +101,6 @@ function applyTheme(): void {
 let transport: Transport | null = null;
 let client: ClientState = initialClient(performance.now());
 let lostTimer: ReturnType<typeof setTimeout> | undefined;
-let resyncTimer: ReturnType<typeof setTimeout> | undefined;
 
 function renderLive(): void {
   const now = performance.now();
@@ -110,27 +112,19 @@ function renderLive(): void {
   ];
 }
 
-function onLiveEvent(e: ClientEvent): void {
+function onLiveEvent(e: ClientEvent): boolean {
   client = reduce(client, e);
   clearTimeout(lostTimer);
   // Rule 1 is checked on time, not on the next data: wake up exactly when it is due.
   lostTimer = setTimeout(renderLive, LINK_LOST_AFTER_MS);
-  if (client.link === 'ERROR' && resyncTimer === undefined) {
-    // Keep LINK ERROR readable, then ask for a clean stream.
-    resyncTimer = setTimeout(() => {
-      resyncTimer = undefined;
-      transport?.resync();
-    }, ERROR_HOLD_MS);
-  }
   renderLive();
+  return !client.failed;
 }
 
 function stopLive(): void {
   transport?.stop();
   transport = null;
   clearTimeout(lostTimer);
-  clearTimeout(resyncTimer);
-  resyncTimer = undefined;
 }
 
 function startLive(): void {
@@ -184,7 +178,7 @@ function renderReplay(): void {
 
 async function loadIndex(): Promise<ReplayEntry[]> {
   try {
-    const res = await fetch(`${REPLAY_DIR}index.json`, { cache: 'no-store' });
+    const res = await fetch(`${REPLAY_DIR}index.json`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) return [];
     return parseReplayIndex(await res.json())?.replays ?? [];
   } catch {
@@ -204,7 +198,7 @@ async function startReplay(): Promise<void> {
   replayEntry = entry;
   let text: string;
   try {
-    const res = await fetch(`${REPLAY_DIR}${entry.file}`, { cache: 'no-store' });
+    const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) throw new Error(String(res.status));
     text = await res.text();
   } catch {
@@ -275,17 +269,23 @@ function isLocalOnly(url: string): boolean {
 
 function fillPair(): void {
   const url = cfg.bridge;
-  byId('qr').innerHTML = renderSVG(url, { border: 2 });
+  byId('qr').innerHTML = renderSVG(pairingPayload(url, pairingCode), { border: 2 });
   byId('pair-url').textContent = url;
+  byId('pair-code-hint').hidden = pairingCode !== null;
   byId('pair-hint').hidden = !isLocalOnly(url);
 }
 
 const setupForm = byIdAs('setup-form', HTMLFormElement);
+const setupBridge = byIdAs('setup-bridge', HTMLInputElement);
+const setupCode = byIdAs('setup-code', HTMLInputElement);
+
+setupBridge.addEventListener('input', () => { setupCode.value = ''; });
 
 function fillSetup(): void {
   const mode = setupForm.elements.namedItem('mode') as RadioNodeList;
   mode.value = cfg.mode;
-  (setupForm.elements.namedItem('bridge') as HTMLInputElement).value = cfg.bridge;
+  setupBridge.value = cfg.bridge;
+  setupCode.value = pairingCode ?? '';
   const select = setupForm.elements.namedItem('replay') as HTMLSelectElement;
   select.replaceChildren();
   for (const r of replayIndex) {
@@ -303,8 +303,8 @@ function fillSetup(): void {
   select.value = cfg.replay || (replayIndex[0]?.file ?? '');
   setupError.textContent = '';
   setupNotice.hidden = true;
-  byId('side-answer').textContent = cfg.mode === 'replay' ? 'A replay has no car to ask.' : '';
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-side]')) b.disabled = cfg.mode === 'replay';
+  byId('side-answer').textContent = cfg.mode === 'replay' ? 'A replay has no car to ask.' : pairingCode ? '' : CODE_NEEDED;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-side]')) b.disabled = cfg.mode === 'replay' || !pairingCode;
 }
 
 for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-open]')) {
@@ -328,12 +328,21 @@ setupForm.addEventListener('submit', (e) => {
   const data = new FormData(setupForm);
   const bridge = data.get('bridge');
   const replay = data.get('replay');
-  const confirmed = confirmBridge(typeof bridge === 'string' ? bridge : '', proposal, DEFAULT_BRIDGE);
+  const entered = typeof bridge === 'string' ? bridge.trim() : '';
+  const typedCode = setupCode.value;
+  const checked = parsePairing(entered || DEFAULT_BRIDGE, typedCode);
+  if (!checked.ok) {
+    setupError.textContent = checked.reason;
+    return;
+  }
+  const confirmed = confirmBridge(checked.url, proposal, DEFAULT_BRIDGE);
   if (!confirmed.ok) {
     setupError.textContent = confirmed.reason;
     return;
   }
   setupError.textContent = '';
+  pairingCode = checked.code;
+  setupCode.value = '';
   cfg.mode = data.get('mode') === 'replay' ? 'replay' : 'live';
   cfg.bridge = confirmed.bridge;
   // An address that came from a link is used for this page only.
@@ -349,7 +358,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-side]')) {
     const side = btn.dataset.side === 'left' ? 'left' : 'right';
     const out = byId('side-answer');
     out.textContent = 'Asking the car.';
-    void requestSide(cfg.bridge, side).then((answer) => {
+    void requestSide(cfg.bridge, side, pairingCode).then((answer) => {
       out.textContent = answer.text;
     });
   });
@@ -376,7 +385,8 @@ function askAboutProposal(): void {
   fillSetup();
   if (proposal.check.ok) {
     (setupForm.elements.namedItem('mode') as RadioNodeList).value = 'live';
-    (setupForm.elements.namedItem('bridge') as HTMLInputElement).value = proposal.check.url;
+    setupBridge.value = proposal.check.url;
+    setupCode.value = proposal.check.code ?? '';
     setupNotice.textContent =
       'A link asked this screen to use the car address below. It is not in use. Check it, then press Use these.';
   } else {

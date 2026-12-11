@@ -117,7 +117,7 @@ describe('older states come only with an age', () => {
       link: 'LOST',
       silentMs: 3100,
       error: null,
-      lastAlert: { state: 'SIREN', ageMs: 3100 },
+      lastAlert: { state: 'SIREN', ageMs: 3100, source: 'LIVE' },
     });
     expect(v.word).toBe('LINK LOST');
     expect(v.tone).toBe('link');
@@ -148,4 +148,18 @@ describe('announcements', () => {
       'SIREN. PULL OVER LEFT. Wail.',
     );
   });
+});
+
+it.each([
+  ['LIVE', false, 'LIVE'],
+  ['REPLAY', false, 'REPLAY'],
+  ['MIXED', false, 'MIXED, song mixed in software'],
+  ['REPLAY', true, 'PLACEHOLDER, not a QNX run'],
+] as const)('keeps %s on recalled alerts', (source, placeholder, label) => {
+  for (const link of ['LOST', 'ERROR'] as const) {
+    expect(viewOf({
+      kind: 'link', link, silentMs: 1500, error: null,
+      lastAlert: { state: 'SIREN', ageMs: 1500, source },
+    }, { placeholder }).labels).toContain(label);
+  }
 });

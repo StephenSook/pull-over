@@ -71,10 +71,11 @@ The definitions (64 ms block, late after 2 block periods, K = 8 blocks) are the 
 ## The dash
 
 - Live mode reads `http://<this host>:8090/state` by default. Change the car address in Setup.
-- A `?bridge=` link is only a proposal. The person at the screen confirms it in Setup. Only `http` and `https` addresses on this machine or a private network are accepted, and an address from a link is never saved.
+- A `?bridge=` link is only a proposal. The person at the screen confirms it in Setup. Only local HTTP addresses from the state protocol are accepted, and an address from a link is never saved.
 - `?replay=1` plays the first replay file. `?theme=day` or `?theme=night` sets the theme.
 - The client rules (LINK LOST after 1,500 ms, LINK ERROR on bad data, never a stale clear state) are in `shared/client.ts` with tests.
-- The pairing code has no password in protocol v1, and the dash says so.
+- The guest listens on 8080. QEMU forwards Mac port 8090 to the guest.
+- Add the car pairing code in Setup to enable settings and include the code in the phone QR. The code stays in memory until the page reloads. A QR with only an address allows reading.
 
 ## Screenshots
 

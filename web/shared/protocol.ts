@@ -62,7 +62,7 @@ function isRecord(x: unknown): x is Record<string, unknown> {
 }
 
 function isCount(x: unknown): x is number {
-  return typeof x === 'number' && Number.isInteger(x) && x >= 0;
+  return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 }
 
 function oneOf<T extends string>(list: readonly T[], x: unknown): x is T {
@@ -91,7 +91,7 @@ export function parseStateObject(raw: unknown): ParseResult {
   if (!oneOf(SIDES, raw.side)) return { ok: false, error: 'unknown side' };
   if (!oneOf(SOURCES, raw.source)) return { ok: false, error: 'unknown source' };
   if (!isRecord(raw.procs)) return { ok: false, error: 'procs is not an object' };
-  const procs: Record<string, number> = {};
+  const procs = Object.create(null) as Record<string, number>;
   for (const [name, pid] of Object.entries(raw.procs)) {
     if (!isCount(pid)) return { ok: false, error: `procs.${name} is not a process id` };
     procs[name] = pid;

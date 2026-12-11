@@ -3,7 +3,7 @@
  * shown by colour alone: every screen has a word, a shape and a tone.
  */
 import type { Screen } from './client';
-import type { Source, StateObject, WarningState } from './protocol';
+import type { Source, WarningState } from './protocol';
 import { PLACEHOLDER_LABEL } from './replay';
 
 export type Tone = 'calm' | 'alert' | 'caution' | 'fault' | 'link';
@@ -89,13 +89,14 @@ export interface ViewOptions {
   recordedSource?: Source;
 }
 
-function labelsOf(obj: StateObject, opts: ViewOptions): string[] {
+function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
   const labels: string[] = [];
-  if (obj.source === 'REPLAY') {
+  if (source === 'REPLAY') {
     labels.push(opts.recordedSource === 'MIXED' ? 'REPLAY, song mixed in software' : 'REPLAY');
-  } else if (obj.source === 'MIXED') {
+  } else if (source === 'MIXED') {
     labels.push('MIXED, song mixed in software');
   }
+  else if (recall && !opts.placeholder) labels.push('LIVE');
   if (opts.placeholder) labels.push(PLACEHOLDER_LABEL);
   return labels;
 }
@@ -109,7 +110,9 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
     const recall = screen.lastAlert
       ? `Last heard: ${wordOf(screen.lastAlert.state)}, ${fmtAge(screen.lastAlert.ageMs)} ago.`
       : null;
-    const placeholder = opts.placeholder ? [PLACEHOLDER_LABEL] : [];
+    const labels = screen.lastAlert
+      ? labelsOf(screen.lastAlert.source, opts, true)
+      : opts.placeholder ? [PLACEHOLDER_LABEL] : [];
     if (screen.link === 'CONNECTING') {
       return {
         key: 'CONNECTING',
@@ -119,7 +122,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
         action: null,
         line: 'Looking for the car.',
         recall: null,
-        labels: placeholder,
+        labels,
         notices: [],
         facts: [],
         details: [],
@@ -135,7 +138,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
         action: null,
         line: 'Bad data from the car. This screen can not warn you now.',
         recall,
-        labels: placeholder,
+        labels,
         notices: [],
         facts: [],
         details: screen.error ? [{ k: 'Error', v: screen.error }] : [],
@@ -150,7 +153,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
       action: null,
       line: `No data for ${fmtAge(screen.silentMs)}. This screen can not warn you now.`,
       recall,
-      labels: placeholder,
+      labels,
       notices: [],
       facts: [],
       details: [],
@@ -179,7 +182,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
   ];
 
   const base = {
-    labels: labelsOf(obj, opts),
+    labels: labelsOf(obj.source, opts),
     notices,
     facts,
     details,

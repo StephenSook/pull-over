@@ -20,7 +20,8 @@ Head:
     acc[k]   = FC_B[k] + sum_c FC_W[k][c] * sum[c]            (int32)
     logit[k] = clamp(requant(acc[k], FC_MULT, FC_SHIFT), -127, 127)   (int8)
 The 1/32 of the average pool is folded into FC_MULT and FC_B.
-Index 0 = not_siren, 1 = siren. Siren when logit[1] > logit[0].
+Index 0 = not_siren, 1 = siren. The exported model calls a siren when
+int(logit[1]) - int(logit[0]) > kSirenMarginThreshold. The current threshold is 4.
 """
 from __future__ import annotations
 

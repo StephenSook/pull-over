@@ -274,14 +274,14 @@ Website and app screens that are not the warning screen:
 | PLACEHOLDER chip | Amber with a dashed inner outline. Text is always "PLACEHOLDER, not a QNX run" |
 | Status pill | PLANNED: dashed outline, hollow round dot. WIRED: solid Ink, square dot. Word plus shape, not colour alone |
 | Card | White, 3 px Ink border, hard shadow |
-| Notice | Dashed outline, heading in display type. For empty states and warnings such as "No pairing password" |
+| Notice | Dashed outline, heading in display type. For empty states and warnings such as "Pairing code needed" |
 | Number badge | Circle, Red, Amber or Sky with Ink text, tilted |
 | Numbered step | Card with a Signal number badge. Used for the judge path and for pairing steps |
 | Menu | A Paper sheet that drops from the top. Closes on Escape or back, returns focus |
 | Curtain | Loader and page change (section 4) |
 | Replay player | The real warning screen in a bezel, Play or Pause, a timeline with a word and a pattern per state, one caption line |
 | Store button | Signal button when the link exists. Dashed "not published yet" when it does not |
-| Pairing code | QR of the car address, with the "No pairing password" notice beside it |
+| Pairing code | QR of the car address. When Setup has a pairing code, include it in the QR. |
 
 Warning screen (the dash, and the phone alert screen):
 
@@ -329,7 +329,7 @@ Fixed strings (source: `web/shared/view.ts`):
 | CONNECTING | Looking for the car. |
 | Notice | AI check offline, warnings still work |
 | Notice | Stereo reference lost, listening on the raw mic |
-| Pairing | No pairing password. Protocol v1 has no pairing check. Anyone on this network can read the state. |
+| Pairing | Pair with the code on the car screen to change settings. |
 
 ## 8. The alert layout (the reference for the phone alert screen)
 

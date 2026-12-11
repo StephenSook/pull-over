@@ -4,7 +4,7 @@ A second sense for the driver. The car computer (QNX) decides every warning. The
 
 ## What it does
 
-- **Pair** with the car by scanning the QR code on the dash, opening a `pullover://pair?...` link, or typing the address (`host:port`, default port 8080) and the pairing code. A link only fills the pairing screen in; the driver confirms it. Only an address on this phone or on a private or link-local network is accepted (see the rules below). The app checks `GET /health` before it saves the car.
+- **Pair** with the car by scanning the QR code on the dash, opening a `pullover://pair?...` link, or typing the address (`host:port`, default port 8090) and the pairing code. A link only fills the pairing screen in; the driver confirms it. Only an address on this phone or on a private or link-local network is accepted (see the rules below). The app checks `GET /health` before it saves the car.
 - **Live** reads `GET /state` (Server-Sent Events). During a drive the Live tab is the warning screen: the same state word, shape, line and state colours as the dash. Dark mode is the night theme and light mode is the day theme. The screen stays awake for the whole drive.
 - **Siren** fills the screen: the block arrow on the side to pull over to, the word SIREN, and PULL OVER RIGHT or LEFT as the largest text, with a repeating strong Core Haptics pattern. It arrives as a cut. The white frame steps between full and 30% once a second and is solid with Reduce Motion on.
 - **Link lost / link error** follow `docs/STATE-PROTOCOL.md` (see the rules below). Both say "This screen can not warn you now." and "Watch the dash". The phone never shows an old clear state as current.
@@ -54,8 +54,8 @@ Swift 6, strict concurrency, iOS 18 deployment target. Bundle ids `com.stephenso
 `host/mock_bridge.py` serves the state protocol from a replay file at real speed. It is a stand-in for the QNX bridge and labels everything REPLAY.
 
 ```
-python3 -I host/mock_bridge.py --port 8080
-xcrun simctl openurl booted "pullover://pair?url=http%3A%2F%2F127.0.0.1%3A8080&code=K7Q2"
+python3 -I host/mock_bridge.py --port 8090
+xcrun simctl openurl booted "pullover://pair?url=http%3A%2F%2F127.0.0.1%3A8090&code=K7Q2"
 ```
 
 Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --stall-for-ms M` (silence on an open socket, which reads as LINK LOST after 1,500 ms) and `--bad-json-at-ms N` (one malformed event, which reads as LINK ERROR). Its tests: `python3 -m pytest -q tests/host/test_mock_bridge.py`.
@@ -70,10 +70,10 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 - LINK LOST says how long there has been no data. It recalls the last state only when that was SIREN or CLEARING, and always with its age.
 - `age_ms` is shown as the car computer reported it, not extrapolated. `trend` is shown only when it is not `unknown`. The arrow on the siren screen is the pull-over side, not a siren direction.
 - HELD is shown with the reference line "The listener is not answering. Last sound 8.4 s ago." (the age is live).
-- The pairing code is stored and shown. Protocol v1 has no pairing check, so the code does not secure anything yet.
+- Reading state needs no code. Settings require a pairing code sent in the Authorization header. The app stores the code in the Keychain.
 - **`GET /health` and `POST /settings` replies** are read through a 4 KiB cap (`BridgeRequests.defaultMaxReplyBytes`); a real reply is about 60 bytes. A declared length over the cap is refused before the body is read, a longer body is cut off at the cap and never read further, and a whole request ends within 10 s. The pairing screen then says "No answer" with "The answer from (address) was too large, so it was not read.", and Settings says "No clear answer" with "The reply was too large, so it was not read." A wrong status is shown as the answer and its body is not read.
 - **Redirects are refused** on `/state`, `/health` and `/settings` (`RedirectRefuser` in `PullOverCore/StateStreamClient.swift`), so the host at the car address can not send the phone on to another host. The 3xx status is shown as the answer: LINK ERROR on the warning screen, "No answer" on the pairing screen and "No clear answer" in Settings, each with "HTTP 302" (or the status given).
-- **Car addresses** are `http` or `https` only, and the host must be `localhost`, 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, `::1`, `fe80::/10`, `fd00::/8` or a `.local` name (`PullOverCore/Pairing.swift`, `PrivateNetwork`). Any other host is refused on the pairing screen with "Not a private address", whether it was typed, scanned or came from a link. A saved car is checked again at every launch and forgotten if it fails. The phone has no default car address, so the rule has no exception. The rule looks at the address as written; it does not check where a `.local` name resolves.
+- **Car addresses** use HTTP and follow [the state protocol](../../docs/STATE-PROTOCOL.md#car-address). The app checks the address again each time it launches. QEMU forwards Mac port 8090 to guest port 8080.
 
 ## Limits
 
@@ -92,7 +92,7 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 No screenshots are kept in the repository. Debug builds take launch arguments that open any screen or state for a capture (`PullOver/Debug/DebugLaunch.swift` lists them), for example:
 
 ```
-xcrun simctl launch booted com.stephensookra.pullover -po-pair 127.0.0.1:8080 -po-drive live
+xcrun simctl launch booted com.stephensookra.pullover -po-pair 127.0.0.1:8090 -po-drive live
 xcrun simctl launch booted com.stephensookra.pullover -po-gallery lock
 ```
 

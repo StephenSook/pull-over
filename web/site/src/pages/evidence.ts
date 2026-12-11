@@ -73,7 +73,7 @@ async function logCard(log: ManifestLog): Promise<HTMLElement> {
   card.append(h('h3', 'card__h', log.title));
   let text: string;
   try {
-    const res = await fetch(`${EVIDENCE_DIR}${log.file}`, { cache: 'no-cache' });
+    const res = await fetch(`${EVIDENCE_DIR}${log.file}`, { redirect: 'error', cache: 'no-cache' });
     if (!res.ok) throw new Error('not found');
     text = await res.text();
   } catch {
@@ -129,7 +129,7 @@ async function showLogs(): Promise<void> {
   const box = byId('evidence-logs');
   let raw: unknown;
   try {
-    const res = await fetch(`${EVIDENCE_DIR}manifest.json`, { cache: 'no-cache' });
+    const res = await fetch(`${EVIDENCE_DIR}manifest.json`, { redirect: 'error', cache: 'no-cache' });
     if (!res.ok) throw new Error('not found');
     raw = await res.json();
   } catch {

@@ -58,8 +58,8 @@ describe('rule 1: LINK LOST after 1,500 ms without an event or heartbeat', () =>
       { type: 'closed', at: 100 },
       { type: 'heartbeat', at: 2100 },
     ]);
-    expect(s.link).toBe('LOST');
-    expect(screenOf(s, 2100)).toMatchObject({ kind: 'link', link: 'LOST' });
+    expect(s.link).toBe('CONNECTING');
+    expect(screenOf(s, 2100)).toMatchObject({ kind: 'link', link: 'CONNECTING' });
   });
 
   it('returns to live on a heartbeat when the stream never closed', () => {
@@ -76,7 +76,7 @@ describe('rule 1: LINK LOST after 1,500 ms without an event or heartbeat', () =>
       { type: 'heartbeat', at: 1400 },
       { type: 'heartbeat', at: 1800 },
     ]);
-    expect(screenOf(s, 1800)).toMatchObject({ kind: 'link', link: 'LOST' });
+    expect(screenOf(s, 1800)).toMatchObject({ kind: 'link', link: 'CONNECTING' });
     const back = reduce(s, st({ state: 'LISTENING', seq: GOOD.seq + 1 }, 1900));
     expect(screenOf(back, 1900)).toMatchObject({ kind: 'state' });
   });
@@ -88,7 +88,7 @@ describe('rule 1: LINK LOST after 1,500 ms without an event or heartbeat', () =>
       { type: 'heartbeat', at: 1200 },
       { type: 'heartbeat', at: 1600 },
     ]);
-    expect(screenOf(s, 1600)).toMatchObject({ kind: 'link', link: 'LOST' });
+    expect(screenOf(s, 1600)).toMatchObject({ kind: 'link', link: 'CONNECTING' });
   });
 });
 
@@ -122,17 +122,20 @@ describe('rule 2: LINK ERROR on bad input', () => {
     expect(s.errorCount).toBe(0);
   });
 
-  it('a heartbeat does not clear LINK ERROR; a good object does', () => {
+  it('only a good object on a new stream clears LINK ERROR', () => {
     let s = run([st({ seq: 10 }, 0), { type: 'state', text: 'x', at: 10 }, { type: 'heartbeat', at: 20 }]);
     expect(s.link).toBe('ERROR');
     s = reduce(s, st({ seq: 11 }, 30));
+    expect(s.link).toBe('ERROR');
+    s = reduce(s, { type: 'opened', at: 40 });
+    s = reduce(s, st({ seq: 11 }, 50));
     expect(s.link).toBe('LIVE');
     expect(s.error).toBeNull();
   });
 
-  it('LINK ERROR with silence turns into LINK LOST', () => {
+  it('LINK ERROR stays latched through silence', () => {
     const s = run([st({}, 0), { type: 'state', text: 'x', at: 10 }]);
-    expect(screenOf(s, 1510)).toMatchObject({ kind: 'link', link: 'LOST' });
+    expect(screenOf(s, 1510)).toMatchObject({ kind: 'link', link: 'ERROR' });
   });
 });
 

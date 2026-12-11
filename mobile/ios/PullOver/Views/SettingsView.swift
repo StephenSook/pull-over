@@ -73,6 +73,7 @@ struct SettingsView: View {
             Text("Pull over side").cardHeading()
             FactRow(name: "The car says", value: carSide)
             SideChoice(side: $requestedSide)
+                .disabled(!canSend || sending)
             Button(sending ? "Sending" : "Send request") {
                 Task { await send() }
             }
@@ -82,10 +83,11 @@ struct SettingsView: View {
                 AnswerNotice(answer: answer)
                     .id(Self.answerID)
             }
-            Text(session.isDemo
-                ? "Requests go to the car, not to a demo drive."
-                : "A request, not a command. The car decides and may refuse.")
-                .font(.poSmall)
+            if session.isDemo {
+                Text("Requests go to the car, not to a demo drive.").font(.poSmall)
+            } else if !canSend {
+                Text(PairingInfo.settingsCodeNeeded).font(.poSmall)
+            }
         }
     }
 
@@ -94,7 +96,7 @@ struct SettingsView: View {
             Text("Car").cardHeading()
             if let pairing = model.pairing {
                 FactRow(name: "Address", value: pairing.displayAddress)
-                FactRow(name: "Pairing code", value: pairing.code ?? "None")
+                FactRow(name: "Pairing code", value: pairing.code == nil ? "None" : "Set")
                 Button("Pair with another car", action: onPair)
                     .buttonStyle(PosterButtonStyle(kind: .paper))
                 Button("Forget this car") { confirmForget = true }
@@ -149,12 +151,12 @@ struct SettingsView: View {
     }
 
     private var canSend: Bool {
-        guard model.pairing != nil else { return false }
+        guard model.pairing?.code != nil else { return false }
         return !session.isDemo
     }
 
     private func send() async {
-        guard let pairing = model.pairing else { return }
+        guard canSend, let pairing = model.pairing else { return }
         sending = true
         answer = nil
         answer = await BridgeRequests(pairing: pairing).requestSide(requestedSide)
@@ -234,7 +236,7 @@ private struct AnswerNotice: View {
     private var heading: String {
         switch answer {
         case .accepted: "Accepted"
-        case .refused: "Refused"
+        case .refused, .pairingCodeNeeded, .unexpectedStatus(401), .unexpectedStatus(403): "Refused"
         case .unexpectedStatus, .malformedReply, .replyTooLarge: "No clear answer"
         case .unreachable: "Car not reached"
         }
@@ -242,8 +244,11 @@ private struct AnswerNotice: View {
 
     private var detail: String {
         switch answer {
+        case .pairingCodeNeeded: PairingInfo.settingsCodeNeeded
         case .accepted(let reason): reason ?? "The car took the request."
         case .refused(let reason): reason ?? "The car gave no reason."
+        case .unexpectedStatus(401): "Wrong or missing pairing code"
+        case .unexpectedStatus(403): "This car has no pairing code set"
         case .unexpectedStatus(let code): "The car computer answered HTTP \(code)."
         case .malformedReply: "The reply was not understood."
         case .replyTooLarge: "The reply was too large, so it was not read."

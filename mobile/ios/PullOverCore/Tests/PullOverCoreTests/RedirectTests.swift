@@ -132,7 +132,7 @@ struct RedirectTests {
 
     @Test func healthAndSettingsShowTheRedirectStatusAsTheAnswer() async throws {
         let server = try LocalRedirectServer(redirectingTo: Self.publicTarget)
-        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)"))
+        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)", typedCode: "a-B"))
         let requests = BridgeRequests(pairing: pairing)
         // The pairing screen shows this under "No answer", Settings under "No clear answer".
         #expect(await requests.health() == .failure(.problem(.unexpectedStatus(302))))
@@ -143,9 +143,9 @@ struct RedirectTests {
 
     @Test func theStreamShowsTheRedirectAsALinkError() async throws {
         let server = try LocalRedirectServer(redirectingTo: Self.publicTarget)
-        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)"))
+        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)", typedCode: "a-B"))
         let log = InputLog()
-        let heard = await StateStreamClient(stateURL: pairing.stateURL).connectOnce { await log.append($0) }
+        let heard = await StateStreamClient(stateURL: pairing.stateURL).connectOnce { await log.append($0); return true }
         let inputs = await log.inputs
         #expect(!heard)
         #expect(inputs == [.httpStatus(302)])
@@ -160,12 +160,12 @@ struct RedirectTests {
         // A plain session with no delegate of its own: the refusal travels with each request.
         let plain = URLSession(configuration: .ephemeral)
         let server = try LocalRedirectServer(redirectingTo: Self.publicTarget)
-        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)"))
+        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)", typedCode: "a-B"))
         let requests = BridgeRequests(pairing: pairing, session: plain)
         #expect(await requests.health() == .failure(.problem(.unexpectedStatus(302))))
         #expect(await requests.requestSide(.right) == .unexpectedStatus(302))
         let log = InputLog()
-        _ = await StateStreamClient(stateURL: pairing.stateURL, session: plain).connectOnce { await log.append($0) }
+        _ = await StateStreamClient(stateURL: pairing.stateURL, session: plain).connectOnce { await log.append($0); return true }
         #expect(await log.inputs == [.httpStatus(302)])
         #expect(server.requestLines.count == 3)
     }
@@ -173,12 +173,12 @@ struct RedirectTests {
     @Test(arguments: [301, 302, 303, 307, 308])
     func everyRedirectStatusIsRefused(status: Int) async throws {
         let server = try LocalRedirectServer(status: status, redirectingTo: Self.publicTarget)
-        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)"))
+        let pairing = try #require(PairingParser.parse("127.0.0.1:\(server.port)", typedCode: "a-B"))
         let requests = BridgeRequests(pairing: pairing)
         #expect(await requests.health() == .failure(.problem(.unexpectedStatus(status))))
         #expect(await requests.requestSide(.left) == .unexpectedStatus(status))
         let log = InputLog()
-        _ = await StateStreamClient(stateURL: pairing.stateURL).connectOnce { await log.append($0) }
+        _ = await StateStreamClient(stateURL: pairing.stateURL).connectOnce { await log.append($0); return true }
         #expect(await log.inputs == [.httpStatus(status)])
         #expect(server.requestLines == ["GET /health HTTP/1.1", "POST /settings HTTP/1.1", "GET /state HTTP/1.1"])
     }

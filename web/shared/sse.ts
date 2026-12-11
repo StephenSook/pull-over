@@ -32,7 +32,7 @@ export class SseParser {
 
   private line(line: string, out: SseMessage[]): void {
     if (line === '') {
-      if (this.data.length > 0 || this.event !== '') {
+      if (this.data.length > 0) {
         out.push({ kind: 'event', event: this.event || 'message', data: this.data.join('\n') });
       }
       this.event = '';
@@ -55,5 +55,5 @@ export class SseParser {
 
 /** Event names that carry a state object. Every other message is a heartbeat. */
 export function carriesState(msg: SseMessage): msg is { kind: 'event'; event: string; data: string } {
-  return msg.kind === 'event' && (msg.event === 'state' || msg.event === 'message') && msg.data !== '';
+  return msg.kind === 'event' && (msg.event === 'state' || msg.event === 'message');
 }

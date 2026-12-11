@@ -65,15 +65,18 @@ final class DriveSession {
     }
 
     /// The short source word for small places: "REPLAY", "MIXED" or nil.
-    var sourceLabel: String? { Presenter.sourceLabel(shownSource) }
+    var sourceLabel: String? {
+        if screen.recall != nil && screen.tone == .link, shownSource == .live { return "LIVE" }
+        return Presenter.sourceLabel(shownSource)
+    }
 
     /// The source chips. Shown on every screen while there are any.
     var sourceChips: [String] {
         guard isActive else { return [] }
-        return Presenter.sourceChips(source: shownSource, placeholder: isPlaceholder)
+        return Presenter.sourceChips(source: shownSource, placeholder: isPlaceholder, recalled: screen.recall != nil && screen.tone == .link)
     }
 
-    var screen: ScreenText { Presenter.screen(for: display, nowMs: nowMs) }
+    var screen: ScreenText { Presenter.screen(for: display, nowMs: nowMs, lastAccepted: monitor.current) }
 
     // MARK: - Starting and stopping
 
@@ -82,8 +85,8 @@ final class DriveSession {
         mode = .live(pairing)
         begin(driveName: "Drive")
         let client = StateStreamClient(stateURL: pairing.stateURL)
-        let sink: @Sendable (LinkInput) async -> Void = { [weak self] input in
-            await self?.receive(input)
+        let sink: @Sendable (LinkInput) async -> Bool = { [weak self] input in
+            await self?.receive(input) ?? false
         }
         // The stream is read off the main actor; each input hops back to it.
         feedTask = Task.detached {
@@ -170,7 +173,7 @@ final class DriveSession {
 
     private func begin(driveName: String) {
         monitor.start(atMs: elapsedMs())
-        tracker = EpisodeTracker()
+        tracker = EpisodeTracker(isPlaceholder: isPlaceholder)
         latestObject = nil
         demoFinished = false
         refresh()
@@ -195,10 +198,12 @@ final class DriveSession {
         }
     }
 
-    private func receive(_ input: LinkInput) {
-        guard isActive else { return }
+    @discardableResult
+    private func receive(_ input: LinkInput) -> Bool {
+        guard isActive, !Task.isCancelled else { return false }
         monitor.handle(input, atMs: elapsedMs())
         refresh()
+        return !monitor.streamFailed
     }
 
     private func refresh() {

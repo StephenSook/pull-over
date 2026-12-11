@@ -6,7 +6,7 @@
 import '../../../shared/dash-view.css';
 import { byId, byIdAs, h } from '../../../shared/dom';
 import { mountDash } from '../../../shared/render';
-import { isPlaceholder, PLACEHOLDER_LABEL, ReplayPlayer, segmentsOf, type ReplayEntry } from '../../../shared/replay';
+import { isPlaceholder, ReplayPlayer, segmentsOf, type ReplayEntry } from '../../../shared/replay';
 import { fmtAge, viewOf, wordOf } from '../../../shared/view';
 import type { WarningState } from '../../../shared/protocol';
 import type { Chrome } from '../motion/chrome';
@@ -43,7 +43,7 @@ function noteAt(entry: ReplayEntry, tMs: number): string {
 export async function startHome(chrome: Chrome): Promise<void> {
   const screen = byId('drive-screen');
   const note = byId('drive-note');
-  const chips = byId('drive-chips');
+  const placeholderChip = byId('drive-placeholder');
   const bar = byId('drive-player');
   const playBtn = byIdAs('drive-play', HTMLButtonElement);
   const track = byId('drive-track');
@@ -68,7 +68,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
   }
 
   const placeholder = isPlaceholder(entry);
-  if (placeholder) chips.append(h('li', 'chip chip--placeholder', PLACEHOLDER_LABEL));
+  if (!placeholder) placeholderChip.remove();
 
   const dash = mountDash(screen, { announce: false });
   const player = new ReplayPlayer(loaded.frames);

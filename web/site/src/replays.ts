@@ -5,7 +5,7 @@ export const REPLAY_DIR = '/evidence/replays/';
 
 export async function loadReplayIndex(): Promise<ReplayEntry[] | null> {
   try {
-    const res = await fetch(`${REPLAY_DIR}index.json`, { cache: 'no-cache' });
+    const res = await fetch(`${REPLAY_DIR}index.json`, { redirect: 'error', cache: 'no-cache' });
     if (!res.ok) return null;
     return parseReplayIndex(await res.json())?.replays ?? null;
   } catch {
@@ -20,7 +20,7 @@ export type LoadedReplay =
 export async function loadReplay(entry: ReplayEntry): Promise<LoadedReplay> {
   let text: string;
   try {
-    const res = await fetch(`${REPLAY_DIR}${entry.file}`, { cache: 'no-cache' });
+    const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-cache' });
     if (!res.ok) return { ok: false, reason: `Could not load ${entry.file}.` };
     text = await res.text();
   } catch {

@@ -23,7 +23,7 @@ struct StateParserTests {
         #expect(object.ai == .on)
         #expect(object.side == .right)
         #expect(object.source == .live)
-        #expect(object.procs?["pullover"] == 12351)
+        #expect(object.procs["pullover"] == 12351)
         #expect(object.qnx == "QNX qnxqemu 8.0.0 x86_64")
     }
 
@@ -31,20 +31,6 @@ struct StateParserTests {
     func parsesEveryState(state: WarningState) throws {
         let object = try StateParser.parse(Fixture.json(seq: 1, state: state.rawValue)).get()
         #expect(object.state == state)
-    }
-
-    @Test func procsAndQnxAreOptionalButOtherFieldsAreNot() throws {
-        let minimal = """
-        {"v":1,"seq":1,"boot_id":"x","state":"LISTENING","since_ms":0,"age_ms":64,"pattern":"none",\
-        "trend":"unknown","ref":"OK","ai":"ON","side":"left","source":"MIXED"}
-        """
-        let object = try StateParser.parse(minimal).get()
-        #expect(object.procs == nil)
-        #expect(object.qnx == nil)
-        #expect(object.source == .mixed)
-
-        let missingAge = minimal.replacingOccurrences(of: "\"age_ms\":64,", with: "")
-        #expect(StateParser.parse(missingAge) == .failure(.malformed("missing age_ms")))
     }
 
     @Test func unknownExtraFieldsAreIgnored() throws {

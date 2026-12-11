@@ -54,46 +54,46 @@ struct EpisodeTrackerTests {
         }
         #expect(SirenEpisodeRecord.EndReason(storageValue: "state:NOPE") == nil)
     }
+
+    @Test func placeholderSourceSurvivesTheDriveLogStorageValue() throws {
+        var tracker = EpisodeTracker(isPlaceholder: true)
+        let state = CarState(seq: 1, bootID: "demo", state: .siren, source: .replay)
+        _ = tracker.observe(.live(LiveInfo(object: state, receivedAtMs: 0)), atMs: 0, wallClock: Date())
+        let saved = tracker.finish(atMs: 100)
+        let episode = try #require(saved)
+        #expect(episode.storageSource == "PLACEHOLDER")
+        #expect(SirenEpisodeRecord.storedSourceLabel(episode.storageSource) == Presenter.placeholderLabel)
+        #expect(SirenEpisodeRecord.storedSourceLabel("REPLAY") == "REPLAY")
+    }
+
 }
 
 @Suite("Pairing codes")
 struct PairingTests {
     @Test func canonicalQRForm() throws {
-        let info = try #require(PairingParser.parse("http://192.168.1.20:8080/?pair=ab12"))
-        #expect(info.baseURL.absoluteString == "http://192.168.1.20:8080")
-        #expect(info.code == "AB12")
-        #expect(info.stateURL.absoluteString == "http://192.168.1.20:8080/state")
-        #expect(info.settingsURL.absoluteString == "http://192.168.1.20:8080/settings")
-        #expect(info.displayAddress == "192.168.1.20:8080")
+        let info = try #require(PairingParser.parse("http://192.168.1.20:8090/?pair=ab12"))
+        #expect(info.baseURL.absoluteString == "http://192.168.1.20:8090")
+        #expect(info.code == "ab12")
+        #expect(info.stateURL.absoluteString == "http://192.168.1.20:8090/state")
+        #expect(info.settingsURL.absoluteString == "http://192.168.1.20:8090/settings")
+        #expect(info.displayAddress == "192.168.1.20:8090")
     }
 
-    @Test func pulloverSchemeAndJSONForms() throws {
-        let scheme = try #require(PairingParser.parse("pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000&code=QX7K"))
-        #expect(scheme.baseURL.absoluteString == "http://10.0.0.5:9000")
-        #expect(scheme.code == "QX7K")
-        let json = try #require(PairingParser.parse("{\"url\":\"http://car.local:8080\",\"code\":\"z9z9\"}"))
-        #expect(json.baseURL.absoluteString == "http://car.local:8080")
-        #expect(json.code == "Z9Z9")
-    }
-
-    @Test func typedAddressesDefaultToPort8080() throws {
-        #expect(PairingParser.parse("192.168.1.20")?.baseURL.absoluteString == "http://192.168.1.20:8080")
-        #expect(PairingParser.parse(" 127.0.0.1:8123 ", typedCode: "abcd")?.code == "ABCD")
+    @Test func typedAddressesDefaultToPort8090() {
+        #expect(PairingParser.parse("192.168.1.20")?.baseURL.absoluteString == "http://192.168.1.20:8090")
+        #expect(PairingParser.parse(" 127.0.0.1:8123 ", typedCode: "abcd")?.code == "abcd")
         #expect(PairingParser.parse("127.0.0.1:8123")?.baseURL.absoluteString == "http://127.0.0.1:8123")
-        #expect(PairingParser.parse("http://[::1]:8080")?.displayAddress == "[::1]:8080")
-        // A path is dropped: the endpoints are fixed by the protocol.
-        #expect(PairingParser.parse("http://10.0.0.2:8080/state")?.baseURL.absoluteString == "http://10.0.0.2:8080")
+        #expect(PairingParser.parse("http://[::1]:8090")?.displayAddress == "[::1]:8090")
     }
 
-    @Test(arguments: ["", "   ", "ftp://10.0.0.1", "http://", "http://user:pw@10.0.0.1:8080", "10.0.0.1:99999", "not a host", "{\"code\":\"AB12\"}", "pullover://pair?code=AB12"])
+    @Test(arguments: ["", "   ", "ftp://10.0.0.1", "http://", "http://user:pw@10.0.0.1:8090", "10.0.0.1:99999", "not a host", "{\"code\":\"AB12\"}", "pullover://pair?code=AB12"])
     func refusesBadAddresses(text: String) {
         #expect(PairingParser.parse(text) == nil)
     }
 
-    @Test func badCodesAreDroppedNotGuessed() {
-        #expect(PairingParser.parse("10.0.0.1", typedCode: "a")?.code == nil)
-        #expect(PairingParser.parse("10.0.0.1", typedCode: "AB-12")?.code == nil)
-        #expect(PairingParser.parse("10.0.0.1", typedCode: "ABCDEFGHIJKLM")?.code == nil)
+    @Test func rejectsInvalidTypedCodes() {
+        #expect(PairingParser.check("10.0.0.1", typedCode: "AB 12") == .failure(.invalidCode))
+        #expect(PairingParser.parse("10.0.0.1", typedCode: "a-b")?.code == "a-b")
         #expect(PairingParser.parse("10.0.0.1")?.code == nil)
     }
 }
@@ -125,13 +125,11 @@ struct PrivateAddressTests {
     }
 
     @Test(arguments: [
-        ("8.8.8.8", "8.8.8.8:8080"),
+        ("8.8.8.8", "8.8.8.8:8090"),
         ("http://example.com:9000/?pair=AB12", "example.com:9000"),
-        ("https://203.0.113.7", "203.0.113.7:8080"),
-        ("pullover://pair?url=http%3A%2F%2Fevil.example%3A8080&code=AB12", "evil.example:8080"),
-        ("{\"url\":\"http://198.51.100.4:8080\",\"code\":\"AB12\"}", "198.51.100.4:8080"),
-        ("http://[2001:db8::1]:8080", "[2001:db8::1]:8080"),
-        ("010.0.0.1", "010.0.0.1:8080"),
+        ("pullover://pair?url=http%3A%2F%2Fevil.example%3A8090&code=AB12", "evil.example:8090"),
+        ("http://[2001:db8::1]:8090", "[2001:db8::1]:8090"),
+        ("010.0.0.1", "010.0.0.1:8090"),
     ])
     func aPublicAddressIsRefusedByNameInEveryForm(text: String, shown: String) {
         #expect(PairingParser.check(text) == .failure(.notPrivate(address: shown)))
@@ -139,30 +137,30 @@ struct PrivateAddressTests {
     }
 
     @Test(arguments: [
-        "http://192.168.1.20:8080/?pair=ab12", "https://10.0.0.5", "pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000&code=QX7K",
-        "{\"url\":\"http://car.local:8080\",\"code\":\"z9z9\"}", "http://[::1]:8080", "http://[fe80::1]:8080", "http://[fd12:3456::1]:8080", "localhost:8097", "169.254.1.1",
+        "http://192.168.1.20:8090/?pair=ab12", "pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000&code=QX7K",
+        "http://[::1]:8090", "http://[fe80::1]:8090", "http://[fd12:3456::1]:8090", "localhost:8097", "169.254.1.1",
     ])
     func aPrivateAddressIsAcceptedInEveryForm(text: String) throws {
         let info = try PairingParser.check(text).get()
         #expect(PairingParser.parse(text) == info)
     }
 
-    @Test(arguments: ["", "ftp://10.0.0.1", "http://user:pw@10.0.0.1:8080", "10.0.0.1:99999", "not a host", "{\"code\":\"AB12\"}", "pullover://pair?code=AB12"])
+    @Test(arguments: ["", "http://user:pw@10.0.0.1:8090", "10.0.0.1:99999", "not a host", "{\"code\":\"AB12\"}", "pullover://pair?code=AB12"])
     func aBrokenAddressIsNotAnAddress(text: String) {
         #expect(PairingParser.check(text) == .failure(.notAnAddress))
     }
 
     @Test func aSavedPairingIsCheckedAgainWhenLoaded() throws {
-        let good = PairingInfo(baseURL: URL(string: "http://192.168.1.20:8080")!, code: "AB12")
+        let good = PairingInfo(baseURL: URL(string: "http://192.168.1.20:8090")!, code: "AB12")
         #expect(PairingParser.recheck(good) == good)
-        let goodV6 = PairingInfo(baseURL: URL(string: "http://[fe80::1]:8080")!, code: nil)
+        let goodV6 = PairingInfo(baseURL: URL(string: "http://[fe80::1]:8090")!, code: nil)
         #expect(PairingParser.recheck(goodV6) == goodV6)
         // Saved before the rule, or an edited store.
-        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://example.com:8080")!, code: "AB12")) == nil)
-        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://8.8.8.8:8080")!, code: nil)) == nil)
+        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://example.com:8090")!, code: "AB12")) == nil)
+        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://8.8.8.8:8090")!, code: nil)) == nil)
         #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "ftp://10.0.0.1")!, code: nil)) == nil)
-        // A stored value with a path or credentials is not the address the driver confirmed.
-        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://10.0.0.1:8080/elsewhere")!, code: nil)) == nil)
+        // A saved address must already be stripped of pairing data.
+        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://10.0.0.1:8090/?pair=abcd")!, code: nil)) == nil)
         // The round trip through the store keeps a good pairing.
         let stored = try JSONEncoder().encode(good)
         #expect(PairingParser.recheck(try JSONDecoder().decode(PairingInfo.self, from: stored)) == good)

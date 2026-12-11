@@ -23,6 +23,7 @@ public enum SSEItem: Sendable, Equatable {
 }
 
 public enum SSEParserError: Error, Equatable, Sendable {
+    case invalidUTF8
     case lineTooLong(limit: Int)
     /// One event held more bytes than the per-event limit before its blank line.
     case eventTooLarge(limit: Int)
@@ -120,8 +121,8 @@ public struct SSEParser: Sendable {
     }
 
     private mutating func endLine() throws -> SSEItem? {
-        let text = String(decoding: line, as: UTF8.self)
-        line = []
+        defer { line = [] }
+        guard let text = String(bytes: line, encoding: .utf8) else { throw SSEParserError.invalidUTF8 }
         return try process(line: text)
     }
 

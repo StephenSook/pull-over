@@ -5,7 +5,7 @@
  * moment. Nothing here touches the network or the clock, so every rule is
  * testable with plain numbers.
  */
-import { parseStateJson, type StateObject, type WarningState } from './protocol';
+import { parseStateJson, type Source, type StateObject, type WarningState } from './protocol';
 
 /** Rule 1: no event or heartbeat for this long shows LINK LOST. */
 export const LINK_LOST_AFTER_MS = 1500;
@@ -35,7 +35,7 @@ export interface ClientState {
    * arrives. A heartbeat on a new stream can not prove what the state is.
    */
   needsResync: boolean;
-  unsyncedSince: number;
+  failed: boolean;
   error: string | null;
   errorCount: number;
 }
@@ -43,7 +43,8 @@ export interface ClientState {
 export type ClientEvent =
   | { type: 'state'; text: string; at: number }
   | { type: 'heartbeat'; at: number }
-  | { type: 'closed'; at: number }
+  | { type: 'opened' | 'closed'; at: number }
+  | { type: 'fault'; at: number; error: string }
   | { type: 'tick'; at: number };
 
 export function initialClient(at: number): ClientState {
@@ -56,7 +57,7 @@ export function initialClient(at: number): ClientState {
     lastGoodAt: null,
     lastKnown: null,
     needsResync: true,
-    unsyncedSince: at,
+    failed: false,
     error: null,
     errorCount: 0,
   };
@@ -66,17 +67,25 @@ const SERVICE_STATES: readonly WarningState[] = ['RESTARTING', 'STATE_DOWN'];
 
 /** Rule 1, on the clock. Runs before every event, so no tick cadence is assumed. */
 function applyClock(s: ClientState, at: number): ClientState {
-  if (s.link === 'LOST') return s;
-  const silent = at - (s.lastRxAt ?? s.startedAt) >= LINK_LOST_AFTER_MS;
-  const unsynced = s.needsResync && at - s.unsyncedSince >= LINK_LOST_AFTER_MS;
-  return silent || unsynced ? { ...s, link: 'LOST' } : s;
+  if (s.error !== null) return s;
+  return at - (s.lastRxAt ?? s.startedAt) >= LINK_LOST_AFTER_MS
+    ? { ...s, link: 'LOST' }
+    : s;
 }
 
 function fail(s: ClientState, at: number, error: string): ClientState {
-  return { ...s, link: 'ERROR', lastRxAt: at, error, errorCount: s.errorCount + 1 };
+  return { ...s, link: 'ERROR', failed: true, lastRxAt: at, error, errorCount: s.errorCount + 1 };
 }
 
-function accept(s: ClientState, obj: StateObject, at: number): ClientState {
+function sameState(a: StateObject, b: StateObject): boolean {
+  const { procs: aProcs, ...aFields } = a;
+  const { procs: bProcs, ...bFields } = b;
+  return JSON.stringify(aFields) === JSON.stringify(bFields)
+    && Object.keys(aProcs).length === Object.keys(bProcs).length
+    && Object.entries(aProcs).every(([key, pid]) => bProcs[key] === pid);
+}
+
+function accept(s: ClientState, obj: StateObject, at: number, duplicate: boolean): ClientState {
   const prev = s.current;
   let lastKnown = s.lastKnown;
   if (SERVICE_STATES.includes(obj.state)) {
@@ -90,7 +99,7 @@ function accept(s: ClientState, obj: StateObject, at: number): ClientState {
     ...s,
     link: 'LIVE',
     current: obj,
-    currentAt: at,
+    currentAt: duplicate ? s.currentAt : at,
     lastRxAt: at,
     lastGoodAt: at,
     lastKnown,
@@ -103,6 +112,7 @@ export function reduce(s0: ClientState, e: ClientEvent): ClientState {
   const s = applyClock(s0, e.at);
   switch (e.type) {
     case 'state': {
+      if (s.failed) return s;
       const parsed = parseStateJson(e.text);
       if (!parsed.ok) return fail(s, e.at, parsed.error);
       const obj = parsed.value;
@@ -110,20 +120,22 @@ export function reduce(s0: ClientState, e: ClientEvent): ClientState {
       if (prev?.boot_id === obj.boot_id && obj.seq < prev.seq) {
         return fail(s, e.at, `seq went backwards (${prev.seq} to ${obj.seq}) with the same boot_id`);
       }
-      // An equal seq is a resend of the state we hold (for example after a
-      // reconnect). It is accepted like any in-order object.
-      return accept(s, obj, e.at);
+      const duplicate = prev?.boot_id === obj.boot_id && prev.seq === obj.seq;
+      if (duplicate && !sameState(prev, obj)) {
+        return fail(s, e.at, 'The same seq has different state content.');
+      }
+      return accept(s, obj, e.at, duplicate);
     }
-    case 'heartbeat': {
-      const next = { ...s, lastRxAt: e.at };
-      if (s.needsResync || !s.current) return next;
-      if (s.link === 'LIVE') return { ...next, lastGoodAt: e.at };
-      // LOST on a stream that never closed: no change can have been missed.
-      if (s.link === 'LOST') return { ...next, link: 'LIVE', lastGoodAt: e.at };
-      return next;
-    }
+    case 'heartbeat':
+      if (s.error !== null) return s;
+      if (s.needsResync || !s.current) return { ...s, lastRxAt: e.at, link: 'CONNECTING' };
+      return { ...s, lastRxAt: e.at, lastGoodAt: e.at, link: 'LIVE' };
+    case 'opened':
+      return { ...s, failed: false, needsResync: true };
     case 'closed':
-      return s.needsResync ? s : { ...s, needsResync: true, unsyncedSince: e.at };
+      return { ...s, needsResync: true, link: s.link === 'LIVE' ? 'CONNECTING' : s.link };
+    case 'fault':
+      return fail(s, e.at, e.error);
     case 'tick':
       return s;
     default: {
@@ -144,7 +156,7 @@ export type Screen =
       silentMs: number;
       error: string | null;
       /** Only SIREN or CLEARING, and only with its age. */
-      lastAlert: { state: WarningState; ageMs: number } | null;
+      lastAlert: { state: WarningState; ageMs: number; source: Source } | null;
     }
   | {
       kind: 'state';
@@ -171,7 +183,7 @@ export function screenOf(s0: ClientState, now: number): Screen {
   const cur = s.current;
   const lastAlert =
     link !== 'CONNECTING' && cur && s.lastGoodAt !== null && RECALL_ON_LINK_SCREEN.includes(cur.state)
-      ? { state: cur.state, ageMs: Math.max(0, now - s.lastGoodAt) }
+      ? { state: cur.state, ageMs: Math.max(0, now - s.lastGoodAt), source: cur.source }
       : null;
   return {
     kind: 'link',

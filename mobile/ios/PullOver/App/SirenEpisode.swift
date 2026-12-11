@@ -9,7 +9,7 @@ final class SirenEpisode {
     var durationMs: Int
     /// wail, yelp, hilo or none.
     var pattern: String
-    /// LIVE, REPLAY or MIXED.
+    /// LIVE, REPLAY, MIXED or PLACEHOLDER.
     var source: String
     /// True when the link stayed live from start to end.
     var linkStayedLive: Bool
@@ -20,7 +20,7 @@ final class SirenEpisode {
         startedAt = record.startedAt
         durationMs = record.durationMs
         pattern = record.pattern.rawValue
-        source = record.source.rawValue
+        source = record.storageSource
         linkStayedLive = record.linkStayedLive
         endReason = record.endReason.storageValue
     }
