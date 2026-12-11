@@ -35,7 +35,7 @@ With `_NTO_CHF_FIXED_PRIORITY`, the listener handles every message and pulse at 
 The same channel also has:
 
 - `_NTO_CHF_DISCONNECT`: when the classifier exits or crashes, the listener gets a pulse, shows `ai: OFFLINE` and keeps warning without it.
-- `_NTO_CHF_UNBLOCK`: a client that wants to give up is never held by the listener.
+It does not have `_NTO_CHF_UNBLOCK`. With that flag, QNX keeps a client that is waiting for a reply blocked when its time limit passes and sends the server a pulse instead (QNX 8.0 `ChannelCreate()`), so a stopped listener would hold the classifier past its 20 ms bound. Without it the kernel releases the classifier when the bound passes. That is safe because the listener receives on one thread and replies to each message before it receives the next (`make_dispatch` in `src/qnx/qnx.hpp` explains why).
 
 ## Where priority inheritance is kept on purpose
 

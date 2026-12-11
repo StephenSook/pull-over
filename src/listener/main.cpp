@@ -1,10 +1,14 @@
-// listener (priority 60): decides the warning from every 64 ms block.
+// listener (priority 69): decides the warning from every 64 ms block.
 //
 // Its channel is created with _NTO_CHF_FIXED_PRIORITY, so a message or pulse from a
-// low-priority sender (the classifier at 20) is handled at the listener's own 60 and can
+// low-priority sender (the classifier at 20) is handled at the listener's own 69 and can
 // never drag the decision down to the sender's level (docs/PRIORITIES.md). The channel
 // also has _NTO_CHF_DISCONNECT (we learn when the classifier goes away: AI OFFLINE) and
-// _NTO_CHF_UNBLOCK (a client that wants to give up is never held).
+// no _NTO_CHF_UNBLOCK: with that flag the kernel keeps a REPLY-blocked client (the classifier,
+// whose call has a 20 ms bound) blocked and sends us a pulse instead, and a stopped listener
+// would hold it. Without it the kernel releases the client when its bound passes; that is
+// safe here because the listener receives on one thread and replies to each message before
+// it receives the next (src/qnx/qnx.hpp, make_dispatch).
 //
 // Per block: the merged core runs the siren detector on the raw microphone and, when the
 // stereo's reference ring is present, on the NLMS residual (the music's own sound removed).
@@ -394,7 +398,7 @@ int main() {
   g.ai_enabled = !(ai && std::strcmp(ai, "0") == 0);
   const bool fixed = po::prio::fixed_channel();
   const int ce = po::qnx::make_channel(
-      g.ch, (fixed ? _NTO_CHF_FIXED_PRIORITY : 0u) | _NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK, proto::kListenerName);
+      g.ch, (fixed ? _NTO_CHF_FIXED_PRIORITY : 0u) | _NTO_CHF_DISCONNECT, proto::kListenerName);
   if (ce != 0) {
     g.log.error("channel/name_attach errno=%d", ce);
     return 1;
