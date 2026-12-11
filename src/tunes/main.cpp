@@ -21,7 +21,13 @@
 // Starts as root only to open /po_ref for writing and set its priority, then becomes uid
 // 1000 and locks its abilities; songs are loaded after the drop.
 //
-//   tunes [<song.wav | dir> ...]      default: /tmp/po/tunes
+// With --stream, songs are not loaded: each block is read from the song's file as it is
+// played, so the music lasts only as long as the disk the songs are on (the boot image plays
+// them from the media disk, which has its own driver, devb-ahci). A failed read or a song that
+// cannot be opened makes the stereo silent, not dead: it keeps writing silent blocks to
+// /po_ref and tries its songs again every 32 blocks, so the music comes back with its disk.
+//
+//   tunes [--stream] [<song.wav | dir> ...]      default: /tmp/po/tunes
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/wav.h"
@@ -50,8 +56,14 @@ using po::core::kBlockSamples;
 
 constexpr unsigned kUserUid = 1000;      // proto.h: tunes runs as user 1000
 constexpr char kDefaultDir[] = "/tmp/po/tunes";
-constexpr float kDuckGain = 0.2f;        // about -14 dB while the warning is up
+// About -14 dB while the warning is up. Only the duck test's red run builds a mutant with
+// another value (-DPO_TUNES_DUCK_GAIN=1.0f: no duck, tests/target/po_q2_duck.sh).
+#ifndef PO_TUNES_DUCK_GAIN
+#define PO_TUNES_DUCK_GAIN 0.2f
+#endif
+constexpr float kDuckGain = PO_TUNES_DUCK_GAIN;
 constexpr std::size_t kSinkBlocks = 16;  // about 1 s queued for the Mac sink
+constexpr std::uint64_t kRetryBlocks = 32;  // --stream: blocks between tries after a failure
 
 struct Song {
   std::string path;
@@ -70,6 +82,15 @@ struct State {
   bool ducked = false;
   std::int64_t t0 = 0;
   std::uint64_t done = 0;
+  // --stream
+  bool stream = false;
+  std::vector<std::string> args;   // the songs and folders as given, scanned again on a retry
+  std::vector<std::string> paths;  // the playlist (file paths)
+  po::wav::Stream cur;
+  std::size_t idx = 0;
+  bool silent = false;             // true from a failure until a song plays again
+  std::uint64_t retry_at = 0;      // the block count at which to try again
+  std::uint64_t silent_blocks = 0; // blocks with nothing to play since the last failure
 } g;
 
 struct Sink {
@@ -107,6 +128,96 @@ void add_path(const std::string& p) {
   if (s.pcm.size() < kBlockSamples) return;
   g.log.info("song %s: %zu samples", p.c_str(), s.pcm.size());
   g.songs.push_back(std::move(s));
+}
+
+// --stream: the playlist is file paths only; nothing is read until a song plays. A scan (at
+// start, and on a retry after a failure) allocates; that is allowed here, because the stereo
+// is never on the warning path and may stall.
+void scan_stream_paths() {
+  g.paths.clear();
+  for (const auto& p : g.args) {
+    struct stat st{};
+    if (stat(p.c_str(), &st) != 0) continue;
+    if (!S_ISDIR(st.st_mode)) {
+      g.paths.push_back(p);
+      continue;
+    }
+    std::vector<std::string> names;
+    if (DIR* d = opendir(p.c_str())) {
+      while (dirent* e = readdir(d)) {
+        const std::string n = e->d_name;
+        if (n.size() > 4 && n.compare(n.size() - 4, 4, ".wav") == 0) names.push_back(p + "/" + n);
+      }
+      closedir(d);
+    }
+    std::sort(names.begin(), names.end());
+    g.paths.insert(g.paths.end(), names.begin(), names.end());
+  }
+  if (g.idx >= g.paths.size()) g.idx = 0;
+}
+
+void go_silent(const char* why, int err) noexcept {
+  if (!g.silent) {
+    g.log.error("media: %s (errno=%d %s); the stereo is silent until its songs can be read again", why, err,
+                std::strerror(err));
+    po::qnx::trace_event(proto::kTraceMedia, "tunes media lost");
+    g.silent_blocks = 0;
+  }
+  g.silent = true;
+  g.retry_at = g.done + kRetryBlocks;
+}
+
+// Opens the next song that opens, starting at g.idx. False when none does. After a failure
+// the stereo counts as back only when a read gives samples (fill_stream), not on an open.
+bool open_next() noexcept {
+  if (g.done < g.retry_at) return false;
+  if (g.paths.empty()) scan_stream_paths();
+  for (std::size_t k = 0; k < g.paths.size(); ++k) {
+    const std::size_t i = (g.idx + k) % g.paths.size();
+    if (po::wav::open_stream(g.paths[i].c_str(), g.cur) == nullptr) {
+      g.idx = i;
+      if (!g.silent) g.log.info("playing %s", g.paths[i].c_str());
+      return true;
+    }
+  }
+  const int e = errno;
+  g.paths.clear();  // scan the folders again on the next try: the media may come back changed
+  go_silent("no song could be opened", e ? e : ENOENT);
+  return false;
+}
+
+// --stream: fills one block from the current song's file. Returns the samples read; the rest
+// of the block stays silent.
+std::size_t fill_stream(std::int16_t* out) noexcept {
+  std::size_t n = 0;
+  for (int songs_ended = 0; n < kBlockSamples && songs_ended < 4;) {
+    if (g.cur.fd == -1 && !open_next()) break;
+    const long r = po::wav::read_stream(g.cur, out + n, kBlockSamples - n);
+    if (r < 0) {
+      // A song that opens but cannot be read is passed over, so one bad file cannot keep
+      // the whole playlist silent.
+      const int e = errno;
+      po::wav::close_stream(g.cur);
+      if (!g.paths.empty()) g.idx = (g.idx + 1) % g.paths.size();
+      go_silent("a read failed", e);
+      break;
+    }
+    if (r == 0) {  // the song ended: the next one
+      po::wav::close_stream(g.cur);
+      g.idx = g.paths.empty() ? 0 : (g.idx + 1) % g.paths.size();
+      ++songs_ended;
+      continue;
+    }
+    if (g.silent) {
+      g.log.info("media: back after %llu silent blocks; playing %s",
+                 static_cast<unsigned long long>(g.silent_blocks), g.paths.empty() ? "?" : g.paths[g.idx].c_str());
+      po::qnx::trace_event(proto::kTraceMedia, "tunes media back");
+      g.silent = false;
+    }
+    n += static_cast<std::size_t>(r);
+  }
+  if (n == 0) ++g.silent_blocks;
+  return n;
 }
 
 void to_sink(const Block& b) noexcept {
@@ -183,10 +294,21 @@ void play(std::int64_t stamp) noexcept {
   const bool duck = g.dir && g.dir->duck.load(std::memory_order_acquire) != 0;
   if (duck != g.ducked) {
     g.log.info("duck %s", duck ? "on: the warning is up" : "off");
+    po::qnx::trace_event(proto::kTraceDuck, duck ? "tunes duck on" : "tunes duck off");
     g.ducked = duck;
   }
   const float target = duck ? kDuckGain : 1.0f;
-  if (!g.songs.empty()) {
+  if (g.stream) {
+    static std::int16_t raw[kBlockSamples];
+    std::memset(raw, 0, sizeof raw);
+    if (fill_stream(raw) == 0) g.ref->h.underruns.fetch_add(1, std::memory_order_relaxed);
+    const float step = (target - g.gain) / static_cast<float>(kBlockSamples);
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      g.gain += step;
+      b.samples[i] = static_cast<std::int16_t>(std::clamp(static_cast<float>(raw[i]) * g.gain, -32768.0f, 32767.0f));
+    }
+    g.gain = target;
+  } else if (!g.songs.empty()) {
     const float step = (target - g.gain) / static_cast<float>(kBlockSamples);
     for (std::size_t i = 0; i < kBlockSamples; ++i) {
       const Song& s = g.songs[g.song];
@@ -258,13 +380,21 @@ int main(int argc, char** argv) {
     g.log.error("privilege drop failed rc=%d", dr);
     return 1;
   }
-  if (argc > 1) {
-    for (int i = 1; i < argc; ++i) add_path(argv[i]);
-  } else {
-    add_path(kDefaultDir);
+  int first = 1;
+  if (argc > 1 && std::strcmp(argv[1], "--stream") == 0) {
+    g.stream = true;
+    first = 2;
   }
-  g.log.info("tunes pid=%d prio=%d set_fifo=%d uid=%d songs=%zu sink=%s sink_thread=%d", getpid(), prio, pe,
-             getuid(), g.songs.size(), g_sink.where[0] ? g_sink.where : "none", ne);
+  for (int i = first; i < argc; ++i) g.args.emplace_back(argv[i]);
+  if (g.args.empty()) g.args.emplace_back(kDefaultDir);
+  if (g.stream) {
+    scan_stream_paths();
+  } else {
+    for (const auto& a : g.args) add_path(a);
+  }
+  g.log.info("tunes pid=%d prio=%d set_fifo=%d uid=%d songs=%zu mode=%s sink=%s sink_thread=%d", getpid(), prio, pe,
+             getuid(), g.stream ? g.paths.size() : g.songs.size(), g.stream ? "stream" : "loaded",
+             g_sink.where[0] ? g_sink.where : "none", ne);
   g.t0 = po::qnx::now_ns();
   const int te = g.tick.arm(g.ch.self_coid, proto::kPulseTick, prio, kBlockPeriodNs);
   if (te != 0) {

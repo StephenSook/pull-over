@@ -1,0 +1,42 @@
+# test: tests/target/po_q2_noroot.sh
+# started: 2026-12-11 14:47:02 EST
+# commit: 99f0ae0 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=26f700ab5ea02c1e481cb8f030c47492eea72ef1be6b13ea150c7a2c5b2b8be8
+# guest command: sh /tmp/po/tests/po_q2_noroot.sh
+# rc: 0
+
+total 0
+-rw-r--r--  2 root root 96044 2026-12-11 19:47 siren.wav
+-rw-r--r--  2 root root 96044 2026-12-11 19:47 song.wav
+== the stack's library path (pidin env of the listener)
+LD_LIBRARY_PATH=/proc/boot/po-lib:/proc/boot
+total 2520
+-r-xr-xr-x  1 root root 1290240 2026-12-10 12:31 libc++.so.2
+== root shell from the boot image
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=1410 blocks=47
+== before
+status state=LISTENING block_state=LISTENING mic_seq=1471 pattern=none ref=OK ai=ON source=REPLAY listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=2949155 hints=16 blocks=1470 late=0 dropped=0
+listener pid=28679 devb-eide pid=40973 system SLM pid=16386
+== pause the system's SLM (SIGSTOP), so it cannot start the disk driver again
+== kill -9 devb-eide (the system disk driver)
+PASS /system no longer answers
+devb-eide pid now=40973
+== kill -9 the listener; SLM must start a new one from the boot image
+slm: Component 'po-listener' (pid 28679) terminated by uncaught signal 9
+listener pid now=4816903
+PASS SLM started a new listener (pid 28679 -> 4816903)
+status state=LISTENING block_state=LISTENING mic_seq=1646 pattern=none ref=OK ai=OFFLINE source=REPLAY listener=4816903 mic=28681 pullover=24582 classifier=0 tunes=2949155 hints=0 blocks=125 late=0 dropped=0
+PASS LISTENING with the new listener
+== a recorded siren from RAM
+event seq=1648 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=1655 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+PASS s/system slmtill does not a:nswer
+== let the system's  SLM go on (SIGComponeCONT)
+nt 'devb' (pid 40973) terminated by uncaught signal 9
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+---> Mounting file systems
+PO_Q2_NOROOT failed_checks=0

@@ -1,0 +1,10 @@
+# build: python3 -I tools/build_ifs_po.py --out <po-b guest dir>/ifs-po-sbrt.bin --gate-port 7272
+# commit: a9a9493 (code under test clean); the later commit 3099137 changes only
+# tests/target/po_q2_secboot.sh, which is not in the image
+# the guest copies ifs-po-sbrt.bin to ifs-po.bin before it boots; the logs' headers give the same SHA-256
+
+gate: this image's gate dials Mac port 7272
+buildfile lines=313 files=76
+compare: quickstart entries=107 files=69 added=['proc/boot/bridge', 'proc/boot/classifier', 'proc/boot/devb-ahci', 'proc/boot/listener', 'proc/boot/mic', 'proc/boot/po-lib/libc++.so.2', 'proc/boot/po_shm_init', 'proc/boot/pogate', 'proc/boot/pullctl', 'proc/boot/pullover', 'proc/boot/pullover.xml', 'proc/boot/secpol.bin', 'proc/boot/secpolpush', 'proc/boot/tunes']
+compare: changed (allowed)=['proc/boot/procnto-smp-instr', 'proc/boot/slm.cfg']
+wrote <po-b guest dir>/ifs-po-sbrt.bin bytes=21060880 sha256=a5dc3b4401ea87f0b8d8cb0723def285907205476304457504808605f4cb7ebe

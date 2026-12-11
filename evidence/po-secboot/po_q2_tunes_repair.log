@@ -1,0 +1,30 @@
+# test: tests/target/po_q2_tunes_repair.sh
+# started: 2026-12-11 15:54:32 EST
+# commit: a9a9493 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=ebe7711783f3004a90c1d02ecb4996573254e48e985d9d6b2f2e5f8f0fb5040f
+# guest command: sh /tmp/po/tests/po_q2_tunes_repair.sh
+# rc: 0
+
+PASS our SLM instance runs (/dev/slm-po)
+tunes pid=36875
+status state=LISTENING block_state=LISTENING mic_seq=162 pattern=none ref=OK ai=ON source=REPLAY listener=36871 mic=36873 pullover=32774 classifier=36874 tunes=36875 hints=8 blocks=161 late=0 dropped=0
+== kill -9 tunes
+slm: Component 'po-tunes' (pid 36875) terminated by uncaught signal 9
+PASS tunes is gone
+== a recorded siren while the stereo is down
+event seq=207 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=214 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+PASS the stereo was still down after the siren
+== wait for SLM to start the stereo again (up to 120 s)
+tunes pid now=4677668
+PASS SLM started a new tunes (pid 36875 -> 4677668)
+seg blocks=32 duck=1 sound=1 writer=4677668 rms_db=-32.3
+refmon blocks=32 missed=0 silent=0 sound=32 duck_on=32 writers=1
+PASS the new tunes plays (sound blocks=32 of 32, writer=4677668)
+status state=SIREN block_state=SIREN mic_seq=1234 pattern=none ref=OK ai=ON source=REPLAY listener=36871 mic=36873 pullover=32774 classifier=36874 tunes=4677668 hints=16 blocks=1233 late=0 dropped=0
+PASS the warning path kept its pids (listener=36871 mic=36873 pullover=32774)
+PASS /dev/pullover kept advancing: blocks 161 -> 1233
+PO_Q2_TUNES_REPAIR failed_checks=0

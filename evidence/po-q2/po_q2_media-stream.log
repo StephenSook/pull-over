@@ -1,0 +1,48 @@
+# test: tests/target/po_q2_media.sh  tag: stream
+# started: 2026-12-11 14:25:39 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=9bb32d194e1a1d4268952adf6ba62085f81a5801efa3c68c1146854306fd7c30
+# guest command: sh /tmp/po/tests/po_q2_media.sh stream
+# rc: 0
+
+== mode=stream
+slm: Component 'po-slm' (pid 20485) terminated unexpectedly
+== the two disks and their drivers
+/dev/media0 on /media type qnx6 
+/dev/hd0t179 on /data type qnx6 
+/dev/hd0t177 on /boot type qnx6 
+/dev/hd0t178 on /usr type qnx6 
+   40970 devb-eide cam cam user=20:20 blk cache=64M,auto=partition,vnode=2000,ncache=2000,commit=low 
+ 4816903 /proc/boot/devb-ahci cam pnp,user=20:20 disk name=media blk automount=media0:/media:qnx6 
+late-drive_take1.wav  windows-down_take1.wav
+tunes pid=5079063
+== before: what the stereo plays (32 blocks)
+seg blocks=32 duck=0 sound=1 writer=5079063 rms_db=-19.5
+refmon blocks=32 missed=0 silent=0 sound=32 duck_on=0 writers=1
+PASS the stereo plays from the media disk (sound blocks=32 of 32)
+status state=LISTENING block_state=LISTENING mic_seq=1472 pattern=none ref=OK ai=OFFLINE source=REPLAY listener=5013540 mic=5013541 pullover=4964367 classifier=0 tunes=5079063 hints=0 blocks=86 late=0 dropped=0
+== kill the media disk driver (kill -9 devb-ahci)
+devb-ahci pid=4816903
+PASS devb-ahci is gone
+PASS /media/tunes no longer answers
+PASS the system disk is still mounted (devb-eide untouched)
+== after: what the stereo plays (48 blocks)
+seg blocks=48 duck=0 sound=0 writer=5079063 rms_db=-999.0
+refmon blocks=48 missed=0 silent=48 sound=0 duck_on=0 writers=1
+PASS the music stopped: silent blocks=48 of 48
+PASS this stereo (pid 5079063) reported a failed media read after the kill (0 -> 1)
+status state=LISTENING block_state=LISTENING mic_seq=1556 pattern=none ref=OK ai=OFFLINE source=REPLAY listener=5013540 mic=5013541 pullover=4964367 classifier=0 tunes=5079063 hints=0 blocks=170 late=0 dropped=0
+PASS /dev/pullover kept advancing: blocks 86 -> 170, state=LISTENING
+PASS the warning path kept its pids (listener=5013540 mic=5013541 pullover=4964367)
+== a recorded siren, with the media driver gone
+event seq=1566 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=1573 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+PASS the media driver was still down after the siren
+== the stereo's own log (no times)
+tunes.5079063                 main      0  tunes pid=5079063 prio=12 set_fifo=0 uid=1000 songs=2 mode=stream sink=none sink_thread=0
+tunes.5079063                 main      0  playing /media/tunes/late-drive_take1.wav
+tunes.5079063                 main      0  media: a read failed (errno=9 Bad file descriptor); the stereo is silent until its songs can be read again
+PO_Q2_MEDIA mode=stream failed_checks=0

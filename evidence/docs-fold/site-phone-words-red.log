@@ -1,0 +1,382 @@
+# web/tests/text.test.ts (the new phone wording tests) against the pages as committed at 8eec155, before the page edit
+# command: npx vitest run tests/text.test.ts -t 'phones' --reporter=verbose
+
+ RUN  v5.1.2 ~/dev/wt/po-docs-fold/web
+
+ ↓ tests/text.test.ts > text rules > walks the real tree
+ ↓ tests/text.test.ts > text rules > finds a banned character when one is there
+ ↓ tests/text.test.ts > text rules > has no em dashes, en dashes or curly quotes
+ ↓ tests/text.test.ts > honesty lines > the site footer carries both lines
+ ↓ tests/text.test.ts > honesty lines > every site page includes the footer
+ ↓ tests/text.test.ts > honesty lines > the dash carries both lines in full, on screen
+ ↓ tests/text.test.ts > the hero says what the tests were > carries the tagline, with the bench line right under it
+ ↓ tests/text.test.ts > the hero says what the tests were > says both in the page description too
+ ↓ tests/text.test.ts > the pictures are live screens or real stills from bench tests, not promises > the hero mounts the live dash and the tall layout, says what they are, and keeps the PO-T1 still for a browser without scripts
+ ↓ tests/text.test.ts > the pictures are live screens or real stills from bench tests, not promises > the phone sections show the Pixel still from the Android record, with its caption
+ ↓ tests/text.test.ts > the pictures are live screens or real stills from bench tests, not promises > no placeholder picture is left to promise a final one
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > no page says no phone has met QNX: an Android phone has (evidence/android) 1ms
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > /how/ names the Android bench test as it was (one clip, twice, over USB), and links the record 0ms
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > home and /app/ say a buzz at each SIREN and none in CLEARING, and cite the film phone record 0ms
+ × tests/text.test.ts > what the site says about phones matches the phone record > every page names the locked-phone alert as a recorded siren, and links the Pixel release record 7ms
+   → expected '<!doctype html>\n<html lang="en" data…' to contain 'a locked Pixel 10 woke and showed the…'
+ × tests/text.test.ts > what the site says about phones matches the phone record > every page that names the Pixel test says the iPhone met QNX only in the Simulator, and links that record 6ms
+   → expected '<!doctype html>\n<html lang="en" data…' to contain 'The iPhone app has read the QNX strea…'
+ ↓ tests/text.test.ts > what the site says about killing the AI check matches the logs > says the siren alone warned and a siren under music did not, on /how/ and in the QNX pieces
+ ↓ tests/text.test.ts > what the site says about killing the AI check matches the logs > /how/ links the film record that shows the miss under music
+ ↓ tests/text.test.ts > never-say phrases on public copy > finds a banned phrase when one is there
+ ↓ tests/text.test.ts > never-say phrases on public copy > none is on any page, partial, dash or content file
+ ↓ tests/text.test.ts > never-say phrases on public copy > the shipped replay is marked as a placeholder in its name and its index entry
+ ↓ tests/text.test.ts > never-say phrases on public copy > the home page says in its own HTML what the first replay is, before any script runs
+ ↓ tests/text.test.ts > never-say phrases on public copy > no evidence log is listed without a committed file
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/text.test.ts > what the site says about phones matches the phone record > every page names the locked-phone alert as a recorded siren, and links the Pixel release record
+AssertionError: expected '<!doctype html>\n<html lang="en" data…' to contain 'a locked Pixel 10 woke and showed the…'
+
+- Expected
++ Received
+
+- a locked Pixel 10 woke and showed the full-screen siren alert
++ <!doctype html>
++ <html lang="en" data-loading="intro">
++   <head>
++     <!-- include:head -->
++     <title>Pull Over: see and feel a siren warning</title>
++     <meta name="description" content="Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone, even if the car's stereo crashes. Recorded bench tests on a QNX 8.0 guest in QEMU, not a car. Prototype, not for real-world use. Advisory, not a safety system." />
++   </head>
++   <body data-page="home">
++     <!-- include:curtain -->
++     <!-- include:header page=home -->
++     <main id="main" tabindex="-1">
++       <section class="hero sheet sheet--signal curve" aria-labelledby="hero-h">
++         <div class="hero__inner">
++           <p class="hero__kicker">For Deaf and hard-of-hearing drivers</p>
++           <h1 id="hero-h" class="display hero__title" data-split>See the siren</h1>
++           <p class="hero__pitch">Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone, even if the car's stereo crashes.</p>
++           <p class="hero__bench">Recorded bench tests on a QNX 8.0 guest in QEMU, not a car.</p>
++           <div class="hero__cta">
++             <a class="btn btn--ink btn--big" href="#drive">Watch a recorded run</a>
++             <a class="btn btn--paper btn--big" href="/evidence/">Check the evidence</a>
++           </div>
++         </div>
++         <figure class="hero__art">
++           <div class="hero__stage">
++             <div class="bezel hero__dash">
++               <div class="bezel__screen" id="hero-dash">
++                 <noscript><img src="/art/dash-siren-bench.webp" width="1600" height="688" alt="The dash screen, red, under a REPLAY label: SIREN, PULL OVER RIGHT and a large arrow pointing right." /></noscript>
++               </div>
++             </div>
++             <div class="phonecase hero__phone" aria-hidden="true">
++               <div class="phonecase__screen" id="hero-phone"></div>
++             </div>
++           </div>
++           <figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. Prototype, not for real-world use.</figcaption>
++         </figure>
++       </section>
++
++       <section class="drive sheet sheet--ink curve" id="drive" aria-labelledby="drive-h">
++         <div class="wrap">
++           <div class="drive__head">
++             <h2 id="drive-h" class="display display--m">Watch a recorded run</h2>
++             <ul class="chips" id="drive-chips" aria-label="What this is">
++               <li class="chip">REPLAY</li>
++               <li class="chip" id="drive-origin">QNX 8.0 in QEMU. Recorded sound, not a live mic</li>
++             </ul>
++           </div>
++           <p class="lede">One recorded QNX run on the real dash screen. Jump to a moment, or play it step by step.</p>
++           <ol class="chapters" id="drive-chapters" aria-label="Jump to a moment in the run" hidden></ol>
++           <div class="drive__stage">
++             <div class="bezel">
++               <div class="bezel__screen" id="drive-screen">
++                 <p class="bezel__wait">The replay needs JavaScript.</p>
++               </div>
++             </div>
++             <p class="drive__note" id="drive-note" aria-live="polite"></p>
++           </div>
++           <div class="player" id="drive-player" hidden>
++             <button type="button" class="btn btn--signal" id="drive-play">Play from the start</button>
++             <div class="timeline">
++               <div class="timeline__track" id="drive-track" aria-hidden="true"></div>
++               <input class="timeline__seek" id="drive-seek" type="range" min="0" max="0" step="100" value="0" aria-label="Position in the replay" />
++             </div>
++             <p class="player__pos" id="drive-pos"></p>
++           </div>
++           <dl class="key" id="drive-key" hidden>
++             <div><dt>Sound</dt><dd>Fresh, or late when the newest block of sound is old, as when nothing is playing.</dd></div>
++             <div><dt>Stereo ref</dt><dd>The stereo's own signal, used by the filter: OK, LOST, or NONE when none has been reported yet.</dd></div>
++             <div><dt>AI check</dt><dd>ON means the helper program is running.</dd></div>
++           </dl>
++           <p class="drive__more"><a class="link" href="/dash/?replay=1&amp;theme=night" data-plain>Open the dash screen by itself</a></p>
++         </div>
++       </section>
++
++       <section class="moments sheet sheet--paper curve" id="moments" aria-labelledby="moments-h">
++         <h2 id="moments-h" class="vh">Three results from the bench</h2>
++         <div class="moments__pin">
++           <ol class="moments__track">
++             <li class="moment">
++               <div class="moment__words">
++                 <p class="moment__n" aria-hidden="true">1</p>
++                 <h3 class="display display--l">Siren under a song</h3>
++                 <p class="moment__line">In this recorded run: a siren clip, 6 dB under a song we generated. The dash went red.</p>
++                 <p class="moment__count">In the 5 normal counted runs, with another siren clip under a song, the warning came inside the test window in 3 of 5. In the other 2 it came late.</p>
++               </div>
++               <figure class="moment__shot">
++                 <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="0"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
++                 <figcaption>A step of the recorded run.</figcaption>
++               </figure>
++             </li>
++             <li class="moment">
++               <div class="moment__words">
++                 <p class="moment__n" aria-hidden="true">2</p>
++                 <h3 class="display display--l">A siren in the song</h3>
++                 <p class="moment__line">A song we generated has a siren sound in it. The filter knows what the stereo plays.</p>
++               </div>
++               <div class="duel">
++                 <p class="duel__side"><span class="duel__k">Filter on</span><span class="duel__n">1</span><span class="duel__of">false alarm across 20 runs</span></p>
++                 <p class="duel__side duel__side--off"><span class="duel__k">Filter off</span><span class="duel__n">10</span><span class="duel__of">false alarms across 5 runs</span></p>
++               </div>
++             </li>
++             <li class="moment">
++               <div class="moment__words">
++                 <p class="moment__n" aria-hidden="true">3</p>
++                 <h3 class="display display--l">Stereo killed</h3>
++                 <p class="moment__line">In this recorded run: the test killed the stereo, and the same siren clip raised the warning again.</p>
++                 <p class="moment__count">In the counted runs with the stereo dead, a recorded siren still raised the warning in 5 of 5 counted runs.</p>
++               </div>
++               <figure class="moment__shot">
++                 <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="2"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
++                 <figcaption>A later step of the same run, after kill -9.</figcaption>
++               </figure>
++             </li>
++           </ol>
++         </div>
++       </section>
++
++       <div class="band" aria-hidden="true">
++         <div class="band__row" id="band-row">
++           <span>See it on the dash</span><span class="band__dot"></span>
++           <span>Feel it on the phone</span><span class="band__dot"></span>
++           <span>Bench-tested on QNX 8.0</span><span class="band__dot"></span>
++         </div>
++       </div>
++
++       <section class="phone sheet sheet--ink" id="phone" aria-labelledby="phone-h">
++         <div class="wrap phone__grid">
++           <figure class="phone__art">
++             <img src="/art/phone-siren-bench.webp" width="560" height="980" alt="A phone screen, red, under a REPLAY label: a large arrow pointing right, then SIREN, PULL OVER RIGHT, Wail." />
++             <figcaption>The Android app on a Pixel 10 during a recorded-siren bench test, reading the QNX stream over USB.</figcaption>
++           </figure>
++           <div>
++             <h2 id="phone-h" class="display display--l">On the phone too</h2>
++             <p class="lede">The phone app shows the same warning and vibrates. On the bench, a Pixel 10 read the QNX stream over USB and logged a buzz at each SIREN, with none during CLEARING.</p>
++             <p class="phone__small">iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/0c74a2242b267b8ca71d72e6e20666956f8e6ded/evidence/film/phone/README.md" rel="noopener">The phone record</a></p>
++             <a class="btn btn--signal btn--big" href="/app/">Get the phone app</a>
++           </div>
++         </div>
++       </section>
++
++       <section class="who sheet sheet--blue" id="who" aria-labelledby="who-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="who-h" class="display display--l">Who it is for</h2>
++           <p class="lede">Deaf and hard-of-hearing drivers. A siren is made to be heard. Pull Over is built to turn it into something you can see and feel.</p>
++           <p class="who__fact"><span class="who__n">37.5 million</span> American adults report some trouble hearing. <a class="link" href="https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing" rel="noopener">Source: NIDCD</a></p>
++           <p class="who__links"><a class="btn btn--signal" href="/how/">How it works</a> <a class="btn btn--paper" href="/evidence/">Check the evidence</a></p>
++         </div>
++       </section>
++     </main>
++     <!-- include:footer page=home -->
++     <script type="module" src="/src/main.ts"></script>
++   </body>
++ </html>
++
+
+ ❯ tests/text.test.ts:154:20
+    152|   it('every page names the locked-phone alert as a recorded siren, and…
+    153|     for (const page of pages) {
+    154|       expect(page).toContain('a locked Pixel 10 woke and showed the fu…
+       |                    ^
+    155|       expect(page).toContain('when QNX raised SIREN on a recorded sire…
+    156|       expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/text.test.ts > what the site says about phones matches the phone record > every page that names the Pixel test says the iPhone met QNX only in the Simulator, and links that record
+AssertionError: expected '<!doctype html>\n<html lang="en" data…' to contain 'The iPhone app has read the QNX strea…'
+
+- Expected
++ Received
+
+- The iPhone app has read the QNX stream only in the iOS Simulator, not on a physical iPhone yet.
++ <!doctype html>
++ <html lang="en" data-loading="intro">
++   <head>
++     <!-- include:head -->
++     <title>Pull Over: see and feel a siren warning</title>
++     <meta name="description" content="Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone, even if the car's stereo crashes. Recorded bench tests on a QNX 8.0 guest in QEMU, not a car. Prototype, not for real-world use. Advisory, not a safety system." />
++   </head>
++   <body data-page="home">
++     <!-- include:curtain -->
++     <!-- include:header page=home -->
++     <main id="main" tabindex="-1">
++       <section class="hero sheet sheet--signal curve" aria-labelledby="hero-h">
++         <div class="hero__inner">
++           <p class="hero__kicker">For Deaf and hard-of-hearing drivers</p>
++           <h1 id="hero-h" class="display hero__title" data-split>See the siren</h1>
++           <p class="hero__pitch">Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone, even if the car's stereo crashes.</p>
++           <p class="hero__bench">Recorded bench tests on a QNX 8.0 guest in QEMU, not a car.</p>
++           <div class="hero__cta">
++             <a class="btn btn--ink btn--big" href="#drive">Watch a recorded run</a>
++             <a class="btn btn--paper btn--big" href="/evidence/">Check the evidence</a>
++           </div>
++         </div>
++         <figure class="hero__art">
++           <div class="hero__stage">
++             <div class="bezel hero__dash">
++               <div class="bezel__screen" id="hero-dash">
++                 <noscript><img src="/art/dash-siren-bench.webp" width="1600" height="688" alt="The dash screen, red, under a REPLAY label: SIREN, PULL OVER RIGHT and a large arrow pointing right." /></noscript>
++               </div>
++             </div>
++             <div class="phonecase hero__phone" aria-hidden="true">
++               <div class="phonecase__screen" id="hero-phone"></div>
++             </div>
++           </div>
++           <figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. Prototype, not for real-world use.</figcaption>
++         </figure>
++       </section>
++
++       <section class="drive sheet sheet--ink curve" id="drive" aria-labelledby="drive-h">
++         <div class="wrap">
++           <div class="drive__head">
++             <h2 id="drive-h" class="display display--m">Watch a recorded run</h2>
++             <ul class="chips" id="drive-chips" aria-label="What this is">
++               <li class="chip">REPLAY</li>
++               <li class="chip" id="drive-origin">QNX 8.0 in QEMU. Recorded sound, not a live mic</li>
++             </ul>
++           </div>
++           <p class="lede">One recorded QNX run on the real dash screen. Jump to a moment, or play it step by step.</p>
++           <ol class="chapters" id="drive-chapters" aria-label="Jump to a moment in the run" hidden></ol>
++           <div class="drive__stage">
++             <div class="bezel">
++               <div class="bezel__screen" id="drive-screen">
++                 <p class="bezel__wait">The replay needs JavaScript.</p>
++               </div>
++             </div>
++             <p class="drive__note" id="drive-note" aria-live="polite"></p>
++           </div>
++           <div class="player" id="drive-player" hidden>
++             <button type="button" class="btn btn--signal" id="drive-play">Play from the start</button>
++             <div class="timeline">
++               <div class="timeline__track" id="drive-track" aria-hidden="true"></div>
++               <input class="timeline__seek" id="drive-seek" type="range" min="0" max="0" step="100" value="0" aria-label="Position in the replay" />
++             </div>
++             <p class="player__pos" id="drive-pos"></p>
++           </div>
++           <dl class="key" id="drive-key" hidden>
++             <div><dt>Sound</dt><dd>Fresh, or late when the newest block of sound is old, as when nothing is playing.</dd></div>
++             <div><dt>Stereo ref</dt><dd>The stereo's own signal, used by the filter: OK, LOST, or NONE when none has been reported yet.</dd></div>
++             <div><dt>AI check</dt><dd>ON means the helper program is running.</dd></div>
++           </dl>
++           <p class="drive__more"><a class="link" href="/dash/?replay=1&amp;theme=night" data-plain>Open the dash screen by itself</a></p>
++         </div>
++       </section>
++
++       <section class="moments sheet sheet--paper curve" id="moments" aria-labelledby="moments-h">
++         <h2 id="moments-h" class="vh">Three results from the bench</h2>
++         <div class="moments__pin">
++           <ol class="moments__track">
++             <li class="moment">
++               <div class="moment__words">
++                 <p class="moment__n" aria-hidden="true">1</p>
++                 <h3 class="display display--l">Siren under a song</h3>
++                 <p class="moment__line">In this recorded run: a siren clip, 6 dB under a song we generated. The dash went red.</p>
++                 <p class="moment__count">In the 5 normal counted runs, with another siren clip under a song, the warning came inside the test window in 3 of 5. In the other 2 it came late.</p>
++               </div>
++               <figure class="moment__shot">
++                 <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="0"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
++                 <figcaption>A step of the recorded run.</figcaption>
++               </figure>
++             </li>
++             <li class="moment">
++               <div class="moment__words">
++                 <p class="moment__n" aria-hidden="true">2</p>
++                 <h3 class="display display--l">A siren in the song</h3>
++                 <p class="moment__line">A song we generated has a siren sound in it. The filter knows what the stereo plays.</p>
++               </div>
++               <div class="duel">
++                 <p class="duel__side"><span class="duel__k">Filter on</span><span class="duel__n">1</span><span class="duel__of">false alarm across 20 runs</span></p>
++                 <p class="duel__side duel__side--off"><span class="duel__k">Filter off</span><span class="duel__n">10</span><span class="duel__of">false alarms across 5 runs</span></p>
++               </div>
++             </li>
++             <li class="moment">
++               <div class="moment__words">
++                 <p class="moment__n" aria-hidden="true">3</p>
++                 <h3 class="display display--l">Stereo killed</h3>
++                 <p class="moment__line">In this recorded run: the test killed the stereo, and the same siren clip raised the warning again.</p>
++                 <p class="moment__count">In the counted runs with the stereo dead, a recorded siren still raised the warning in 5 of 5 counted runs.</p>
++               </div>
++               <figure class="moment__shot">
++                 <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="2"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
++                 <figcaption>A later step of the same run, after kill -9.</figcaption>
++               </figure>
++             </li>
++           </ol>
++         </div>
++       </section>
++
++       <div class="band" aria-hidden="true">
++         <div class="band__row" id="band-row">
++           <span>See it on the dash</span><span class="band__dot"></span>
++           <span>Feel it on the phone</span><span class="band__dot"></span>
++           <span>Bench-tested on QNX 8.0</span><span class="band__dot"></span>
++         </div>
++       </div>
++
++       <section class="phone sheet sheet--ink" id="phone" aria-labelledby="phone-h">
++         <div class="wrap phone__grid">
++           <figure class="phone__art">
++             <img src="/art/phone-siren-bench.webp" width="560" height="980" alt="A phone screen, red, under a REPLAY label: a large arrow pointing right, then SIREN, PULL OVER RIGHT, Wail." />
++             <figcaption>The Android app on a Pixel 10 during a recorded-siren bench test, reading the QNX stream over USB.</figcaption>
++           </figure>
++           <div>
++             <h2 id="phone-h" class="display display--l">On the phone too</h2>
++             <p class="lede">The phone app shows the same warning and vibrates. On the bench, a Pixel 10 read the QNX stream over USB and logged a buzz at each SIREN, with none during CLEARING.</p>
++             <p class="phone__small">iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/0c74a2242b267b8ca71d72e6e20666956f8e6ded/evidence/film/phone/README.md" rel="noopener">The phone record</a></p>
++             <a class="btn btn--signal btn--big" href="/app/">Get the phone app</a>
++           </div>
++         </div>
++       </section>
++
++       <section class="who sheet sheet--blue" id="who" aria-labelledby="who-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="who-h" class="display display--l">Who it is for</h2>
++           <p class="lede">Deaf and hard-of-hearing drivers. A siren is made to be heard. Pull Over is built to turn it into something you can see and feel.</p>
++           <p class="who__fact"><span class="who__n">37.5 million</span> American adults report some trouble hearing. <a class="link" href="https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing" rel="noopener">Source: NIDCD</a></p>
++           <p class="who__links"><a class="btn btn--signal" href="/how/">How it works</a> <a class="btn btn--paper" href="/evidence/">Check the evidence</a></p>
++         </div>
++       </section>
++     </main>
++     <!-- include:footer page=home -->
++     <script type="module" src="/src/main.ts"></script>
++   </body>
++ </html>
++
+
+ ❯ tests/text.test.ts:167:20
+    165|     expect(withPixel.length).toBe(3);
+    166|     for (const page of withPixel) {
+    167|       expect(page).toContain('The iPhone app has read the QNX stream o…
+       |                    ^
+    168|       expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\…
+    169|       expect(page).not.toContain('iPhone not yet tested with QNX');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed | 18 skipped (23)
+   Start at  15:08:56
+   Duration  84ms (tests 56%, import 31%, transform 7%, worker 6%)
+
+exit=1

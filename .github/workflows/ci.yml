@@ -104,11 +104,12 @@ jobs:
         run: cargo test
       - name: Install pytest
         run: python3 -m pip install pytest
-      - name: Python fixture, TCP and evidence tests
+      - name: Python fixture, TCP, evidence, contract and mock bridge tests
         run: >-
           python3 -m pytest -q tests/host/test_framed_send.py
           tests/host/test_gate_e2e.py tests/host/test_gate_connect_e2e.py
-          tests/host/test_verify_evidence.py
+          tests/host/test_verify_evidence.py tests/host/test_contract_vectors.py
+          tests/host/test_mock_bridge.py
           tests/host/test_macaudio.py tests/host/test_prereg2_score.py
           tests/host/test_live_counted_parse.py
           tests/host/test_prereg_ml_score.py
