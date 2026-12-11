@@ -67,8 +67,15 @@ tp=$(po_pid tunes)
 echo "tunes pid=$tp"
 # This tunes' "a read failed" lines so far: the boot stack's tunes lives through a media repair,
 # so an earlier outage's line must not count for this one.
-fails() { sudo -n slog2info -b tunes 2>/dev/null | grep "tunes\.$tp " | grep -c "media: a read failed"; }
-f0=$(fails)
+# A count that could not be read is "none", never 0, so a failed read of the log cannot make a
+# stale line look new.
+fails() {
+    if sudo -n slog2info -b tunes > $L/slog-tunes.txt 2>&1; then
+        grep "tunes\.$tp " $L/slog-tunes.txt | grep -c "media: a read failed"
+    else
+        echo none
+    fi
+}
 echo "== before: what the stereo plays (32 blocks)"
 $B/po_refmon 32 > $L/refmon-before.txt
 cat $L/refmon-before.txt
@@ -80,6 +87,7 @@ echo "$s0"
 b0=$(echo "$s0" | field blocks)
 lp0=$(echo "$s0" | field listener); mp0=$(echo "$s0" | field mic); pp0=$(echo "$s0" | field pullover)
 
+f0=$(fails)
 echo "== kill the media disk driver (kill -9 devb-ahci)"
 d=$(po_pid devb-ahci)
 echo "devb-ahci pid=$d"
@@ -97,7 +105,7 @@ silent=$(grep '^refmon' $L/refmon-after.txt | field silent)
     fail "the music did not stop: silent blocks=${silent:-none} of 48"
 # Only this tunes' own lines (buffer tunes.<pid>), and only new ones since the kill.
 f1=$(fails)
-[ "${f1:-0}" -gt "${f0:-0}" ] && pass "this stereo (pid $tp) reported a failed media read after the kill ($f0 -> $f1)" || \
+[ "$f0" != none ] && [ "$f1" != none ] && [ "$f1" -gt "$f0" ] && pass "this stereo (pid $tp) reported a failed media read after the kill ($f0 -> $f1)" || \
     fail "this stereo (pid $tp) reported no new failed media read ($f0 -> $f1)"
 
 s1=$($P status)
