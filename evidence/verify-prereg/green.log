@@ -1,0 +1,11 @@
+$ python3 -B -I tools/verify_evidence.py --self-test
+self-test flipped byte: rejected (evidence/prereg/raw.log: SHA-256 differs from the manifest)
+self-test dropped run: rejected (evidence/prereg/raw.log: expected run ('normal', '1'), got ('normal', '2'))
+prereg: verified 25 unique runs
+condition | runs | C1 hit/miss/early | C2 false alarms | C3 hit/miss/early | C4 hit/miss/early | C4 ref lost | blocks/late/dropped
+normal | 5 | 5/0/0 | 1 | 3/2/0 | 5/0/0 | 5 | 4544/1/0
+FLAT | 5 | 5/0/0 | 0 | 2/3/0 | 5/0/0 | 5 | 4560/0/0
+flag-only | 5 | 5/0/0 | 0 | 3/2/0 | 5/0/0 | 5 | 4592/0/0
+REFGATE=0 | 5 | 5/0/0 | 10 | 1/4/0 | 5/0/0 | n/a | 4665/0/0
+stereo-kill | 5 | 5/0/0 | 0 | 5/0/0 | n/a | n/a | 4113/0/0
+exit=0
