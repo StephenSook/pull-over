@@ -1,0 +1,29 @@
+# test: tests/target/prio_busy.sh  tag: red
+# started: 2026-12-11 00:41:56 EST
+# commit: 30c9787 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b76171ef564a461efcf6b9f187584a9f69b438a49b335dcdd79da87111c10044
+# guest command: sh /tmp/po/tests/prio_busy.sh
+# rc: 1
+# edit: 1 timing figure(s) from our listener's console line replaced by <redacted> (QNX licence 4.6(i)); nothing else changed.
+
+source kind=0 mix=1 loop=0 live=0 path= rc=0 first_seq=0 blocks=0
+connected to listener pid=94227 chid=1
+state NO_SOUND -> INCONCLUSIVE listener=94227
+seq=9 INCONCLUSIVE -> LISTENING score=0.494 pattern=NONE ref=OK hint=0 source=MIXED
+state INCONCLUSIVE -> LISTENING listener=94227
+window seq=17 logits=-3,-15 margin=-12 siren=0 (windows=1 sirens=0 hints=0)
+   94228   1 mic                      1001  61f
+   94228   2 mic                      1001  40f
+   94227   1 listener                 1001  60f
+   94225   1 pullover                 1002  60f
+mic behind by 79 blocks; skipping ahead
+state LISTENING -> HELD listener=94227no block for <redacted> ms: LISTENING -> NO_SOUND
+
+state HELD -> NO_SOUND listener=94227
+tunes behind by 78 blocks; skipping ahead
+seq=42 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED
+state NO_SOUND -> LISTENING listener=94227
+po_busy priority=63 set rc=0 (ok)
+blocks judged while four threads spun at 63 for 5 s: 3
+PRIO_BUSY verdict rc=1
