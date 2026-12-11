@@ -31,9 +31,11 @@ lp=$(po_pid listener)
 sudo -n pidin -p $lp env | tr ' ' '\n' | grep "^LD_LIBRARY_PATH="
 ls -la /proc/boot/po-lib/ 2> /dev/null || echo "no /proc/boot/po-lib on this image"
 cat > $S/run.sh << 'EOF2'
-# Runs as root in /proc/boot/ksh, using only builtins and programs in /proc/boot, with the
-# boot image's library path (the one our SLM instance gives the alert stack).
-export LD_LIBRARY_PATH=/proc/boot/po-lib:/proc/boot
+# Runs as root in /proc/boot/ksh, using only builtins and programs in /proc/boot. The test's own
+# tool (pullctl) searches the boot image first and the system disk last, so on an image without
+# /proc/boot/po-lib (the red run) it still works until the disk is gone. The listener SLM starts
+# has its own library path from our SLM instance (config/ifs/slm-po.xml), not this one.
+export LD_LIBRARY_PATH=/proc/boot/po-lib:/proc/boot:/system/lib:/system/lib/dll
 S=/dev/shmem/po-q2
 P=/proc/boot/pullctl
 bad=0
