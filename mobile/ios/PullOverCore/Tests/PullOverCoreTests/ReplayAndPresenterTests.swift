@@ -200,8 +200,10 @@ struct PresenterTests {
         #expect(plain.notices.isEmpty)
         // With the AI helper stopped, a filmed run showed a siren under music
         // raising no warning, so the notice promises only what is true: the
-        // sound check runs. It never says warnings still work.
-        #expect(degraded.notices == ["AI check offline. The sound check is still running.", "Stereo reference lost, listening on the raw mic"])
+        // audio detector runs. It never says warnings still work.
+        // The exact words of the web dash (web/shared/view.ts) and Android.
+        #expect(degraded.notices == ["AI check offline. The audio detector runs without it", "Stereo reference lost. Using unfiltered input"])
+        #expect(!Presenter.refLostNotice.lowercased().contains("raw mic"))
         #expect(!Presenter.aiOfflineNotice.lowercased().contains("warnings still work"))
         // The word, shape and tone do not change.
         #expect(degraded.word == plain.word)
