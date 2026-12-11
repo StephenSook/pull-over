@@ -158,8 +158,8 @@ void window_on_the_cabin_residual() {
   CHECK(alert.state == AlertState::SIREN);
 }
 
-// A block the gate could not judge (its stereo reference was late) counts for nothing: it
-// neither breaks a run of siren blocks nor counts as a miss in a warning.
+// A block the gate could not judge (its stereo reference was late) is no evidence: a run of
+// siren blocks cannot join across it, and inside a warning it is not a miss either.
 void unjudged_blocks() {
   AlertMemory alert;
   for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
@@ -170,8 +170,10 @@ void unjudged_blocks() {
   alert = frame(alert, seq++, late);
   CHECK(alert.state == AlertState::LISTENING);
   CHECK(alert.candidates == 3);
-  for (int i = 0; i < 3; ++i) alert = frame(alert, seq++, {true});
-  CHECK(alert.state == AlertState::SIREN);  // 6 siren blocks in a row, the late one skipped
+  for (int i = 0; i < 5; ++i) alert = frame(alert, seq++, {true});
+  CHECK(alert.state == AlertState::LISTENING);  // 3 + 5 siren blocks, but not 6 in a row
+  alert = frame(alert, seq++, {true});
+  CHECK(alert.state == AlertState::SIREN);  // 6 in a row after the late block
   for (int i = 0; i < 2; ++i) alert = frame(alert, seq++, late);
   CHECK(alert.state == AlertState::SIREN);
   CHECK(alert.negatives == 0);

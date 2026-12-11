@@ -94,6 +94,10 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
   const auto clear = std::max<std::size_t>(1, config.clear_blocks);
   const auto hold = std::clamp<std::size_t>(config.hold_blocks, 1, clear);
   if (!input.judged) {
+    // Not a siren block in the masks (a raise needs evidence in real time, so a run cannot
+    // join across it), and not a miss either: the state and the clear count stay.
+    current.recent <<= 1;
+    current.cabin <<= 1;
     if (current.seen < tuning::kWarmupBlocks) {
       current.state = AlertState::INCONCLUSIVE;
     }
