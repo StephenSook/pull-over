@@ -1,0 +1,17 @@
+# test: tests/target/listener_stale.sh  tag: red
+# started: 2026-12-11 00:34:25 EST
+# commit: 8623c76 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b76171ef564a461efcf6b9f187584a9f69b438a49b335dcdd79da87111c10044
+# guest command: sh /tmp/po/tests/listener_stale.sh
+# rc: 1
+
+listener pid=4771859
+== control: the clip with the listener running
+control: judged 47 late 0
+== the clip with the listener stopped for 2.5 s, then continued
+stopped: judged 47 late 39
+event seq=19537 state=NO_SOUND pattern=wail ref=LOST source=REPLAY
+event seq=19552 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=19558 state=LISTENING pattern=none ref=OK source=REPLAY
+LISTENER_STALE verdict rc=1
