@@ -16,8 +16,9 @@ namespace po::qnx {
 // EOK when the handler may read `in` bytes of data after msg->i and reply with `out` bytes
 // after msg->o in place. Otherwise the errno to return, before anything is read or changed:
 //   ENOTSUP  part of a combine message;
-//   EINVAL   the client declares fewer than `in` bytes, or its reply buffer cannot hold the
-//            reply (it would be cut short without a word);
+//   EINVAL   the declared length is not exactly the command's, more than the command's data
+//            was sent, or its reply buffer cannot hold the reply (it would be cut short
+//            without a word);
 //   EBADMSG  the declared data was not received.
 inline int check_devctl(const resmgr_context_t* ctp, const io_devctl_t* msg, std::size_t in,
                         std::size_t out) noexcept {
@@ -33,6 +34,9 @@ inline int check_devctl(const resmgr_context_t* ctp, const io_devctl_t* msg, std
   if (ctp->info.srcmsglen != ctp->info.msglen) return EINVAL;
   const std::size_t have = ctp->size >= sizeof msg->i ? ctp->size - sizeof msg->i : 0;
   if (have < in) return EBADMSG;
+  // Nothing more than the command's data either (Codex round 3): a command with input sends
+  // exactly nbytes after the header, a read-only one nothing.
+  if (have != (in > 0 ? static_cast<std::size_t>(msg->i.nbytes) : 0)) return EINVAL;
   const std::size_t head = sizeof msg->i > sizeof msg->o ? sizeof msg->i : sizeof msg->o;
   if (head + out > static_cast<std::size_t>(ctp->msg_max_size)) return EINVAL;
   if (static_cast<std::size_t>(ctp->info.dstmsglen) < sizeof msg->o + out) return EINVAL;
