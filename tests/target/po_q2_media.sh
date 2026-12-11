@@ -19,7 +19,8 @@
 # warning path's block count and pids are compared; a recorded siren is replayed.
 # Pass (exit 0) when, after the kill: the media path is gone, the stereo's blocks are silent
 # (at least 40 of 48), the stereo said its media read failed, /dev/pullover's block count went
-# up by at least 32 with the same listener, mic and pullover pids, and the siren raised SIREN.
+# up by at least 32 with the same listener, mic and pullover pids, the siren raised SIREN,
+# and no media driver had come back by the end of the siren.
 # Counts and states only; no times.
 . /tmp/po/tests/lib.sh
 
@@ -106,9 +107,15 @@ st1=$(echo "$s1" | field state)
 
 echo "== a recorded siren, with the media driver gone"
 sudo -n $P replay $C/siren.wav --expect SIREN > $L/replay.txt 2>&1
-grep -E "^(replay|event)" $L/replay.txt | head -12
-grep "state=SIREN" $L/replay.txt | grep -v -q "pattern=none" && pass "the siren raised SIREN (a siren pattern)" || \
-    fail "no SIREN with a siren pattern"
+rrc=$?
+grep -E "^(replay verdict|event)" $L/replay.txt | head -12
+# An event line whose own state is SIREN with a siren pattern (not block_state=, not a final
+# line), and pullctl's own verdict (rc 0: the clip's last block was judged and the warning is up).
+grep -E "^event seq=[0-9]+ state=SIREN " $L/replay.txt | grep -v -q "pattern=none" && [ $rrc -eq 0 ] && \
+    pass "the siren raised SIREN (a siren pattern, replay rc=0)" || fail "no SIREN from the siren clip (replay rc=$rrc)"
+
+[ -z "$(po_pid devb-ahci)" ] && pass "the media driver was still down after the siren" || \
+    fail "a media driver was back before the siren ended, so the siren did not prove the outage"
 
 if [ "$mode" = boot ]; then
     echo "== SLM starts the media driver again (up to 60 s), and the music comes back"
