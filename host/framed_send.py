@@ -194,23 +194,28 @@ def positive(text: str) -> int:
     return value
 
 
-def parse_owners(lsof_fields: str, peer_port: int, me: int) -> set[int]:
-    """Pids in `lsof -F pn` output, other than `me`, whose socket's local end is 127.0.0.1:peer_port."""
+def parse_owners(lsof_fields: str, peer_port: int, serve_port: int, me: int) -> set[int]:
+    """Pids in `lsof -F pn` output, other than `me`, holding the client end of exactly this
+    connection: 127.0.0.1:peer_port -> 127.0.0.1:serve_port."""
+    want = f"127.0.0.1:{peer_port}->127.0.0.1:{serve_port}"
     owners, pid = set(), None
     for line in lsof_fields.splitlines():
         if line.startswith("p"):
             pid = int(line[1:])
-        elif line.startswith("n") and pid is not None and pid != me:
-            if line[1:].split("->", 1)[0] == f"127.0.0.1:{peer_port}":
-                owners.add(pid)
+        elif line.startswith("n") and pid is not None and pid != me and line[1:] == want:
+            owners.add(pid)
     return owners
 
 
-def socket_owners(peer_port: int) -> set[int]:
-    """Pids (other than ours) holding a TCP socket whose local end is 127.0.0.1:peer_port (macOS lsof)."""
-    out = subprocess.run(["lsof", "-nP", "-a", f"-iTCP@127.0.0.1:{peer_port}", "-sTCP:ESTABLISHED", "-F", "pn"],
-                         capture_output=True, text=True, timeout=20).stdout
-    return parse_owners(out, peer_port, os.getpid())
+def socket_owners(peer_port: int, serve_port: int) -> set[int]:
+    """Pids (other than ours) holding the client end of 127.0.0.1:peer_port -> 127.0.0.1:serve_port
+    (macOS lsof). An lsof that fails or lists nothing gives an empty set, which is refused."""
+    try:
+        out = subprocess.run(["lsof", "-nP", "-a", f"-iTCP@127.0.0.1:{peer_port}", "-sTCP:ESTABLISHED", "-F", "pn"],
+                             capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return parse_owners(out, peer_port, serve_port, os.getpid())
 
 
 def open_upstream(host: str, port: int, serve: int | None, peer_pid: int | None = None) -> socket.socket:
@@ -227,7 +232,7 @@ def open_upstream(host: str, port: int, serve: int | None, peer_pid: int | None 
             upstream, addr = listener.accept()
             if peer_pid is None:
                 return upstream
-            owners = socket_owners(addr[1])
+            owners = socket_owners(addr[1], serve)
             if owners == {peer_pid}:
                 print(f"framed_send: connection from pid {peer_pid} accepted", file=sys.stderr, flush=True)
                 return upstream

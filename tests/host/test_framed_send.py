@@ -87,14 +87,16 @@ def test_encode_frame_refuses_an_unknown_source():
         framed_send.encode_frame(b"\x00\x00", 0, source=3)
 
 
-def test_parse_owners_keeps_only_the_peer_socket_holder():
+def test_parse_owners_keeps_only_the_client_end_of_this_connection():
     fields = "\n".join([
         "p111", "f9", "n127.0.0.1:7071->127.0.0.1:50000",  # our accepted socket (remote end)
-        "p222", "f12", "n127.0.0.1:50000->127.0.0.1:7071",  # the dialer: local end is the peer port
+        "p222", "f12", "n127.0.0.1:50000->127.0.0.1:7071",  # the dialer: this exact connection
         "p333", "f5", "n127.0.0.1:50001->127.0.0.1:7071",   # another dialer, another port
+        "p444", "f6", "n127.0.0.1:50000->127.0.0.1:9999",   # same local port, another service
     ])
-    assert framed_send.parse_owners(fields, 50000, me=111) == {222}
-    assert framed_send.parse_owners(fields, 50000, me=999) == {222}
+    assert framed_send.parse_owners(fields, 50000, 7071, me=111) == {222}
+    assert framed_send.parse_owners(fields, 50000, 7071, me=999) == {222}
+    assert framed_send.parse_owners(fields, 50000, 7072, me=111) == set()
 
 
 def test_serve_with_peer_pid_closes_another_pids_connection_before_any_audio(monkeypatch):
@@ -107,7 +109,7 @@ def test_serve_with_peer_pid_closes_another_pids_connection_before_any_audio(mon
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     owners = iter([{4242}, {7}])
-    monkeypatch.setattr(framed_send, "socket_owners", lambda peer_port: next(owners))
+    monkeypatch.setattr(framed_send, "socket_owners", lambda peer_port, serve_port: next(owners))
     result = {}
     server = threading.Thread(target=lambda: result.setdefault(
         "upstream", framed_send.open_upstream("127.0.0.1", 0, port, peer_pid=7)), daemon=True)
