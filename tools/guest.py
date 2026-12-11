@@ -111,6 +111,73 @@ def run(sock_path: str, command: str, timeout: float) -> tuple[int, str]:
     return int(m.group(1)), "\n".join(out).rstrip("\n")
 
 
+SECRET_LINE = re.compile(r"\A[A-Za-z0-9]{1,64}\Z")
+
+
+def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
+    """Writes the first line of `local` into `remote` in the guest, root-owned, mode 0400,
+    in a root-only folder, over the serial console with the guest's echo off.
+
+    No HTTP server and no staging copy: the line goes from this process into `sudo sh`'s
+    stdin. The guest echoes nothing while it is typed, so it is in no console output or log.
+    It is never printed. Returns the guest command's exit code.
+    """
+    _check_path(remote)
+    line = local.read_text().splitlines()[0].strip() if local.exists() else ""
+    if not SECRET_LINE.match(line):
+        raise HarnessError("put-secret: the first line must be 1 to 64 letters or digits")
+    folder = remote.rsplit("/", 1)[0]
+    tag = uuid.uuid4().hex[:10]
+    begin, ready = f"B{tag}", f"R{tag}"
+    end_re = re.compile(rf"^E{tag} rc=(\d+)\s*$", re.M)
+    script = (f"umask 077; mkdir -p {folder} && chown 0:0 {folder} && chmod 700 {folder} && IFS= read -r l && "
+              # The login shell must hand "$l" to sh unexpanded: hence the escaped quotes and dollar.
+              f"printf '%s\\n' \\\"\\$l\\\" > {remote}.new && chown 0:0 {remote}.new && chmod 400 {remote}.new && "
+              f"mv -f {remote}.new {remote}")
+    command = (f"echo {begin}; stty -echo; echo {ready}; sudo -n sh -c \"{script}\"; r=$?; stty echo; "
+               f"echo E{tag} rc=$r")
+    with console_lock(sock_path):
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.connect(sock_path)
+        sock.settimeout(0.3)
+        try:
+            while sock.recv(65536):
+                pass
+        except socket.timeout:
+            pass
+        sock.sendall(command.encode() + b"\r")
+        buf, sent = b"", False
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                chunk = sock.recv(65536)
+            except socket.timeout:
+                continue
+            if not chunk:
+                break
+            buf += chunk
+            text = _clean(buf)
+            if not sent and re.search(rf"^{ready}\s*$", text, re.M):
+                sock.sendall(line.encode() + b"\r")  # echo is off in the guest now
+                sent = True
+            if end_re.search(text):
+                break
+        m = end_re.search(_clean(buf))
+        if not m:
+            sock.sendall(b"\x03")
+            time.sleep(0.5)
+            sock.sendall(b"stty echo\r")
+            sock.close()
+            print("put-secret: end marker not seen", file=sys.stderr)
+            return EXIT_TIMEOUT
+        sock.close()
+    if line in _clean(buf):
+        print("put-secret: the guest echoed the line; treat it as exposed", file=sys.stderr)
+        return EXIT_HARNESS
+    print(f"put-secret {remote} rc={m.group(1)} (not shown)")
+    return int(m.group(1))
+
+
 class _OneFile(http.server.BaseHTTPRequestHandler):
     payload: bytes = b""
     received: bytes | None = None
@@ -310,6 +377,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("remote")
     p.add_argument("local", type=Path)
     p.add_argument("--timeout", type=float, default=300)
+    p = sub.add_parser("put-secret")
+    p.add_argument("local", type=Path)
+    p.add_argument("remote")
+    p.add_argument("--timeout", type=float, default=60)
     sub.add_parser("login")
     p = sub.add_parser("wait-boot")
     p.add_argument("--tries", type=int, default=40)
@@ -334,6 +405,8 @@ def main(argv: list[str]) -> int:
             return push(a.sock, a.local, a.remote, a.exec, a.timeout)
         if a.cmd == "pull":
             return pull(a.sock, a.remote, a.local, a.timeout)
+        if a.cmd == "put-secret":
+            return put_secret(a.sock, a.local, a.remote, a.timeout)
         if a.cmd == "login":
             return login(a.sock)
         if a.cmd == "wait-boot":

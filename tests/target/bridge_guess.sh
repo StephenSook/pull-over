@@ -96,7 +96,7 @@ print("BRIDGE_GUESS probe bad=%d %s" % (bad, "PASS" if bad == 0 else "FAIL"))
 sys.exit(1 if bad else 0)
 EOF2
 rc=$?
-p=$(sed -n 's/^bridge pid=\([0-9]*\).*/\1/p' $L/bridge-guess.log | head -1)
+p=$(sudo -n pidin -p bridge arguments | awk '/ 8099 *$/ {print $1}' | head -1)
 [ -n "$p" ] && sudo -n kill $p
 for n in 2 3 4 5 6 7; do sudo -n ifconfig lo0 127.0.0.$n -alias; done
 echo "BRIDGE_GUESS verdict rc=$rc"

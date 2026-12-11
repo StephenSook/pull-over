@@ -13,7 +13,7 @@ sudo -n $P source none --mix > /dev/null
 nohup sudo -n python3 -c "$DETACH" $B/bridge 8099 > $L/bridge-stall.log 2>&1 &
 i=0
 while [ $i -lt 10 ] && ! grep -q "bridge pid=" $L/bridge-stall.log 2> /dev/null; do sleep 1; i=$((i + 1)); done
-bp=$(sed -n 's/^bridge pid=\([0-9]*\).*/\1/p' $L/bridge-stall.log | head -1)
+bp=$(sudo -n pidin -p bridge arguments | awk '/ 8099 *$/ {print $1}' | head -1)
 echo "test bridge pid=$bp"
 sleep 2
 PO_BRIDGE_PID=$bp PO_PULLCTL=$P python3 - << 'EOF2'
