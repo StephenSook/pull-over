@@ -25,8 +25,7 @@ inline constexpr std::uint8_t kJudgedListening = 1, kJudgedSiren = 2, kJudgedCle
 
 // Whether an update's lease runs from its newest judged block rather than from now.
 inline bool anchors_to_block(bool from_block, std::uint8_t state) noexcept {
-  (void)state;
-  return from_block;
+  return from_block || state == kJudgedListening || state == kJudgedSiren || state == kJudgedClearing;
 }
 
 } // namespace po::lease
