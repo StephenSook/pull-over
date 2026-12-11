@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apkReady, storeReady } from '../pages/app';
+import { apkReady, releasePage, storeReady } from '../pages/app';
 import content from './app.json';
 
 const sha = 'a'.repeat(64);
@@ -21,6 +21,12 @@ describe('the downloads on /app/', () => {
     expect(apkReady({ ...good, url: 'https://expo.dev/artifacts/eas/abc.apk' })).toBe(false);
     expect(apkReady({ ...good, file: 'another.apk' })).toBe(false);
     expect(apkReady({ ...good, url: '', file: '' })).toBe(false);
+    // A path that climbs out of the release folder is refused once the address is parsed.
+    expect(apkReady({ ...good, url: 'https://github.com/StephenSook/pull-over/releases/download/../pull-over-0.1.0.apk' })).toBe(false);
+    expect(apkReady({ ...good, url: 'https://github.com/StephenSook/pull-over/releases/download/v0.1.0/pull-over-0.1.0.apk?x=1' })).toBe(false);
+    expect(apkReady({ ...good, url: 'https://github.com.evil.example/StephenSook/pull-over/releases/download/v0.1.0/pull-over-0.1.0.apk' })).toBe(false);
+    expect(releasePage(good.release)).toBe(true);
+    expect(releasePage('https://github.com/StephenSook/pull-over/releases/tag/../../other')).toBe(false);
   });
 
   it('offers the App Store only with an App Store address', () => {
@@ -28,6 +34,10 @@ describe('the downloads on /app/', () => {
     expect(storeReady('')).toBe(false);
     expect(storeReady('https://testflight.apple.com/join/abc')).toBe(false);
     expect(storeReady('https://example.com/app')).toBe(false);
+    expect(storeReady('https://apps.apple.com/app/id1234567890')).toBe(true);
+    // An App Store address that is not an app's page is refused.
+    expect(storeReady('https://apps.apple.com/us/music')).toBe(false);
+    expect(storeReady('https://apps.apple.com/us/developer/someone/id1')).toBe(false);
   });
 
   it('the data file is either empty or complete: nothing half-published', () => {
