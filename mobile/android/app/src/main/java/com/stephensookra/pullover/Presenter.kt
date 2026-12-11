@@ -53,8 +53,12 @@ object Presenter {
     const val CAN_NOT_WARN = "This screen can not warn you now."
     const val PROTOTYPE_LINE = "Prototype. Advisory, not a safety system."
     const val PROTOTYPE_LONG = "Prototype, not for real-world use. Advisory, not a safety system."
-    const val NO_PAIRING_PASSWORD =
-        "No pairing password. Protocol v1 has no pairing check. Anyone on this network can read the state."
+    const val OPEN_TO_READ = "No password to read. Anyone on this network can read the state. " +
+        "Changing settings needs the code on the car screen."
+    const val SETTINGS_NEED_CODE = "Pair with the code on the car screen to change settings."
+    const val CODE_NOT_ACCEPTED =
+        "The car did not accept the code. End the drive and pair again with the code on the car screen."
+    const val NO_CODE_ON_CAR = "The car has no pairing code set, so it takes no settings requests."
 
     /** The alert frame steps once per period: one flash a second, under the protocol limit of three. */
     const val ALERT_STEP_MS = 1_000L

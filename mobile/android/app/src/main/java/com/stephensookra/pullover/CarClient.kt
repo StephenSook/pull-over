@@ -20,6 +20,7 @@ import java.net.InetAddress
 import java.net.Proxy
 import java.net.URI
 import java.net.URISyntaxException
+import java.net.URLDecoder
 import java.net.UnknownHostException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -125,17 +126,63 @@ internal fun isLocal(address: InetAddress): Boolean {
     }
 }
 
-data class PairingQr(val address: CarAddress, val code: String) {
+/**
+ * What a dash QR or a pairing link holds: the car address, and the settings code when it has one.
+ * Reading the state needs no code. Three forms are accepted and nothing else:
+ *
+ *     http://host:port
+ *     http://host:port/?pair=CODE
+ *     pullover://pair?url=<percent-encoded http://host:port>&code=CODE
+ *
+ * The address passes the same rule as a typed one (CarAddress.parse).
+ */
+data class PairingQr(val address: CarAddress, val code: String?) {
     companion object {
-        private val payload = Regex("""(http://[^\s?#]+)(?:\?code=|\s+)([A-Za-z0-9-]{1,32})""")
+        const val NOT_A_CAR = "This QR is not a car address."
+        const val BAD_CODE = "A pairing code has 1 to 32 letters, digits or hyphens."
+        private val codeForm = Regex("[A-Za-z0-9-]{1,32}")
+
+        fun isCode(text: String) = codeForm.matches(text)
 
         fun parse(raw: String): PairingQr {
-            val match = payload.matchEntire(raw.trim())
-                ?: throw IllegalArgumentException("This QR must contain a car address and short code.")
-            return PairingQr(CarAddress.parse(match.groupValues[1]), match.groupValues[2])
+            val text = raw.trim()
+            if (text.startsWith("pullover:", ignoreCase = true)) return link(text)
+            // A QR spells its scheme out. Bare words are not read as a host name.
+            if ("://" !in text) throw IllegalArgumentException(NOT_A_CAR)
+            val mark = text.indexOf('?')
+            if (mark == -1) return PairingQr(CarAddress.parse(text), null)
+            val query = text.substring(mark + 1)
+            if (!query.startsWith("pair=")) throw IllegalArgumentException(NOT_A_CAR)
+            return PairingQr(CarAddress.parse(text.substring(0, mark)), code(query.removePrefix("pair=")))
         }
+
+        private fun link(text: String): PairingQr {
+            val uri = try {
+                URI(text)
+            } catch (_: URISyntaxException) {
+                throw IllegalArgumentException(NOT_A_CAR)
+            }
+            val plain = uri.rawAuthority == "pair" && uri.rawPath.isNullOrEmpty() && uri.rawFragment == null
+            val fields = uri.rawQuery?.split('&')?.map { it.substringBefore('=') to it.substringAfter('=', "") }
+            // Exactly one url and one code, in either order.
+            if (!plain || fields == null || fields.map { it.first }.sorted() != listOf("code", "url")) {
+                throw IllegalArgumentException(NOT_A_CAR)
+            }
+            val url = try {
+                URLDecoder.decode(fields.first { it.first == "url" }.second, "UTF-8")
+            } catch (_: IllegalArgumentException) {
+                throw IllegalArgumentException(NOT_A_CAR)
+            }
+            if ("://" !in url) throw IllegalArgumentException(NOT_A_CAR)
+            return PairingQr(CarAddress.parse(url), code(fields.first { it.first == "code" }.second))
+        }
+
+        private fun code(text: String) = text.takeIf(::isCode) ?: throw IllegalArgumentException(BAD_CODE)
     }
 }
+
+/** The car answered a settings request with a refusal of the pairing code, not of the request. */
+class SettingsDenied(message: String) : IOException(message)
 
 internal const val SETTINGS_REPLY_TOO_LARGE = "The settings reply was too large."
 
@@ -145,7 +192,14 @@ sealed interface StreamSignal {
     data object Error : StreamSignal
 }
 
-class CarClient(private val address: CarAddress) {
+/**
+ * The link to one car. `code` is the pairing code from the car screen. It rides only on
+ * POST /settings, as `Authorization: Bearer <code>`. GET /state never carries it.
+ */
+class CarClient(private val address: CarAddress, private val code: String? = null) {
+    /** Settings requests need the code. Reading the state does not. */
+    val paired get() = code != null
+
     private val client = OkHttpClient.Builder()
         .proxy(Proxy.NO_PROXY)
         .followRedirects(false)
@@ -182,10 +236,17 @@ class CarClient(private val address: CarAddress) {
     suspend fun settings(side: Side): SettingsReply {
         val body = """{"v":1,"side":"${side.name}"}""".toRequestBody("application/json".toMediaType())
         val http = client.newBuilder().callTimeout(5, TimeUnit.SECONDS).build()
-        val call = http.newCall(request("/settings").post(body).build())
+        // No code, no request: the car would refuse it, and a refusal there is not an answer.
+        val token = code ?: throw SettingsDenied(Presenter.SETTINGS_NEED_CODE)
+        val call = http.newCall(request("/settings").header("Authorization", "Bearer $token").post(body).build())
         return useCall(call) {
             call.execute().use { response ->
-                if (response.code != 202) throw ProtocolError("QNX returned HTTP ${response.code}")
+                when (response.code) {
+                    202 -> Unit
+                    401 -> throw SettingsDenied(Presenter.CODE_NOT_ACCEPTED)
+                    403 -> throw SettingsDenied(Presenter.NO_CODE_ON_CAR)
+                    else -> throw ProtocolError("QNX returned HTTP ${response.code}")
+                }
                 val source = response.body?.source() ?: throw ProtocolError("Empty settings reply")
                 // request() buffers at most one byte past the cap. True means the reply is longer.
                 if (source.request(MAX_SETTINGS_REPLY_BYTES + 1)) throw ProtocolError(SETTINGS_REPLY_TOO_LARGE)

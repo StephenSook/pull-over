@@ -61,8 +61,8 @@ class MainActivity : ComponentActivity() {
                     drive = drive,
                     savedAddress = prefs.getString("address", "").orEmpty(),
                     debugScan = debugScan(),
-                    startDrive = { address ->
-                        DriveService.start(this, address)
+                    startDrive = { address, code ->
+                        DriveService.start(this, address, code)
                         prefs.edit().putString("address", address.url).apply()
                     },
                     endDrive = {
@@ -170,7 +170,7 @@ private fun AppScreen(
     drive: DriveSession,
     savedAddress: String,
     debugScan: PairingQr?,
-    startDrive: (CarAddress) -> Unit,
+    startDrive: (CarAddress, String?) -> Unit,
     endDrive: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -191,13 +191,13 @@ private fun AppScreen(
     }
 
     fun start(value: CarAddress) {
-        error = runCatching { startDrive(value) }.exceptionOrNull()?.let {
+        error = runCatching { startDrive(value, draft.code) }.exceptionOrNull()?.let {
             "Could not start the drive. Open Pull Over and try again."
         }
     }
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        runCatching { CarAddress.parse(draft.address) }.onSuccess(::start)
+        runCatching { draft.car() }.onSuccess(::start)
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) scanning = true else error = "Camera access denied. Enter the car address below."
@@ -295,6 +295,10 @@ private fun AppScreen(
                         draft = draft.typed(it)
                         error = null
                     },
+                    onCode = {
+                        draft = draft.coded(it)
+                        error = null
+                    },
                     onUseScan = {
                         draft = draft.accepted()
                         error = null
@@ -309,7 +313,7 @@ private fun AppScreen(
                         ) scanning = true else camera.launch(Manifest.permission.CAMERA)
                     },
                     onStart = {
-                        runCatching { CarAddress.parse(draft.address) }.onSuccess { value ->
+                        runCatching { draft.car() }.onSuccess { value ->
                             draft = draft.checked(value)
                             error = null
                             if (Build.VERSION.SDK_INT >= 33 &&

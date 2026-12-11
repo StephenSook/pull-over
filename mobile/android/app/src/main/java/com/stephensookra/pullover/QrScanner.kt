@@ -69,13 +69,15 @@ fun QrScanner(onCode: (PairingQr) -> Unit, onError: (String) -> Unit, modifier: 
                         }
                         for (barcode in task.result.orEmpty()) {
                             val raw = barcode.rawValue ?: continue
-                            val pairing = runCatching { PairingQr.parse(raw) }.getOrNull()
+                            val read = runCatching { PairingQr.parse(raw) }
+                            val pairing = read.getOrNull()
                             if (pairing != null) {
                                 finished = true
                                 code.value(pairing)
                                 break
                             }
-                            reportError.value("This QR does not match a local car address and code.")
+                            // The reason comes from the same rule as a typed address.
+                            reportError.value(read.exceptionOrNull()?.message ?: PairingQr.NOT_A_CAR)
                         }
                     }
             }

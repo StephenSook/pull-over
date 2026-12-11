@@ -77,6 +77,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -149,18 +150,25 @@ private fun StepHeading(number: Int, text: String) {
     }
 }
 
-/** The car address field: a labelled box with a 3 dp border that turns to the focus colour. */
+/** A pairing field: a labelled box with a 3 dp border that turns to the focus colour. */
 @Composable
-private fun AddressField(value: String, onValue: (String) -> Unit, onDone: () -> Unit) {
+private fun EntryField(
+    label: String,
+    hint: String,
+    value: String,
+    onValue: (String) -> Unit,
+    keyboard: KeyboardType,
+    action: ImeAction,
+) {
     val brand = LocalBrand.current
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     // The keyboard covers the lower half of the page. Keep the field and its label above it.
     val bring = remember { BringIntoViewRequester() }
-    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(focused, keyboard) { if (focused && keyboard > 0) bring.bringIntoView() }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, keyboardHeight) { if (focused && keyboardHeight > 0) bring.bringIntoView() }
     Column(Modifier.bringIntoViewRequester(bring), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-        Text("CAR ADDRESS", Modifier.clearAndSetSemantics {}, style = Type.Label, color = brand.text)
+        Text(label.uppercase(), Modifier.clearAndSetSemantics {}, style = Type.Label, color = brand.text)
         BasicTextField(
             value = value,
             onValueChange = onValue,
@@ -171,20 +179,20 @@ private fun AddressField(value: String, onValue: (String) -> Unit, onDone: () ->
                 .border(Border.solid, if (focused) brand.focus else brand.border, RoundedCornerShape(Radius.button))
                 .onFocusChanged { focused = it.isFocused }
                 .padding(horizontal = Space.s16, vertical = Space.s16)
-                .semantics { contentDescription = "Car address" },
+                .semantics { contentDescription = "$label. $hint" },
             textStyle = Type.Body.copy(color = brand.text),
             singleLine = true,
             cursorBrush = SolidColor(brand.focus),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = {
-                focus.clearFocus()
-                onDone()
-            }),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false,
+                keyboardType = keyboard, imeAction = action,
+            ),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             decorationBox = { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {
                         Text(
-                            CarAddress.EXAMPLE, Modifier.clearAndSetSemantics {},
+                            hint, Modifier.clearAndSetSemantics {},
                             style = Type.Body, color = brand.text.copy(alpha = 0.6f),
                         )
                     }
@@ -199,6 +207,7 @@ private fun AddressField(value: String, onValue: (String) -> Unit, onDone: () ->
 fun PairingScreen(
     draft: PairingDraft,
     onAddress: (String) -> Unit,
+    onCode: (String) -> Unit,
     onUseScan: () -> Unit,
     onIgnoreScan: () -> Unit,
     error: String?,
@@ -276,8 +285,7 @@ fun PairingScreen(
                 if (proposed != null) {
                     Notice(
                         heading = "Scanned address",
-                        body = "The QR asks for $proposed, dash code ${draft.proposedCode}. " +
-                            "It is not in use. Check both on the dash.",
+                        body = draft.proposal,
                         modifier = Modifier
                             .bringIntoViewRequester(scanBring)
                             .onSizeChanged { scanSize = it }
@@ -291,14 +299,21 @@ fun PairingScreen(
                     Modifier.bringIntoViewRequester(errorBring).onSizeChanged { fieldSize = it },
                     verticalArrangement = Arrangement.spacedBy(Space.s12),
                 ) {
-                    AddressField(draft.address, onAddress, onDone = { })
-                    draft.code?.let { BodyText("Dash code $it. Check that it matches the dash.") }
+                    EntryField(
+                        "Car address", CarAddress.EXAMPLE, draft.address, onAddress,
+                        KeyboardType.Uri, ImeAction.Next,
+                    )
+                    // Reading needs no code. The code only unlocks settings requests.
+                    EntryField(
+                        "Code on the car screen", "Only to change settings", draft.code.orEmpty(), onCode,
+                        KeyboardType.Ascii, ImeAction.Done,
+                    )
                     error?.let { Message(it, isError = true) }
                 }
             }
             Notice(
-                "No pairing password",
-                Presenter.NO_PAIRING_PASSWORD.substringAfter(". "),
+                Presenter.OPEN_TO_READ.substringBefore(". "),
+                Presenter.OPEN_TO_READ.substringAfter(". "),
                 Modifier.entrance(5, animate),
             )
             PoCard(Modifier.entrance(6, animate)) {
@@ -417,6 +432,7 @@ fun SettingsScreen(drive: DriveSession, mode: Source?, view: DriveView?) {
     val placeholder by drive.placeholder.collectAsStateWithLifecycle()
     val recordedMixed by drive.recordedMixed.collectAsStateWithLifecycle()
     val carAddress by drive.carAddress.collectAsStateWithLifecycle()
+    val paired by drive.paired.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val notificationManager = context.getSystemService(NotificationManager::class.java)
     Page {
@@ -441,8 +457,13 @@ fun SettingsScreen(drive: DriveSession, mode: Source?, view: DriveView?) {
             view?.frame?.let {
                 Text("Car reports ${it.side.name}.", style = Type.BodyStrong, color = brand.text)
             }
-            if (mode != Source.LIVE) BodyText("Start a drive to send a request to the car.")
-            val canAsk = mode == Source.LIVE && reply?.outcome != SettingsOutcome.SENDING
+            if (mode != Source.LIVE) {
+                BodyText("Start a drive to send a request to the car.")
+            } else if (!paired) {
+                // Reading needs no code. A settings request does, so the buttons stay off without one.
+                Message(Presenter.SETTINGS_NEED_CODE)
+            }
+            val canAsk = mode == Source.LIVE && paired && reply?.outcome != SettingsOutcome.SENDING
             for (side in listOf(Side.left, Side.right)) {
                 PoButton("Request ${side.name}", { drive.requestSide(side) }, Modifier.fillMaxWidth(), enabled = canAsk)
             }
@@ -505,6 +526,7 @@ private fun SettingsReplyNotice(status: SettingsStatus) {
         SettingsOutcome.ACCEPTED -> "Accepted" to ReplyMark.TICK
         SettingsOutcome.REFUSED -> "Refused" to ReplyMark.CROSS
         SettingsOutcome.ERROR -> "Settings error" to ReplyMark.CROSS
+        SettingsOutcome.DENIED -> "Not changed" to ReplyMark.CROSS
         SettingsOutcome.NO_REPLY -> "No reply" to ReplyMark.CROSS
     }
     val body = when (status.outcome) {
@@ -512,6 +534,7 @@ private fun SettingsReplyNotice(status: SettingsStatus) {
         SettingsOutcome.ACCEPTED, SettingsOutcome.REFUSED ->
             if (status.detail.isEmpty()) "The car gave no reason." else "The car said: ${status.detail}."
         SettingsOutcome.ERROR -> status.detail.ifEmpty { "The answer made no sense." }
+        SettingsOutcome.DENIED -> status.detail
         SettingsOutcome.NO_REPLY -> "No settings reply from the car."
     }
     Notice(

@@ -38,7 +38,7 @@ class PullOverApp : Application() {
     }
 }
 
-enum class SettingsOutcome { SENDING, ACCEPTED, REFUSED, ERROR, NO_REPLY }
+enum class SettingsOutcome { SENDING, ACCEPTED, REFUSED, ERROR, DENIED, NO_REPLY }
 
 /** The car's answer to a settings request. A request is never a command; the answer is always shown. */
 data class SettingsStatus(val outcome: SettingsOutcome, val detail: String = "")
@@ -62,6 +62,10 @@ class DriveSession(private val context: Context) {
     /** The car address a live drive is using. Null with no drive and in a demo. */
     private val _carAddress = MutableStateFlow<String?>(null)
     val carAddress = _carAddress.asStateFlow()
+
+    /** True while a live drive holds a pairing code. Settings requests need it; reading does not. */
+    private val _paired = MutableStateFlow(false)
+    val paired = _paired.asStateFlow()
     // True while the replay on screen was recorded from a run with the song mixed in software.
     private val _recordedMixed = MutableStateFlow(false)
     val recordedMixed = _recordedMixed.asStateFlow()
@@ -93,11 +97,12 @@ class DriveSession(private val context: Context) {
         }
     }
 
-    fun live(address: CarAddress, alerts: DriveAlert) {
+    fun live(address: CarAddress, code: String?, alerts: DriveAlert) {
         begin(Source.LIVE)
         _carAddress.value = address.url
         notifications = alerts
-        val connection = CarClient(address)
+        val connection = CarClient(address, code)
+        _paired.value = connection.paired
         client = connection
         streamJob = scope.launch {
             while (isActive) {
@@ -183,6 +188,7 @@ class DriveSession(private val context: Context) {
         notifications = null
         _mode.value = null
         _carAddress.value = null
+        _paired.value = false
         _placeholder.value = false
         _recordedMixed.value = false
     }
@@ -205,6 +211,8 @@ class DriveSession(private val context: Context) {
                 SettingsStatus(
                     if (reply.accepted) SettingsOutcome.ACCEPTED else SettingsOutcome.REFUSED, reply.reason.trim(),
                 )
+            } catch (error: SettingsDenied) {
+                SettingsStatus(SettingsOutcome.DENIED, error.message.orEmpty())
             } catch (error: ProtocolError) {
                 SettingsStatus(SettingsOutcome.ERROR, error.message.orEmpty())
             } catch (_: IOException) {

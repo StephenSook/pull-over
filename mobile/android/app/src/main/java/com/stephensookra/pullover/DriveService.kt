@@ -67,7 +67,9 @@ class DriveService : Service() {
         }
         ServiceCompat.startForeground(this, DRIVE_NOTIFICATION, ongoing, serviceType)
         if (!driveWakeLock.isHeld) driveWakeLock.acquire()
-        drive.live(address, alert)
+        // The pairing code stays in memory for this drive. It is never written to storage.
+        val code = intent?.getStringExtra(CODE)?.takeIf(PairingQr::isCode)
+        drive.live(address, code, alert)
         if (!watching) {
             watching = true
             // The ongoing notification names the state in words. It changes only when the state does.
@@ -113,14 +115,16 @@ class DriveService : Service() {
 
     companion object {
         private const val ADDRESS = "car_address"
+        private const val CODE = "pairing_code"
         private const val STOP = "end_drive"
         private const val DRIVE_CHANNEL = "drive"
         private const val DRIVE_NOTIFICATION = 1
         private const val BRAND_INK = 0xFF0A1633.toInt()
 
-        fun start(context: Context, address: CarAddress) {
+        fun start(context: Context, address: CarAddress, code: String?) {
             ContextCompat.startForegroundService(
-                context, Intent(context, DriveService::class.java).putExtra(ADDRESS, address.url),
+                context,
+                Intent(context, DriveService::class.java).putExtra(ADDRESS, address.url).putExtra(CODE, code),
             )
         }
     }

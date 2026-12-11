@@ -213,7 +213,8 @@ class PresenterTest {
         val all = Warning.entries.map { screen(frame(it).copy(ai = Ai.OFFLINE, reference = Reference.LOST)) }
             .flatMap { listOfNotNull(it.word, it.action, it.line, it.recall, it.reminder) + it.notices + it.labels } +
             listOf(
-                Presenter.PROTOTYPE_LINE, Presenter.PROTOTYPE_LONG, Presenter.NO_PAIRING_PASSWORD,
+                Presenter.PROTOTYPE_LINE, Presenter.PROTOTYPE_LONG, Presenter.OPEN_TO_READ, Presenter.SETTINGS_NEED_CODE,
+                Presenter.CODE_NOT_ACCEPTED, Presenter.NO_CODE_ON_CAR, PairingQr.NOT_A_CAR, PairingQr.BAD_CODE,
                 Presenter.PLACEHOLDER_LABEL, Presenter.CAN_NOT_WARN, Presenter.WATCH_THE_DASH,
             )
         for (text in all) {
@@ -221,6 +222,7 @@ class PresenterTest {
         }
         assertTrue(Presenter.PROTOTYPE_LINE.contains("Advisory, not a safety system"))
         assertTrue(Presenter.PROTOTYPE_LONG.contains("Prototype, not for real-world use"))
+        assertEquals("Pair with the code on the car screen to change settings.", Presenter.SETTINGS_NEED_CODE)
     }
 
     @Test fun theTwelveShapesAreAllDrawn() {

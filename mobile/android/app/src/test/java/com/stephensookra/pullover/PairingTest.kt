@@ -2,10 +2,11 @@ package com.stephensookra.pullover
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class PairingTest {
-    private val qr = PairingQr.parse("http://192.168.1.20:8090?code=A13B")
+    private val qr = PairingQr.parse("http://192.168.1.20:8090/?pair=A13B")
 
     @Test fun aScanNeverChangesTheAddressInTheField() {
         val before = PairingDraft("http://10.0.0.5:8090", code = "ZZ9")
@@ -44,7 +45,7 @@ class PairingTest {
     }
 
     @Test fun aSecondScanReplacesTheFirstAndStillChangesNothing() {
-        val second = PairingQr.parse("http://dash.local:8090 B77")
+        val second = PairingQr.parse("pullover://pair?url=http%3A%2F%2Fdash.local%3A8090&code=B77")
         val after = PairingDraft("http://10.0.0.5:8090").scanned(qr).scanned(second)
         assertEquals("http://10.0.0.5:8090", after.address)
         assertEquals("http://dash.local:8090", after.proposedAddress)
@@ -62,5 +63,45 @@ class PairingTest {
         val checked = draft.checked(CarAddress.parse(draft.address))
         assertEquals("http://192.168.1.5:8090", checked.address)
         assertEquals("http://192.168.1.20:8090", checked.proposedAddress)
+    }
+
+    @Test fun aScanWithNoCodeDropsTheOldCodeWhenAccepted() {
+        val bare = PairingQr.parse("http://192.168.1.20:8090")
+        val waiting = PairingDraft("http://10.0.0.5:8090", code = "ZZ9").scanned(bare)
+        assertEquals("ZZ9", waiting.code)
+        assertNull(waiting.proposedCode)
+        // The old code belonged to the old car. It never rides to the new one.
+        assertEquals(PairingDraft("http://192.168.1.20:8090", null), waiting.accepted())
+    }
+
+    @Test fun saysWhatTheScanAsksForWithAndWithoutACode() {
+        assertNull(PairingDraft("http://10.0.0.5:8090").proposal)
+        assertEquals(
+            "The QR asks for http://192.168.1.20:8090, with the code A13B. It is not in use. Check it on the dash.",
+            PairingDraft().scanned(qr).proposal,
+        )
+        assertEquals(
+            "The QR asks for http://192.168.1.20:8090, with no code, so settings stay locked. " +
+                "It is not in use. Check it on the dash.",
+            PairingDraft().scanned(PairingQr.parse("http://192.168.1.20:8090")).proposal,
+        )
+    }
+
+    @Test fun aTypedCodeIsKeptForTheAddressAndCheckedAtStart() {
+        val draft = PairingDraft("192.168.1.5").coded("K7-Q2")
+        assertEquals("K7-Q2", draft.code)
+        assertEquals("http://192.168.1.5:8090", draft.car().url)
+        assertNull(draft.coded("").code)
+        assertEquals("http://192.168.1.5:8090", draft.coded("").car().url)
+        for (bad in listOf("K7 Q2", "K7_Q2", " ", "A".repeat(33))) {
+            val error = assertThrows(bad, IllegalArgumentException::class.java) { draft.coded(bad).car() }
+            assertEquals(bad, PairingQr.BAD_CODE, error.message)
+        }
+        // The address reason comes first, and a new address drops the code.
+        assertEquals(
+            CarAddress.NOT_LOCAL,
+            assertThrows(IllegalArgumentException::class.java) { PairingDraft("8.8.8.8", "K7 Q2").car() }.message,
+        )
+        assertNull(draft.typed("192.168.1.6").code)
     }
 }

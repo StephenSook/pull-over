@@ -78,24 +78,138 @@ class CarClientTest {
         assertEquals(CarAddress.NOT_LOCAL, message("example.org"))
     }
 
-    @Test fun aScannedAddressPassesTheSameRule() {
-        for (raw in listOf(
-            "http://8.8.8.8:8090?code=A13B", "http://example.org:8090 A13B", "http://[2001:db8::1]:8090?code=A13B",
-        )) {
-            val error = assertThrows(raw, IllegalArgumentException::class.java) { PairingQr.parse(raw) }
-            assertEquals(raw, CarAddress.NOT_LOCAL, error.message)
+    @Test fun readsTheThreePairingFormsAndNothingElse() {
+        val long = "A".repeat(32)
+        val accepted = listOf(
+            Triple("http://192.168.1.20:8090", "http://192.168.1.20:8090", null),
+            Triple("http://192.168.1.20:8090/", "http://192.168.1.20:8090", null),
+            Triple(" http://dash.local:8090\n", "http://dash.local:8090", null),
+            Triple("http://10.0.2.2", "http://10.0.2.2:8090", null),
+            Triple("http://192.168.1.20:8090/?pair=AB12", "http://192.168.1.20:8090", "AB12"),
+            Triple("http://192.168.1.20:8090?pair=ab-12", "http://192.168.1.20:8090", "ab-12"),
+            Triple("http://[fd00::2]:8090/?pair=$long", "http://[fd00::2]:8090", long),
+            Triple("pullover://pair?url=http%3A%2F%2F192.168.1.20%3A8090&code=AB12", "http://192.168.1.20:8090", "AB12"),
+            Triple("pullover://pair?code=QX7K&url=http%3A%2F%2F10.0.0.5%3A9000", "http://10.0.0.5:9000", "QX7K"),
+            Triple("PULLOVER://pair?url=http%3A%2F%2F%5Bfd00%3A%3A2%5D%3A8090&code=Z9", "http://[fd00::2]:8090", "Z9"),
+            Triple("pullover://pair?url=http://10.0.0.5:9000&code=7", "http://10.0.0.5:9000", "7"),
+        )
+        for ((raw, url, code) in accepted) {
+            val qr = PairingQr.parse(raw)
+            assertEquals(raw, url, qr.address.url)
+            assertEquals(raw, code, qr.code)
         }
-        assertThrows(IllegalArgumentException::class.java) { PairingQr.parse("https://192.168.1.20:8090?code=A13B") }
-        assertEquals("http://[fd00::2]:8090", PairingQr.parse("http://[fd00::2]:8090?code=A13B").address.url)
+        fun message(raw: String) =
+            assertThrows(raw, IllegalArgumentException::class.java) { PairingQr.parse(raw) }.message
+        for (raw in listOf(
+            "", "hello", "192.168.1.20:8090", "dash.local", "{\"code\":\"AB12\"}",
+            "http://192.168.1.20:8090?code=A13B", "http://192.168.1.20:8090/?x=1&pair=AB12",
+            "pullover://pair?code=AB12", "pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000", "pullover://pair",
+            "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=AB12&code=ZZ",
+            "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=AB12&extra=1",
+            "pullover://other?url=http%3A%2F%2F10.0.0.5&code=AB12",
+            "pullover://pair/x?url=http%3A%2F%2F10.0.0.5&code=AB12",
+            "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=AB12#top",
+            "pullover:pair?url=http%3A%2F%2F10.0.0.5&code=AB12",
+            "pullover://pair?url=%ZZ&code=AB12", "pullover://pair?url=10.0.0.5%3A9000&code=AB12",
+        )) {
+            assertEquals(raw, PairingQr.NOT_A_CAR, message(raw))
+        }
+        for (raw in listOf(
+            "http://192.168.1.20:8090/?pair=", "http://192.168.1.20:8090/?pair=A B", "http://192.168.1.20:8090/?pair=AB_12",
+            "http://192.168.1.20:8090/?pair=A$long", "http://192.168.1.20:8090/?pair=AB12&x=1",
+            "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=", "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=AB%2D12",
+        )) {
+            assertEquals(raw, PairingQr.BAD_CODE, message(raw))
+        }
+        // The old forms with a bare code are gone, and a path is still refused.
+        assertEquals(CarAddress.FORMAT, message("http://192.168.1.20:8090 A13B"))
+        assertEquals(CarAddress.FORMAT, message("http://192.168.1.20:8090/state?pair=AB12"))
+        assertEquals(
+            CarAddress.FORMAT,
+            message("pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000%2F%3Fpair%3DZZ&code=AB12"),
+        )
     }
 
-    @Test fun parsesDashQrWithoutTreatingItsCodeAsAnEndpoint() {
-        val qr = PairingQr.parse("http://192.168.1.20:8090?code=A13B")
-        assertEquals("http://192.168.1.20:8090", qr.address.url)
-        assertEquals("A13B", qr.code)
-        assertEquals("A13B", PairingQr.parse("http://dash.local:8090 A13B").code)
-        assertThrows(IllegalArgumentException::class.java) {
-            PairingQr.parse("http://example.org:8090?code=A13B")
+    @Test fun aScannedAddressPassesTheSameRuleInEveryForm() {
+        fun message(raw: String) =
+            assertThrows(raw, IllegalArgumentException::class.java) { PairingQr.parse(raw) }.message
+        for (raw in listOf(
+            "http://8.8.8.8:8090", "http://example.org:8090/?pair=A13B", "http://[2001:db8::1]:8090/?pair=A13B",
+            "pullover://pair?url=http%3A%2F%2Fevil.example%3A8080&code=AB12",
+            "pullover://pair?url=http%3A%2F%2F192.168.1.1.example.org&code=AB12",
+        )) {
+            assertEquals(raw, CarAddress.NOT_LOCAL, message(raw))
+        }
+        for (raw in listOf(
+            "https://192.168.1.20:8090", "https://192.168.1.20:8090/?pair=A13B",
+            "pullover://pair?url=https%3A%2F%2F10.0.0.5&code=AB12",
+        )) {
+            assertEquals(raw, CarAddress.NO_HTTPS, message(raw))
+        }
+    }
+
+    @Test fun sendsTheCodeOnSettingsRequestsAndNeverOnTheStateStream() {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(": hi\n\n"))
+            server.enqueue(MockResponse().setResponseCode(202).setBody("""{"accepted":true,"reason":""}"""))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(": hi\n\n"))
+            val car = client(server, "AB-12")
+            runBlocking {
+                withTimeout(5_000) {
+                    car.stream { }
+                    car.settings(Side.left)
+                    car.stream { }
+                }
+            }
+            val first = server.takeRequest()
+            assertEquals("GET /state", "${first.method} ${first.path}")
+            assertEquals(null, first.getHeader("Authorization"))
+            val second = server.takeRequest()
+            assertEquals("POST /settings", "${second.method} ${second.path}")
+            assertEquals("Bearer AB-12", second.getHeader("Authorization"))
+            assertEquals(null, server.takeRequest().getHeader("Authorization"))
+        }
+    }
+
+    @Test fun withNoCodeItSendsNoSettingsRequest() {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.enqueue(MockResponse().setResponseCode(202).setBody("""{"accepted":true,"reason":""}"""))
+            val car = client(server, null)
+            assertEquals(false, car.paired)
+            assertEquals(true, client(server, "K7Q2").paired)
+            val error = assertThrows(SettingsDenied::class.java) { runBlocking { car.settings(Side.left) } }
+            assertEquals(Presenter.SETTINGS_NEED_CODE, error.message)
+            assertEquals(0, server.requestCount)
+        }
+    }
+
+    @Test fun showsTheCarsAnswerToTheCodeAsAPlainMessage() {
+        val answers = mapOf(401 to Presenter.CODE_NOT_ACCEPTED, 403 to Presenter.NO_CODE_ON_CAR)
+        for ((status, message) in answers) {
+            MockWebServer().use { server ->
+                server.start(InetAddress.getByName("127.0.0.1"), 0)
+                server.enqueue(
+                    MockResponse().setResponseCode(status).setBody("""{"accepted":true,"reason":"ignored"}"""),
+                )
+                val error = assertThrows(SettingsDenied::class.java) {
+                    runBlocking { client(server).settings(Side.right) }
+                }
+                assertEquals(message, error.message)
+                assertEquals(1, server.requestCount)
+            }
+        }
+        // Any other status is a settings error, not an answer.
+        for (status in listOf(200, 400, 429, 500)) {
+            MockWebServer().use { server ->
+                server.start(InetAddress.getByName("127.0.0.1"), 0)
+                server.enqueue(MockResponse().setResponseCode(status).setBody("""{"accepted":true,"reason":""}"""))
+                val error = assertThrows(ProtocolError::class.java) {
+                    runBlocking { client(server).settings(Side.right) }
+                }
+                assertEquals("QNX returned HTTP $status", error.message)
+            }
         }
     }
 
@@ -290,5 +404,6 @@ class CarClientTest {
 
     private fun flat(json: String) = json.lines().joinToString("") { it.trim() }
 
-    private fun client(server: MockWebServer) = CarClient(CarAddress.parse("127.0.0.1:${server.port}"))
+    private fun client(server: MockWebServer, code: String? = "K7Q2") =
+        CarClient(CarAddress.parse("127.0.0.1:${server.port}"), code)
 }
