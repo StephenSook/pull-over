@@ -38,13 +38,43 @@ the sender's claim. CRC32 checks for damaged bytes.
 
 The mic and listener detect stalls downstream.
 
-## Run on the host
+## Run in listen mode
+
+The gate listens for the sender by default. Choose `--listen` or `--connect`.
+If you omit both options, the gate listens on `127.0.0.1:7071`.
 
 ```sh
 cargo run --release --manifest-path gate/Cargo.toml -- --listen 127.0.0.1:7071 --forward-port 7072
 ```
 
-These are the default ports. The PCM output always binds to IPv4 loopback.
+In a second terminal, send the WAV to the gate.
+
+```sh
+python3 host/framed_send.py input.wav --host 127.0.0.1 --port 7071
+```
+
+## Run in connect mode on the QNX guest
+
+On the Mac, start a sender that listens on IPv4 loopback and serves one client.
+
+```sh
+python3 host/framed_send.py input.wav --serve 7071
+```
+
+In the QNX guest, run the gate in `--connect` mode against `10.0.2.2`.
+QEMU routes that address to the Mac, so the guest needs no inbound producer port.
+
+```sh
+pogate --connect 10.0.2.2:7071 --forward-port 7072
+```
+
+After a failed dial or a disconnect, the first retry waits 100 ms. The delay
+doubles after each consecutive failure up to 2 seconds. A successful dial
+resets the delay. Restart the sender on the same port to send another WAV.
+
+## PCM output and counters
+
+The PCM output always binds to IPv4 loopback. It uses port 7072 by default.
 The gate serves one producer and one consumer at a time. Keep both TCP
 directions open on the consumer. The raw PCM connection can stay open when
 the producer reconnects.
@@ -57,16 +87,13 @@ any incomplete sample at that connection's end.
 
 The gate prints cumulative counters to stderr every 5 seconds. `frames_ok`
 counts frames that pass validation. Output drops have their own counters.
-`gaps` counts forward jumps.
+`gaps` counts forward jumps. In connect mode, `reconnects` counts retries
+scheduled after failed dials or disconnects. It stays at zero in listen mode.
 
-## Send a WAV file
-
-```sh
-python3 host/framed_send.py input.wav --host 127.0.0.1 --port 7071
-```
+## WAV input and fault options
 
 Use a 16 kHz mono signed 16-bit PCM WAV. A full frame holds 320 samples.
-The sender marks WAV audio as REPLAY and starts at sequence 0.
+The sender marks WAV audio as REPLAY and starts at sequence 0 in either mode.
 `--fast` turns off pacing. Fault options use frame numbers starting at 1.
 `--corrupt-every N` flips a CRC bit on each Nth frame. `--gap-at N` skips a
 sequence number before frame N. `--garbage-at N` inserts bytes before frame N.
@@ -74,12 +101,12 @@ Both languages check the shared frames in `tests/data/gate/`.
 
 ## QNX ability drop
 
-**UNTESTED ON QNX.** After binding both sockets, the QNX build asks
-`procmgr_ability()` to deny and lock all unlocked abilities in both domains.
-The gate starts serving only if the call succeeds. The host build logs that
-it skipped the call.
+**UNTESTED ON QNX.** After binding the PCM output and any producer listener,
+the QNX build asks `procmgr_ability()` to deny and lock all unlocked abilities
+in both domains. The gate starts serving only if the call succeeds. The host
+build logs that it skipped the call.
 
 The QNX build reads the flag values from the installed QNX 8.0 SDK header.
 The build script uses the SDK's x86_64 C compiler for that one constant.
-A guest run must verify that the gate can accept clients and forward PCM
+A guest run must verify that the gate can dial the host sender and forward PCM
 after the ability drop.
