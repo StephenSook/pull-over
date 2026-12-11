@@ -14,7 +14,7 @@ This map lists each QNX 8.0 feature Pull Over uses, the file and function that w
 | QNX feature | Planned file and function | What the driver sees | Status | Commit and log |
 |---|---|---|---|---|
 | Message passing: a channel with the fixed-priority and disconnect flags (`ChannelCreate`, `MsgReceive`, `MsgReply`) | `src/qnx/channel.cpp` `Channel::create()`, used in `src/listener/main.cpp` `main()` | The warning comes up when a siren is heard | PLANNED | |
-| Pulse to the stereo (`MsgSendPulse`) | `src/listener/main.cpp` `send_duck()` | The music turns down while the warning is up | PLANNED | |
+| Duck flag to the stereo in shared memory (`/po_dir`; a pulse was planned, but spike S0 showed a pulse across uids is refused) | `src/listener/main.cpp` `set_duck()`, read in `src/tunes/main.cpp` `play()` | The music turns down while the warning is up | WIRED | 3556f8a, `evidence/target/c4-green.log` |
 | Timer pulses for the audio blocks (`timer_create` with `SIGEV_PULSE`) | `src/qnx/pulse_timer.cpp` `PulseTimer::arm()`, used in `src/mic/main.cpp` | Sound is checked in a steady stream of small blocks; a gap shows NO SOUND | PLANNED | |
 | Resource manager `/dev/mic` (`resmgr_attach`, `iofunc_*`) | `src/qnx/resmgr.cpp`, `src/mic/main.cpp` `attach_dev_mic()` | The listener reads sound from one known place | PLANNED | |
 | Resource manager `/dev/pullover` with an age lease | `src/pullover/main.cpp` `attach_dev_pullover()`, `renew_lease()` | The dash and the phone show the state from QNX. If the state service stops, the screen says STATE SERVICE DOWN and is never blank | PLANNED | |
