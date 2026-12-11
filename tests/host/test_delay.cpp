@@ -73,10 +73,16 @@ struct Outcome {
   bool aligned = false;
   std::size_t song_warnings = 0;  // warnings raised by the song once its delay is applied
   std::size_t before_found = 0;   // warnings raised by the song before that (a known limit)
+  std::size_t active_after = 0;   // blocks with a warning showing, from 24 blocks after the delay
+                                  // was applied (time for one started before it to clear) to the siren
+  long applied_at = -1;
+  double removed_db = 0;          // mean of raw minus residual level, blocks 262 to 299 (song alone)
   long first_siren = -1;          // first SIREN at or after kSirenAt
 };
 
-Outcome run(std::size_t delay, bool siren, unsigned seed) {
+// missed: a block the mic never wrote (its sequence number is then given to the next block,
+// as src/mic does; only the time stamps show the gap).
+Outcome run(std::size_t delay, bool siren, unsigned seed, std::size_t missed = kBlocks) {
   const auto song = make_song(seed);
   const auto heard = speaker(song);
   static ResidualGate gate;
@@ -84,9 +90,12 @@ Outcome run(std::size_t delay, bool siren, unsigned seed) {
   AlertMemory alert;
   Siren outside{Shape::HiLo, 1.4, 690, 960, 0.12};
   Outcome out;
+  std::uint64_t seq = 0;
   for (std::size_t k = 0; k < kBlocks; ++k) {
-    auto mic = new_block(k);
-    auto reference = new_block(k);
+    if (k == missed) continue;
+    auto mic = new_block(seq++);
+    mic.stamp_ns = static_cast<std::int64_t>(k) * kBlockPeriodNs;
+    auto reference = mic;
     for (std::size_t i = 0; i < kBlockSamples; ++i) {
       const std::size_t n = k * kBlockSamples + i;
       reference.samples[i] = pcm(song[n]);
@@ -99,7 +108,13 @@ Outcome run(std::size_t delay, bool siren, unsigned seed) {
     const bool raised = alert.state == AlertState::SIREN && before != AlertState::SIREN &&
                         before != AlertState::CLEARING;
     if (raised && k < kSirenAt) ++(g.aligned || delay <= tuning::kNlmsLead ? out.song_warnings : out.before_found);
+    if (out.applied_at < 0 && (g.aligned || (delay <= tuning::kNlmsLead && k >= 64))) out.applied_at = static_cast<long>(k);
+    const bool showing = alert.state == AlertState::SIREN || alert.state == AlertState::CLEARING;
+    if (showing && out.applied_at >= 0 && static_cast<long>(k) >= out.applied_at + 24 && k < kSirenAt) ++out.active_after;
     if (alert.state == AlertState::SIREN && k >= kSirenAt && out.first_siren < 0) out.first_siren = static_cast<long>(k);
+    if (k >= kSongSirenTo + 2 && k < kSirenAt) {
+      out.removed_db += (g.raw.level_dbfs - g.residual.level_dbfs) / static_cast<double>(kSirenAt - kSongSirenTo - 2);
+    }
     if (k == kSirenAt - 1) {
       out.bulk = gate.bulk_delay();
       out.aligned = g.aligned;
@@ -123,8 +138,20 @@ int main() {
     CHECK(near);
     CHECK(quiet.aligned == (quiet.bulk > 0));
     CHECK(quiet.song_warnings == 0);  // once the delay is applied the song's siren-like synth raises nothing
+    CHECK(quiet.active_after == 0);   // and a warning started before that does not stay up
     CHECK(quiet.first_siren < 0);
     CHECK(loud.first_siren >= static_cast<long>(kSirenAt) && loud.first_siren <= static_cast<long>(kSirenAt + 8));
   }
+  // One block the mic never wrote, after the delay was found: the ring keeps time and the song
+  // still raises nothing.
+  const auto skipped = run(4800, false, 7, 250);
+  const auto unbroken = run(4800, false, 7);
+  std::printf("delay=4800 missed block 250: bulk=%zu song_warnings_after=%zu active_after=%zu removed=%.1f dB "
+              "(%.1f dB with no block missed)\n",
+              skipped.bulk, skipped.song_warnings, skipped.active_after, skipped.removed_db, unbroken.removed_db);
+  CHECK(skipped.removed_db > unbroken.removed_db - 3);  // the song is still removed after the hole
+  CHECK(skipped.bulk == 4800 - tuning::kNlmsLead);
+  CHECK(skipped.song_warnings == 0);
+  CHECK(skipped.active_after == 0);
   return result();
 }

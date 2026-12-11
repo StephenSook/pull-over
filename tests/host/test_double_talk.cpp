@@ -57,6 +57,7 @@ double rms(const std::vector<double>& x, std::size_t from, std::size_t to) {
 
 // Blocks in which the gate held its taps (only a gate that has GateResult::holding counts).
 [[maybe_unused]] std::size_t held_blocks = 0;
+[[maybe_unused]] std::size_t cases_held = 0;  // siren cases in which the taps were held at all
 
 template <typename R = GateResult>
 constexpr bool gate_can_hold() {
@@ -107,7 +108,9 @@ int main() {
     CHECK(run(song, Shape::Sweep, 0, false) < 0);  // the song alone: no warning
     for (const Shape shape : {Shape::Sweep, Shape::HiLo}) {
       for (const double db : {10.0, 0.0, -6.0}) {
+        const std::size_t held_before = held_blocks;
         const long first = run(song, shape, db, true);
+        cases_held += held_blocks > held_before;
         const bool hit = first >= static_cast<long>(kOnset) && first <= static_cast<long>(kOnset + 8);
         std::printf("seed=%u shape=%s siren_db=%+.0f first_siren=%ld hit=%d\n", seed,
                     shape == Shape::Sweep ? "wail" : "hi-lo", db, first, hit);
@@ -117,8 +120,9 @@ int main() {
   }
   CHECK(misses == 0);
   if constexpr (gate_can_hold()) {
-    std::printf("blocks with the taps held while a siren played: %zu\n", held_blocks);
-    CHECK(held_blocks > 0);  // the hits come with the hold engaged, not by luck
+    std::printf("blocks with the taps held while a siren played: %zu, in %zu of 18 cases\n", held_blocks,
+                cases_held);
+    CHECK(cases_held == 18);  // every hit comes with the hold engaged, not by luck
   }
   return result();
 }
