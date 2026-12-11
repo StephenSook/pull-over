@@ -1,0 +1,61 @@
+# test_state_lines_parity.py run on the tree of commit 01de868 (before the line change), 2026-12-11T17:47:09Z
+FF.FFFF
+======================================================================
+FAIL: test_both_phones_use_the_dash_lines (__main__.StateLinesParityTest.test_both_phones_use_the_dash_lines) (state='SIREN', line='Siren detected.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 64, in test_both_phones_use_the_dash_lines
+    self.assertTrue(f'"{line}"' in ios, f"iOS Presenter.swift lacks the dash line for {state}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : iOS Presenter.swift lacks the dash line for SIREN
+
+======================================================================
+FAIL: test_both_phones_use_the_dash_lines (__main__.StateLinesParityTest.test_both_phones_use_the_dash_lines) (state='LISTENING', line='No siren warning.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 64, in test_both_phones_use_the_dash_lines
+    self.assertTrue(f'"{line}"' in ios, f"iOS Presenter.swift lacks the dash line for {state}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : iOS Presenter.swift lacks the dash line for LISTENING
+
+======================================================================
+FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.swift', old='Emergency vehicle near.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+    self.assertFalse(old in text, f"{path.name} still says {old!r}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : Presenter.swift still says 'Emergency vehicle near.'
+
+======================================================================
+FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.swift', old='No siren heard.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+    self.assertFalse(old in text, f"{path.name} still says {old!r}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : Presenter.swift still says 'No siren heard.'
+
+======================================================================
+FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.kt', old='Emergency vehicle near.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+    self.assertFalse(old in text, f"{path.name} still says {old!r}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : Presenter.kt still says 'Emergency vehicle near.'
+
+======================================================================
+FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.kt', old='No siren heard.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+    self.assertFalse(old in text, f"{path.name} still says {old!r}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : Presenter.kt still says 'No siren heard.'
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (failures=6)
+# exit 1
