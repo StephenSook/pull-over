@@ -3,7 +3,7 @@
   <head>
     <!-- include:head -->
     <title>How Pull Over works</title>
-    <meta name="description" content="How Pull Over hears a siren through loud music, in plain words, and where QNX 8.0 is used. Prototype, not for real-world use." />
+    <meta name="description" content="How Pull Over listens for a siren under the car's own music, what the bench tests showed, and where QNX 8.0 is used. Prototype, not for real-world use." />
   </head>
   <body data-page="how">
     <!-- include:curtain -->
@@ -31,8 +31,8 @@
             <li class="how__step">
               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
               <div>
-                <h3 class="display display--s">The car's own music comes out</h3>
-                <p>Pull Over knows what the stereo is playing. It takes that sound out of what the mic heard. A siren that is part of the song goes out with it.</p>
+                <h3 class="display display--s">The stereo's own sound is taken out</h3>
+                <p>Pull Over knows what the stereo is playing and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm in 20 runs with this filter on, and 10 in 5 runs with it off. A recorded siren under a song met the hit rule in 3 of 5 runs. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/evidence/prereg/README.md" rel="noopener">The counted runs</a></p>
               </div>
             </li>
             <li class="how__step">
