@@ -99,6 +99,7 @@ struct Listener {
   std::int64_t last_hint = 0;
   // counters (PREREG definitions: late = judged more than two block periods after its stamp)
   std::uint64_t blocks = 0, late = 0, dropped = 0, hints = 0, stale = 0;
+  std::int32_t ref_dead_pid = 0;  // the stereo writer procmgr reported dead
   std::int64_t stale_logged = 0;
 };
 Listener g;
@@ -199,7 +200,8 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   ensure_rings(now0);
   // The stereo is present only while its ring has a writer (po_shm_init clears the writer at
   // boot, so an empty or stale ring never counts).
-  const bool want_ref = g.refgate && g.ref != nullptr && g.ref->h.writer_pid.load(std::memory_order_relaxed) != 0;
+  const std::int32_t ref_writer = g.ref != nullptr ? g.ref->h.writer_pid.load(std::memory_order_relaxed) : 0;
+  const bool want_ref = g.refgate && ref_writer != 0 && ref_writer != g.ref_dead_pid;
   if (!g.gate || want_ref != g.gate_with_ref) {
     g.gate.emplace(want_ref);
     g.gate_with_ref = want_ref;
@@ -305,6 +307,17 @@ void recheck_pending_death() noexcept {
     g.log.info("death report for classifier pid=%d not confirmed (still running): its entry is kept", g.pending_dead);
     g.pending_dead = 0;
   }
+}
+
+// procmgr reports a death; if it is the stereo's (the reference ring's writer), the reference
+// is LOST at once, not when the next block shows it. A forged report can only make the
+// listener drop the reference, which fails toward the alert.
+void stereo_death_report(std::int32_t pid) noexcept {
+  if (pid <= 0 || !g.ref || g.ref->h.writer_pid.load(std::memory_order_relaxed) != pid) return;
+  g.ref_dead_pid = pid;
+  g.last.ref = po::core::RefStatus::LOST;
+  g.log.info("stereo (tunes) pid=%d died: reference LOST, detection continues on the raw microphone", pid);
+  publish(false, po::qnx::now_ns());
 }
 
 void on_tick() noexcept {
@@ -436,6 +449,7 @@ int main() {
           break;
         case proto::kPulseDeath:
           classifier_death_report(buf.pulse.value.sival_int);
+          stereo_death_report(buf.pulse.value.sival_int);
           break;
         case _PULSE_CODE_DISCONNECT:
           if (buf.pulse.scoid == g.ai_scoid) {
