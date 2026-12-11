@@ -1,0 +1,50 @@
+#include "qnx/qnx.hpp"
+
+#include <cerrno>
+#include <cstring>
+#include <sys/iofunc.h>
+#include <sys/procmgr.h>
+#include <unistd.h>
+
+namespace po::qnx {
+
+int drop_privileges(dispatch_t* dpp, const char* probe_path, Log& log) noexcept {
+  constexpr int kUser = 1000;
+  if (getuid() == 0) {
+    if (setgid(kUser) == -1 || setuid(kUser) == -1) {
+      log.error("drop: setgid/setuid(%d) failed errno=%d", kUser, errno);
+      return errno ? errno : EPERM;
+    }
+  }
+  // Deny and lock what a compromised process could use to widen its reach. Not "all":
+  // ConnectAttach, timers, events and public channels stay, because the warning path
+  // reconnects to a restarted peer after this point.
+  constexpr unsigned kDeny = PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK;
+  const int dr = procmgr_ability(
+      0, kDeny | PROCMGR_AID_PATHSPACE, kDeny | PROCMGR_AID_SETUID, kDeny | PROCMGR_AID_SETGID,
+      kDeny | PROCMGR_AID_SPAWN_SETUID, kDeny | PROCMGR_AID_SPAWN_SETGID, kDeny | PROCMGR_AID_SPAWN,
+      kDeny | PROCMGR_AID_FORK, kDeny | PROCMGR_AID_MEM_PHYS, kDeny | PROCMGR_AID_MEM_SPECIAL, kDeny | PROCMGR_AID_IO,
+      kDeny | PROCMGR_AID_INTERRUPT, kDeny | PROCMGR_AID_PRIORITY, kDeny | PROCMGR_AID_REBOOT,
+      kDeny | PROCMGR_AID_CHROOT, kDeny | PROCMGR_AID_CLOCKSET, kDeny | PROCMGR_AID_MOUNTIFS,
+      kDeny | PROCMGR_AID_XPROCESS_DEBUG, kDeny | PROCMGR_AID_XPROCESS_MEM_READ, kDeny | PROCMGR_AID_TRACE,
+      kDeny | PROCMGR_AID_CONFSET, kDeny | PROCMGR_AID_ABLE_CREATE, PROCMGR_AID_EOL);
+  // procmgr_ability can return EOK when it changed nothing (spike S0 surprise 5): check the effect.
+  static resmgr_connect_funcs_t cf;
+  static resmgr_io_funcs_t io;
+  static iofunc_attr_t attr;
+  iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &cf, _RESMGR_IO_NFUNCS, &io);
+  iofunc_attr_init(&attr, S_IFNAM | 0600, nullptr, nullptr);
+  resmgr_attr_t ra{};
+  const int id = resmgr_attach(dpp, &ra, probe_path, _FTYPE_ANY, 0, &cf, &io, &attr);
+  const int e = errno;
+  if (id != -1) {
+    resmgr_detach(dpp, id, 0);
+    log.error("drop: uid=%d procmgr_ability rc=%d but resmgr_attach %s still works", (int)getuid(), dr, probe_path);
+    return EACCES;
+  }
+  log.info("drop: uid=%d abilities locked; EPERM check resmgr_attach %s errno=%d(%s)", (int)getuid(), probe_path, e,
+           std::strerror(e));
+  return e == EPERM ? 0 : e;
+}
+
+} // namespace po::qnx

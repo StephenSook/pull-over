@@ -1,0 +1,264 @@
+// pullctl: the operator's command line for Pull Over on QNX.
+//
+//   pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix] [--loop]
+//       Plays a clip into the microphone (labelled REPLAY) and waits until the listener
+//       has judged its last block. Exit codes follow po_replay: 0 match, 1 differs or
+//       error, 2 INCONCLUSIVE/HELD/RESTARTING, 3 no audio or NO SOUND.
+//   pullctl source none|wav <clip>|tcp <host:port> [--mix] [--loop]
+//   pullctl status [--json]       exit 0 live judgment, 2 not judging, 3 NO SOUND, 4 no state
+//   pullctl watch <seconds>       print each state change; last line counts SIREN raises
+//   pullctl side left|right       a settings request; prints QNX's answer
+#include "common/proto.h"
+#include "common/statejson.h"
+#include "qnx/qnx.hpp"
+
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <devctl.h>
+#include <fcntl.h>
+#include <string_view>
+#include <unistd.h>
+
+namespace {
+
+namespace proto = po::proto;
+
+int usage() {
+  std::fprintf(stderr,
+               "usage: pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix] [--loop]\n"
+               "       pullctl source none|wav <clip>|tcp <host:port> [--mix] [--loop]\n"
+               "       pullctl status [--json] | watch <seconds> | side left|right\n");
+  return 1;
+}
+
+// Reads the state. Returns 0, or an errno value.
+int get_state(proto::StateView& v) {
+  const int fd = open("/dev/pullover", O_RDONLY);
+  if (fd == -1) return errno;
+  const int e = devctl(fd, DCMD_PO_GET, &v, sizeof v, nullptr);
+  close(fd);
+  return e;
+}
+
+int set_source(proto::MicSource& s) {
+  const int fd = open("/dev/mic", O_RDWR);
+  if (fd == -1) return errno;
+  const int e = devctl(fd, DCMD_MIC_SOURCE, &s, sizeof s, nullptr);
+  close(fd);
+  return e != EOK ? e : s.rc;
+}
+
+// Ages are printed only for the states where the age is the message (HELD, NO SOUND,
+// RESTARTING, STATE DOWN). During normal judging the age is a pipeline-latency figure, and
+// QNX licence 4.6(i) keeps those out of public logs.
+void print_view(const proto::StateView& v, const char* tag) {
+  const bool stale = v.state == proto::kHeld || v.state == proto::kNoSound || v.state == proto::kRestarting ||
+                     v.state == proto::kStateDown;
+  char age[64] = "";
+  if (stale) {
+    std::snprintf(age, sizeof age, " age_ms=%llu", static_cast<unsigned long long>(v.age_ms));
+  }
+  std::printf("%s state=%s block_state=%s%s mic_seq=%llu pattern=%s ref=%s ai=%s source=%s "
+              "listener=%d mic=%d pullover=%d classifier=%d tunes=%d\n",
+              tag, proto::pub_name(v.state), proto::pub_name(v.block_state), age,
+              static_cast<unsigned long long>(v.mic_seq),
+              proto::pattern_name(v.pattern), proto::ref_name(v.ref), proto::ai_name(v.ai),
+              proto::source_name(v.source), v.pid_listener, v.pid_mic, v.pid_pullover, v.pid_classifier, v.pid_tunes);
+}
+
+int status_code(unsigned state) {
+  switch (state) {
+    case proto::kListening:
+    case proto::kSiren:
+    case proto::kClearing:
+      return 0;
+    case proto::kNoSound:
+      return 3;
+    case proto::kStateDown:
+      return 4;
+    default:
+      return 2;  // INCONCLUSIVE, HELD, RESTARTING
+  }
+}
+
+int cmd_status(bool json) {
+  proto::StateView v{};
+  const int e = get_state(v);
+  if (e != EOK) {
+    std::printf("status state=STATE_DOWN error=%s\n", std::strerror(e));
+    return 4;
+  }
+  if (json) {
+    char buf[1024];
+    po::statejson::format(buf, sizeof buf, v, v.seq, "QNX");
+    std::printf("%s\n", buf);
+  } else {
+    print_view(v, "status");
+  }
+  return status_code(v.state);
+}
+
+bool parse_source_flags(int argc, char** argv, int from, proto::MicSource& s) {
+  for (int i = from; i < argc; ++i) {
+    const std::string_view a = argv[i];
+    if (a == "--mix") {
+      s.mix = 1;
+    } else if (a == "--loop") {
+      s.loop = 1;
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+int cmd_source(int argc, char** argv) {
+  if (argc < 3) return usage();
+  proto::MicSource s{};
+  const std::string_view kind = argv[2];
+  int flags_from = 3;
+  if (kind == "none") {
+    s.kind = proto::kMicNone;
+  } else if ((kind == "wav" || kind == "tcp") && argc >= 4) {
+    s.kind = kind == "wav" ? proto::kMicWav : proto::kMicTcp;
+    std::snprintf(s.path, sizeof s.path, "%s", argv[3]);
+    flags_from = 4;
+  } else {
+    return usage();
+  }
+  if (!parse_source_flags(argc, argv, flags_from, s)) return usage();
+  const int e = set_source(s);
+  std::printf("source kind=%.*s mix=%d loop=%d rc=%d first_seq=%llu blocks=%llu\n", static_cast<int>(kind.size()),
+              kind.data(), s.mix, s.loop, e, static_cast<unsigned long long>(s.first_seq),
+              static_cast<unsigned long long>(s.blocks));
+  return e == 0 ? 0 : 1;
+}
+
+int cmd_replay(int argc, char** argv) {
+  if (argc < 3) return usage();
+  enum { kNone, kSiren, kClear } expect = kNone;
+  proto::MicSource s{};
+  s.kind = proto::kMicWav;
+  std::snprintf(s.path, sizeof s.path, "%s", argv[2]);
+  for (int i = 3; i < argc; ++i) {
+    const std::string_view a = argv[i];
+    if (a == "--expect" && i + 1 < argc) {
+      const std::string_view x = argv[++i];
+      if (x == "SIREN") {
+        expect = kSiren;
+      } else if (x == "NONE" || x == "CLEAR") {
+        expect = kClear;  // NONE: no siren in this clip, so the final judgment must be clear
+      } else {
+        return usage();
+      }
+    } else if (a == "--mix") {
+      s.mix = 1;
+    } else {
+      return usage();
+    }
+  }
+  const int e = set_source(s);
+  if (e != 0) {
+    std::printf("replay %s: mic refused the clip rc=%d (%s)\n", s.path, e, std::strerror(e));
+    return 1;
+  }
+  const std::uint64_t last = s.first_seq + s.blocks - 1;
+  std::printf("replay %s source=REPLAY%s first_seq=%llu blocks=%llu\n", s.path, s.mix ? "+MIXED" : "",
+              static_cast<unsigned long long>(s.first_seq), static_cast<unsigned long long>(s.blocks));
+  const std::int64_t deadline = po::qnx::now_ns() + static_cast<std::int64_t>(s.blocks + 80) * po::core::kBlockPeriodNs;
+  proto::StateView v{};
+  unsigned shown = 0xff;
+  bool done = false;
+  while (po::qnx::now_ns() < deadline) {
+    const int ge = get_state(v);
+    if (ge != EOK) {
+      std::printf("replay: cannot read /dev/pullover (%s)\n", std::strerror(ge));
+      return 1;
+    }
+    if (v.mic_seq >= s.first_seq && v.block_state != shown) {
+      shown = v.block_state;
+      std::printf("event seq=%llu state=%s pattern=%s ref=%s source=%s\n", static_cast<unsigned long long>(v.mic_seq),
+                  proto::pub_name(v.block_state), proto::pattern_name(v.pattern), proto::ref_name(v.ref),
+                  proto::source_name(v.source));
+    }
+    if (v.mic_seq >= last) {
+      done = true;
+      break;
+    }
+    usleep(20'000);
+  }
+  if (!done) {
+    print_view(v, "replay timeout");
+    return 3;  // the listener never judged the clip's last block: no audio reached it
+  }
+  print_view(v, "replay final");
+  const unsigned st = v.block_state;
+  int rc;
+  if (st == proto::kNoSound) {
+    rc = 3;
+  } else if (st == proto::kInconclusive || st == proto::kHeld || st == proto::kRestarting) {
+    rc = 2;
+  } else if (expect == kNone) {
+    rc = 0;
+  } else {
+    const bool active = st == proto::kSiren || st == proto::kClearing;
+    rc = active == (expect == kSiren) ? 0 : 1;
+  }
+  std::printf("replay verdict expect=%s final=%s rc=%d\n", expect == kSiren ? "SIREN" : expect == kClear ? "NONE" : "-",
+              proto::pub_name(st), rc);
+  return rc;
+}
+
+int cmd_watch(int argc, char** argv) {
+  if (argc < 3) return usage();
+  const double seconds = std::atof(argv[2]);
+  const std::int64_t end = po::qnx::now_ns() + static_cast<std::int64_t>(seconds * 1e9);
+  unsigned prev = 0xff;
+  int raises = 0, samples = 0, failures = 0;
+  while (po::qnx::now_ns() < end) {
+    proto::StateView v{};
+    if (get_state(v) == EOK) {
+      ++samples;
+      if (v.state != prev) {
+        if (v.state == proto::kSiren && prev != proto::kClearing) ++raises;
+        print_view(v, "watch");
+        prev = v.state;
+      }
+    } else {
+      ++failures;
+    }
+    usleep(50'000);
+  }
+  std::printf("watch done samples=%d read_failures=%d siren_raises=%d\n", samples, failures, raises);
+  return 0;
+}
+
+int cmd_side(int argc, char** argv) {
+  if (argc < 3) return usage();
+  const std::string_view side = argv[2];
+  if (side != "left" && side != "right") return usage();
+  proto::SideRequest r{};
+  r.side = side == "left" ? 1 : 0;
+  const int fd = open("/dev/pullover", O_RDONLY);
+  if (fd == -1) return 4;
+  const int e = devctl(fd, DCMD_PO_SIDE, &r, sizeof r, nullptr);
+  close(fd);
+  std::printf("side request=%.*s rc=%d accepted=%d reason=%s\n", static_cast<int>(side.size()), side.data(), e,
+              r.accepted, r.reason);
+  return e == EOK && r.accepted ? 0 : 1;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+  if (argc < 2) return usage();
+  const std::string_view cmd = argv[1];
+  if (cmd == "replay") return cmd_replay(argc, argv);
+  if (cmd == "source") return cmd_source(argc, argv);
+  if (cmd == "status") return cmd_status(argc > 2 && std::string_view(argv[2]) == "--json");
+  if (cmd == "watch") return cmd_watch(argc, argv);
+  if (cmd == "side") return cmd_side(argc, argv);
+  return usage();
+}

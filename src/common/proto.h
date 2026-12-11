@@ -1,0 +1,209 @@
+// Wire formats shared by the Pull Over QNX processes: shared-memory rings, pulse codes,
+// messages and devctl commands. QNX only; the portable core never includes this file.
+#pragma once
+
+#include "core/audio.hpp"
+
+#include <atomic>
+#include <cstdint>
+#include <cstring>
+#include <devctl.h>
+#include <sys/iomsg.h>
+#include <sys/neutrino.h>
+
+namespace po::proto {
+
+// ---- Shared-memory block rings (/dev/shmem) --------------------------------------------
+// One writer, any number of readers. Each slot is a seqlock: the writer stores an odd
+// version, copies the block, then stores the even version 2 * seq + 2. A reader accepts a
+// copy only if the version was that even value both before and after the copy.
+inline constexpr char kMicRing[] = "/po_mic";  // written by mic, read by listener and classifier
+inline constexpr char kRefRing[] = "/po_ref";  // written by tunes: what the stereo is playing
+inline constexpr std::uint32_t kRingMagic = 0x504f5247;  // "PORG"
+inline constexpr std::uint32_t kRingVersion = 1;
+inline constexpr std::size_t kRingSlots = 64;  // about 4 s of 64 ms blocks
+
+enum Source : std::uint32_t { kSrcNone = 0, kSrcLive = 1, kSrcReplay = 2, kSrcMixed = 3 };
+inline const char* source_name(std::uint32_t s) noexcept {
+  return s == kSrcReplay ? "REPLAY" : s == kSrcMixed ? "MIXED" : "LIVE";
+}
+
+struct RingHeader {
+  std::uint32_t magic;
+  std::uint32_t version;
+  std::atomic<std::uint64_t> next;        // next sequence number the writer will use
+  std::atomic<std::int32_t> writer_pid;   // so a restart shows as a new pid
+  std::atomic<std::uint32_t> source;      // Source of the newest block
+  std::atomic<std::uint64_t> underruns;   // ticks with no input block (mic) or nothing to play (tunes)
+  std::atomic<std::uint64_t> replay_end;  // mic: last seq of the current replay clip, 0 if none
+};
+
+struct alignas(64) RingSlot {
+  std::atomic<std::uint64_t> ver;
+  std::uint32_t epoch;  // changes when the writer switches source: a new audio stream starts
+  std::uint32_t source; // Source of this block
+  core::Block block;
+};
+
+struct Ring {
+  RingHeader h;
+  RingSlot slot[kRingSlots];
+};
+
+inline void ring_write(Ring& r, const core::Block& b, std::uint32_t epoch = 0, std::uint32_t source = 0) noexcept {
+  RingSlot& s = r.slot[b.seq % kRingSlots];
+  s.ver.store(2 * b.seq + 1, std::memory_order_relaxed);
+  std::atomic_thread_fence(std::memory_order_release);
+  s.epoch = epoch;
+  s.source = source;
+  std::memcpy(&s.block, &b, sizeof b);
+  s.ver.store(2 * b.seq + 2, std::memory_order_release);
+  r.h.next.store(b.seq + 1, std::memory_order_release);
+}
+
+// Copies block `seq` into `out`. False if it is not written yet, was overwritten, or was torn.
+inline bool ring_read(const Ring& r, std::uint64_t seq, core::Block& out, std::uint32_t* epoch = nullptr,
+                      std::uint32_t* source = nullptr) noexcept {
+  const RingSlot& s = r.slot[seq % kRingSlots];
+  const std::uint64_t want = 2 * seq + 2;
+  if (s.ver.load(std::memory_order_acquire) != want) return false;
+  if (epoch) *epoch = s.epoch;
+  if (source) *source = s.source;
+  std::memcpy(&out, &s.block, sizeof out);
+  std::atomic_thread_fence(std::memory_order_acquire);
+  return s.ver.load(std::memory_order_relaxed) == want && out.seq == seq;
+}
+
+// ---- Names, pulse codes and messages -----------------------------------------------------
+inline constexpr char kListenerName[] = "po_listener";  // name_attach by listener
+inline constexpr char kTunesName[] = "po_tunes";        // name_attach by tunes
+
+// Where to reach the listener and the stereo. Senders on the warning path ConnectAttach to
+// the pid and chid published here instead of name_open: ConnectAttach sends no message, so a
+// stopped receiver can never block the sender.
+inline constexpr char kDir[] = "/po_dir";
+inline constexpr std::uint32_t kDirMagic = 0x504f4452;  // "PODR"
+struct DirEntry {
+  std::atomic<std::int32_t> pid;
+  std::atomic<std::int32_t> chid;
+};
+struct Dir {
+  std::uint32_t magic;
+  DirEntry listener;
+  DirEntry tunes;
+};
+
+inline constexpr int kPulseBlock = _PULSE_CODE_MINAVAIL + 1;  // mic -> listener: a block is in the ring
+inline constexpr int kPulseTick = _PULSE_CODE_MINAVAIL + 2;   // a process's own 64 ms timer
+inline constexpr int kPulseDuck = _PULSE_CODE_MINAVAIL + 3;   // listener -> tunes: value 1 duck, 0 restore
+inline constexpr int kPulseDeath = _PULSE_CODE_MINAVAIL + 4;  // procmgr: a process died (value = pid)
+
+inline constexpr std::uint16_t kMsgHello = _IO_MAX + 0x10;  // classifier -> listener: I am running
+inline constexpr std::uint16_t kMsgHint = _IO_MAX + 0x11;   // classifier -> listener: window verdict
+
+struct HintMsg {
+  std::uint16_t type;     // kMsgHint or kMsgHello
+  std::uint16_t siren;    // 1 when the window margin is above the model threshold
+  std::int32_t margin;    // logit[1] - logit[0]
+  std::uint64_t mic_seq;  // newest mic block inside the judged window
+};
+
+// ---- /dev/pullover ---------------------------------------------------------------------
+inline constexpr std::uint32_t kStateMagic = 0x504f5354;  // "POST"
+inline constexpr std::uint32_t kStateVersion = 1;
+
+// Published states. The first six match core::AlertState in order.
+enum Pub : std::uint8_t {
+  kInconclusive = 0, kListening, kSiren, kClearing, kNoSound, kHeld, kRestarting, kStateDown
+};
+inline const char* pub_name(unsigned s) noexcept {
+  static const char* const k[] = {"INCONCLUSIVE", "LISTENING", "SIREN", "CLEARING",
+                                  "NO_SOUND", "HELD", "RESTARTING", "STATE_DOWN"};
+  return s < 8 ? k[s] : "STATE_DOWN";
+}
+enum Ai : std::uint8_t { kAiOn = 0, kAiOff = 1, kAiOffline = 2 };
+inline const char* ai_name(unsigned a) noexcept { return a == kAiOn ? "ON" : a == kAiOff ? "OFF" : "OFFLINE"; }
+inline const char* pattern_name(unsigned p) noexcept {
+  static const char* const k[] = {"none", "wail", "yelp", "hilo"};
+  return p < 4 ? k[p] : "none";
+}
+inline const char* ref_name(unsigned r) noexcept { return r == 0 ? "OK" : r == 1 ? "LOST" : "NONE"; }
+
+// listener -> pullover, once per judged block and once per timeout tick.
+struct StateUpdate {
+  std::uint32_t magic;
+  std::uint32_t version;
+  std::uint8_t state;    // core::AlertState
+  std::uint8_t pattern;  // core::Pattern
+  std::uint8_t ref;      // core::RefStatus
+  std::uint8_t ai;       // Ai
+  std::uint8_t source;   // Source
+  std::uint8_t refgate;  // 1 when the residual gate is on
+  std::uint8_t from_block;  // 1: judged a new block; 0: a timer check with no new block
+  std::uint8_t pad;
+  std::uint64_t mic_seq;        // newest block judged
+  std::int64_t last_block_ns;   // its stamp (CLOCK_MONOTONIC)
+  std::uint64_t age_ms;         // core's age at that judgment
+  std::int32_t mic_pid;
+  std::int32_t classifier_pid;  // 0 when no classifier is connected
+  std::int32_t tunes_pid;       // 0 when no stereo reference ring
+  std::int32_t pad2;
+  std::uint64_t blocks;   // blocks judged since start
+  std::uint64_t late;     // PREREG late blocks (judged > 2 block periods after the stamp)
+  std::uint64_t dropped;  // PREREG dropped blocks (gaps in the sequence)
+  std::uint64_t hints;    // classifier hints accepted
+  float score;
+  float pad3;
+};
+
+// pullover -> readers (devctl), the same facts the JSON from read() carries.
+struct StateView {
+  std::uint32_t magic;
+  std::uint32_t version;
+  std::uint64_t seq;       // publication counter, per boot_id
+  char boot_id[12];
+  std::uint8_t state;      // Pub
+  std::uint8_t pattern, ref, ai, source, side;  // side: 0 right, 1 left
+  std::uint8_t block_state;  // the state judged on block mic_seq (pullctl replay verdicts use this)
+  std::uint8_t refgate;
+  std::uint64_t since_ms;
+  std::uint64_t age_ms;
+  std::uint64_t mic_seq;
+  std::int32_t pid_mic, pid_listener, pid_pullover, pid_classifier, pid_tunes, pad2;
+  std::uint64_t blocks, late, dropped, hints;
+};
+
+struct SideRequest {  // bridge -> pullover: a request, never a command
+  std::uint8_t side;  // in: 0 right, 1 left
+  std::uint8_t accepted;  // out
+  char reason[62];        // out
+};
+
+#define DCMD_PO_UPDATE __DIOT(_DCMD_MISC, 0x60, po::proto::StateUpdate)
+#define DCMD_PO_GET __DIOF(_DCMD_MISC, 0x61, po::proto::StateView)
+#define DCMD_PO_SIDE __DIOTF(_DCMD_MISC, 0x62, po::proto::SideRequest)
+
+// ---- /dev/mic --------------------------------------------------------------------------
+enum MicKind : std::uint8_t { kMicNone = 0, kMicWav = 1, kMicTcp = 2 };
+
+struct MicSource {     // pullctl -> mic
+  std::uint8_t kind;   // MicKind
+  std::uint8_t mix;    // 1: add the stereo reference into the feed (labelled MIXED)
+  std::uint8_t loop;   // 1: repeat the clip until the source changes
+  std::uint8_t pad;
+  std::int32_t rc;     // out: 0 or an errno value
+  std::uint64_t first_seq;  // out: seq of the clip's first block
+  std::uint64_t blocks;     // out: clip length in blocks
+  char path[192];
+};
+
+struct MicStatus {
+  std::uint8_t kind, mix, pad[2];
+  std::int32_t pid;
+  std::uint64_t next_seq, underruns, replay_end, net_bytes;
+};
+
+#define DCMD_MIC_SOURCE __DIOTF(_DCMD_MISC, 0x70, po::proto::MicSource)
+#define DCMD_MIC_STATUS __DIOF(_DCMD_MISC, 0x71, po::proto::MicStatus)
+
+} // namespace po::proto

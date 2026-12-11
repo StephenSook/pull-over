@@ -1,0 +1,392 @@
+// mic (priority 61): turns the incoming audio into 64 ms blocks on a fixed timer.
+//
+// Every 64 ms a timer pulse wakes the main thread. It takes 1,024 samples from the current
+// source, stamps the block with its nominal time, writes it into the /po_mic shared-memory
+// ring and sends the listener one pulse. No message to a lower-priority process is ever
+// sent from here, so nothing below the warning path can hold it.
+//
+// Sources, chosen through devctl on /dev/mic (pullctl source ...):
+//   none   no blocks; the listener sees the gap and says NO SOUND
+//   wav    a replayed clip, labelled REPLAY (optionally looped)
+//   tcp    PCM streamed over io-sock from the Mac (host/stream.py), labelled LIVE.
+//          This is the S1 fail path: no QNX audio driver for the virtual sound card.
+//   --mix  adds what the stereo (tunes) played, read back from /po_ref with a fixed
+//          acoustic delay, labelled MIXED. Stands in for the cabin path speaker -> mic.
+#include "common/priorities.h"
+#include "common/proto.h"
+#include "common/refwin.h"
+#include "common/wav.h"
+#include "qnx/qnx.hpp"
+
+#include <algorithm>
+#include <arpa/inet.h>
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <netinet/in.h>
+#include <string>
+#include <sys/iofunc.h>
+#include <sys/dispatch.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <vector>
+
+namespace {
+
+using po::core::Block;
+using po::core::kBlockPeriodNs;
+using po::core::kBlockSamples;
+namespace proto = po::proto;
+
+// The stereo is heard 128 ms (two blocks of output buffering) plus 5 ms (about 1.7 m of
+// air) after tunes wrote it. The listener reads the reference 128 ms back and lets the
+// NLMS filter find the remaining 5 ms.
+constexpr std::int64_t kMixDelayNs = 2 * kBlockPeriodNs + 5'000'000;
+constexpr std::size_t kJitterCap = 16000;     // 1 s of network audio
+constexpr std::size_t kJitterPrefill = 2048;  // two blocks before the first live block
+
+struct Net {
+  po::qnx::PiMutex mu;
+  std::int16_t buf[kJitterCap];
+  std::size_t head = 0, size = 0;
+  bool primed = false;
+  char want[64] = {};      // host:port, empty for none
+  std::uint32_t gen = 0;   // bumps when `want` changes
+  std::uint64_t bytes = 0;
+  std::uint32_t src = proto::kSrcLive;
+};
+Net g_net;
+
+struct Mic {
+  po::qnx::Log log;
+  proto::Ring* ring = nullptr;
+  const proto::Ring* ref = nullptr;
+  proto::Dir* dir = nullptr;  // read-only view
+  std::uint8_t kind = proto::kMicNone;
+  bool mix = false;
+  bool loop = false;
+  std::uint32_t epoch = 1;
+  std::vector<std::int16_t> clip;
+  std::size_t pos = 0;
+  std::int64_t t0 = 0;
+  std::uint64_t done = 0;  // ticks produced since t0
+  int lcoid = -1, lpid = 0, lchid = 0;
+  int prio = 0;
+};
+Mic g;
+
+resmgr_connect_funcs_t g_connect;
+resmgr_io_funcs_t g_io;
+iofunc_attr_t g_attr;
+
+void notify_listener(std::uint64_t seq) noexcept {
+  if (!g.dir) {
+    int e = 0;
+    g.dir = const_cast<proto::Dir*>(po::qnx::open_dir(false, e));
+    if (!g.dir) return;
+  }
+  const int pid = g.dir->listener.pid.load(std::memory_order_acquire);
+  const int chid = g.dir->listener.chid.load(std::memory_order_acquire);
+  if (pid <= 0) return;
+  if (g.lcoid != -1 && (pid != g.lpid || chid != g.lchid)) {
+    ConnectDetach(g.lcoid);
+    g.lcoid = -1;
+  }
+  if (g.lcoid == -1) {
+    // ConnectAttach sends no message, so a stopped listener cannot block us here.
+    g.lcoid = ConnectAttach(0, pid, chid, _NTO_SIDE_CHANNEL, 0);
+    if (g.lcoid == -1) return;
+    g.lpid = pid;
+    g.lchid = chid;
+    g.log.info("connected to listener pid=%d chid=%d", pid, chid);
+  }
+  if (MsgSendPulse(g.lcoid, g.prio, proto::kPulseBlock, static_cast<int>(seq)) == -1) {
+    ConnectDetach(g.lcoid);
+    g.lcoid = -1;
+  }
+}
+
+void set_kind(std::uint8_t kind) noexcept {
+  g.kind = kind;
+  ++g.epoch;  // a new audio stream: the listener restarts its detectors on this
+}
+
+bool take_net(Block& b, std::uint32_t& source) noexcept {
+  g_net.mu.lock();
+  source = g_net.src;  // LIVE for the Mac microphone, REPLAY for a streamed WAV
+  if (!g_net.primed && g_net.size >= kJitterPrefill) g_net.primed = true;
+  const bool ok = g_net.primed && g_net.size >= kBlockSamples;
+  if (ok) {
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      b.samples[i] = g_net.buf[(g_net.head + i) % kJitterCap];
+    }
+    g_net.head = (g_net.head + kBlockSamples) % kJitterCap;
+    g_net.size -= kBlockSamples;
+  } else if (g_net.primed && g_net.size == 0) {
+    g_net.primed = false;  // ran dry: refill before resuming, so blocks stay whole
+  }
+  g_net.mu.unlock();
+  return ok;
+}
+
+void produce(std::int64_t stamp) noexcept {
+  Block b{};
+  bool have = false;
+  std::uint32_t source = proto::kSrcNone;
+  if (g.kind == proto::kMicWav && !g.clip.empty()) {
+    const std::size_t n = std::min(kBlockSamples, g.clip.size() - g.pos);
+    std::memcpy(b.samples, g.clip.data() + g.pos, n * sizeof(std::int16_t));
+    g.pos += n;
+    if (g.pos >= g.clip.size()) {
+      if (g.loop) {
+        g.pos = 0;
+      } else {
+        g.kind = proto::kMicNone;  // clip over; same epoch so the tail is judged as one stream
+      }
+    }
+    have = true;
+    source = proto::kSrcReplay;
+  } else if (g.kind == proto::kMicTcp) {
+    have = take_net(b, source);
+  }
+  if (g.mix) {
+    if (!g.ref) {
+      int e = 0;
+      g.ref = po::qnx::open_ring(proto::kRefRing, e);
+    }
+    std::int16_t r[kBlockSamples];
+    if (g.ref && po::refwin::window(*g.ref, stamp - kMixDelayNs, r)) {
+      for (std::size_t i = 0; i < kBlockSamples; ++i) {
+        const int v = b.samples[i] + r[i];
+        b.samples[i] = static_cast<std::int16_t>(std::clamp(v, -32768, 32767));
+      }
+      if (have) {
+        source = proto::kSrcMixed;
+      } else {
+        have = true;
+        source = proto::kSrcMixed;
+      }
+    }
+  }
+  if (!have) {
+    g.ring->h.underruns.fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  b.seq = g.ring->h.next.load(std::memory_order_relaxed);
+  b.stamp_ns = stamp;
+  po::proto::ring_write(*g.ring, b, g.epoch, source);
+  g.ring->h.source.store(source, std::memory_order_relaxed);
+  notify_listener(b.seq);
+}
+
+int on_tick(message_context_t*, int, unsigned, void*) {
+  const std::int64_t now = po::qnx::now_ns();
+  const std::uint64_t due = static_cast<std::uint64_t>((now - g.t0) / kBlockPeriodNs);
+  if (due > g.done + 4) {
+    // More than four blocks behind (the process was stopped or starved): do not burst
+    // stale audio. Skip to now; the listener sees a time gap.
+    g.log.error("mic behind by %llu blocks; skipping ahead", static_cast<unsigned long long>(due - g.done));
+    g.done = due - 1;
+  }
+  while (g.done < due) {
+    ++g.done;
+    produce(g.t0 + static_cast<std::int64_t>(g.done) * kBlockPeriodNs);
+  }
+  return 0;
+}
+
+void* net_main(void*) {
+  std::uint32_t seen = ~0u;
+  int fd = -1;
+  for (;;) {
+    g_net.mu.lock();
+    const std::uint32_t gen = g_net.gen;
+    char want[64];
+    std::memcpy(want, g_net.want, sizeof want);
+    g_net.mu.unlock();
+    if (gen != seen && fd != -1) {
+      close(fd);
+      fd = -1;
+    }
+    seen = gen;
+    if (want[0] == '\0') {
+      usleep(100'000);
+      continue;
+    }
+    if (fd == -1) {
+      char host[64];
+      std::snprintf(host, sizeof host, "%s", want);
+      char* colon = std::strrchr(host, ':');
+      if (!colon) {
+        usleep(500'000);
+        continue;
+      }
+      *colon = '\0';
+      sockaddr_in sa{};
+      sa.sin_family = AF_INET;
+      sa.sin_port = htons(static_cast<std::uint16_t>(std::atoi(colon + 1)));
+      inet_pton(AF_INET, host, &sa.sin_addr);
+      fd = socket(AF_INET, SOCK_STREAM, 0);
+      unsigned char hello[9];
+      if (fd == -1 || connect(fd, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == -1 ||
+          recv(fd, hello, sizeof hello, MSG_WAITALL) != static_cast<ssize_t>(sizeof hello) ||
+          std::memcmp(hello, "POPCM001", 8) != 0) {
+        g.log.error("tcp source %s: connect or header failed errno=%d", want, errno);
+        if (fd != -1) close(fd);
+        fd = -1;
+        usleep(500'000);
+        continue;
+      }
+      g_net.mu.lock();
+      g_net.src = hello[8] == proto::kSrcReplay ? proto::kSrcReplay : proto::kSrcLive;
+      g_net.head = g_net.size = 0;
+      g_net.primed = false;
+      g_net.mu.unlock();
+      g.log.info("tcp source %s connected (%s)", want, proto::source_name(g_net.src));
+    }
+    std::int16_t chunk[512];
+    const ssize_t n = recv(fd, chunk, sizeof chunk, 0);
+    if (n <= 0) {
+      g.log.info("tcp source closed n=%d errno=%d", static_cast<int>(n), errno);
+      close(fd);
+      fd = -1;
+      usleep(200'000);
+      continue;
+    }
+    const std::size_t count = static_cast<std::size_t>(n) / 2;  // a split sample is rare; drop it
+    g_net.mu.lock();
+    for (std::size_t i = 0; i < count; ++i) {
+      if (g_net.size == kJitterCap) {  // overflow: drop the oldest sample
+        g_net.head = (g_net.head + 1) % kJitterCap;
+        --g_net.size;
+      }
+      g_net.buf[(g_net.head + g_net.size) % kJitterCap] = chunk[i];
+      ++g_net.size;
+    }
+    g_net.bytes += static_cast<std::uint64_t>(n);
+    g_net.mu.unlock();
+  }
+  return nullptr;
+}
+
+int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
+  int status = iofunc_devctl_default(ctp, msg, ocb);
+  if (status != _RESMGR_DEFAULT) return status;
+  void* data = _DEVCTL_DATA(msg->i);
+  const unsigned dcmd = static_cast<unsigned>(msg->i.dcmd);
+  std::size_t out = 0;
+  if (dcmd == static_cast<unsigned>(DCMD_MIC_SOURCE)) {
+    if (!(ocb->ioflag & _IO_FLAG_WR)) return EPERM;
+    if (msg->i.nbytes < sizeof(proto::MicSource)) return EINVAL;
+    proto::MicSource s;
+    std::memcpy(&s, data, sizeof s);
+    s.path[sizeof s.path - 1] = '\0';
+    s.rc = 0;
+    s.first_seq = s.blocks = 0;
+    g.mix = s.mix != 0;
+    g.loop = s.loop != 0;
+    g_net.mu.lock();
+    g_net.want[0] = '\0';
+    ++g_net.gen;
+    g_net.mu.unlock();
+    if (s.kind == proto::kMicWav) {
+      std::vector<std::int16_t> clip;
+      if (const char* err = po::wav::load(s.path, clip)) {
+        g.log.error("source wav %s: %s", s.path, err);
+        s.rc = ENOENT;
+      } else {
+        g.clip.swap(clip);
+        g.pos = 0;
+        set_kind(proto::kMicWav);
+        s.first_seq = g.ring->h.next.load();
+        s.blocks = (g.clip.size() + kBlockSamples - 1) / kBlockSamples;
+        g.ring->h.replay_end.store(s.first_seq + s.blocks - 1);
+        // Start the clip on the next tick boundary, not mid-way through a late one.
+        g.done = static_cast<std::uint64_t>((po::qnx::now_ns() - g.t0) / kBlockPeriodNs);
+      }
+    } else if (s.kind == proto::kMicTcp) {
+      g_net.mu.lock();
+      std::snprintf(g_net.want, sizeof g_net.want, "%.63s", s.path);
+      ++g_net.gen;
+      g_net.mu.unlock();
+      set_kind(proto::kMicTcp);
+    } else {
+      set_kind(proto::kMicNone);
+    }
+    g.log.info("source kind=%u mix=%d loop=%d path=%s rc=%d first_seq=%llu blocks=%llu", s.kind, g.mix, g.loop,
+               s.path, s.rc, static_cast<unsigned long long>(s.first_seq), static_cast<unsigned long long>(s.blocks));
+    std::memcpy(data, &s, sizeof s);
+    out = sizeof s;
+  } else if (dcmd == static_cast<unsigned>(DCMD_MIC_STATUS)) {
+    proto::MicStatus st{};
+    st.kind = g.kind;
+    st.mix = g.mix;
+    st.pid = getpid();
+    st.next_seq = g.ring->h.next.load();
+    st.underruns = g.ring->h.underruns.load();
+    st.replay_end = g.ring->h.replay_end.load();
+    g_net.mu.lock();
+    st.net_bytes = g_net.bytes;
+    g_net.mu.unlock();
+    std::memcpy(data, &st, sizeof st);
+    out = sizeof st;
+  } else {
+    return ENOSYS;
+  }
+  std::memset(&msg->o, 0, sizeof msg->o);
+  msg->o.nbytes = out;
+  return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + out);
+}
+
+} // namespace
+
+int main() {
+  g.prio = po::prio::pick(po::prio::kMic);
+  const int pe = po::qnx::set_fifo(g.prio);
+  g.log.init("mic");
+  int err = 0;
+  g.ring = po::qnx::create_ring(proto::kMicRing, err);
+  if (!g.ring) {
+    g.log.error("create_ring %s errno=%d", proto::kMicRing, err);
+    return 1;
+  }
+  g.ring->h.writer_pid.store(getpid());
+  dispatch_t* dpp = dispatch_create();
+  resmgr_attr_t ra{};
+  ra.nparts_max = 1;
+  ra.msg_max_size = 2048;
+  iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &g_connect, _RESMGR_IO_NFUNCS, &g_io);
+  g_io.devctl = io_devctl;
+  iofunc_attr_init(&g_attr, S_IFNAM | 0644, nullptr, nullptr);
+  g_attr.uid = 1000;
+  g_attr.gid = 1000;
+  if (!dpp || resmgr_attach(dpp, &ra, "/dev/mic", _FTYPE_ANY, 0, &g_connect, &g_io, &g_attr) == -1) {
+    g.log.error("resmgr_attach /dev/mic errno=%d (needs root at start)", errno);
+    return 1;
+  }
+  if (pulse_attach(dpp, 0, proto::kPulseTick, on_tick, nullptr) == -1) {
+    g.log.error("pulse_attach errno=%d", errno);
+    return 1;
+  }
+  const int self = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
+  pthread_t net;
+  const int te = po::qnx::start_thread(net, po::prio::pick(po::prio::kMicNet), net_main, nullptr);
+  const int dr = po::qnx::drop_privileges(dpp, "/dev/mic_probe", g.log);
+  g.log.info("mic pid=%d prio=%d set_fifo=%d uid=%d drop=%d net_thread=%d next_seq=%llu", getpid(), g.prio, pe,
+             getuid(), dr, te, static_cast<unsigned long long>(g.ring->h.next.load()));
+  if (dr != 0) return 1;
+  g.t0 = po::qnx::now_ns();
+  po::qnx::PulseTimer timer;
+  const int ae = timer.arm(self, proto::kPulseTick, g.prio, kBlockPeriodNs);
+  if (ae != 0) {
+    g.log.error("timer arm errno=%d", ae);
+    return 1;
+  }
+  dispatch_context_t* ctp = dispatch_context_alloc(dpp);
+  for (;;) {
+    ctp = dispatch_block(ctp);
+    if (!ctp) break;
+    dispatch_handler(ctp);
+  }
+  return 1;
+}

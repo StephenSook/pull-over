@@ -1,0 +1,256 @@
+// listener (priority 60): decides the warning from every 64 ms block.
+//
+// Its channel is created with _NTO_CHF_FIXED_PRIORITY, so a message or pulse from a
+// low-priority sender (the classifier at 20) is handled at the listener's own 60 and can
+// never drag the decision down to the sender's level (docs/PRIORITIES.md). The channel
+// also has _NTO_CHF_DISCONNECT (we learn when the classifier goes away: AI OFFLINE) and
+// _NTO_CHF_UNBLOCK (a client that wants to give up is never held).
+//
+// Per block: the merged core runs the siren detector on the raw microphone and, when the
+// stereo's reference ring is present, on the NLMS residual (the music's own sound removed).
+// Then core::step() moves the alert state, and the result goes to pullover.
+//
+// REFGATE=0 turns the residual gate off (detection on the raw microphone only).
+#include "common/priorities.h"
+#include "common/proto.h"
+#include "common/refwin.h"
+#include "core/nlms.hpp"
+#include "core/state.hpp"
+#include "qnx/qnx.hpp"
+
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <devctl.h>
+#include <fcntl.h>
+#include <optional>
+#include <sys/neutrino.h>
+#include <unistd.h>
+
+namespace {
+
+using po::core::Block;
+using po::core::kBlockPeriodNs;
+namespace proto = po::proto;
+
+// The listener reads the stereo's output 128 ms back (its output buffering); the NLMS
+// filter (16 ms of taps) finds the remaining acoustic delay.
+constexpr std::int64_t kRefDelayNs = 2 * kBlockPeriodNs;
+constexpr std::int64_t kHintHoldNs = 1'100'000'000;  // a hint covers about two classifier windows
+constexpr std::int64_t kHintMinGapNs = 250'000'000;  // rate cap: at most four hints a second
+constexpr std::int64_t kLateNs = 2 * kBlockPeriodNs;
+
+struct Listener {
+  po::qnx::Log log;
+  po::qnx::Channel ch;
+  const proto::Ring* mic = nullptr;
+  const proto::Ring* ref = nullptr;
+  std::int64_t next_ref_try = 0;
+  bool refgate = true;
+  bool ai_enabled = true;
+  std::optional<po::core::ResidualGate> gate;
+  bool gate_with_ref = false;
+  po::core::AlertMemory alert;
+  std::uint64_t last_seq = 0;
+  std::uint32_t epoch = 0;
+  std::uint32_t source = proto::kSrcNone;
+  po::core::GateResult last;
+  std::int64_t last_block_ns = 0;
+  int pullover_fd = -1;
+  // classifier
+  int ai_scoid = -1;
+  int ai_pid = 0;
+  bool ai_seen = false;
+  std::int64_t hint_until = 0;
+  std::int64_t last_hint = 0;
+  // counters (PREREG definitions: late = judged more than two block periods after its stamp)
+  std::uint64_t blocks = 0, late = 0, dropped = 0, hints = 0;
+};
+Listener g;
+
+void publish(bool from_block, std::int64_t now) noexcept {
+  (void)now;
+  if (g.pullover_fd == -1) {
+    g.pullover_fd = open("/dev/pullover", O_WRONLY);
+    if (g.pullover_fd == -1) return;
+    g.log.info("connected to /dev/pullover");
+  }
+  proto::StateUpdate u{};
+  u.magic = proto::kStateMagic;
+  u.version = proto::kStateVersion;
+  u.state = static_cast<std::uint8_t>(g.alert.state);
+  u.pattern = static_cast<std::uint8_t>(g.last.features.pattern);
+  u.ref = static_cast<std::uint8_t>(g.last.ref);
+  u.ai = !g.ai_enabled ? proto::kAiOff : g.ai_scoid != -1 ? proto::kAiOn : proto::kAiOffline;
+  u.source = static_cast<std::uint8_t>(g.source);
+  u.refgate = g.refgate;
+  u.from_block = from_block;
+  u.mic_seq = g.last_seq;
+  u.last_block_ns = g.last_block_ns;
+  u.age_ms = g.alert.age_ms;
+  u.mic_pid = g.mic ? g.mic->h.writer_pid.load(std::memory_order_relaxed) : 0;
+  u.classifier_pid = g.ai_scoid != -1 ? g.ai_pid : 0;
+  u.tunes_pid = g.ref && g.last.ref == po::core::RefStatus::OK ? g.ref->h.writer_pid.load(std::memory_order_relaxed) : 0;
+  u.blocks = g.blocks;
+  u.late = g.late;
+  u.dropped = g.dropped;
+  u.hints = g.hints;
+  u.score = static_cast<float>(g.last.features.score);
+  const int e = devctl(g.pullover_fd, DCMD_PO_UPDATE, &u, sizeof u, nullptr);
+  if (e != EOK) {
+    g.log.error("update to pullover failed rc=%d", e);
+    close(g.pullover_fd);
+    g.pullover_fd = -1;
+  }
+}
+
+void ensure_rings(std::int64_t now) noexcept {
+  int e = 0;
+  if (!g.mic) g.mic = po::qnx::open_ring(proto::kMicRing, e);
+  if (!g.ref && now >= g.next_ref_try) {
+    g.ref = po::qnx::open_ring(proto::kRefRing, e);
+    g.next_ref_try = now + 1'000'000'000;
+    if (g.ref) g.log.info("stereo reference ring found (tunes pid=%d)", g.ref->h.writer_pid.load());
+  }
+}
+
+void judge(const Block& b, std::uint32_t source) noexcept {
+  const std::int64_t now0 = po::qnx::now_ns();
+  ensure_rings(now0);
+  const bool want_ref = g.refgate && g.ref != nullptr;
+  if (!g.gate || want_ref != g.gate_with_ref) {
+    g.gate.emplace(want_ref);
+    g.gate_with_ref = want_ref;
+  }
+  static Block ref;  // static: keeps the 2 KiB block off the stack and out of the heap
+  const Block* pref = nullptr;
+  if (want_ref && po::refwin::window(*g.ref, b.stamp_ns - kRefDelayNs, ref.samples)) {
+    ref.seq = b.seq;
+    ref.stamp_ns = b.stamp_ns;
+    pref = &ref;
+  }
+  g.last = g.gate->process(b, pref);
+  const std::int64_t now = po::qnx::now_ns();
+  const bool hint = g.ai_enabled && g.hint_until > now;
+  const auto prior = g.alert.state;
+  g.alert = po::core::step(g.alert, &b, now, {g.last.features.candidate, g.last.candidate_from_cabin, hint});
+  g.source = source;
+  g.last_block_ns = b.stamp_ns;
+  ++g.blocks;
+  if (now - b.stamp_ns > kLateNs) ++g.late;
+  if (g.alert.state != prior) {
+    g.log.info("seq=%llu %s -> %s score=%.3f pattern=%s ref=%s hint=%d source=%s",
+               static_cast<unsigned long long>(b.seq), po::core::name(prior), po::core::name(g.alert.state),
+               g.last.features.score, po::core::name(g.last.features.pattern), po::core::name(g.last.ref), hint,
+               proto::source_name(source));
+  }
+  publish(true, now);
+}
+
+void drain() noexcept {
+  ensure_rings(po::qnx::now_ns());
+  if (!g.mic) return;
+  const std::uint64_t next = g.mic->h.next.load(std::memory_order_acquire);
+  if (next == 0) return;
+  std::uint64_t seq = g.last_seq ? g.last_seq + 1 : next - 1;
+  if (next - seq > proto::kRingSlots - 4) {  // fell too far behind: the ring has moved on
+    g.dropped += next - 4 - seq;
+    seq = next - 4;
+  }
+  static Block b;
+  for (; seq < next; ++seq) {
+    std::uint32_t epoch = 0, source = 0;
+    if (!proto::ring_read(*g.mic, seq, b, &epoch, &source)) {
+      ++g.dropped;
+      continue;
+    }
+    if (epoch != g.epoch) {
+      // The microphone switched source: a new audio stream. Fresh detectors and state.
+      g.epoch = epoch;
+      g.gate.reset();
+      g.alert = po::core::AlertMemory{};
+    }
+    g.last_seq = seq;
+    judge(b, source);
+  }
+}
+
+void on_message(int rcvid, const proto::HintMsg& m, const _msg_info& info) noexcept {
+  const std::int64_t now = po::qnx::now_ns();
+  if (m.type == proto::kMsgHello) {
+    g.ai_scoid = info.scoid;
+    g.ai_pid = info.pid;
+    g.ai_seen = true;
+    g.log.info("classifier connected pid=%d", info.pid);
+  } else if (m.siren && g.ai_enabled && now - g.last_hint >= kHintMinGapNs) {
+    g.last_hint = now;
+    g.hint_until = now + kHintHoldNs;
+    ++g.hints;
+  }
+  MsgReply(rcvid, EOK, nullptr, 0);
+}
+
+} // namespace
+
+int main() {
+  const int prio = po::prio::pick(po::prio::kListener);
+  const int pe = po::qnx::set_fifo(prio);
+  g.log.init("listener");
+  const char* rg = std::getenv("REFGATE");
+  g.refgate = !(rg && std::strcmp(rg, "0") == 0);
+  const char* ai = std::getenv("PO_AI");
+  g.ai_enabled = !(ai && std::strcmp(ai, "0") == 0);
+  const int ce = po::qnx::make_channel(g.ch, _NTO_CHF_FIXED_PRIORITY | _NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK,
+                                       proto::kListenerName);
+  if (ce != 0) {
+    g.log.error("channel/name_attach errno=%d", ce);
+    return 1;
+  }
+  int e = 0;
+  proto::Dir* dir = po::qnx::open_dir(true, e);
+  if (!dir) {
+    g.log.error("open_dir errno=%d", e);
+    return 1;
+  }
+  dir->listener.chid.store(g.ch.chid, std::memory_order_relaxed);
+  dir->listener.pid.store(getpid(), std::memory_order_release);
+  g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d refgate=%d ai=%d", getpid(), prio, pe, getuid(),
+             g.ch.chid, g.refgate, g.ai_enabled);
+  publish(false, po::qnx::now_ns());
+  union {
+    _pulse pulse;
+    std::uint16_t type;
+    proto::HintMsg hint;
+    char raw[256];
+  } buf;
+  for (;;) {
+    _msg_info info{};
+    const int rcvid = MsgReceive(g.ch.chid, &buf, sizeof buf, &info);
+    if (rcvid == -1) continue;
+    if (rcvid == 0) {
+      switch (buf.pulse.code) {
+        case proto::kPulseBlock:
+          drain();
+          break;
+        case _PULSE_CODE_DISCONNECT:
+          if (buf.pulse.scoid == g.ai_scoid) {
+            g.log.info("classifier pid=%d disconnected: AI OFFLINE, warnings continue", g.ai_pid);
+            g.ai_scoid = -1;
+            g.hint_until = 0;
+          }
+          ConnectDetach(buf.pulse.scoid);
+          break;
+        default:
+          break;
+      }
+      continue;
+    }
+    if (buf.type == _IO_CONNECT) {  // name_open() from the classifier
+      MsgReply(rcvid, EOK, nullptr, 0);
+    } else if ((buf.type == proto::kMsgHint || buf.type == proto::kMsgHello) && static_cast<std::size_t>(info.msglen) >= sizeof(proto::HintMsg)) {
+      on_message(rcvid, buf.hint, info);
+    } else {
+      MsgError(rcvid, ENOSYS);
+    }
+  }
+}

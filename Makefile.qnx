@@ -1,0 +1,35 @@
+# Pull Over QNX processes. Build inside the QNX SDP container:
+#   source ~/qnx800/qnxsdp-env.sh && make -f Makefile.qnx -j8
+# Binaries go to build-qnx/po/ (gitignored). They are never committed.
+
+QCXX     ?= q++
+CXXFLAGS ?= -Vgcc_ntox86_64_cxx -std=c++20 -D_QNX_SOURCE -O2 -Wall -Wextra -Werror
+CPPFLAGS += -Isrc -Iml/export
+OUT      ?= build-qnx/po
+OBJ      := $(OUT)/obj
+
+CORE_SRC := $(wildcard src/core/*.cpp)
+QNX_SRC  := $(wildcard src/qnx/*.cpp)
+LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
+HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h ml/export/*.h)
+
+PROCS := mic listener pullover pullctl
+TESTS :=
+BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
+LDLIBS := -lslog2 -lsocket -lm
+
+.PHONY: all clean
+all: $(BINS)
+
+$(OBJ)/%.o: src/%.cpp $(HEADERS)
+	@mkdir -p $(dir $@)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -c -o $@ $<
+
+$(OUT)/po_forge: tests/target/po_forge.cpp $(LIB_OBJ) $(HEADERS)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $< $(LIB_OBJ) $(LDLIBS)
+
+$(OUT)/%: src/%/main.cpp $(LIB_OBJ) $(HEADERS)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $< $(LIB_OBJ) $(LDLIBS)
+
+clean:
+	$(RM) -r $(OUT)

@@ -49,6 +49,9 @@ dist/
 
 # Rust
 target/
+# ...but not the QNX on-target tests and their evidence
+!/tests/target/
+!/evidence/target/
 
 # Apple / Android build output
 DerivedData/

@@ -1,0 +1,213 @@
+// pullover (priority 59): holds the warning state that the screens read.
+//
+// /dev/pullover
+//   read()              the STATE-PROTOCOL v1 JSON object, one line
+//   devctl PO_GET       the same facts as a binary StateView
+//   devctl PO_UPDATE    from the listener only (needs the file open for writing)
+//   devctl PO_SIDE      a settings request; refused while a warning is active
+//
+// Starts as root only to attach /dev/pullover, then becomes uid 1000 and locks its
+// abilities. The state is never blank: before the first update it is INCONCLUSIVE.
+#include "common/priorities.h"
+#include "common/proto.h"
+#include "common/statejson.h"
+#include "qnx/qnx.hpp"
+
+#include <algorithm>
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <sys/iofunc.h>
+#include <sys/dispatch.h>
+#include <sys/utsname.h>
+#include <unistd.h>
+
+namespace {
+
+using po::proto::StateUpdate;
+using po::proto::StateView;
+
+struct Pullover {
+  po::qnx::Log log;
+  StateView view{};
+  StateUpdate last{};
+  bool have_update = false;
+  std::int64_t start_ns = 0;
+  std::int64_t since_ns = 0;
+  std::int64_t last_update_ns = 0;
+  iofunc_ocb_t* writer = nullptr;
+  int writer_pid = 0;
+  unsigned published = po::proto::kInconclusive;
+  char qnx[128] = "QNX";
+  char json[1024] = {};
+};
+Pullover g;
+
+resmgr_connect_funcs_t g_connect;
+resmgr_io_funcs_t g_io;
+iofunc_attr_t g_attr;
+
+// Which state to publish now.
+unsigned decide(std::int64_t now) noexcept {
+  (void)now;
+  if (!g.have_update) return po::proto::kInconclusive;
+  return g.last.state;
+}
+
+// Recompute the view; bump seq and since on every change a client must see.
+void refresh(std::int64_t now) noexcept {
+  const unsigned state = decide(now);
+  StateView& v = g.view;
+  const StateView before = v;
+  if (state != g.published) {
+    g.published = state;
+    g.since_ns = now;
+    g.log.info("state %s -> %s listener=%d", po::proto::pub_name(before.state), po::proto::pub_name(state),
+               g.writer_pid);
+  }
+  v.state = static_cast<std::uint8_t>(state);
+  v.since_ms = static_cast<std::uint64_t>(now - g.since_ns) / 1'000'000;
+  const std::int64_t last_audio = g.have_update && g.last.last_block_ns ? g.last.last_block_ns : g.start_ns;
+  v.age_ms = static_cast<std::uint64_t>(std::max<std::int64_t>(0, now - last_audio)) / 1'000'000;
+  if (g.have_update) {
+    v.pattern = g.last.pattern;
+    v.ref = g.last.ref;
+    v.ai = g.last.ai;
+    v.source = g.last.source;
+    v.refgate = g.last.refgate;
+    v.mic_seq = g.last.mic_seq;
+    v.pid_mic = g.last.mic_pid;
+    v.pid_classifier = g.last.classifier_pid;
+    v.pid_tunes = g.last.tunes_pid;
+    v.blocks = g.last.blocks;
+    v.late = g.last.late;
+    v.dropped = g.last.dropped;
+    v.hints = g.last.hints;
+  }
+  v.pid_listener = g.writer_pid;
+  if (v.state != before.state || v.pattern != before.pattern || v.ref != before.ref || v.ai != before.ai ||
+      v.source != before.source || v.side != before.side || v.pid_mic != before.pid_mic ||
+      v.pid_listener != before.pid_listener || v.pid_classifier != before.pid_classifier ||
+      v.pid_tunes != before.pid_tunes || v.block_state != before.block_state) {
+    ++v.seq;
+  }
+}
+
+int io_read(resmgr_context_t* ctp, io_read_t* msg, RESMGR_OCB_T* ocb) {
+  int status = iofunc_read_verify(ctp, msg, ocb, nullptr);
+  if (status != EOK) return status;
+  if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+  if (ocb->offset == 0) {
+    refresh(po::qnx::now_ns());
+    const int len = po::statejson::format(g.json, sizeof g.json - 1, g.view, g.view.seq, g.qnx);
+    g.json[len] = '\n';
+    g.json[len + 1] = '\0';
+  }
+  const off_t len = static_cast<off_t>(std::strlen(g.json));
+  const std::size_t n = std::min<std::size_t>(len > ocb->offset ? len - ocb->offset : 0, msg->i.nbytes);
+  _IO_SET_READ_NBYTES(ctp, n);
+  if (n == 0) return _RESMGR_NPARTS(0);
+  SETIOV(ctp->iov, g.json + ocb->offset, n);
+  ocb->offset += n;
+  return _RESMGR_NPARTS(1);
+}
+
+int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
+  int status = iofunc_devctl_default(ctp, msg, ocb);
+  if (status != _RESMGR_DEFAULT) return status;
+  void* data = _DEVCTL_DATA(msg->i);
+  const unsigned dcmd = static_cast<unsigned>(msg->i.dcmd);
+  const std::int64_t now = po::qnx::now_ns();
+  std::size_t out = 0;
+  if (dcmd == static_cast<unsigned>(DCMD_PO_UPDATE)) {
+    if (!(ocb->ioflag & _IO_FLAG_WR)) return EPERM;
+    if (msg->i.nbytes < sizeof(StateUpdate)) return EINVAL;
+    StateUpdate u;
+    std::memcpy(&u, data, sizeof u);
+    if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
+    if (g.writer != ocb || g.writer_pid != ctp->info.pid) {
+      g.writer = ocb;
+      g.writer_pid = ctp->info.pid;
+      g.log.info("writer is listener pid=%d", g.writer_pid);
+    }
+    g.last = u;
+    g.have_update = true;
+    g.last_update_ns = now;
+    if (u.from_block) g.view.block_state = u.state;
+    refresh(now);
+  } else if (dcmd == static_cast<unsigned>(DCMD_PO_GET)) {
+    refresh(now);
+    std::memcpy(data, &g.view, sizeof g.view);
+    out = sizeof g.view;
+  } else if (dcmd == static_cast<unsigned>(DCMD_PO_SIDE)) {
+    if (msg->i.nbytes < sizeof(po::proto::SideRequest)) return EINVAL;
+    po::proto::SideRequest r;
+    std::memcpy(&r, data, sizeof r);
+    refresh(now);
+    const bool active = g.view.state == po::proto::kSiren || g.view.state == po::proto::kClearing;
+    r.accepted = active ? 0 : 1;
+    std::snprintf(r.reason, sizeof r.reason, "%s",
+                  active ? "a warning is active; try again after it clears" : "side updated");
+    if (!active && r.side <= 1) {
+      g.view.side = r.side;
+      refresh(now);
+      g.log.info("side set to %s by pid=%d", r.side ? "left" : "right", ctp->info.pid);
+    }
+    std::memcpy(data, &r, sizeof r);
+    out = sizeof r;
+  } else {
+    return ENOSYS;
+  }
+  std::memset(&msg->o, 0, sizeof msg->o);
+  msg->o.nbytes = out;
+  return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + out);
+}
+
+} // namespace
+
+int main() {
+  g.start_ns = g.since_ns = po::qnx::now_ns();
+  const int prio = po::prio::pick(po::prio::kPullover);
+  const int pe = po::qnx::set_fifo(prio);
+  g.log.init("pullover");
+  g.view.magic = po::proto::kStateMagic;
+  g.view.version = po::proto::kStateVersion;
+  g.view.state = g.view.block_state = po::proto::kInconclusive;
+  g.view.ref = 2;  // NONE until the listener says otherwise
+  g.view.ai = po::proto::kAiOffline;
+  g.view.pid_pullover = getpid();
+  std::snprintf(g.view.boot_id, sizeof g.view.boot_id, "%08x",
+                static_cast<unsigned>((g.start_ns / 1000) ^ (getpid() * 2654435761u)));
+  utsname u{};
+  if (uname(&u) == 0) std::snprintf(g.qnx, sizeof g.qnx, "%.31s %.31s %.31s %.31s", u.sysname, u.nodename, u.release, u.machine);
+
+  dispatch_t* dpp = dispatch_create();
+  if (!dpp) {
+    g.log.error("dispatch_create errno=%d", errno);
+    return 1;
+  }
+  resmgr_attr_t ra{};
+  ra.nparts_max = 1;
+  ra.msg_max_size = 2048;
+  iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &g_connect, _RESMGR_IO_NFUNCS, &g_io);
+  g_io.read = io_read;
+  g_io.devctl = io_devctl;
+  iofunc_attr_init(&g_attr, S_IFNAM | 0644, nullptr, nullptr);
+  g_attr.uid = 1000;  // the listener (uid 1000) may write; everyone may read
+  g_attr.gid = 1000;
+  if (resmgr_attach(dpp, &ra, "/dev/pullover", _FTYPE_ANY, 0, &g_connect, &g_io, &g_attr) == -1) {
+    g.log.error("resmgr_attach /dev/pullover errno=%d (needs root at start)", errno);
+    return 1;
+  }
+  const int dr = po::qnx::drop_privileges(dpp, "/dev/pullover_probe", g.log);
+  g.log.info("pullover pid=%d prio=%d set_fifo=%d uid=%d drop=%d boot_id=%s", getpid(), prio, pe, getuid(), dr,
+             g.view.boot_id);
+  if (dr != 0) return 1;
+  dispatch_context_t* ctp = dispatch_context_alloc(dpp);
+  for (;;) {
+    ctp = dispatch_block(ctp);
+    if (!ctp) break;
+    dispatch_handler(ctp);
+  }
+  return 1;
+}

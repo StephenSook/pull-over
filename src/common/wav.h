@@ -1,0 +1,76 @@
+// Load a whole 16 kHz PCM16 WAV (mono, or stereo averaged to mono) into memory.
+// Used by mic (replay clips) and tunes (the stereo's songs). Loading happens before
+// playback starts; the block path never touches the file.
+#pragma once
+
+#include "core/audio.hpp"
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+namespace po::wav {
+
+inline std::uint32_t u32(const unsigned char* p) noexcept {
+  return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<std::uint32_t>(p[3]) << 24);
+}
+inline std::uint16_t u16(const unsigned char* p) noexcept { return static_cast<std::uint16_t>(p[0] | (p[1] << 8)); }
+
+// Returns nullptr on success, or a short reason.
+inline const char* load(const char* path, std::vector<std::int16_t>& out) {
+  out.clear();
+  std::FILE* f = std::fopen(path, "rb");
+  if (!f) return "cannot open file";
+  unsigned char hdr[12];
+  const char* err = nullptr;
+  unsigned channels = 0;
+  if (std::fread(hdr, 1, 12, f) != 12 || std::memcmp(hdr, "RIFF", 4) || std::memcmp(hdr + 8, "WAVE", 4)) {
+    err = "not a RIFF/WAVE file";
+  }
+  bool have_fmt = false;
+  while (!err) {
+    unsigned char ch[8];
+    if (std::fread(ch, 1, 8, f) != 8) {
+      err = "no data chunk";
+      break;
+    }
+    const std::uint32_t size = u32(ch + 4);
+    if (!std::memcmp(ch, "fmt ", 4)) {
+      unsigned char fmt[16];
+      if (size < 16 || std::fread(fmt, 1, 16, f) != 16) {
+        err = "short fmt chunk";
+        break;
+      }
+      channels = u16(fmt + 2);
+      if (u16(fmt) != 1 || u16(fmt + 14) != 16 || u32(fmt + 4) != core::kSampleRate || (channels != 1 && channels != 2)) {
+        err = "need PCM16 16 kHz mono or stereo";
+        break;
+      }
+      have_fmt = true;
+      if (std::fseek(f, static_cast<long>(size - 16 + (size & 1)), SEEK_CUR) != 0) err = "bad fmt chunk";
+    } else if (!std::memcmp(ch, "data", 4)) {
+      if (!have_fmt) {
+        err = "data before fmt";
+        break;
+      }
+      const std::size_t frames = size / (2 * channels);
+      std::vector<std::int16_t> raw(frames * channels);
+      if (std::fread(raw.data(), 2 * channels, frames, f) != frames) {
+        err = "short data chunk";
+        break;
+      }
+      out.resize(frames);
+      for (std::size_t i = 0; i < frames; ++i) {
+        out[i] = channels == 1 ? raw[i] : static_cast<std::int16_t>((raw[2 * i] + raw[2 * i + 1]) / 2);
+      }
+      break;
+    } else if (std::fseek(f, static_cast<long>(size + (size & 1)), SEEK_CUR) != 0) {
+      err = "bad chunk";
+    }
+  }
+  std::fclose(f);
+  return err;
+}
+
+} // namespace po::wav

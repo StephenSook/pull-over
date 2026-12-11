@@ -1,0 +1,34 @@
+// Every scheduling priority in Pull Over, in one place. docs/PRIORITIES.md must match these
+// constants and a `sudo -n pidin` capture of the running system.
+#pragma once
+
+#include <cstdlib>
+#include <cstring>
+
+namespace po::prio {
+
+// The warning path, in the unprivileged SCHED_FIFO band (59 to 63, spike S0 surprise 3).
+inline constexpr int kMic = 61;        // Takes the 64 ms block before anything else can delay it.
+inline constexpr int kListener = 60;   // Decides the warning from each block.
+inline constexpr int kPullover = 59;   // Holds the state the screens read; never above the decider.
+
+// Supporting work, below the warning path.
+inline constexpr int kMicNet = 40;     // Mic's network reader: fills the jitter buffer only.
+inline constexpr int kBridge = 35;     // HTTP state stream to the dash and phones.
+inline constexpr int kFloodgen = 30;   // Fixed CPU load for the PREREG ablation.
+inline constexpr int kClassifier = 20; // The AI helper: may lower a threshold, never decides.
+inline constexpr int kTunes = 12;      // The stereo: allowed to starve, die or stall.
+inline constexpr int kTunesNet = 11;   // The stereo's own PCM sender to the host sink.
+
+// PULLOVER_FLAT=1 (PREREG condition FLAT): every process runs at this one priority.
+inline constexpr int kFlat = 10;
+
+inline bool flat() noexcept {
+  const char* v = std::getenv("PULLOVER_FLAT");
+  return v != nullptr && std::strcmp(v, "1") == 0;
+}
+
+// The priority a process should use: its designed value, or kFlat under PULLOVER_FLAT=1.
+inline int pick(int designed) noexcept { return flat() ? kFlat : designed; }
+
+} // namespace po::prio

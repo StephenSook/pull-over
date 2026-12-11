@@ -1,0 +1,105 @@
+// Thin wrappers over the QNX 8.0 calls the Pull Over processes share. Each wrapper keeps
+// the QNX call visible at the call site's level of detail and returns errno values instead
+// of throwing. Implementations: channel.cpp, pulse_timer.cpp, sched.cpp, shm.cpp,
+// slog2.cpp, ability.cpp, death.cpp.
+#pragma once
+
+#include "common/proto.h"
+
+#include <cstdint>
+#include <pthread.h>
+#include <sys/iofunc.h>  // before dispatch.h, so RESMGR_OCB_T is iofunc_ocb_t
+#include <sys/dispatch.h>
+#include <sys/slog2.h>
+
+namespace po::qnx {
+
+// ---- sched.cpp -------------------------------------------------------------------------
+// SCHED_FIFO at `prio` for the calling thread. Returns 0 or an errno value. SLM starts
+// children round-robin (spike S0 surprise 7), so every process calls this itself.
+int set_fifo(int prio) noexcept;
+int current_priority() noexcept;
+std::int64_t now_ns() noexcept;  // CLOCK_MONOTONIC
+
+// The next blocking kernel call (send or reply phase) gives up after `ns` with ETIMEDOUT.
+// Every call from a higher-priority process into a lower-priority one is bounded this way,
+// so a stopped server can never hold the warning path.
+int bound_next_call(std::int64_t ns) noexcept;
+
+// A mutex with priority inheritance: a low-priority holder is raised while a high-priority
+// thread waits for it.
+class PiMutex {
+ public:
+  PiMutex() noexcept;
+  ~PiMutex();
+  PiMutex(const PiMutex&) = delete;
+  PiMutex& operator=(const PiMutex&) = delete;
+  void lock() noexcept { pthread_mutex_lock(&m_); }
+  void unlock() noexcept { pthread_mutex_unlock(&m_); }
+  bool ok() const noexcept { return ok_; }
+
+ private:
+  pthread_mutex_t m_{};
+  bool ok_ = false;
+};
+
+// Starts a thread with an explicit SCHED_FIFO priority (PTHREAD_EXPLICIT_SCHED).
+int start_thread(pthread_t& t, int prio, void* (*fn)(void*), void* arg) noexcept;
+
+// ---- channel.cpp -----------------------------------------------------------------------
+struct Channel {
+  int chid = -1;
+  int self_coid = -1;            // side-channel connection to ourselves (timers, procmgr events)
+  name_attach_t* name = nullptr; // when attached under /dev/name/local
+};
+// ChannelCreate(flags), a side-channel coid to it, and name_attach(name) when name is set.
+int make_channel(Channel& ch, unsigned flags, const char* name) noexcept;
+// name_open with a bounded wait, so a stopped server cannot block the caller.
+int open_name_bounded(const char* name, std::int64_t ns) noexcept;
+
+// ---- pulse_timer.cpp -------------------------------------------------------------------
+// A CLOCK_MONOTONIC timer that delivers pulse `code` to `coid` every `period_ns`.
+class PulseTimer {
+ public:
+  int arm(int coid, int code, int prio, std::int64_t period_ns) noexcept;
+  ~PulseTimer();
+
+ private:
+  timer_t id_{};
+  bool armed_ = false;
+};
+
+// ---- shm.cpp ---------------------------------------------------------------------------
+// The writer creates the ring (or reopens it after a restart and continues its sequence).
+proto::Ring* create_ring(const char* name, int& err) noexcept;
+// A reader maps an existing ring read-only. Null with err = ENOENT if it does not exist yet.
+const proto::Ring* open_ring(const char* name, int& err) noexcept;
+void close_ring(const proto::Ring* r) noexcept;
+// The small /po_dir table. Writers (listener, tunes) create it; senders map it read-only.
+proto::Dir* open_dir(bool writable, int& err) noexcept;
+
+// ---- slog2.cpp -------------------------------------------------------------------------
+class Log {
+ public:
+  int init(const char* set_name) noexcept;
+  void info(const char* fmt, ...) noexcept __attribute__((format(printf, 2, 3)));
+  void error(const char* fmt, ...) noexcept __attribute__((format(printf, 2, 3)));
+
+ private:
+  slog2_buffer_t buf_[1]{};
+  bool ok_ = false;
+};
+
+// ---- ability.cpp -----------------------------------------------------------------------
+// Called after every path is attached (spike S0 surprise 2): become uid/gid 1000, then deny
+// and lock the dangerous abilities (list in ability.cpp). Checked by effect (S0 surprise 5): a second resmgr_attach must
+// fail with EPERM. Returns 0 when the effect check passed; the EPERM is logged to slog2.
+int drop_privileges(dispatch_t* dpp, const char* probe_path, Log& log) noexcept;
+
+// ---- death.cpp -------------------------------------------------------------------------
+// Asks procmgr for a pulse on every process death. The event is registered with
+// MsgRegisterEvent(SYSMGR_COID) and made updateable, so the pulse value is the dead pid
+// (spike S0 surprise 4). Every death in the system arrives: filter by pid.
+int watch_deaths(int coid, int code, int prio) noexcept;
+
+} // namespace po::qnx
