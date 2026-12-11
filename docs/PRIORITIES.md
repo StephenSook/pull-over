@@ -35,18 +35,28 @@ The same channel also has:
 
 `/dev/pullover` and `/dev/mic` are resource managers on plain channels. While `pullover` handles the listener's state update, it runs at the listener's 60. A `pidin` taken during an update shows `pullover` at `60f`, not 59. That is the inheritance working: the state the screens read is updated at the decider's priority. Between updates `pullover` returns to its own 59 (its start log prints `prio=59 set_fifo=0`).
 
+## Who runs as whom
+
+| Process | uid | Why |
+|---|---|---|
+| `mic`, `listener` | 1001 (warning path) | Only this uid and root may open `/dev/pullover` for writing. `mic` and `listener` share it because a pulse across uids is refused (spike S0 probe 1). |
+| `pullover` | 1002 | Holds the state; shares a uid with nobody. |
+| `bridge`, `classifier`, `tunes` | 1000 | Ordinary user. They can read the state and the microphone ring, never write the state. |
+
+`mic`, `listener` and `pullover` start as root only to attach their paths, then drop to these uids and lock their dangerous abilities (checked by effect in each start log).
+
 ## Checked against `pidin`
 
-`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log`, from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
+`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log` (commit e44a72b), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
 
 ```
      pid tid name                      uid prio
- 2883617   1 mic                      1000  61f
- 2883617   2 mic                      1000  40f
+ 5300260   1 mic                      1001  61f
+ 5300260   2 mic                      1001  40f
      pid tid name                      uid prio
- 2863131   1 listener                 1000  60f
+ 5300257   1 listener                 1001  60f
      pid tid name                      uid prio
- 2854941   1 pullover                 1000  60f
+ 5271581   1 pullover                 1002  59f
 ```
 
-`mic` main 61, `mic` network reader 40, `listener` 60, and `pullover` at 60 because it was handling the listener's update when the capture ran (see above).
+`mic` main 61, `mic` network reader 40, `listener` 60, `pullover` 59. An earlier capture (commit c058fc3) caught `pullover` at `60f` while it was handling the listener's update, which is the inheritance described above.
