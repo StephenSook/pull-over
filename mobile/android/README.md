@@ -50,7 +50,17 @@ The app follows the shared design reference, `web/DESIGN.md` (first pushed at `b
 
 ## Demo drive
 
-Use **Play placeholder replay** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it. The example is hand-authored and contains no measured output. Add real QNX JSONL recordings to `mobile/shared/replays/` and rebuild to include them in the demo picker. Every demo screen carries a **REPLAY** label. A file recorded with the song mixed in software says **REPLAY, song mixed in software**. A file whose name starts with `PLACEHOLDER` also says **PLACEHOLDER, not a QNX run**. The drive log keeps the same labels: a siren episode saved from the placeholder replay is listed with **REPLAY** and **PLACEHOLDER, not a QNX run**. Entries saved by an earlier build hold only the source word.
+Use **Play wow-siren-under-music** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it.
+
+The bundled file is a recorded state stream of a real QNX run. It is a byte-for-byte copy of `evidence/replays/wow-siren-under-music.jsonl` from commit `7395026` on `lane/qnx-core`, kept in `mobile/shared/replays/`. A unit test checks its SHA-256 (`ReplayAssetTest`). The run was made on a QNX 8.0 guest in QEMU on a Mac. A recorded clip was played into the guest, not a live microphone. The demo picker says so before the file plays.
+
+- Every demo screen carries a **REPLAY** label on every frame, and **Recorded QNX run: wow-siren-under-music** beside it.
+- A frame recorded with the song mixed in software says **REPLAY, song mixed in software**.
+- The drive log keeps the same labels: a siren episode saved from this demo is listed with **REPLAY** and **Recorded QNX run: wow-siren-under-music**.
+- The app shows every replayed frame as **REPLAY**, whatever source word the file holds. The first four objects in this file say `"source": "LIVE"` although no live microphone was connected. That is a label defect of the QNX build that made the recording. The file is not changed; the app does not show that word.
+- In this recording the stereo is stopped part way through. The frames after that still say `"ref": "OK"`, so the demo shows **Stereo ref OK** until the next clip starts. That is what the QNX build sent.
+
+A file whose name starts with `PLACEHOLDER` is a hand-made example, not a recorded run. It says **PLACEHOLDER, not a QNX run** on screen and in the drive log, and it never gets the recorded-run label. No placeholder file is bundled now. Entries saved by an earlier build hold only the source word.
 
 ## Build and sign
 

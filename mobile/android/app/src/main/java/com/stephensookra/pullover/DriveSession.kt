@@ -62,6 +62,10 @@ class DriveSession(private val context: Context) {
     private val _placeholder = MutableStateFlow(false)
     val placeholder = _placeholder.asStateFlow()
 
+    /** The label of the recorded QNX run the demo is playing. Null in a live drive and for a placeholder. */
+    private val _recording = MutableStateFlow<String?>(null)
+    val recording = _recording.asStateFlow()
+
     /** The car address a live drive is using. Null with no drive and in a demo. */
     private val _carAddress = MutableStateFlow<String?>(null)
     val carAddress = _carAddress.asStateFlow()
@@ -145,6 +149,7 @@ class DriveSession(private val context: Context) {
         if (_mode.value == Source.LIVE) return
         begin(Source.REPLAY)
         _placeholder.value = asset.startsWith("PLACEHOLDER")
+        _recording.value = Presenter.recordedLabel(asset)
         notifications = demoAlert
         streamJob = scope.launch {
             try {
@@ -198,6 +203,7 @@ class DriveSession(private val context: Context) {
         _carAddress.value = null
         _paired.value = false
         _placeholder.value = false
+        _recording.value = null
         _recordedMixed.value = false
     }
 
@@ -253,9 +259,9 @@ class DriveSession(private val context: Context) {
         // Memory first, so a screen never pairs a new view with the memory of the old one.
         _memory.value = link?.memory ?: LinkMemory(now)
         _view.value = next
-        // The log keeps every label the screen showed, PLACEHOLDER included.
+        // The log keeps every label the screen showed, PLACEHOLDER and the recording's name included.
         sirens.update(next, now, System.currentTimeMillis(), fromStateEvent) { first ->
-            Presenter.logSource(first.source, _placeholder.value, _recordedMixed.value)
+            Presenter.logSource(first.source, _placeholder.value, _recordedMixed.value, _recording.value)
         }?.let(::save)
         val siren = next?.frame?.takeIf { it.warning == Warning.SIREN }
         if (siren == null) {

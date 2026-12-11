@@ -49,6 +49,17 @@ object Presenter {
     const val AI_OFFLINE_NOTICE = "AI check offline, warnings still work"
     const val REF_LOST_NOTICE = "Stereo reference lost, listening on the raw mic"
     const val PLACEHOLDER_LABEL = "PLACEHOLDER, not a QNX run"
+
+    /** Where the bundled recorded run was made, and that its sound was recorded. */
+    const val RECORDED_DETAIL =
+        "QNX 8.0 guest in QEMU on a Mac. A recorded clip was played into the guest, not a live microphone."
+
+    /**
+     * The label that names a recorded QNX run by its file, shown with REPLAY while that run plays.
+     * Null for a hand-made placeholder file, which is not a recorded run.
+     */
+    fun recordedLabel(asset: String): String? =
+        if (asset.startsWith("PLACEHOLDER")) null else "Recorded QNX run: ${asset.removeSuffix(".jsonl")}"
     const val MIXED_SUFFIX = "song mixed in software"
     const val CAN_NOT_WARN = "This screen can not warn you now."
     const val PROTOTYPE_LINE = "Prototype. Advisory, not a safety system."
@@ -104,14 +115,23 @@ object Presenter {
     /** The side to pull over to. It comes from the side setting, never from where the siren is. */
     fun action(side: Side): String = "PULL OVER ${side.name.uppercase()}"
 
-    /** REPLAY and MIXED are labelled on every frame that shows them; a placeholder replay says so too. */
-    fun labels(source: Source, placeholder: Boolean = false, recordedMixed: Boolean = false): List<String> {
+    /**
+     * REPLAY and MIXED are labelled on every frame that shows them; a placeholder replay says so
+     * too, and a recorded QNX run names its recording ([recording], from [recordedLabel]).
+     */
+    fun labels(
+        source: Source,
+        placeholder: Boolean = false,
+        recordedMixed: Boolean = false,
+        recording: String? = null,
+    ): List<String> {
         val labels = mutableListOf<String>()
         when (source) {
             Source.REPLAY -> labels += if (recordedMixed) "REPLAY, $MIXED_SUFFIX" else "REPLAY"
             Source.MIXED -> labels += "MIXED, $MIXED_SUFFIX"
             Source.LIVE -> Unit
         }
+        if (recording != null) labels += recording
         if (placeholder) labels += PLACEHOLDER_LABEL
         return labels
     }
@@ -123,11 +143,16 @@ object Presenter {
      * while it was heard. An entry from placeholder demo data keeps the word PLACEHOLDER, and a
      * run with the song mixed in software keeps that too.
      */
-    fun logSource(source: Source, placeholder: Boolean = false, recordedMixed: Boolean = false): String =
-        if (source == Source.LIVE && !placeholder) {
+    fun logSource(
+        source: Source,
+        placeholder: Boolean = false,
+        recordedMixed: Boolean = false,
+        recording: String? = null,
+    ): String =
+        if (source == Source.LIVE && !placeholder && recording == null) {
             Source.LIVE.name
         } else {
-            (labels(source, placeholder, recordedMixed).ifEmpty { listOf(source.name) }).joinToString(LOG_LABEL_GAP)
+            (labels(source, placeholder, recordedMixed, recording).ifEmpty { listOf(source.name) }).joinToString(LOG_LABEL_GAP)
         }
 
     /** The labels of a saved drive log entry, one per chip. Entries saved before this rule hold one word. */
@@ -167,8 +192,9 @@ object Presenter {
         nowMs: Long,
         placeholder: Boolean = false,
         recordedMixed: Boolean = false,
+        recording: String? = null,
     ): ScreenView {
-        val labels = labels(view.source, placeholder, recordedMixed)
+        val labels = labels(view.source, placeholder, recordedMixed, recording)
         val heard = memory.lastAlert?.let {
             "Last heard: ${word(it.warning)}, ${age(nowMs - it.atMs)} ago."
         }
