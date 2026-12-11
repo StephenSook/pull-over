@@ -528,6 +528,25 @@ class CarClientTest {
         val signals = mutableListOf<StreamSignal>()
         runBlocking { readEvents(inPieces(pieces).buffer()) { signals.add(it) } }
         assertEquals(listOf(state, StreamSignal.Heartbeat, StreamSignal.Heartbeat, state), signals)
+        // Read as two line ends, the CR and LF after "event: state" would end the event before its data.
+        val split = mutableListOf<StreamSignal>()
+        runBlocking {
+            readEvents(inPieces(listOf("event: state\r", "\ndata: $one\r", "\n\r", "\n")).buffer()) { split.add(it) }
+        }
+        assertEquals(listOf<StreamSignal>(state), split)
+    }
+
+    @Test fun aStateThatEndsWithALoneCrShowsAtOnceWithoutWaitingForTheNextByte() {
+        val state = StreamSignal.State(Protocol.state(sample))
+        val signals = mutableListOf<StreamSignal>()
+        // How many signals the reader had given each time it asked the network for more bytes.
+        val givenAtEachRead = mutableListOf<Int>()
+        val source = inPieces(listOf("data: ${flat(sample)}\r\r", ": hb\r")) { givenAtEachRead += signals.size }
+        runBlocking { readEvents(source.buffer()) { signals.add(it) } }
+        assertEquals(listOf(state, StreamSignal.Heartbeat), signals)
+        // The siren is on screen before the reader waits for the car's next byte. A reader that holds
+        // the last CR back, in case an LF follows, would show it one heartbeat late.
+        assertEquals(listOf(0, 1, 2), givenAtEachRead)
     }
 
     @Test fun theLineLimitHoldsForEveryLineEnd() {
@@ -602,9 +621,10 @@ class CarClientTest {
     private fun flat(json: String) = json.lines().joinToString("") { it.trim() }
 
     /** A source that gives one piece per read, so a line end can be split across reads. */
-    private fun inPieces(pieces: List<String>): Source = object : Source {
+    private fun inPieces(pieces: List<String>, onRead: () -> Unit = {}): Source = object : Source {
         private val left = ArrayDeque(pieces)
         override fun read(sink: Buffer, byteCount: Long): Long {
+            onRead()
             val piece = left.removeFirstOrNull() ?: return -1
             sink.writeUtf8(piece)
             return piece.length.toLong()

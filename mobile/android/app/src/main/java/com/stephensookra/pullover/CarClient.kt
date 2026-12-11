@@ -340,28 +340,39 @@ private const val LF = '\n'.code.toByte()
 private val LINE_ENDS = ByteString.of(CR, LF)
 
 /**
- * The next line of an event stream. A line ends with CR, LF or CRLF, as the event stream format
- * says, so a car that ends lines with a lone CR is read the same way. Null at the end of the
- * stream; a last line with no line end is dropped.
+ * Reads an event stream line by line. A line ends with CR, LF or CRLF, as the event stream
+ * format says, so a car that ends lines with a lone CR is read the same way.
+ *
+ * A CR at the very end of what has arrived may be the first half of CRLF. The line is given at
+ * once all the same, and an LF that comes next is dropped as part of that line end. So a state
+ * that ends with a lone CR shows when it arrives, not one heartbeat later.
  */
-private fun BufferedSource.eventLine(): String? {
-    var from = 0L
-    while (true) {
-        val end = buffer.indexOfElement(LINE_ENDS, from)
-        if (end == -1L) {
-            if (buffer.size > MAX_SSE_LINE_BYTES) throw LineTooLong()
-            from = buffer.size
-            if (!request(from + 1)) return null
-            continue
+private class EventLines(private val source: BufferedSource) {
+    private var afterCr = false
+
+    /** The next line. Null at the end of the stream; a last line with no line end is dropped. */
+    fun next(): String? {
+        val buffer = source.buffer
+        if (afterCr) {
+            afterCr = false
+            if (!source.request(1)) return null
+            if (buffer[0] == LF) source.skip(1)
         }
-        if (end > MAX_SSE_LINE_BYTES) throw LineTooLong()
-        // A CR at the very end of what has arrived may be the first half of CRLF: wait for the
-        // next byte. At the end of the stream nothing can follow, so the CR ends the line.
-        if (buffer[end] == CR && end == buffer.size - 1) request(end + 2)
-        val crlf = buffer[end] == CR && buffer.size > end + 1 && buffer[end + 1] == LF
-        val line = readUtf8(end)
-        skip(if (crlf) 2 else 1)
-        return line
+        var from = 0L
+        while (true) {
+            val end = buffer.indexOfElement(LINE_ENDS, from)
+            if (end == -1L) {
+                if (buffer.size > MAX_SSE_LINE_BYTES) throw LineTooLong()
+                from = buffer.size
+                if (!source.request(from + 1)) return null
+                continue
+            }
+            if (end > MAX_SSE_LINE_BYTES) throw LineTooLong()
+            afterCr = buffer[end] == CR
+            val line = source.readUtf8(end)
+            source.skip(1)
+            return line
+        }
     }
 }
 
@@ -371,10 +382,11 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
     // UTF-8 bytes of every event line since the last dispatch, the current line included. A
     // comment line is a heartbeat, not part of an event, so it is not counted.
     var eventBytes = 0L
+    val lines = EventLines(source)
     try {
         while (true) {
             val line = try {
-                source.eventLine() ?: return
+                lines.next() ?: return
             } catch (_: LineTooLong) {
                 // No line end within the line limit: the car is sending more than any state needs.
                 signal(StreamSignal.Error)
