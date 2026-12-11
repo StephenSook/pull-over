@@ -11,10 +11,10 @@
     <!-- lit screen -->
     <rect x="160" y="106" width="640" height="370" rx="22" fill="#a80018"/>
     <rect x="172" y="118" width="616" height="346" rx="14" fill="none" stroke="#ffffff" stroke-width="8"/>
-    <text x="210" y="218" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="60" fill="#ffffff">SIREN</text>
-    <text x="210" y="304" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="84" fill="#ffffff">PULL OVER</text>
-    <text x="210" y="386" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="84" fill="#ffffff">RIGHT</text>
-    <path d="M560 262h110v-56l98 90-98 90v-56H560z" fill="#ffffff"/>
+    <text x="210" y="218" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="52" textLength="118" lengthAdjust="spacingAndGlyphs" fill="#ffffff">SIREN</text>
+    <text x="210" y="300" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="76" textLength="300" lengthAdjust="spacingAndGlyphs" fill="#ffffff">PULL OVER</text>
+    <text x="210" y="378" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="76" textLength="176" lengthAdjust="spacingAndGlyphs" fill="#ffffff">RIGHT</text>
+    <path d="M556 262h100v-56l98 90-98 90v-56H556z" fill="#ffffff"/>
   </g>
   <!-- the label that marks this as a placeholder -->
   <g transform="rotate(-5 480 540)">

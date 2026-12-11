@@ -1238,7 +1238,7 @@ html.pan-on .moment {
     padding-inline: var(--pad);
     white-space: normal;
   }
-  .band__dot:last-child {
+  .band__dot {
     display: none;
   }
   .btn,
