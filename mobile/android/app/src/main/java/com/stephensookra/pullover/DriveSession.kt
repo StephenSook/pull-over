@@ -107,10 +107,10 @@ class DriveSession(private val context: Context) {
         streamJob = scope.launch {
             while (isActive) {
                 try {
-                    connection.stream { signal ->
+                    val tracker = checkNotNull(link)
+                    connection.follow(tracker) { signal ->
                         withContext(Dispatchers.Main.immediate) {
                             val now = SystemClock.elapsedRealtime()
-                            val tracker = checkNotNull(link)
                             // Observe expiry before processing an event that arrived after the deadline.
                             if (tracker.remainingMs(now) == 0L) publish(tracker.expire(now), now)
                             val next = tracker.signal(signal, now)

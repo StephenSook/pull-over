@@ -219,7 +219,19 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
         Request.Builder().url("http://$BRIDGE_DOMAIN:${address.port}$path")
             .header("Host", address.authority)
 
-    suspend fun stream(signal: suspend (StreamSignal) -> Unit) {
+    /**
+     * Reads one state stream into [link]. [seen] gives each signal to the link. The read ends
+     * when the car ends the stream, and as soon as the link refuses it: after LINK ERROR,
+     * from bad data or from a frame the sequence rule refuses, the client closes the stream
+     * itself, so the next connection can bring the first valid frame.
+     */
+    suspend fun follow(link: StateLink, seen: suspend (StreamSignal) -> Unit) = stream { signal ->
+        seen(signal)
+        !link.refusesStream
+    }
+
+    /** Reads one state stream. [signal] answers whether to keep reading. */
+    suspend fun stream(signal: suspend (StreamSignal) -> Boolean) {
         val call = client.newCall(request("/state").header("Accept", "text/event-stream").build())
         useCall(call) {
             call.execute().use { response ->
@@ -271,7 +283,7 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
     }
 }
 
-internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSignal) -> Unit) {
+internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamSignal) -> Boolean) {
     var event = ""
     val data = StringBuilder()
     // UTF-8 bytes of every line since the last dispatch, the current line included.
@@ -296,7 +308,7 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
             if (line.isEmpty()) {
                 eventBytes = 0
                 when {
-                    event == "heartbeat" -> signal(StreamSignal.Heartbeat)
+                    event == "heartbeat" -> if (!signal(StreamSignal.Heartbeat)) return
                     event == "state" || (event.isEmpty() && data.isNotEmpty()) -> {
                         val frame = try {
                             Protocol.state(data.toString())
@@ -308,7 +320,7 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
                             signal(StreamSignal.Error)
                             return
                         }
-                        signal(StreamSignal.State(frame))
+                        if (!signal(StreamSignal.State(frame))) return
                     }
                 }
                 event = ""
@@ -316,7 +328,7 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
                 continue
             }
             if (line.startsWith(':')) {
-                signal(StreamSignal.Heartbeat)
+                if (!signal(StreamSignal.Heartbeat)) return
                 continue
             }
             val value = line.substringAfter(':', "").removePrefix(" ")

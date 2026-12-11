@@ -171,6 +171,12 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
     // True from a link error until the client closes that stream.
     private var errorOnStream = false
 
+    /**
+     * True when the client must close the stream it is reading: LINK ERROR came from this
+     * stream, and nothing more on it counts. Only [closed] ends it.
+     */
+    val refusesStream: Boolean get() = errorOnStream
+
     /** One transport signal, in the order the stream gave it. */
     fun signal(signal: StreamSignal, nowMs: Long): DriveView = when (signal) {
         is StreamSignal.State -> state(signal.frame, nowMs)

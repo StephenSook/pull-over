@@ -1,8 +1,10 @@
 package com.stephensookra.pullover
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal val sample = """
@@ -112,6 +114,36 @@ class ProtocolTest {
         assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1043), 60_100).link)
         assertEquals(Link.ERROR, tracker.heartbeat(60_200).link)
         assertNull(tracker.view.frame)
+    }
+
+    @Test fun everyLinkErrorTellsTheClientToCloseThatStream() {
+        val causes = listOf<(StateLink) -> DriveView>(
+            { it.error(100) },
+            { it.state(siren.copy(sequence = 1041), 100) },
+            { it.state(siren.copy(warning = Warning.LISTENING), 100) },
+            { it.state(siren.copy(bootId = "c0ffee00", sequence = 1), 50); it.state(siren, 100) },
+        )
+        for (cause in causes) {
+            val tracker = StateLink(0)
+            tracker.state(siren, 0)
+            assertFalse(tracker.refusesStream)
+            assertEquals(Link.ERROR, cause(tracker).link)
+            assertTrue(tracker.refusesStream)
+            tracker.heartbeat(200)
+            tracker.state(siren.copy(sequence = 1043), 300)
+            tracker.expire(5_000)
+            assertTrue(tracker.refusesStream)
+            // The error still shows after the close, but the new stream is read.
+            assertEquals(Link.ERROR, tracker.closed(5_100).link)
+            assertFalse(tracker.refusesStream)
+            assertEquals(Link.ERROR, tracker.heartbeat(5_200).link)
+            assertFalse(tracker.refusesStream)
+        }
+        // A lost link is not an error: the stream stays open for the heartbeat that clears it.
+        val quiet = StateLink(0)
+        quiet.state(siren, 0)
+        assertEquals(Link.LOST, quiet.expire(1_500).link)
+        assertFalse(quiet.refusesStream)
     }
 
     @Test fun linkErrorClearsOnlyOnAValidFrameFromANewConnection() {

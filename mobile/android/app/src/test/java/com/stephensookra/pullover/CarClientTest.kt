@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.net.InetAddress
+import java.util.concurrent.TimeUnit
 
 class CarClientTest {
     @Test fun acceptsLocalAddressesAndRejectsPublicOrAmbiguousAddresses() {
@@ -157,9 +158,9 @@ class CarClientTest {
             val car = client(server, "AB-12")
             runBlocking {
                 withTimeout(5_000) {
-                    car.stream { }
+                    car.stream { true }
                     car.settings(Side.left)
-                    car.stream { }
+                    car.stream { true }
                 }
             }
             val first = server.takeRequest()
@@ -287,10 +288,41 @@ class CarClientTest {
             // The same loop as a live drive: every signal in order, then the stream is closed.
             repeat(2) {
                 runBlocking {
-                    withTimeout(5_000) { car.stream { links.add(tracker.signal(it, ++now).link) } }
+                    withTimeout(5_000) { car.follow(tracker) { links.add(tracker.signal(it, ++now).link) } }
                 }
                 links.add(tracker.closed(++now).link)
             }
+            assertEquals(
+                listOf(Link.STATE, Link.ERROR, Link.ERROR, Link.ERROR, Link.STATE, Link.STATE),
+                links,
+            )
+            assertEquals(Protocol.state(sample), tracker.view.frame)
+            assertEquals(2, server.requestCount)
+        }
+    }
+
+    @Test fun theClientClosesAStreamAfterAFrameTheSequenceRuleRefuses() {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            val back = sample.replace("\"seq\":1042", "\"seq\":1041")
+            val later = sample.replace("\"seq\":1042", "\"seq\":1043")
+            fun events(body: String) = MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body)
+            // The car keeps the first stream open and keeps sending for far longer than the test waits.
+            val open = "data: ${flat(sample)}\n\ndata: ${flat(back)}\n\ndata: ${flat(later)}\n\n" + ": hb\n\n".repeat(60_000)
+            server.enqueue(events(open).throttleBody(512, 50, TimeUnit.MILLISECONDS))
+            server.enqueue(events(": hb\n\ndata: ${flat(sample)}\n\n"))
+            val car = client(server)
+            val tracker = StateLink(0)
+            val links = mutableListOf<Link>()
+            var now = 0L
+            repeat(2) {
+                runBlocking {
+                    withTimeout(5_000) { car.follow(tracker) { links.add(tracker.signal(it, ++now).link) } }
+                }
+                links.add(tracker.closed(++now).link)
+            }
+            // Stream one: the state, the refused frame, and the client closes it there. Stream two:
+            // a heartbeat alone clears nothing and does not close the new stream; the state does.
             assertEquals(
                 listOf(Link.STATE, Link.ERROR, Link.ERROR, Link.ERROR, Link.STATE, Link.STATE),
                 links,
