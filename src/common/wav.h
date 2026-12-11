@@ -234,6 +234,10 @@ inline long read_stream(Stream& s, std::int16_t* out, std::size_t n) noexcept {
     got += static_cast<std::size_t>(r);
   }
   const std::size_t frames = got / frame;
+  if (s.truncated && frames == 0) {  // less than one whole frame came: fail now, not as an end
+    errno = EIO;
+    return -1;
+  }
   s.left = s.truncated ? 0 : s.left - got;
   for (std::size_t i = 0; i < frames; ++i) {
     out[i] = s.channels == 1 ? raw[i] : static_cast<std::int16_t>((raw[2 * i] + raw[2 * i + 1]) / 2);

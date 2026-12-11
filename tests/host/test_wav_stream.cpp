@@ -130,6 +130,15 @@ int main() {
   po::wav::close_stream(s);
   // Opened again, the header's size no longer fits the file, and it is refused.
   CHECK(po::wav::open_stream(shrink.c_str(), s) != nullptr);
+  // Less than one whole frame left (2 bytes of a 4-byte stereo frame): a failure at once, not
+  // a song that ends with zero samples.
+  const std::string half = write_temp(wave(stereo, 2));
+  REQUIRE(po::wav::open_stream(half.c_str(), s) == nullptr);
+  REQUIRE(truncate(half.c_str(), static_cast<off_t>(wave(stereo, 2).size() - 2 * stereo.size()) + 2) == 0);
+  errno = 0;
+  CHECK(po::wav::read_stream(s, buf, 1024) == -1);
+  CHECK(errno == EIO);
+  po::wav::close_stream(s);
 
   // An unknown chunk with size 0xffffffff: its pad byte must not wrap the skip to 0 (which
   // would read the chunk's own bytes as headers). The skip leaves the file, so it is refused.
@@ -137,9 +146,10 @@ int main() {
   const std::size_t junk_size_at = 4 + 4 + 4 + 4;  // RIFF, size, WAVE, "JUNK"
   for (int i = 0; i < 4; ++i) wrap[junk_size_at + i] = static_cast<char>(0xff);
   const std::string wr = write_temp(wrap);
-  CHECK(po::wav::open_stream(wr.c_str(), s) != nullptr);
+  const char* why = po::wav::open_stream(wr.c_str(), s);
+  CHECK(why != nullptr && std::string(why) == "bad chunk");
   CHECK(s.fd == -1);
 
-  for (const auto& p : {m, st, big, junk, shrink, wr}) std::remove(p.c_str());
+  for (const auto& p : {m, st, big, junk, shrink, half, wr}) std::remove(p.c_str());
   return result();
 }
