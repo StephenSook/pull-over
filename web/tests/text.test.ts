@@ -78,8 +78,7 @@ describe('honesty lines', () => {
   it('the dash carries both lines in full, on screen', () => {
     const dash = readFileSync(join(WEB, 'dash', 'index.html'), 'utf8');
     const bar = /<p class="bar__note">([^<]*)<\/p>/.exec(dash)?.[1] ?? '';
-    expect(bar).toContain('Prototype, not for real-world use.');
-    expect(bar).toContain('Advisory, not a safety system.');
+    expect(bar).toBe('Prototype, not for real-world use. Advisory only.');
   });
 });
 
