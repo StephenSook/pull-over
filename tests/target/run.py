@@ -99,6 +99,8 @@ def sdp_tools() -> list[Path]:
             out.append(dst)
         else:
             print(f"sdp tool {rel}: not copied (rc={r.returncode})")
+    if len(out) != len(SDP_TOOLS):
+        raise SystemExit("push: an SDP tool could not be copied out of the build container")
     return out
 
 
