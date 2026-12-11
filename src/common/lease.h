@@ -19,4 +19,14 @@ inline std::int64_t start(bool from_block, std::int64_t block_ns, std::int64_t n
 
 inline bool stale(std::int64_t lease_start, std::int64_t now) noexcept { return now - lease_start >= kLeaseNs; }
 
+// The published states that come from judging audio (po::proto::Published: LISTENING, SIREN,
+// CLEARING; pullover static_asserts the values match).
+inline constexpr std::uint8_t kJudgedListening = 1, kJudgedSiren = 2, kJudgedClearing = 3;
+
+// Whether an update's lease runs from its newest judged block rather than from now.
+inline bool anchors_to_block(bool from_block, std::uint8_t state) noexcept {
+  (void)state;
+  return from_block;
+}
+
 } // namespace po::lease

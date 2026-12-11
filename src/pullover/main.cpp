@@ -233,7 +233,9 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
     if (!accept_writer(ctp->info.pid, now)) return EPERM;
-    g.last_update_ns = po::lease::start(u.from_block, u.last_block_ns, now);  // the lease
+    static_assert(po::lease::kJudgedListening == po::proto::kListening && po::lease::kJudgedSiren == po::proto::kSiren &&
+                  po::lease::kJudgedClearing == po::proto::kClearing);
+    g.last_update_ns = po::lease::start(po::lease::anchors_to_block(u.from_block, u.state), u.last_block_ns, now);
     if (u.last_block_ns > g.last_audio_ns) g.last_audio_ns = u.last_block_ns;
     // A new listener still in warm-up keeps the last judged fields on show under RESTARTING.
     const bool warming_up_after_restart = g.restarting && u.state == po::proto::kInconclusive;

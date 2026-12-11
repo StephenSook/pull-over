@@ -28,5 +28,13 @@ int main() {
   // A heartbeat (no block judged) is fresh as of now: the listener is alive.
   CHECK(start(false, now - 1000 * ms, now) == now);
   CHECK(!stale(start(false, 0, now), now));
+  // Codex round 2: a heartbeat that still carries a judged state (SIREN, CLEARING, LISTENING)
+  // anchors to its block too, so one that waited past the lease is held, not shown as live.
+  CHECK(po::lease::anchors_to_block(true, 0));
+  CHECK(po::lease::anchors_to_block(false, po::lease::kJudgedSiren));
+  CHECK(po::lease::anchors_to_block(false, po::lease::kJudgedClearing));
+  CHECK(po::lease::anchors_to_block(false, po::lease::kJudgedListening));
+  CHECK(!po::lease::anchors_to_block(false, 0));  // INCONCLUSIVE: nothing judged yet
+  CHECK(!po::lease::anchors_to_block(false, 4));  // NO SOUND: nothing to judge
   return po::test::result();
 }
