@@ -1,0 +1,15 @@
+# test: tests/target/replay_long.sh  tag: red-3
+# started: 2026-12-11 13:41:25 EST
+# commit: e31e471 (code under test dirty)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# guest command: sh /tmp/po/tests/replay_long.sh
+# rc: 0
+
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=13631 blocks=719
+event seq=13631 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=13638 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=14333 state=NO_SOUND pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=14349 pattern=none ref=OK ai=ON source=REPLAY listener=23953442 mic=23953443 pullover=23904278 classifier=24031268 tunes=24031269 hints=5 blocks=719 late=0 dropped=0
+replay verdict expect=- final=NO_SOUND rc=3
+PASS pullctl replay followed the 46 s clip to its last block (replay rc=3)

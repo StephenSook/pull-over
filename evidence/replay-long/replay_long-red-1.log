@@ -1,0 +1,17 @@
+# test: tests/target/replay_long.sh  tag: red-1
+# started: 2026-12-11 13:39:13 EST
+# commit: e31e471 (code under test dirty)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# guest command: sh /tmp/po/tests/replay_long.sh
+# rc: 1
+
+replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=12277 blocks=719
+event seq=12277 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=12284 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=12537 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=12539 state=LISTENING pattern=none ref=OK source=REPLAY
+event seq=12575 state=NO_SOUND pattern=none ref=OK source=REPLAY
+event seq=12581 state=LISTENING pattern=none ref=OK source=REPLAY
+replay: cannot read /dev/pullover (Resource busy)
+FAIL pullctl replay lost /dev/pullover before the clip ended
