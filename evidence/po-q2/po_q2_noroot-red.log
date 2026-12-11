@@ -1,0 +1,42 @@
+# test: tests/target/po_q2_noroot.sh  tag: red
+# started: 2026-12-11 14:35:26 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=8c61f260af00c9289c3a38b2bae1f5794ae4e5a55d4f14062aa905765d7fdd21
+# guest command: sh /tmp/po/tests/po_q2_noroot.sh
+# rc: 3
+
+total 0
+-rw-r--r--  2 root root 96044 2026-12-11 19:35 siren.wav
+-rw-r--r--  2 root root 96044 2026-12-11 19:35 song.wav
+== the stack's library path (pidin env of the listener)
+LD_LIBRARY_PATH=/proc/boot:/system/lib:/system/lib/dll
+no /proc/boot/po-lib on this image
+== root shell from the boot image
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=1 blocks=47
+== before
+status state=SIREN block_state=SIREN mic_seq=62 pattern=none ref=OK ai=ON source=REPLAY listener=94227 mic=94228 pullover=94226 classifier=94229 tunes=94230 hints=0 blocks=61 late=0 dropped=0
+listener pid=94227 devb-eide pid=32773 system SLM pid=16386
+== pause the system's SLM (SIGSTOP), so it cannot start the disk driver again
+== kill -9 devb-eide (the system disk driver)
+PASS /system no longer answers
+devb-eide pid now=32773
+== kill -9 the listener; SLM must start a new one from the boot image
+slm: Component 'po-listener' (pid 94227) terminated by uncaught signal 9
+ldd:FATAL: Could not load library libc++.so.2
+slm: Component 'po-listener' (pid 983059) terminated unexpectedly
+ldd:FATAL: Could not load library libc++.so.2
+slm: Component 'po-listener' (pid 987174) terminated unexpectedly
+listener pid now=none
+FAIL no new listener
+ldd:FATAL: Could not load library libc++.so.2
+FAIL not LISTENING with a new listener
+== a recorded siren from RAM
+FAIL no SIREN from the siren clip (replay rc=1)
+slm: PASS /system sCtill does not omponent 'devb' (pid 32773) terminated by uncaught signal 9
+answer
+== let the system's SLM go on (SIGCONT)
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+---> Mounting file systems
+PO_Q2_NOROOT failed_checks=3
