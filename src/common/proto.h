@@ -111,9 +111,12 @@ struct Dir {
   // pulse: listener (uid 1001) and tunes (uid 1000) differ, and a pulse across uids is
   // refused (spike S0). tunes reads it every tick; the warning path never waits for tunes.
   std::atomic<std::uint32_t> duck;
-  // The bridge's pid, published by the bridge while still root (it then drops to uid 1000).
-  // pullover accepts a side request only from this pid or from root.
-  std::atomic<std::int32_t> bridge_pid;
+  // The bridge: its pid and a generation (common/slot.h), published by the stack's bridge
+  // (port 8080) while still root; it then unmaps /po_dir and drops to uid 1000. pullover
+  // takes a side request only from this pid or from root, and once it sees this pid die it
+  // refuses the entry until a bridge publishes a new generation, so a process that later
+  // holds the dead bridge's pid number is not taken for the bridge.
+  ClassifierSlot bridge;
 };
 
 inline constexpr int kPulseBlock = _PULSE_CODE_MINAVAIL + 1;  // mic -> listener: a block is in the ring

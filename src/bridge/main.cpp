@@ -619,14 +619,12 @@ int main(int argc, char** argv) {
   // requests from. /po_dir is unmapped again before the drop, so no write access is kept.
   {
     int e = 0;
-    if (proto::Dir* d = po::qnx::open_dir(true, e)) {
-      // A second bridge (a test on another port) does not take the place of a running one.
-      const int named = d->bridge_pid.load(std::memory_order_acquire);
-      if (named <= 0 || (kill(named, 0) == -1 && errno == ESRCH)) {
-        d->bridge_pid.store(getpid(), std::memory_order_release);
-      } else {
-        g.log.info("bridge pid=%d is already named in /po_dir: this bridge's side requests will be refused", named);
-      }
+    if (port != kDefaultPort) {
+      g.log.info("not on port %d: not naming this bridge in /po_dir; its side requests will be refused", kDefaultPort);
+    } else if (proto::Dir* d = po::qnx::open_dir(true, e)) {
+      // The stack's bridge always takes the entry, with a new generation: a restarted bridge
+      // replaces a dead one, and the generation tells pullover the entry is new.
+      proto::slot_publish(d->bridge, getpid());
       po::qnx::close_dir(d);
     } else {
       g.log.error("cannot name the bridge in /po_dir (errno=%d): side requests will be refused", e);

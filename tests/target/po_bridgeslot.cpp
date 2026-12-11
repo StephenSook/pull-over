@@ -23,14 +23,14 @@ int main(int argc, char** argv) {
   }
   int rc = 0;
   if (argc == 3 && std::strcmp(argv[1], "publish") == 0) {
-    d->bridge_pid.store(std::atoi(argv[2]));
+    po::proto::slot_publish(d->bridge, std::atoi(argv[2]));
   } else if (argc == 3 && std::strcmp(argv[1], "setpid") == 0) {
-    d->bridge_pid.store(std::atoi(argv[2]));
+    d->bridge.pid.store(std::atoi(argv[2]));
   } else if (!(argc == 2 && std::strcmp(argv[1], "show") == 0)) {
     std::fprintf(stderr, "usage: po_bridgeslot show | publish <pid> | setpid <pid>\n");
     rc = 2;
   }
-  std::printf("bridge entry: pid=%d\n", d->bridge_pid.load());
+  std::printf("bridge entry: pid=%d gen=%u\n", d->bridge.pid.load(), d->bridge.gen.load());
   po::qnx::close_dir(d);
   return rc;
 }

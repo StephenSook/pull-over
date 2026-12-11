@@ -61,6 +61,7 @@ struct Pullover {
   std::int64_t last_audio_ns = 0;  // stamp of the newest block any listener has judged
   // The writer binding (see the header comment).
   int bound_pid = 0;
+  std::uint32_t dead_bridge_gen = 0;  // the generation of a named bridge that died
   bool restarting = false;
   unsigned dir_warned_owner = ~0u;
   int dead_listener = 0;
@@ -120,9 +121,12 @@ bool side_caller_allowed(resmgr_context_t* ctp) noexcept {
   int e = 0;
   const po::proto::Dir* d = po::qnx::open_dir(false, e);
   if (!d) return false;
-  const int bridge = d->magic == po::proto::kDirMagic ? d->bridge_pid.load(std::memory_order_acquire) : 0;
+  const bool ok = d->magic == po::proto::kDirMagic;
+  const int bridge = ok ? d->bridge.pid.load(std::memory_order_acquire) : 0;
+  const std::uint32_t gen = ok ? d->bridge.gen.load(std::memory_order_acquire) : 0;
   po::qnx::close_dir(d);
-  return bridge > 0 && ctp->info.pid == bridge;
+  // An entry whose bridge died stays refused until a bridge publishes a new generation.
+  return bridge > 0 && gen != 0 && gen != g.dead_bridge_gen && ctp->info.pid == bridge;
 }
 
 // True when this PO_UPDATE may change the state. Binds the listener when the writer is the
@@ -279,6 +283,14 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
 // procmgr: a process died. Only the bound listener's death matters.
 int on_death(message_context_t* ctp, int, unsigned, void*) {
   const int pid = ctp->msg->pulse.value.sival_int;
+  int e = 0;
+  if (const po::proto::Dir* d = po::qnx::open_dir(false, e)) {
+    if (pid > 0 && d->magic == po::proto::kDirMagic && d->bridge.pid.load(std::memory_order_acquire) == pid) {
+      g.dead_bridge_gen = d->bridge.gen.load(std::memory_order_acquire);
+      g.log.info("bridge pid=%d died: its side requests are refused until a bridge starts again", pid);
+    }
+    po::qnx::close_dir(d);
+  }
   if (pid != 0 && pid == g.bound_pid) {
     const std::int64_t now = po::qnx::now_ns();
     g.log.info("listener pid=%d died: RESTARTING until a new listener has judged", pid);
