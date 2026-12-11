@@ -93,7 +93,7 @@ public enum PrivateNetwork {
         return numbers
     }
 
-    /// ::1, fe80::/10 (link-local) and fc00::/7 (unique local).
+    /// ::1, fe80::/10 (link-local) and fd00::/8 (unique local).
     static func acceptsIPv6(_ host: String) -> Bool {
         // A zone id ("fe80::1%en0") names the interface, not the address.
         let literal = host.split(separator: "%", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? host
@@ -103,7 +103,7 @@ public enum PrivateNetwork {
         guard bytes.count == 16 else { return false }
         if bytes[0..<15].allSatisfy({ $0 == 0 }), bytes[15] == 1 { return true } // this phone
         if bytes[0] == 0xfe, bytes[1] & 0xc0 == 0x80 { return true } // link-local
-        return bytes[0] & 0xfe == 0xfc // unique local
+        return bytes[0] == 0xfd // unique local
     }
 
     /// name.local, with plain host name labels.

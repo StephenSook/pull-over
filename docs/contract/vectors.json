@@ -161,6 +161,12 @@
     {
       "input": "http://[fc00::1]",
       "expect": {
+        "reason": "host_not_allowed"
+      }
+    },
+    {
+      "input": "http://[fd00::1]",
+      "expect": {
         "ok": true
       }
     },

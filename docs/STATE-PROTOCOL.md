@@ -37,7 +37,7 @@ Allow only these hosts:
 - Loopback (`localhost`, `127.0.0.0/8`, `::1`).
 - RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`).
 - Link-local (`169.254.0.0/16`, `fe80::/10`).
-- IPv6 unique local (`fc00::/7`).
+- IPv6 unique local (`fd00::/8`).
 - Names ending in `.local`.
 
 Refuse any other host with a plain reason.

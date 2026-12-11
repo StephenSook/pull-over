@@ -104,7 +104,7 @@ struct PrivateAddressTests {
         "localhost", "LOCALHOST", "127.0.0.1", "127.255.255.254",
         "10.0.0.1", "10.255.255.255", "172.16.0.1", "172.31.255.255", "192.168.0.1", "192.168.255.255",
         "169.254.10.20",
-        "[::1]", "::1", "[fe80::1]", "fe80::1%en0", "[febf::1]", "[fc00::1]", "[fd00::1]", "[fdff:1:2:3::4]",
+        "[::1]", "::1", "[fe80::1]", "fe80::1%en0", "[febf::1]", "[fd00::1]", "[fdff:1:2:3::4]",
         "car.local", "Pull-Over-7.LOCAL", "qnx.car.local",
     ])
     func acceptsHost(host: String) {
@@ -118,7 +118,7 @@ struct PrivateAddressTests {
         "010.0.0.1", "127.1", "10.1", "2130706433", "0x7f.0.0.1", "10.0.0.256", "10.0.0", "10.0.0.1.",
         "example.com", "10.0.0.1.example.com", "192.168.1.20.example.com", "localhost.example.com",
         "car.local.example.com", "local", ".local", "-car.local", "car-.local", "car..local", "car_1.local", "localhost.",
-        "[2001:db8::1]", "[fec0::1]", "[ff02::1]", "[::]", "[::2]", "[::ffff:10.0.0.1]", "[::ffff:127.0.0.1]", "[fd00::1", "fe80::zz",
+        "[2001:db8::1]", "[fc00::1]", "[fec0::1]", "[ff02::1]", "[::]", "[::2]", "[::ffff:10.0.0.1]", "[::ffff:127.0.0.1]", "[fd00::1", "fe80::zz",
     ])
     func refusesHost(host: String) {
         #expect(!PrivateNetwork.accepts(host: host))

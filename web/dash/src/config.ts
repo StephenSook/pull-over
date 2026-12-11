@@ -55,7 +55,7 @@ export function isPrivateHost(hostname: string): boolean {
     const v6 = host.slice(1, -1);
     if (v6 === '::1') return true; // this machine
     if (/^fe[89ab][0-9a-f]:/.test(v6)) return true; // link-local fe80::/10
-    if (/^f[cd][0-9a-f]{2}:/.test(v6)) return true; // unique local fc00::/7
+    if (/^fd[0-9a-f]{2}:/.test(v6)) return true; // unique local fd00::/8
   }
   return host.endsWith('.local') && host.length <= 253
     && host.split('.').every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
