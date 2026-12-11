@@ -27,6 +27,53 @@ class CarClientTest {
         }
     }
 
+    @Test fun acceptsOnlyTheCarNetworkRanges() {
+        val accepted = listOf(
+            "localhost", "127.0.0.1", "127.9.9.9", "10.0.0.1", "10.255.255.254", "172.16.0.1", "172.31.255.254",
+            "192.168.0.1", "192.168.255.254", "169.254.0.1", "[::1]", "[fd00::1]", "[fdff:1:2::3]",
+            "[fe80::1]", "[febf::1]", "dash.local", "DASH.LOCAL",
+        )
+        for (host in accepted) CarAddress.parse("http://$host:8090")
+        val refused = listOf(
+            "9.255.255.255", "11.0.0.1", "172.15.255.255", "172.32.0.1", "192.167.1.1", "192.169.1.1",
+            "169.253.1.1", "169.255.1.1", "8.8.8.8", "0.0.0.0", "100.64.0.1", "224.0.0.1", "255.255.255.255",
+            "[fc00::1]", "[fec0::1]", "[fe7f::1]", "[ff02::1]", "[2001:db8::1]", "[::ffff:8.8.8.8]", "[::]",
+            "example.org", "car.local.example.org", "192.168.1.1.example.org", "localhost.example.org",
+        )
+        for (host in refused) {
+            val error = assertThrows(host, IllegalArgumentException::class.java) { CarAddress.parse("http://$host:8090") }
+            assertEquals(host, CarAddress.NOT_LOCAL, error.message)
+        }
+    }
+
+    @Test fun saysWhyAnAddressIsRefused() {
+        fun message(input: String) =
+            assertThrows(input, IllegalArgumentException::class.java) { CarAddress.parse(input) }.message
+        for (input in listOf("https://192.168.1.5:8080", "ftp://192.168.1.5", "ws://localhost:8080")) {
+            assertEquals(input, CarAddress.HTTP_ONLY, message(input))
+        }
+        for (input in listOf(
+            "", "http://", "127.1", "http://256.1.1.1", "http://user@localhost", "http://localhost:99999",
+            "http://localhost:0", "http://localhost/state", "http://localhost?code=1", "http://localhost#code",
+            "http://[fe80::1%25wlan0]:8080", "http://exa mple.local",
+        )) {
+            assertEquals(input, CarAddress.FORMAT, message(input))
+        }
+        assertEquals(CarAddress.NOT_LOCAL, message("http://8.8.8.8:8080"))
+        assertEquals(CarAddress.NOT_LOCAL, message("example.org"))
+    }
+
+    @Test fun aScannedAddressPassesTheSameRule() {
+        for (raw in listOf(
+            "http://8.8.8.8:8090?code=A13B", "http://example.org:8080 A13B", "http://[2001:db8::1]:8090?code=A13B",
+        )) {
+            val error = assertThrows(raw, IllegalArgumentException::class.java) { PairingQr.parse(raw) }
+            assertEquals(raw, CarAddress.NOT_LOCAL, error.message)
+        }
+        assertThrows(IllegalArgumentException::class.java) { PairingQr.parse("https://192.168.1.20:8090?code=A13B") }
+        assertEquals("http://[fd00::2]:8090", PairingQr.parse("http://[fd00::2]:8090?code=A13B").address.url)
+    }
+
     @Test fun parsesDashQrWithoutTreatingItsCodeAsAnEndpoint() {
         val qr = PairingQr.parse("http://192.168.1.20:8090?code=A13B")
         assertEquals("http://192.168.1.20:8090", qr.address.url)

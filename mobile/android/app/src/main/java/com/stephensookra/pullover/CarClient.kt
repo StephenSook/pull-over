@@ -47,48 +47,70 @@ class CarAddress private constructor(val host: String, val port: Int) {
     }
 
     companion object {
+        const val FORMAT = "Enter the car address, such as http://192.168.1.10:8080."
+        const val HTTP_ONLY = "The car address must start with http://."
+        const val NOT_LOCAL = "Only local and private network addresses are accepted. " +
+            "Use the car's IP on this network, or its .local name."
+
+        /**
+         * Accepts only plain HTTP to a car on this network: localhost, a private or link-local
+         * IP literal, or a .local name. Everything else is refused with one of the three
+         * messages above, so a typed or scanned address can never point the phone at the internet.
+         */
         fun parse(input: String): CarAddress {
-            try {
-                val value = input.trim()
-                val uri = URI(if ("://" in value) value else "http://$value")
-                val host = uri.host?.removeSurrounding("[", "]")?.lowercase(Locale.ROOT)
-                val port = if (uri.port == -1) 8080 else uri.port
-                require(
-                    uri.scheme.equals("http", ignoreCase = true) && host != null &&
-                        uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
-                        (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") && port in 1..65535,
-                )
-                when {
-                    host == "localhost" -> Unit
-                    host.endsWith(".local") && ':' !in host -> Unit
-                    host.all { it.isDigit() || it == '.' } -> {
-                        require(host.split('.').size == 4)
-                        require(host.split('.').all { it.toIntOrNull() in 0..255 })
-                        require(isLocal(InetAddress.getByName(host)))
-                    }
-                    ':' in host && '%' !in host -> require(isLocal(InetAddress.getByName(host)))
-                    else -> throw IllegalArgumentException()
-                }
-                return CarAddress(host, port)
+            val value = input.trim()
+            val uri = try {
+                URI(if ("://" in value) value else "http://$value")
             } catch (_: URISyntaxException) {
-                throw invalidAddress()
-            } catch (_: IllegalArgumentException) {
-                throw invalidAddress()
-            } catch (_: UnknownHostException) {
-                throw invalidAddress()
+                throw IllegalArgumentException(FORMAT)
             }
+            if (uri.scheme?.equals("http", ignoreCase = true) != true) throw IllegalArgumentException(HTTP_ONLY)
+            val host = uri.host?.removeSurrounding("[", "]")?.lowercase(Locale.ROOT)
+            val port = if (uri.port == -1) 8080 else uri.port
+            val plain = uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+                (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/")
+            if (host == null || !plain || port !in 1..65535) throw IllegalArgumentException(FORMAT)
+            val local = when {
+                host == "localhost" -> true
+                ':' in host -> {
+                    // A zone id such as %wlan0 names an interface on one device. It is not an address.
+                    if ('%' in host) throw IllegalArgumentException(FORMAT)
+                    isLocal(literal(host))
+                }
+                host.endsWith(".local") -> true
+                host.all { it.isDigit() || it == '.' } -> {
+                    val parts = host.split('.')
+                    if (parts.size != 4 || parts.any { it.toIntOrNull() !in 0..255 }) throw IllegalArgumentException(FORMAT)
+                    isLocal(literal(host))
+                }
+                else -> false
+            }
+            if (!local) throw IllegalArgumentException(NOT_LOCAL)
+            return CarAddress(host, port)
         }
 
-        private fun invalidAddress() =
-            IllegalArgumentException("Enter a local IP or .local name, with the car's HTTP port.")
+        /** An IP literal only: these hosts never reach DNS. */
+        private fun literal(host: String): InetAddress = try {
+            InetAddress.getByName(host)
+        } catch (_: UnknownHostException) {
+            throw IllegalArgumentException(FORMAT)
+        }
     }
 }
 
-private fun isLocal(address: InetAddress): Boolean {
+/**
+ * The car network: loopback, the private IPv4 ranges 10/8, 172.16/12 and 192.168/16, IPv4
+ * link-local 169.254/16, IPv6 unique local fd00::/8 and IPv6 link-local fe80::/10. Nothing else.
+ */
+internal fun isLocal(address: InetAddress): Boolean {
     val bytes = address.address
-    val isUniqueLocalV6 = bytes.size == 16 && (bytes[0].toInt() and 0xfe) == 0xfc
-    return address.isLoopbackAddress || address.isSiteLocalAddress ||
-        address.isLinkLocalAddress || isUniqueLocalV6
+    fun at(index: Int) = bytes[index].toInt() and 0xff
+    return when (bytes.size) {
+        4 -> at(0) == 127 || at(0) == 10 || (at(0) == 172 && at(1) in 16..31) ||
+            (at(0) == 192 && at(1) == 168) || (at(0) == 169 && at(1) == 254)
+        16 -> address.isLoopbackAddress || at(0) == 0xfd || (at(0) == 0xfe && (at(1) and 0xc0) == 0x80)
+        else -> false
+    }
 }
 
 data class PairingQr(val address: CarAddress, val code: String) {
