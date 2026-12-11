@@ -1,0 +1,16 @@
+<!--
+  Pull Over: added to the system SLM config (/proc/boot/slm.cfg) of our boot image by
+  tools/build_ifs_po.py, just before </SLM:system>. Prototype, not for real-world use.
+
+  It starts our own SLM instance (/dev/slm-po), which runs the alert stack from
+  /proc/boot/pullover.xml (config/slm/pullover.xml). It waits for the root file system,
+  because our programs load libc++ from /system/lib. It is started once and not
+  repaired: the alert stack's own restarts happen inside /dev/slm-po, and an on-target
+  test can stop the whole stack and run its own copy (tests/target/lib.sh po_stop).
+-->
+  <SLM:component name="po-slm">
+    <SLM:depend state="stateless">root-fs</SLM:depend>
+    <SLM:command>/proc/boot/slm</SLM:command>
+    <SLM:args>-v -n /dev/slm-po /proc/boot/pullover.xml</SLM:args>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
