@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build Pull Over's boot image (ifs-po.bin) from the QEMU quickstart image, plus our files.
 
-    python3 -I tools/build_ifs_po.py --out <guest dir>/ifs-po.bin
+    python3 -I tools/build_ifs_po.py --out <guest dir>/ifs-po.bin [--gate-port N]
 
 The recipe, so the image can be rebuilt (nothing from QNX is in this repo; licence 4.6(g)):
 
@@ -14,12 +14,21 @@ The recipe, so the image can be rebuilt (nothing from QNX is in this repo; licen
     So the kernel is the SDP's build, not the quickstart's. "+optional" is dropped, so a
     file that cannot be found stops the build instead of going missing.
  3. Add config/ifs/slm-po.xml to the system SLM config: it starts our own SLM instance
-    (/dev/slm-po) on /proc/boot/pullover.xml after the root file system is up.
- 4. Add our files (config/ifs/po-files.txt) to /proc/boot, and run mkifs.
+    (/dev/slm-po) on /proc/boot/pullover.xml. It does not wait for the root file system:
+    everything the alert stack loads is in the boot image.
+ 4. Add our files (config/ifs/po-files.txt) and the SDP files we need
+    (config/ifs/po-sdp-files.txt: libc++ for the alert stack, the media disk driver,
+    secpolpush) to /proc/boot. Compile our security policy (config/secpol/pullover.policy)
+    with the SDP's secpolcompile into /proc/boot/secpol.bin, the one place secpolpush and the
+    rest of the system look for it (it is pushed after boot, not at boot; slm-po.xml says why).
+    Run mkifs.
  5. Extract our image too and compare it with the quickstart's, entry by entry: every
     quickstart file and link must still be there with the same content. ELF program headers
     are compared with p_paddr zeroed, because mkifs writes each file's place in the image
     there. Only slm.cfg and the kernel may differ; the added entries must be exactly ours.
+
+--gate-port N points the image's audio gate at Mac port N instead of 7071 (the image's copy
+of pullover.xml only), so a second guest on the same Mac never takes another guest's sender.
 
 The output path must not be the shared stock image (qnx-env/qemu-run/ifs.bin): another
 guest boots from it. Exit 0 when the image was built and the comparison passed.
@@ -33,11 +42,15 @@ import json
 import subprocess
 import sys
 import tarfile
+import uuid
+import xml.parsers.expat
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTAINER = "qnx-dev"
-WORK = "/tmp/po-ifs"
+# Each build gets its own folder in the container, so two builds at once never mix files.
+WORK = f"/tmp/po-ifs-{uuid.uuid4().hex[:8]}"
+GATE_CONNECT = "--connect 10.0.2.2:7071"
 QUICKSTART = "$HOME/qnx800/images/qemu/qemu/output"
 # Entries whose content may legitimately differ from the quickstart's.
 MAY_DIFFER = {"proc/boot/slm.cfg", "proc/boot/procnto-smp-instr"}
@@ -105,6 +118,20 @@ for row in open(f"{work}/po/po-files.txt"):
     name, host, perms = row.split()
     out.append(f"[uid=0 gid=0 perms={perms}] {name}={work}/po/{os.path.basename(host)}")
     files += 1
+out += ["", "### From the installed SDP (config/ifs/po-sdp-files.txt)"]
+for row in open(f"{work}/po/po-sdp-files.txt"):
+    row = row.strip()
+    if not row or row.startswith("#"):
+        continue
+    name, path, perms = row.split()
+    full = f"{target}/x86_64/{path}"
+    if not os.path.isfile(full):
+        sys.exit(f"build_ifs_po: {full} is not in the SDP")
+    out.append(f"[uid=0 gid=0 perms={perms}] {name}={full}")
+    files += 1
+out += ["", "### Our security policy, compiled from config/secpol/pullover.policy",
+        f"[uid=0 gid=0 perms=0444] secpol.bin={work}/po/secpol.bin"]
+files += 1
 open(f"{work}/ifs-po.build", "w").write("\n".join(out) + "\n")
 print(f"buildfile lines={len(out)} files={files}")
 '''
@@ -158,20 +185,48 @@ print(json.dumps({
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, type=Path, help="where to write ifs-po.bin")
+    ap.add_argument("--gate-port", type=int, default=7071, help="Mac port the image's gate dials")
     args = ap.parse_args()
+    if not 1 <= args.gate_port <= 65535:
+        raise SystemExit(f"build_ifs_po: --gate-port {args.gate_port} is not a TCP port (1 to 65535)")
     out = args.out.resolve()
     if out.name == "ifs.bin" or (out.parent.name == "qemu-run"):
         raise SystemExit("build_ifs_po: refusing to write the shared stock image or its folder")
 
-    rows = [r.split() for r in (ROOT / "config" / "ifs" / "po-files.txt").read_text().splitlines()
-            if r.strip() and not r.startswith("#")]
+    # SLM refuses a config that is not well-formed XML at boot ("--" inside a comment did it
+    # once), and then nothing of ours starts: check both files here instead.
+    for cfg, wrap in (("config/slm/pullover.xml", False), ("config/ifs/slm-po.xml", True)):
+        body = (ROOT / cfg).read_text()
+        try:
+            xml.parsers.expat.ParserCreate().Parse(f"<x>{body}</x>" if wrap else body, True)
+        except xml.parsers.expat.ExpatError as e:
+            raise SystemExit(f"build_ifs_po: {cfg} is not well-formed XML: {e}")
+
+    def rows_of(name: str) -> list[list[str]]:
+        return [r.split() for r in (ROOT / "config" / "ifs" / name).read_text().splitlines()
+                if r.strip() and not r.startswith("#")]
+
+    rows = rows_of("po-files.txt")
+    sdp_rows = rows_of("po-sdp-files.txt")
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for _name, host, _perms in rows:
+            if host == "config/slm/pullover.xml" and args.gate_port != 7071:
+                cfg_text = (ROOT / host).read_text()
+                if cfg_text.count(GATE_CONNECT) != 1:
+                    raise SystemExit(f"build_ifs_po: {host} does not name {GATE_CONNECT} exactly once")
+                data = cfg_text.replace(GATE_CONNECT, f"--connect 10.0.2.2:{args.gate_port}").encode()
+                info = tarfile.TarInfo(f"po/{Path(host).name}")
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+                print(f"gate: this image's gate dials Mac port {args.gate_port}")
+                continue
             tar.add(ROOT / host, arcname=f"po/{Path(host).name}")
-        for extra in ("slm-po.xml", "po-files.txt"):
+        for extra in ("slm-po.xml", "po-files.txt", "po-sdp-files.txt"):
             tar.add(ROOT / "config" / "ifs" / extra, arcname=f"po/{extra}")
-    sh(f"rm -rf {WORK} && mkdir -p {WORK}/x && tar -xf - -C {WORK}", stdin=buf.getvalue())
+        tar.add(ROOT / "config" / "secpol" / "pullover.policy", arcname="po/pullover.policy")
+    sh(f"mkdir -p {WORK}/x && tar -xf - -C {WORK}", stdin=buf.getvalue())
+    sh(f"secpolcompile -o {WORK}/po/secpol.bin {WORK}/po/pullover.policy")
     sh(f"dumpifs -x -d {WORK}/x {QUICKSTART}/ifs.bin >/dev/null 2>&1; test -f {WORK}/x/proc/boot/slm.cfg")
     r = sh(f"python3 -I - {WORK} {QUICKSTART}", stdin=INNER.encode())
     print(r.stdout.decode().strip())
@@ -182,7 +237,7 @@ def main() -> int:
 
     sh(f"rm -rf {WORK}/y && mkdir {WORK}/y && (dumpifs -x -d {WORK}/y {WORK}/ifs-po.bin >/dev/null 2>&1; true)")
     cmp = json.loads(sh(f"python3 -I - {WORK}/x {WORK}/y", stdin=COMPARE.encode()).stdout)
-    ours = {f"proc/boot/{r[0]}" for r in rows}
+    ours = {f"proc/boot/{r[0]}" for r in rows + sdp_rows} | {"proc/boot/secpol.bin"}
     changed = [n for n in cmp["changed"] if n not in MAY_DIFFER]
     print(f"compare: quickstart entries={cmp['old']} files={cmp['old_files']} added={cmp['added']}")
     print(f"compare: changed (allowed)={[n for n in cmp['changed'] if n in MAY_DIFFER]}")
@@ -200,6 +255,7 @@ def main() -> int:
         return 1
 
     data = sh(f"cat {WORK}/ifs-po.bin").stdout
+    sh(f"cd /tmp && rm -r -- {WORK.removeprefix('/tmp/')}")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(data)
     print(f"wrote {out} bytes={len(data)} sha256={hashlib.sha256(data).hexdigest()}")

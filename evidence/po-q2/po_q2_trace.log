@@ -1,0 +1,41 @@
+# test: tests/target/po_q2_trace.sh
+# started: 2026-12-11 14:27:32 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=9bb32d194e1a1d4268952adf6ba62085f81a5801efa3c68c1146854306fd7c30
+# guest command: sh /tmp/po/tests/po_q2_trace.sh
+# rc: 0
+
+== bin dir /tmp/po/bin
+event seq=2015 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=2022 state=LISTENING pattern=wail ref=OK source=REPLAY
+event seq=2024 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+PASS tracelogger captured this run's trace (its own file, rc=0)
+ORDER 1 code=401 pullover INCONCLUSIVE
+ORDER 2 code=400 listener LISTENING
+ORDER 3 code=401 pullover LISTENING
+ORDER 4 code=400 listener SIREN
+ORDER 5 code=401 pullover SIREN
+ORDER 6 code=402 tunes duck on
+ORDER 7 code=400 listener NO_SOUND
+ORDER 8 code=401 pullover NO_SOUND
+ORDER 9 code=402 tunes duck off
+ORDER 10 code=401 pullover INCONCLUSIVE
+ORDER 11 code=400 listener LISTENING
+ORDER 12 code=401 pullover LISTENING
+COUNT code=400 listener LISTENING: 2
+COUNT code=400 listener NO_SOUND: 1
+COUNT code=400 listener SIREN: 1
+COUNT code=401 pullover INCONCLUSIVE: 2
+COUNT code=401 pullover LISTENING: 2
+COUNT code=401 pullover NO_SOUND: 1
+COUNT code=401 pullover SIREN: 1
+COUNT code=402 tunes duck off: 1
+COUNT code=402 tunes duck on: 1
+TOTAL our_events=12
+TRACE warning 1: listener SIREN at 4; pullover SIREN 5, duck on 6, duck off 9: complete
+TRACE warnings=1 complete=yes
+PASS our events are in the kernel trace in the expected order
+PO_Q2_TRACE failed_checks=0

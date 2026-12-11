@@ -19,7 +19,7 @@ po_stop() {
     # Our SLM first, or it restarts what we stop.
     p=$(po_slm_pid)
     if [ -n "$p" ]; then sudo -n kill $p; sleep 1; fi
-    for n in pogate bridge classifier tunes mic listener pullover; do
+    for n in pogate bridge classifier tunes mic listener pullover devb-ahci; do
         sudo -n slay -f -Q $n > /dev/null 2>&1
     done
     sleep 1
@@ -71,12 +71,24 @@ po_pid() {
     sudo -n pidin -p $1 -F "%a" 2>/dev/null | grep -v pid | head -1 | tr -d ' '
 }
 
+# Writes our SLM config for a test to /tmp/po/slm.xml: config/slm/pullover.xml with the
+# /proc/boot/ paths of our programs rewritten to $B/. The media disk driver stays the boot
+# image's (/proc/boot/devb-ahci); on an image without it, its component is left out.
+po_slm_config() {
+    sed -e "s#/proc/boot/devb-ahci#@DEVB_AHCI@#" -e "s#/proc/boot/#$B/#g" \
+        -e "s#@DEVB_AHCI@#/proc/boot/devb-ahci#" /tmp/po/cfg/pullover.xml > /tmp/po/slm.xml.1
+    if [ ! -x /proc/boot/devb-ahci ]; then
+        sed '/<SLM:component name="po-media">/,/<\/SLM:component>/d' /tmp/po/slm.xml.1 > /tmp/po/slm.xml
+    else
+        cp /tmp/po/slm.xml.1 /tmp/po/slm.xml
+    fi
+}
+
 # Starts the stack under our own SLM instance when the config was pushed
-# (config/slm/pullover.xml, with /proc/boot/ paths rewritten to $B/). Without it, the
-# unsupervised C2 start: nothing restarts a process that dies.
+# (po_slm_config). Without it, the unsupervised C2 start: nothing restarts a process that dies.
 po_start_supervised() {
     if [ -f /tmp/po/cfg/pullover.xml ]; then
-        sed "s#/proc/boot/#$B/#g" /tmp/po/cfg/pullover.xml > /tmp/po/slm.xml
+        po_slm_config
         nohup sudo -n python3 -c "$DETACH" /proc/boot/slm -v -n /dev/slm-po /tmp/po/slm.xml > $L/slm.log 2>&1 &
         wait_dev /dev/mic || echo "FAIL /dev/mic did not appear under SLM"
         sleep 2

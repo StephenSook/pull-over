@@ -1,0 +1,27 @@
+# test: tests/target/po_q2_tunes_repair.sh  tag: red
+# started: 2026-12-11 14:32:32 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=8c61f260af00c9289c3a38b2bae1f5794ae4e5a55d4f14062aa905765d7fdd21
+# guest command: sh /tmp/po/tests/po_q2_tunes_repair.sh
+# rc: 1
+
+PASS our SLM instance runs (/dev/slm-po)
+tunes pid=94230
+status state=LISTENING block_state=LISTENING mic_seq=48 pattern=none ref=OK ai=ON source=REPLAY listener=94227 mic=94228 pullover=94226 classifier=94229 tunes=94230 hints=0 blocks=47 late=0 dropped=0
+== kill -9 tunes
+slm: Component 'po-tunes' (pid 94230) terminated by uncaught signal 9
+PASS tunes is gone
+== a recorded siren while the stereo is down
+event seq=94 state=INCONCLUSIVE pattern=none ref=LOST source=REPLAY
+event seq=101 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+PASS the stereo was still down after the siren
+== wait for SLM to start the stereo again (up to 120 s)
+tunes pid now=none
+FAIL no new tunes after 120 s
+status state=LISTENING block_state=LISTENING mic_seq=2108 pattern=none ref=LOST ai=ON source=REPLAY listener=94227 mic=94228 pullover=94226 classifier=94229 tunes=0 hints=4 blocks=2107 late=0 dropped=0
+PASS the warning path kept its pids (listener=94227 mic=94228 pullover=94226)
+PASS /dev/pullover kept advancing: blocks 47 -> 2107
+PO_Q2_TUNES_REPAIR failed_checks=1

@@ -16,9 +16,10 @@ HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/classifie
 HEADERS  += gate/src/qnx_flags.c
 
 PROCS := po_shm_init mic listener pullover pullctl classifier tunes bridge
-TESTS := po_forge po_deadline po_kat po_squat po_slot po_abil po_micsrc po_dial po_devctl po_busy po_drop po_side po_bridgeslot po_floodgen po_pimutex po_ring po_pulse po_micwait
+TESTS := po_forge po_deadline po_kat po_squat po_slot po_abil po_micsrc po_dial po_devctl po_busy po_drop po_side po_bridgeslot po_floodgen po_pimutex po_ring po_pulse po_micwait po_refmon po_secpol
 BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
-LDLIBS := -lslog2 -lsocket -lm
+# libsecpol: a process asks its own security type (src/qnx/ability.cpp, po_secpol).
+LDLIBS := -lslog2 -lsocket -lm -lsecpol
 
 .PHONY: all clean
 all: $(BINS)
@@ -32,6 +33,11 @@ $(OUT)/po_%: tests/target/po_%.cpp $(LIB_OBJ) $(HEADERS)
 
 $(OUT)/%: src/%/main.cpp $(LIB_OBJ) $(HEADERS)
 	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $< $(LIB_OBJ) $(LDLIBS)
+
+# The duck test's red-run mutant (tests/target/po_q2_duck.sh): tunes with no duck. Not in
+# "all": build it on purpose with  make -f Makefile.qnx build-qnx/po/tunes_noduck
+$(OUT)/tunes_noduck: src/tunes/main.cpp $(LIB_OBJ) $(HEADERS)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -DPO_TUNES_DUCK_GAIN=1.0f -o $@ $< $(LIB_OBJ) $(LDLIBS)
 
 clean:
 	$(RM) -r $(OUT)

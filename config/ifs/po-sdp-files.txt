@@ -1,0 +1,15 @@
+# Files from the installed QNX SDP added to /proc/boot of our boot image by
+# tools/build_ifs_po.py. Nothing here is in this repo: each is read from the SDP in the build
+# container ($QNX_TARGET/x86_64/<path>) when the image is built (licence 4.6(g)).
+# <name in /proc/boot> <path under $QNX_TARGET/x86_64> <perms>
+#
+# The alert stack's one library that is not already in the boot image. Kept in its own folder,
+# which only our SLM instance puts on its library path (config/ifs/slm-po.xml), so no other
+# program on the system changes the libc++ it loads.
+po-lib/libc++.so.2 usr/lib/libc++.so.2.0 0555
+# The stereo's media disk driver (AHCI). Its libraries (libcam, libpci, libsecpol, io-blk.so,
+# cam-disk.so, fs-qnx6.so) are already in the quickstart boot image.
+devb-ahci sbin/devb-ahci 0555
+# Pushes our security policy (/proc/boot/secpol.bin) into the kernel. Not run at boot
+# (config/ifs/slm-po.xml says why); tests/target/po_q2_secpol.sh runs it after boot.
+secpolpush bin/secpolpush 0555

@@ -243,6 +243,11 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   const auto prior = g.alert.state;
   g.alert = po::core::step(g.alert, &b, now,
                            {g.last.features.candidate, g.last.candidate_from_cabin, hint, g.last.judged});
+  if (g.alert.state != prior) {
+    char ev[48];
+    std::snprintf(ev, sizeof ev, "listener %s", po::core::name(g.alert.state));
+    po::qnx::trace_event(po::proto::kTraceListener, ev);
+  }
   set_duck();
   g.source = source;
   g.last_block_ns = b.stamp_ns;
@@ -379,6 +384,9 @@ void on_tick() noexcept {
   if (g.alert.state != prior) {
     g.log.info("no block for %llu ms: %s -> %s", static_cast<unsigned long long>(g.alert.age_ms),
                po::core::name(prior), po::core::name(g.alert.state));
+    char ev[48];
+    std::snprintf(ev, sizeof ev, "listener %s", po::core::name(g.alert.state));
+    po::qnx::trace_event(po::proto::kTraceListener, ev);
   }
   publish(false, now);
 }
