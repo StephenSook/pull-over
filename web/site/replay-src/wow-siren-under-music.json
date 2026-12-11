@@ -1,0 +1,15 @@
+{
+  "about": "Input for the public step replay. Not shipped. shared/steps.test.ts makes the step file from the recorded source below and fails if the shipped file differs. Regenerate with UPDATE_STEPS=1 npx vitest run shared/steps.test.ts",
+  "source": "evidence/replays/wow-siren-under-music.jsonl",
+  "sourceSha256": "8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649",
+  "out": "wow-siren-under-music.steps.json",
+  "cues": [
+    { "seq": 1349, "text": "No input yet: nothing plays into the mic." },
+    { "seq": 1353, "text": "The stereo plays songs we generated. They reach the mic as a software mix (MIXED)." },
+    { "seq": 1363, "text": "A recorded clip plays into the mic: a siren 6 dB under one of those songs (REPLAY)." },
+    { "seq": 1372, "text": "The clip ends. Only the stereo's mix again." },
+    { "seq": 1378, "text": "The test kills the stereo (kill -9). Nothing restarts it. Its mix was the mic's only input, so the mic gets no sound now." },
+    { "seq": 1388, "text": "The same siren clip again, with the stereo gone." },
+    { "seq": 1397, "text": "The clip ends. The mic gets no sound again." }
+  ]
+}

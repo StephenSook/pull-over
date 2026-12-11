@@ -4,7 +4,7 @@ import { LATE_AFTER_MS as EVIDENCE_LATE_AFTER_MS } from '../site/src/evidence/co
 import type { Screen } from './client';
 import { parseStateObject, WARNING_STATES, type StateObject } from './protocol';
 import { GOOD } from './fixtures';
-import { parseReplay } from './replay';
+import { parseSteps, stepObject } from './steps';
 import {
   AI_OFFLINE_NOTICE,
   ALERT_PULSE_MS,
@@ -48,13 +48,17 @@ describe('a replay shows no time readings, only words', () => {
     }
   });
 
-  it('has no time reading on any frame of the shipped real run', () => {
-    const text = readFileSync(new URL('../site/public/evidence/replays/wow-siren-under-music.jsonl', import.meta.url), 'utf8');
-    const parsed = parseReplay(text);
-    if (!parsed.ok) throw new Error('replay');
-    for (const f of parsed.frames) {
-      const v = viewOf({ kind: 'state', obj: f.obj, sinceMs: f.obj.since_ms, lastKnown: null }, { replay: true, recordedSource: f.recordedSource, origin: 'QNX 8.0 in QEMU. Recorded sound, not a live mic' });
-      expect(allText(v), `seq ${f.obj.seq}`).not.toMatch(TIME_READING);
+  it('has no time reading on any step of the shipped real run', () => {
+    const raw = JSON.parse(readFileSync(new URL('../site/public/evidence/replays/wow-siren-under-music.steps.json', import.meta.url), 'utf8')) as unknown;
+    const parsed = parseSteps(raw);
+    if (!parsed.ok) throw new Error(parsed.error);
+    for (const s of parsed.steps) {
+      const v = viewOf(
+        { kind: 'state', obj: stepObject(s), sinceMs: 0, lastKnown: null },
+        { replay: true, sound: s.sound, recordedSource: s.source, origin: 'QNX 8.0 in QEMU. Recorded sound, not a live mic' },
+      );
+      expect(allText(v), `seq ${s.seq}`).not.toMatch(TIME_READING);
+      expect(v.facts).toContainEqual({ k: 'Sound', v: s.sound });
     }
   });
 

@@ -1,10 +1,11 @@
 /**
- * Replay files: one state object per line, each with an added `t_ms` field
- * (docs/STATE-PROTOCOL.md, "Replay files"). A replay is always shown with a
- * REPLAY label. A file with any bad line is refused whole: a partly parsed
- * run would be a different run.
+ * Recorded replay files: one state object per line, each with an added `t_ms`
+ * field (docs/STATE-PROTOCOL.md, "Replay files"). The site does not ship them:
+ * it ships steps made from them (shared/steps.ts), with no recorded times. A
+ * file with any bad line is refused whole: a partly parsed run would be a
+ * different run. The replay list (index.json) is also read here.
  */
-import { parseStateObject, type Source, type StateObject, type WarningState } from './protocol';
+import { parseStateObject, type Source, type StateObject } from './protocol';
 
 export interface ReplayFrame {
   t_ms: number;
@@ -65,124 +66,6 @@ export function parseReplay(text: string): ReplayParse {
   return { ok: true, frames, durationMs: frames[frames.length - 1]!.t_ms };
 }
 
-/** Index of the frame in force at time `tMs`, or -1 before the first frame. */
-export function frameIndexAt(frames: readonly ReplayFrame[], tMs: number): number {
-  let lo = 0;
-  let hi = frames.length - 1;
-  let found = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (frames[mid]!.t_ms <= tMs) {
-      found = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  return found;
-}
-
-export interface Segment {
-  state: WarningState;
-  startMs: number;
-  endMs: number;
-}
-
-/** Runs of one state, for the timeline. The last frame only marks the end. */
-export function segmentsOf(frames: readonly ReplayFrame[]): Segment[] {
-  const out: Segment[] = [];
-  for (let i = 0; i < frames.length; i++) {
-    const f = frames[i]!;
-    const end = i + 1 < frames.length ? frames[i + 1]!.t_ms : f.t_ms;
-    const last = out[out.length - 1];
-    if (last?.state === f.obj.state) last.endMs = end;
-    else if (end > f.t_ms) out.push({ state: f.obj.state, startMs: f.t_ms, endMs: end });
-  }
-  return out;
-}
-
-export type PlayerListener = (p: ReplayPlayer) => void;
-
-/**
- * Plays frames against a clock you pass in, so tests need no timers.
- * Call `advance(nowMs)` from an animation frame or an interval.
- */
-export class ReplayPlayer {
-  readonly frames: readonly ReplayFrame[];
-  readonly durationMs: number;
-  playing = false;
-  /** Position in the recording. */
-  positionMs = 0;
-  loop = false;
-  private lastNow: number | null = null;
-  private listeners = new Set<PlayerListener>();
-
-  constructor(frames: readonly ReplayFrame[]) {
-    this.frames = frames;
-    this.durationMs = frames.length > 0 ? frames[frames.length - 1]!.t_ms : 0;
-  }
-
-  get ended(): boolean {
-    return this.positionMs >= this.durationMs;
-  }
-
-  /** The frame in force now, or null before the first one. */
-  get frame(): ReplayFrame | null {
-    const i = frameIndexAt(this.frames, this.positionMs);
-    return i === -1 ? null : this.frames[i]!;
-  }
-
-  /** Time in the current state at this position, counted on from the frame. */
-  get sinceMs(): number {
-    const f = this.frame;
-    return f ? f.obj.since_ms + (this.positionMs - f.t_ms) : 0;
-  }
-
-  onChange(fn: PlayerListener): () => void {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  }
-
-  play(nowMs: number): void {
-    if (this.ended) this.positionMs = 0;
-    this.playing = true;
-    this.lastNow = nowMs;
-    this.emit();
-  }
-
-  pause(): void {
-    this.playing = false;
-    this.lastNow = null;
-    this.emit();
-  }
-
-  seek(tMs: number): void {
-    this.positionMs = Math.min(Math.max(0, tMs), this.durationMs);
-    this.emit();
-  }
-
-  advance(nowMs: number): void {
-    if (!this.playing) return;
-    const dt = this.lastNow === null ? 0 : Math.max(0, nowMs - this.lastNow);
-    this.lastNow = nowMs;
-    let next = this.positionMs + dt;
-    if (next >= this.durationMs) {
-      if (this.loop && this.durationMs > 0) next = next % this.durationMs;
-      else {
-        next = this.durationMs;
-        this.playing = false;
-        this.lastNow = null;
-      }
-    }
-    this.positionMs = next;
-    this.emit();
-  }
-
-  private emit(): void {
-    for (const fn of this.listeners) fn(this);
-  }
-}
-
 /** Where a real run's file came from in the repository. */
 export interface ReplayRecorded {
   /** Full 40-character commit that holds the file. */
@@ -193,7 +76,7 @@ export interface ReplayRecorded {
   log: string;
 }
 
-/** One entry of public/evidence/replays/index.json. */
+/** One entry of public/evidence/replays/index.json. `file` is a step file. */
 export interface ReplayEntry {
   file: string;
   title: string;
@@ -207,8 +90,6 @@ export interface ReplayEntry {
   /** Lower-case hex SHA-256 of the file, so a page can check it. */
   sha256?: string;
   recorded?: ReplayRecorded;
-  /** Short captions tied to recording time. They ship with the run, never with the code. */
-  notes?: { t_ms: number; text: string }[];
   /** What is known to be wrong in the recording, said next to the file. */
   caveats?: string[];
 }
@@ -233,17 +114,11 @@ export function parseReplayIndex(raw: unknown): ReplayIndex | null {
   for (const e of r.replays as unknown[]) {
     if (typeof e !== 'object' || e === null) return null;
     const x = e as Record<string, unknown>;
-    if (typeof x.file !== 'string' || !/^[\w.-]+\.jsonl$/.test(x.file)) return null;
+    if (typeof x.file !== 'string' || !/^[\w-]+(\.[\w-]+)*\.steps\.json$/.test(x.file)) return null;
     if (typeof x.title !== 'string') return null;
-    const notes: { t_ms: number; text: string }[] = [];
-    if (Array.isArray(x.notes)) {
-      for (const n of x.notes as unknown[]) {
-        const y = n as { t_ms?: unknown; text?: unknown } | null;
-        if (!y || typeof y.t_ms !== 'number' || typeof y.text !== 'string') return null;
-        notes.push({ t_ms: y.t_ms, text: y.text });
-      }
-    }
-    const entry: ReplayEntry = { file: x.file, title: x.title, placeholder: x.placeholder === true, notes };
+    // Captions live in the step file, as steps: a list of timed notes would publish recorded times.
+    if (x.notes !== undefined) return null;
+    const entry: ReplayEntry = { file: x.file, title: x.title, placeholder: x.placeholder === true };
     if (x.origin !== undefined) {
       if (typeof x.origin !== 'string' || x.origin.trim() === '') return null;
       entry.origin = x.origin;

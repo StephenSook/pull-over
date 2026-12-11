@@ -103,6 +103,8 @@ export interface ViewOptions {
   origin?: string;
   /** A recording is being played: show freshness as words, no time readings. */
   replay?: boolean;
+  /** In a replay, the freshness the recording had (a step carries it as a word). */
+  sound?: 'fresh' | 'late';
 }
 
 function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
@@ -193,7 +195,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
 
   const replay = opts.replay === true;
   const facts: Fact[] = [
-    replay ? { k: 'Sound', v: soundWord(obj.age_ms) } : { k: 'Sound age', v: fmtAge(obj.age_ms) },
+    replay ? { k: 'Sound', v: opts.sound ?? soundWord(obj.age_ms) } : { k: 'Sound age', v: fmtAge(obj.age_ms) },
     { k: 'AI check', v: obj.ai },
     { k: 'Stereo ref', v: obj.ref },
   ];
@@ -268,7 +270,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
         shape: 'hold',
         word: 'HELD',
         line: replay
-          ? `The listener is not answering. Sound is ${soundWord(obj.age_ms)}.`
+          ? `The listener is not answering. Sound is ${opts.sound ?? soundWord(obj.age_ms)}.`
           : `The listener is not answering. Last sound ${fmtAge(obj.age_ms)} ago.`,
       };
     case 'RESTARTING':
