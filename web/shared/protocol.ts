@@ -33,7 +33,7 @@ export type Ai = (typeof AIS)[number];
 export const SIDES = ['right', 'left'] as const;
 export type Side = (typeof SIDES)[number];
 
-export const SOURCES = ['LIVE', 'REPLAY', 'MIXED'] as const;
+export const SOURCES = ['LIVE', 'REPLAY', 'MIXED', 'NONE'] as const;
 export type Source = (typeof SOURCES)[number];
 
 export interface StateObject {

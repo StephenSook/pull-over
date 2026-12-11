@@ -361,6 +361,18 @@
       "omit": "source",
       "expect": "ERROR"
     },
+    "source_none": {
+      "set": {
+        "source": "NONE"
+      },
+      "expect": "LIVE"
+    },
+    "unknown_source": {
+      "set": {
+        "source": "OTHER"
+      },
+      "expect": "ERROR"
+    },
     "missing_procs": {
       "omit": "procs",
       "expect": "ERROR"
