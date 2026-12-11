@@ -1,0 +1,11 @@
+tag,cabin,child_rc,log_rc,valid,invalid_why,false_alarms,hit,nosound_after_stop,blocks,late,dropped
+room-1,room,1,1,0,sender,1,1,1,510,0,0
+room-2,room,1,1,0,sender,2,1,1,507,0,0
+room-3,room,1,1,0,sender,2,1,1,507,0,0
+room-4,room,1,1,0,sender,3,1,1,513,0,0
+room-5,room,1,1,0,sender,4,1,1,507,0,0
+music-1,music,1,1,0,sender,5,1,1,506,0,0
+music-2,music,1,1,0,sender,8,1,1,504,0,0
+music-3,music,1,1,0,sender,4,1,1,503,0,0
+music-4,music,1,1,0,sender,4,1,1,500,0,0
+music-5,music,1,1,0,sender,3,1,1,503,0,0
