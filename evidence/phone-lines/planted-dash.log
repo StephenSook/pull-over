@@ -1,0 +1,55 @@
+# planted: the dash SIREN line written with double quotes as "Siren nearby." (tree of a61aa27 plus that edit), 2026-12-11T18:24:36Z
+.FFF.
+======================================================================
+FAIL: test_dash_has_a_fixed_line_for_every_state_but_held (__main__.StateLinesParityTest.test_dash_has_a_fixed_line_for_every_state_but_held)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<planted tree>/tests/host/test_state_lines_parity.py", line 96, in test_dash_has_a_fixed_line_for_every_state_but_held
+    self.assertEqual(lines["SIREN"], ["Siren detected."])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Siren nearby.'] != ['Siren detected.']
+
+First differing element 0:
+'Siren nearby.'
+'Siren detected.'
+
+- ['Siren nearby.']
++ ['Siren detected.']
+
+======================================================================
+FAIL: test_each_android_branch_has_the_dash_line (__main__.StateLinesParityTest.test_each_android_branch_has_the_dash_line) (state='SIREN')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<planted tree>/tests/host/test_state_lines_parity.py", line 111, in test_each_android_branch_has_the_dash_line
+    self.assertEqual(board[state], lines, f"Android state() branch Warning.{state}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Siren detected.'] != ['Siren nearby.']
+
+First differing element 0:
+'Siren detected.'
+'Siren nearby.'
+
+- ['Siren detected.']
++ ['Siren nearby.'] : Android state() branch Warning.SIREN
+
+======================================================================
+FAIL: test_each_ios_branch_has_the_dash_line (__main__.StateLinesParityTest.test_each_ios_branch_has_the_dash_line) (state='SIREN')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<planted tree>/tests/host/test_state_lines_parity.py", line 104, in test_each_ios_branch_has_the_dash_line
+    self.assertEqual(ios[STATES[state]], lines, f"iOS liveScreen case .{STATES[state]}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Siren detected.'] != ['Siren nearby.']
+
+First differing element 0:
+'Siren detected.'
+'Siren nearby.'
+
+- ['Siren detected.']
++ ['Siren nearby.'] : iOS liveScreen case .siren
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+FAILED (failures=3)
+# exit 1

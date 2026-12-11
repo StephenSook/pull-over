@@ -1,28 +1,102 @@
-# test_state_lines_parity.py run on the tree of commit 01de868 (before the line change), 2026-12-11T17:47:09Z
-FF.FFFF
+# test_state_lines_parity.py (per-branch version) run on the tree of commit 01de868 (before the line change), 2026-12-11T18:24:36Z
+F.FFFFFFFF
 ======================================================================
-FAIL: test_both_phones_use_the_dash_lines (__main__.StateLinesParityTest.test_both_phones_use_the_dash_lines) (state='SIREN', line='Siren detected.')
+FAIL: test_android_notification_repeats_the_board_line (__main__.StateLinesParityTest.test_android_notification_repeats_the_board_line) (state='LISTENING')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 64, in test_both_phones_use_the_dash_lines
-    self.assertTrue(f'"{line}"' in ios, f"iOS Presenter.swift lacks the dash line for {state}")
-    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: False is not true : iOS Presenter.swift lacks the dash line for SIREN
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 118, in test_android_notification_repeats_the_board_line
+    self.assertEqual(notes[state], dash[state], f"Android notification branch Warning.{state}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['No siren heard.'] != ['No siren warning.']
+
+First differing element 0:
+'No siren heard.'
+'No siren warning.'
+
+- ['No siren heard.']
+?            ^^  ^
+
++ ['No siren warning.']
+?            ^  ^^^^
+ : Android notification branch Warning.LISTENING
 
 ======================================================================
-FAIL: test_both_phones_use_the_dash_lines (__main__.StateLinesParityTest.test_both_phones_use_the_dash_lines) (state='LISTENING', line='No siren warning.')
+FAIL: test_each_android_branch_has_the_dash_line (__main__.StateLinesParityTest.test_each_android_branch_has_the_dash_line) (state='SIREN')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 64, in test_both_phones_use_the_dash_lines
-    self.assertTrue(f'"{line}"' in ios, f"iOS Presenter.swift lacks the dash line for {state}")
-    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: False is not true : iOS Presenter.swift lacks the dash line for LISTENING
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 111, in test_each_android_branch_has_the_dash_line
+    self.assertEqual(board[state], lines, f"Android state() branch Warning.{state}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Emergency vehicle near.'] != ['Siren detected.']
+
+First differing element 0:
+'Emergency vehicle near.'
+'Siren detected.'
+
+- ['Emergency vehicle near.']
++ ['Siren detected.'] : Android state() branch Warning.SIREN
+
+======================================================================
+FAIL: test_each_android_branch_has_the_dash_line (__main__.StateLinesParityTest.test_each_android_branch_has_the_dash_line) (state='LISTENING')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 111, in test_each_android_branch_has_the_dash_line
+    self.assertEqual(board[state], lines, f"Android state() branch Warning.{state}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['No siren heard.'] != ['No siren warning.']
+
+First differing element 0:
+'No siren heard.'
+'No siren warning.'
+
+- ['No siren heard.']
+?            ^^  ^
+
++ ['No siren warning.']
+?            ^  ^^^^
+ : Android state() branch Warning.LISTENING
+
+======================================================================
+FAIL: test_each_ios_branch_has_the_dash_line (__main__.StateLinesParityTest.test_each_ios_branch_has_the_dash_line) (state='SIREN')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 104, in test_each_ios_branch_has_the_dash_line
+    self.assertEqual(ios[STATES[state]], lines, f"iOS liveScreen case .{STATES[state]}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Emergency vehicle near.'] != ['Siren detected.']
+
+First differing element 0:
+'Emergency vehicle near.'
+'Siren detected.'
+
+- ['Emergency vehicle near.']
++ ['Siren detected.'] : iOS liveScreen case .siren
+
+======================================================================
+FAIL: test_each_ios_branch_has_the_dash_line (__main__.StateLinesParityTest.test_each_ios_branch_has_the_dash_line) (state='LISTENING')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 104, in test_each_ios_branch_has_the_dash_line
+    self.assertEqual(ios[STATES[state]], lines, f"iOS liveScreen case .{STATES[state]}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['No siren heard.'] != ['No siren warning.']
+
+First differing element 0:
+'No siren heard.'
+'No siren warning.'
+
+- ['No siren heard.']
+?            ^^  ^
+
++ ['No siren warning.']
+?            ^  ^^^^
+ : iOS liveScreen case .listening
 
 ======================================================================
 FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.swift', old='Emergency vehicle near.')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 125, in test_old_lines_are_gone_from_both_phones
     self.assertFalse(old in text, f"{path.name} still says {old!r}")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: True is not false : Presenter.swift still says 'Emergency vehicle near.'
@@ -31,7 +105,7 @@ AssertionError: True is not false : Presenter.swift still says 'Emergency vehicl
 FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.swift', old='No siren heard.')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 125, in test_old_lines_are_gone_from_both_phones
     self.assertFalse(old in text, f"{path.name} still says {old!r}")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: True is not false : Presenter.swift still says 'No siren heard.'
@@ -40,7 +114,7 @@ AssertionError: True is not false : Presenter.swift still says 'No siren heard.'
 FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.kt', old='Emergency vehicle near.')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 125, in test_old_lines_are_gone_from_both_phones
     self.assertFalse(old in text, f"{path.name} still says {old!r}")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: True is not false : Presenter.kt still says 'Emergency vehicle near.'
@@ -49,13 +123,13 @@ AssertionError: True is not false : Presenter.kt still says 'Emergency vehicle n
 FAIL: test_old_lines_are_gone_from_both_phones (__main__.StateLinesParityTest.test_old_lines_are_gone_from_both_phones) (path='Presenter.kt', old='No siren heard.')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 72, in test_old_lines_are_gone_from_both_phones
+  File "<tree of 01de868>/tests/host/test_state_lines_parity.py", line 125, in test_old_lines_are_gone_from_both_phones
     self.assertFalse(old in text, f"{path.name} still says {old!r}")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: True is not false : Presenter.kt still says 'No siren heard.'
 
 ----------------------------------------------------------------------
-Ran 3 tests in 0.001s
+Ran 5 tests in 0.004s
 
-FAILED (failures=6)
+FAILED (failures=9)
 # exit 1
