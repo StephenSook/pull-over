@@ -220,6 +220,8 @@ void judge(const Block& b, std::uint32_t source) noexcept {
     pref = &ref;
   }
   g.last = g.gate->process(b, pref);
+  // The gate allows two missed reference blocks before LOST; a writer known dead gets no grace.
+  if (want_ref && ref_writer == g.ref_dead_pid) g.last.ref = po::core::RefStatus::LOST;
   const std::int64_t now = po::qnx::now_ns();
   const bool hint = g.ai_enabled && g.hint_until > now;
   const auto prior = g.alert.state;
