@@ -60,7 +60,7 @@ xcrun altool --upload-app -f export-appstore-2/PullOver.ipa --api-key 2V4MZFQBMF
 
 ## 3. App Store Connect metadata
 
-Write nothing in the listing that the fact sheet does not support. In particular: the phone has never been connected to the QNX bridge, so the listing describes what the app does and offers the demo drive; it never says the app was tested in a car or against the car computer.
+Write nothing in the listing that the fact sheet does not support. In particular: the iPhone app has no committed run against the QNX bridge, so the listing describes what the app does and offers the demo drive. It never says the app was tested in a car or against the car computer.
 
 | Field | Value |
 |---|---|
@@ -76,7 +76,7 @@ Write nothing in the listing that the fact sheet does not support. In particular
 | Copyright | 2026 Stephen Sookra |
 | App Privacy | Data Not Collected |
 | Content rights | Yes, it contains third-party content, and you have the rights: two fonts (Barlow Condensed, Inter Tight) under SIL OFL 1.1, with their licence files in the app. The demo drive is our own recording |
-| Export compliance | Answered by `ITSAppUsesNonExemptEncryption` = NO in the Info.plist, so App Store Connect does not ask. The app uses only encryption built into iOS (no HTTPS of its own at all) |
+| Export compliance | Build 2 sets `ITSAppUsesNonExemptEncryption` to NO in the Info.plist. App Store Connect's response is not recorded here. The app uses only encryption built into iOS (no HTTPS of its own at all) |
 | Sign-in | Not required |
 
 Keywords (100 max, 88 used):
@@ -88,25 +88,25 @@ deaf,hard of hearing,siren,emergency vehicle,driver,alert,visual alert,haptic,ac
 Promotional text (170 max):
 
 ```
-No car needed to see it work: tap Play demo drive to watch a recorded run of the car computer's warnings, labelled REPLAY on every screen.
+No car needed to see it work: tap Play demo drive to see warning states from a recorded bench run of the car computer, labelled REPLAY while it plays.
 ```
 
 Description:
 
 ```
-Pull Over is the phone companion to a prototype car computer for Deaf and hard-of-hearing drivers. When the car computer detects an emergency siren in the cabin sound, it raises a warning you can see. This app shows that warning on your phone.
+Pull Over is the phone companion to a prototype car computer for Deaf and hard-of-hearing drivers. When the car computer detects a siren pattern in its audio input, it raises a warning you can see. So far that input has been recorded sound in a test setup. This app shows that warning on your phone.
 
 The car computer decides every warning. The app only shows its decision:
 - The state as a word, a shape and a colour, never colour alone.
 - SIREN fills the screen, with the side to pull over to as the biggest words.
 - A strong haptic pattern on the siren screen.
 - A Live Activity on the Lock Screen and in the Dynamic Island during a drive.
-- A log of each siren, stored on your phone and never sent to us.
+- A log of each siren, stored as app data on your phone (it can be in your device backup) and never sent to us.
 - If the link to the car drops, the screen shows LINK LOST and tells you to watch the dash.
 
 No car? Tap Play demo drive. It plays a recording of the car computer's own warnings from a test run (QNX 8.0 in QEMU on a Mac, with sound from files, not a microphone). The app labels it REPLAY while it plays.
 
-Pair with the car computer by scanning the code on its dash, or by typing its address on your local network. No account and no cloud: the app talks only to the car computer address you give it.
+Pair with the car computer by scanning the code on its dash, or by typing its address on your local network. No account and no cloud. Automatic requests go only to the car computer address you set, and the privacy and support links open when you tap them.
 
 Prototype, not for real-world use. Pull Over has never been fitted to a vehicle. It is advisory: it does not replace your eyes, your mirrors or the rules of the road. Do not handle your phone while you drive.
 
@@ -123,16 +123,16 @@ Pull Over shows the warning state of a prototype car computer (for Deaf and hard
 To review the main flow without a car:
 1. Open the app. On the Live tab, tap Play demo drive.
 2. Allow or decline notifications (either works).
-3. The demo plays a recording of the car computer's own warnings from a test run. Every app screen shows the REPLAY and "Recorded QNX run" labels; the Lock Screen Live Activity shows REPLAY. About 12 seconds in, SIREN fills the screen with PULL OVER RIGHT. Later the stereo process is stopped and the same siren is shown again. The demo ends by itself after about 40 seconds and says "Demo drive finished".
+3. The demo plays a recording of the car computer's own warnings from a bench test. The warning screen identifies the replay and its source ("REPLAY" and "Recorded QNX run"), and the Lock Screen Live Activity shows REPLAY. The replay shows two warning episodes in order: SIREN fills the screen with PULL OVER RIGHT, then the test kills the stereo process and the same siren clip is shown again. The demo ends by itself and says "Demo drive finished".
 4. During the demo, tap Details to see where the recording came from. End demo stops it between full-screen warnings.
 5. The Log tab lists each siren from the demo, labelled REPLAY and "Replayed". Swipe to delete, or Delete all.
 6. Settings shows the alert permissions, the privacy policy and "Feel the siren pattern" (haptics).
 
-Pairing with a real car needs the prototype car computer on the same local network. Without it, Pair with a car shows "Pairing refused" for an address outside the local network, or "No answer" for a local address. The local network question appears only when you pair. The camera question appears when the pairing screen opens on a device with a camera.
+Pairing requires access to the prototype QNX bridge, which is not available for review. Without it, Pair with a car shows "Pairing refused" for an address outside the local network, or "No answer" for a local address. Pairing can trigger the local network question. The camera question appears when the pairing screen opens on a device with a camera.
 
 The app needs no taps during a drive. It is a prototype for a hackathon and is labelled "Prototype, not for real-world use" in the app.
 
-Tested: iOS Simulator iPhone 18 Pro Max and iPhone 14 Plus (iOS 27.2) and iPhone 16e (iOS 26.5).
+The review path has committed simulator UI tests (ReviewerPathUITests).
 ```
 
 Contact for App Review: Stephen's name, email and phone in international format (+1 ...).
@@ -146,7 +146,7 @@ Taken from build 2 (Debug, same code as the archive, commit `3a4bcff`) by `PullO
 | `01-home.png`: pair or play the demo, "Prototype, not for real-world use" | yes | yes |
 | `02-demo-listening.png`: LISTENING with REPLAY and "Recorded QNX run" | yes | yes |
 | `03-siren.png`: SIREN, PULL OVER RIGHT | yes | yes |
-| `04-siren-stereo-gone.png`: SIREN again, "Stereo reference lost, listening on the raw mic" | yes | yes |
+| `04-siren-stereo-gone.png`: SIREN again after the stereo reference was lost. The screen's wording is "Stereo reference lost, listening on the raw mic", which means unfiltered input. The input was a recorded clip, not a microphone | yes | yes |
 | `05-details.png`: Details with the replay source | yes | yes |
 | `06-settings.png`: Settings | yes | yes |
 | `07-drive-log.png`: the drive log after the demo, each siren labelled REPLAY and "Replayed" | yes | yes |
@@ -166,19 +166,19 @@ xcrun xcresulttool export attachments --path <result>.xcresult --output-path <fo
 
 ## 5. Pre-submission audit
 
-Checked against the pre-submission checklist on 11 Dec 2026, then again after a Codex claims audit of this file and PRIVACY.md, and again for build 2. 56 items: PASS 28, FAIL then FIXED 9 (items 2, 3, 7, 9, 20, 21, 54, 55, 56; item 21 is fixed by item 2's change), N/A 11, ACCEPTED 1, OPEN 7 (decisions or steps for Stephen, section 7).
+Checked against the pre-submission checklist on 11 Dec 2026, then again after a Codex claims audit of this file and PRIVACY.md, and again for build 2. The test cases are committed. The simulator, physical-device and signing checks below were run on this Mac and have no committed run receipt, and App Store Connect's responses are not recorded. 56 items: PASS 28, FAIL then FIXED 9 (items 2, 3, 7, 9, 20, 21, 54, 55, 56; item 21 is fixed by item 2's change), N/A 11, ACCEPTED 1, OPEN 7 (decisions or steps for Stephen, section 7).
 
 | # | Item | Result | Evidence |
 |---|---|---|---|
-| 1 | Clean install, signed out, first minute | PASS | `ReviewerPathUITests.testColdLaunchOffersTheDemoDriveAndSaysPrototype` on three simulators |
+| 1 | Clean install, signed out, first minute | PASS | `ReviewerPathUITests.testColdLaunchOffersTheDemoDriveAndSaysPrototype` (committed test case. Run on this Mac on three simulators, no committed receipt) |
 | 2 | Main feature works with no account and no car | FIXED | was a PLACEHOLDER replay; now the recorded QNX run (aeef39a); `DemoDriveTests`, demo UI tests |
-| 3 | Demo shows its source and never LIVE | FIXED | `ReplayFile.parse` sets REPLAY on every object (`Replay.swift`); every app screen shows "REPLAY" and "Recorded QNX run"; the Lock Screen Live Activity shows REPLAY; the minimal Dynamic Island draws only the shape (REPLAY is in its VoiceOver label). Demo drive-log rows showed "Link live"; they now show no link status (4359b98) |
+| 3 | Demo shows its source and never LIVE | FIXED | `ReplayFile.parse` sets REPLAY on every object (`Replay.swift`); the warning screen shows "REPLAY" and "Recorded QNX run"; the drive log marks replayed warnings; the Lock Screen Live Activity shows REPLAY; the minimal Dynamic Island draws only the shape (REPLAY is in its VoiceOver label). Demo drive-log rows showed "Link live"; they now show no link status (4359b98) |
 | 4 | Backend live for the review window | N/A | no backend; the demo is bundled; pairing is local network only |
 | 5 | Review notes with the tap path | PASS | section 3 |
 | 6 | App Review contact phone (+1 ...) | OPEN | Stephen fills it in |
 | 7 | Privacy manifest, required-reason APIs | FIXED | was missing; `PullOver/PrivacyInfo.xcprivacy` (4fd071f); `ReleaseConfigTests` scans the shipped sources |
 | 8 | Privacy label matches runtime, every SDK | PASS | no third-party SDKs; nothing is sent to the developer; "Data Not Collected" |
-| 9 | Privacy policy reachable inside the app | FIXED | Settings, Privacy card (081b793); the UI test finds the link. The page opened signed out on 11 Dec 2026 01:35 EST (HTTP 200, policy text) |
+| 9 | Privacy policy reachable inside the app | FIXED | Settings, Privacy card (081b793); the UI test finds the link. The page opened signed out on 11 Dec 2026 (HTTP 200, policy text, checked on this Mac, no committed receipt) |
 | 10 | Privacy policy URL in App Store Connect | PASS | the URL opens signed out (HTTP 200); Stephen pastes it into App Store Connect |
 | 11 | Support URL with a real contact | OPEN | GitHub issues; Stephen may prefer an email address |
 | 12 | Export compliance | PASS | `ITSAppUsesNonExemptEncryption` false (`Info.plist`); binary has no bundled crypto (section 1) |
@@ -198,7 +198,7 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 | 26 | Personal data to a third-party AI | N/A | the app sends nothing to any AI service |
 | 27 | In-app purchases | N/A | free, none |
 | 28 | User-generated content | N/A | none |
-| 29 | Distribution build settings | PASS | 0.1.0 (2), Release, Xcode 27.2, iOS 27.2 SDK, `get-task-allow` false, distribution-signed, `codesign --verify` passes |
+| 29 | Distribution build settings | PASS | 0.1.0 (2), Release, Xcode 27.2, iOS 27.2 SDK, `get-task-allow` false, distribution-signed, `codesign --verify` passes (checked on this Mac, no committed receipt) |
 | 30 | The exact archived build on a physical iPhone (HR260) | OPEN | build 2 is installed on Stephen's iPhone; Stephen does the cold launch (section 6) |
 | 31 | VoiceOver labels | PASS | the warning is one VoiceOver element with the state word, action, line and notices (`WarningBoard.swift`, `main`); chip rows and buttons are labelled; the UI tests reach the controls they use (Play demo drive, Details, Close, End demo drive, Pair with a car, Car address, Check and pair, Cancel, Settings, Privacy policy, Get help) by their labels |
 | 32 | Dynamic Type | PASS | brand screens use the type scale; the warning screen scales its small text up to a cap (`BoardMetrics.textScale`) |
@@ -211,7 +211,7 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 | 39 | Age rating | PASS | 4+ (no restricted content) |
 | 40 | Empty, loading and error states | PASS | "No sirens yet"; pairing "No answer" and "Pairing refused"; LINK LOST and LINK ERROR screens |
 | 41 | Denied permissions | PASS | camera off: type the address; notifications and Live Activity off: shown in Settings |
-| 42 | Lock, app switch, lost connection | PASS (with a stated limit) | LINK LOST after 1.5 s of silence (`LinkMonitor.silenceLimitMs`), with "Watch the dash"; iOS suspends the app soon after it leaves the screen (README, Limits) |
+| 42 | Lock, app switch, lost connection | PASS (with a stated limit) | LINK LOST after the configured silence limit (`LinkMonitor.silenceLimitMs`), with "Watch the dash"; iOS suspends the app soon after it leaves the screen (README, Limits) |
 | 43 | Oldest supported OS | OPEN | minimum iOS 18.0; no iOS 18 simulator on this Mac; the lowest tested is iOS 26.5 (iPhone 16e). Install an iOS 18 runtime and run `ReviewerPathUITests`, or raise the deployment target |
 | 44 | Third-party SDK privacy manifests and signatures | N/A | no third-party SDKs |
 | 45 | Social media capability question | N/A | answer No |
@@ -224,10 +224,12 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 | 52 | Plain words, no em dashes, no curly quotes on screen | PASS | `PresenterTests.noDashesOrCurlyQuotesAnywhere`, `DemoDriveTests` |
 | 53 | Source NONE ("No input") from the car | PASS | contract vector `source_none` (aef87af) |
 | 54 | Privacy policy matches the code | FIXED | five statements corrected after a Codex claims audit: backups, the code sent to the car, Keychain after deletion, what works without each permission, what the log stores (e07d8dc) |
-| 55 | Fact sheet: millisecond figures from the recording | FIXED | a demo drive shows no time reading: "Sound: fresh/late" (late = more than 128 ms, the PREREG rule, as `web/shared/blocks.ts`), Details "shown live only", log rows "Replayed", Live Activity "Sound: fresh/late" (d49f057, 4792976; `ReplayWordsTests` checks every frame of the shipped run). A live drive keeps the readings |
+| 55 | Fact sheet: millisecond figures from the recording | FIXED | a demo drive shows no time reading: "Sound: fresh/late" (late uses the PREREG late-block rule, as `web/shared/blocks.ts`), Details "shown live only", log rows "Replayed", Live Activity "Sound: fresh/late" (d49f057, 4792976; `ReplayWordsTests` checks every frame of the shipped run). A live drive keeps the readings |
 | 56 | Fact sheet: "safety system" | FIXED | the app says "Advisory only." (b69e2d6; `PresenterTests.theAdvisoryLineIsAdvisoryOnly`); not in the binary |
 
 ## 6. Physical iPhone
+
+These are notes from the session on this Mac, not committed run records. The committed record does not establish a completed physical build-2 run, a live QNX connection, or App Store Connect's response.
 
 - 11 Dec 2026 00:12 EST: a development copy of an earlier build of this app installed on Stephen's iPhone 17 Pro (iOS 27.2.1, over the local network), cold-launched, and was still running 8 s later.
 - 01:28 EST: the development re-export of **build 2** (its executable without the signature is byte-identical to the App Store IPA's) is installed on that iPhone, with no earlier copy and no saved data. The phone reports Pull Over 0.1.0 (2). Its launch was refused because the phone was locked.

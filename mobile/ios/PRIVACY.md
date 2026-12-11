@@ -4,23 +4,23 @@ Effective 11 December 2026. Applies to the Pull Over app for iPhone (bundle id `
 
 Pull Over collects no data. It has no account, no analytics, no advertising, no tracking and no third-party code that sends data anywhere. We (the Pull Over team) do not receive anything from the app.
 
-## What stays on your phone
+## What the app stores on your phone
 
 - **The car address** you pair with (for example `192.168.1.20:8090`), in the app's own settings.
 - **The pairing code**, if the dash shows one, in the iOS Keychain, kept for this device only.
-- **The drive log**: for each siren during a drive, its start time, how long it lasted, the siren pattern, whether the data was live or a replay, whether the link to the car stayed up (not shown for a replay) and how the siren ended (for example the next state, or the end of the drive). No location, no audio and no other data is logged.
+- **The drive log**: for each siren during a drive, its start time, how long it lasted, the siren pattern, the source label from the warning stream (for example LIVE, REPLAY, MIXED or No input), whether the link to the car stayed up (not shown for a replay) and how the siren ended (for example the next state, or the end of the drive). No location, no audio and no other data is logged.
 
 We never receive any of this. The car address and the drive log are app data, so they are included in your iPhone's own backup (to iCloud or to a computer) if you back up your phone, like other app data. The pairing code is kept for this device only and is not moved to another phone.
 
 ## What the app sends
 
-The app sends data only to the car computer address you give it, over your local network:
+Automatic requests go only to the car computer address you set, over plain HTTP on your local network:
 
 - `GET /health` to check the address when you pair, before the car is saved.
 - `GET /state` to read the warning state during a drive.
 - `POST /settings` with the pull-over side you ask for, and your pairing code, when you send a request from Settings.
 
-The app refuses an address that is not on this phone, on a private or link-local network, or a `.local` name. The demo drive uses no network at all: it plays a recording that is inside the app.
+The app accepts loopback, private and link-local literal addresses, and `.local` names, and refuses other addresses. The privacy policy and support links open in your browser only when you tap them. The demo drive uses no network at all: it plays a recording that is inside the app.
 
 ## Permissions
 
