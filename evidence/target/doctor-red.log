@@ -1,0 +1,26 @@
+# test: tests/target/doctor.sh  tag: red
+# started: 2026-12-10 22:19:54 EST
+# commit: 36293a6 (code under test clean)
+# guest command: sh /tmp/po/tests/doctor.sh
+# rc: 1
+
+== pullctl: /tmp/po/bin/pullctl
+== our files in the boot image
+== SLM instances
+     pid Arguments
+   16386 slm -Vvv /proc/boot/slm.cfg -n /dev/slm-init 
+== the stack (pid, priority, name, uid)
+     pid tid name                      uid prio
+     pid tid name                      uid prio
+     pid tid name                      uid prio
+== doctor
+FAIL our SLM instance runs: /dev/slm-po
+FAIL pullover serves its path: /dev/pullover
+FAIL mic serves its path: /dev/mic
+FAIL the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+FAIL pullover answers a bounded read: No such file or directory
+DOCTOR failed_checks=5
+DOCTOR verdict rc=1
