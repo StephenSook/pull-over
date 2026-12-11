@@ -15,6 +15,9 @@
 // is stopped), pullctl shows HELD: the last state it read, with an age that keeps growing
 // ("watch-held" lines). It never shows an old state as if it were live.
 //   pullctl side left|right       a settings request; prints QNX's answer
+//   pullctl doctor                is the alert stack up and supervised? One PASS or FAIL line
+//                                 per check; exit 0 only when every check passes. Needs no
+//                                 privileges and changes nothing.
 #include "common/proto.h"
 #include "common/statejson.h"
 #include "qnx/qnx.hpp"
@@ -25,6 +28,7 @@
 #include <cstring>
 #include <devctl.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <string_view>
 #include <unistd.h>
 
@@ -36,7 +40,7 @@ int usage() {
   std::fprintf(stderr,
                "usage: pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix] [--loop]\n"
                "       pullctl source none|wav <clip>|tcp <host:port>|gate [host:port] [--mix] [--loop] [--live]\n"
-               "       pullctl status [--json] | watch <seconds> | side left|right\n");
+               "       pullctl status [--json] | watch <seconds> | side left|right | doctor\n");
   return 1;
 }
 
@@ -337,6 +341,46 @@ int cmd_side(int argc, char** argv) {
   return e == EOK && r.accepted ? 0 : 1;
 }
 
+// What a booted image must have: our own SLM instance, every path and shared-memory
+// object the stack serves, and a state from a running listener (any state but HELD,
+// RESTARTING or STATE DOWN; NO SOUND is fine, since nothing feeds the microphone at boot).
+int cmd_doctor() {
+  int bad = 0;
+  const auto check = [&bad](bool ok, const char* what, const char* detail) {
+    std::printf("%s %s%s%s\n", ok ? "PASS" : "FAIL", what, *detail != '\0' ? ": " : "", detail);
+    if (!ok) ++bad;
+  };
+  const auto exists = [](const char* path) { return access(path, F_OK) == 0; };
+  // Alive when signal 0 reaches the pid, or is refused only because another uid owns it.
+  const auto alive = [](int pid) { return pid > 0 && (kill(pid, 0) == 0 || errno == EPERM); };
+  char path[96];
+
+  check(exists("/dev/slm-po"), "our SLM instance runs", "/dev/slm-po");
+  check(exists("/dev/pullover"), "pullover serves its path", "/dev/pullover");
+  check(exists("/dev/mic"), "mic serves its path", "/dev/mic");
+  std::snprintf(path, sizeof path, "/dev/name/local/%s", proto::kListenerName);
+  check(exists(path), "the listener's channel has its name", path);
+  for (const char* object : {proto::kMicRing, proto::kRefRing, proto::kDir}) {
+    std::snprintf(path, sizeof path, "/dev/shmem%s", object);
+    check(exists(path), "shared memory object", path);
+  }
+  proto::StateView v{};
+  const int e = get_state(v);
+  check(e == EOK, "pullover answers a bounded read", e == EOK ? "" : std::strerror(e));
+  if (e == EOK) {
+    char detail[128];
+    std::snprintf(detail, sizeof detail, "state=%s source=%s", proto::pub_name(v.state), source_text(v.source));
+    check(v.state != proto::kHeld && v.state != proto::kRestarting && v.state != proto::kStateDown,
+          "the state comes from a running listener", detail);
+    std::snprintf(detail, sizeof detail, "listener=%d mic=%d pullover=%d", v.pid_listener, v.pid_mic,
+                  v.pid_pullover);
+    check(alive(v.pid_listener) && alive(v.pid_mic) && alive(v.pid_pullover),
+          "listener, mic and pullover are running", detail);
+  }
+  std::printf("DOCTOR failed_checks=%d\n", bad);
+  return bad == 0 ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -347,5 +391,6 @@ int main(int argc, char** argv) {
   if (cmd == "status") return cmd_status(argc > 2 && std::string_view(argv[2]) == "--json");
   if (cmd == "watch") return cmd_watch(argc, argv);
   if (cmd == "side") return cmd_side(argc, argv);
+  if (cmd == "doctor") return cmd_doctor();
   return usage();
 }
