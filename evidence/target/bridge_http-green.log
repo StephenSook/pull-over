@@ -1,12 +1,12 @@
 # test: tests/target/bridge_http.sh  tag: green
-# started: 2026-12-11 03:06:12 EST
-# commit: 15ce841 (code under test clean)
+# started: 2026-12-11 04:05:57 EST
+# commit: 4b53e46 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
 # guest command: sh /tmp/po/tests/bridge_http.sh
 # rc: 0
 
-bridge binary: 7b529ae985cc5d0cc723ff59d573845364be73b3a367ea496f24497cd3b710af
+bridge binary: 8095297775daf18821b01685f113a00d209d7b5d0bce6f8d52d8a23368a4c34f
 ok   OPTIONS, long allowed origin: HTTP/1.1 204 No Content, 631 bytes, clean=True, origin echoed=True
 ok   POST from the long allowed origin: HTTP/1.1 202 Accepted, 650 bytes, clean=True, origin echoed=True
 ok   POST, empty Content-Length, body starts with digits: HTTP/1.1 400 Bad Request
@@ -15,11 +15,11 @@ ok   POST, a JSON object without its closing brace: HTTP/1.1 400 Bad Request
 ok   control: GET /health: HTTP/1.1 200 OK
 ok   control: well-formed request for the right side: HTTP/1.1 202 Accepted
 BRIDGE_HTTP probe bad=0
-test bridge pid=2277414
-not on port 8080: no bridge key; this bridge's side requests will be refused
+test bridge pid=10956822
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
-bridge pid=2277414 prio=35 set_fifo=0 uid=1000 port=8099 settings_origins=http://ok.test,http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+pullover does not answer (errno=2): STATE_DOWN
+bridge pid=10956822 prio=35 set_fifo=0 uid=1000 port=8099 settings_origins=http://ok.test,http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 pairing code set from /tmp/po-secret/pair-code: settings need it
-settings request side=right -> {"accepted":false,"reason":"the state service did not answer (errno 1)"}
-settings request side=right -> {"accepted":false,"reason":"the state service did not answer (errno 1)"}
+settings request side=right -> {"accepted":false,"reason":"the state service did not answer (errno 2)"}
+settings request side=right -> {"accepted":false,"reason":"the state service did not answer (errno 2)"}
 BRIDGE_HTTP verdict rc=0

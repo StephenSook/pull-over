@@ -1,8 +1,8 @@
 # test: tests/target/wav_trunc.sh  tag: green
-# started: 2026-12-11 03:09:09 EST
-# commit: 15ce841 (code under test clean)
+# started: 2026-12-11 04:09:15 EST
+# commit: 4b53e46 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
 # guest command: sh /tmp/po/tests/wav_trunc.sh
 # rc: 0
 
@@ -11,12 +11,12 @@
 == A. the truncated file
 pullctl: mic refused the source: No such file or directory
 source kind=wav mix=0 loop=0 live=0 rc=2 first_seq=0 blocks=0
-mic pid before=9957406 after=9957406; timer skips during A: 0; source=REPLAY
+mic pid before=19771428 after=19771428; timer skips during A: 0; source=REPLAY
 == B. a 4 MB clip, 5 times
-source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=904 blocks=2048
-source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=908 blocks=2048
-source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=912 blocks=2048
-source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=916 blocks=2048
-source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=920 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=3912 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=3916 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=3920 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=3924 blocks=2048
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=3928 blocks=2048
 timer skips during B: 0
 WAV_TRUNC verdict failed=0 rc=0

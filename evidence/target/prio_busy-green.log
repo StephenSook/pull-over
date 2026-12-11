@@ -1,17 +1,17 @@
 # test: tests/target/prio_busy.sh  tag: green
-# started: 2026-12-11 03:10:24 EST
-# commit: 15ce841 (code under test clean)
+# started: 2026-12-11 04:11:00 EST
+# commit: 4b53e46 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
 # guest command: sh /tmp/po/tests/prio_busy.sh
 # rc: 0
 
-10874901   1 mic                      1001  70f
-10874901   2 mic                      1001  40f
-10874901   3 mic                      1001  15f
-10874900   1 listener                 1001  69f
-10874894   1 pullover                 1002  68f
+21700629   1 mic                      1001  70f
+21700629   2 mic                      1001  40f
+21700629   3 mic                      1001  15f
+21700628   1 listener                 1001  69f
+21700626   1 pullover                 1002  68f
 po_busy priority=63 set rc=0 (ok)
-blocks judged while four threads spun at 63 for 5 s: 168
+blocks judged while four threads spun at 63 for 5 s: 181
 state reads by a root reader at 64 during the load that were live: 10 of 10
 PRIO_BUSY verdict rc=0

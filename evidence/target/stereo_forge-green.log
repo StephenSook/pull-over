@@ -1,15 +1,15 @@
 # test: tests/target/stereo_forge.sh  tag: green
-# started: 2026-12-11 03:07:48 EST
-# commit: 15ce841 (code under test clean)
+# started: 2026-12-11 04:07:55 EST
+# commit: 4b53e46 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
 # guest command: sh /tmp/po/tests/stereo_forge.sh
 # rc: 0
 
-before: tunes pid=6533143 ref=OK
+before: tunes pid=16244759 ref=OK
 == 1. a forged death report naming the live tunes
-po_pulse death 6533143 sent rc=0 errno=0
-3 s later: tunes running=6533143 ref=OK
+po_pulse death 16244759 sent rc=0 errno=0
+3 s later: tunes running=16244759 ref=OK
 death report for the stereo pid=<tunes> not confirmed (still running): reference kept
 == 2. tunes really killed
 after the kill: ref=LOST

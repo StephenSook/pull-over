@@ -1,30 +1,30 @@
 # test: tests/target/source_switch.sh  tag: green
-# started: 2026-12-11 03:09:55 EST
-# commit: 15ce841 (code under test clean)
+# started: 2026-12-11 04:10:21 EST
+# commit: 4b53e46 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
 # guest command: sh /tmp/po/tests/source_switch.sh
 # rc: 0
 
 == 1. switch away from a silent peer
 source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
 source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
-blocks in 3 s after switching to the new source: 48
+blocks in 3 s after switching to the new source: 47
 == 2. a missing WAV leaves the running source
 source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
-pullctl: mic refused the source: No such file or directory
-source kind=wav mix=0 loop=0 live=0 rc=2 first_seq=0 blocks=0
-blocks in 2 s after the refused WAV: 33
+pullctl: mic refused the soursource kind=wav mix=0 loop=0 live=0 rc=2 first_seq=0 blocks=0
+ce: No such file or directory
+blocks in 2 s after the refused WAV: 34
 == 3. a WAV with no samples
 pullctl: mic refused the source: Invalid argument
 source kind=wav mix=0 loop=0 live=0 rc=22 first_seq=0 blocks=0
 == 4. odd-sized pieces
 source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
-watch done samples=97 read_failures=0 siren_raises=2
-watch state=CLEARING block_state=CLEARING mic_seq=1365 pattern=none ref=OK ai=ON source=REPLAY listener=10874900 mic=10874901 pullover=10874894 classifier=10874903 tunes=10874904 hints=21 blocks=379 late=37 dropped=0
-watch state=HELD block_state=LISTENING  mic_seq=1328 pattern=none ref=OK ai=ON source=REPLAY listener=10874900 mic=10874901 pullover=10874894 classifier=10874903 tunes=10874904 hints=18 blocks=342 late=37 dropped=0
-watch state=INCONCLUSIVE block_state=INCONCLUSIVE mic_seq=1329 pattern=none ref=OK ai=ON source=REPLAY listener=10874900 mic=10874901 pullover=10874894 classifier=10874903 tunes=10874904 hints=18 blocks=343 late=37 dropped=0
-watch state=LISTENING block_state=LISTENING mic_seq=1328 pattern=none ref=OK ai=ON source=REPLAY listener=10874900 mic=10874901 pullover=10874894 classifier=10874903 tunes=10874904 hints=18 blocks=342 late=37 dropped=0
+watch done samples=94 read_failures=0 siren_raises=2
+watch state=CLEARING block_state=CLEARING mic_seq=4407 pattern=none ref=OK ai=ON source=REPLAY listener=21700628 mic=21700629 pullover=21700626 classifier=21700631 tunes=21700632 hints=24 blocks=414 late=37 dropped=0
+watch state=INCONCLUSIVE block_state=INCONCLUSIVE mic_seq=4370 pattern=none ref=OK ai=ON source=REPLAY listener=21700628 mic=21700629 pullover=21700626 classifier=21700631 tunes=21700632 hints=21 blocks=377 late=37 dropped=0
+watch state=LISTENING block_state=LISTENING mic_seq=4377 pattern=none ref=OK ai=ON source=REPLAY listener=21700628 mic=21700629 pullover=21700626 classifier=21700631 tunes=21700632 hints=21 blocks=384 late=37 dropped=0
+watch state=LISTENING block_state=LISTENING mic_seq=4415 pattern=none ref=OK ai=ON source=REPLAY listener=21700628 mic=21700629 pullover=21700626 classifier=21700631 tunes=21700632 hints=25 blocks=422 late=37 dropped=0
 watch lines with SIREN: 2
 Exception in thread Thread-2 (serve):
 Traceback (most recent call last):

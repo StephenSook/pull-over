@@ -1,38 +1,38 @@
 # test: tests/target/squat.sh  tag: green
-# started: 2026-12-11 03:12:14 EST
-# commit: 15ce841 (code under test clean)
+# started: 2026-12-11 04:13:03 EST
+# commit: 4b53e46 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=0a5c779bf4113cec5376587bae312af8a910d6a83b1a290344368e817050570e
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
 # guest command: sh /tmp/po/tests/squat.sh
 # rc: 0
 
-source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3279 blocks=47
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=6623 blocks=47
 == squatter (uid 1000) says hello first
-SQUAT uid=1000 pid=20463637 hello (gen=8 read from /po_dir) -> refused errno=1 (Operation not permitted)
+SQUAT uid=1000 pid=30220309 hello (gen=13 read from /po_dir) -> refused errno=1 (Operation not permitted)
 == the real classifier starts
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
-classifier pid=20504612 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+classifier pid=30261285 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
 connected to the listener: hints on
-status state=SIREN block_state=SIREN mic_seq=3366 pattern=wail ref=NONE ai=ON source=REPLAY listener=20365347 mic=20365346 pullover=20316182 classifier=20504612 tunes=0 hints=0 blocks=88 late=0 dropped=0
-real classifier pid=20504612 bound -> rc=0
+status state=SIREN block_state=SIREN mic_seq=6710 pattern=wail ref=NONE ai=ON source=REPLAY listener=30122015 mic=30122020 pullover=30072854 classifier=30261285 tunes=0 hints=0 blocks=88 late=0 dropped=0
+real classifier pid=30261285 bound -> rc=0
 == squatter sends siren hints
-SQUAT uid=1000 pid=20463637 hello (gen=8 read from /po_dir) -> refused errno=1 (Operation not permitted)
-SQUAT second hello (gen=9, the published one) -> refused errno=1
+SQUAT uid=1000 pid=30220309 hello (gen=13 read from /po_dir) -> refused errno=1 (Operation not permitted)
+SQUAT second hello (gen=14, the published one) -> refused errno=1
 SQUAT hint refused errno=1 (Operation not permitted)
 SQUAT result hello=refused hints accepted=0 refused=10 -> PASS (squatter refused)
 == forged death pulses while the classifier runs
-FAKE uid=1000 death pulse for pid 20504612 -> refused errno=1 (Operation not permitted)
-FAKE uid=0 death pulse for pid 20504612 -> delivered errno=0 (No error)
-SLOT classifier pid=20504612 gen=9
+FAKE uid=1000 death pulse for pid 30261285 -> refused errno=1 (Operation not permitted)
+FAKE uid=0 death pulse for pid 30261285 -> delivered errno=0 (No error)
+SLOT classifier pid=30261285 gen=14
 uid 1000 pulse refused (rc=3, want 3); root pulse delivered (rc=0) but the live classifier keeps its entry -> rc=0
-== kill -9 the real classifier pid=20504612
-SLOT classifier pid=20504612 gen=9
-SLOT classifier pid=0 gen=9
+== kill -9 the real classifier pid=30261285
+SLOT classifier pid=30261285 gen=14
+SLOT classifier pid=0 gen=14
 slot cleared after death -> rc=0
 == listener log
-hello from pid=20463637 refused: /po_dir names classifier pid=0
-classifier connected pid=20504612
-death report for classifier pid=20504612 not confirmed (still running): its entry is kept
-classifier pid=20504612 disconnected: AI OFFLINE, warnings continue
-classifier pid=20504612 died: its /po_dir entry is cleared
+hello from pid=30220309 refused: /po_dir names classifier pid=0
+classifier connected pid=30261285
+death report for classifier pid=30261285 not confirmed (still running): its entry is kept
+classifier pid=30261285 disconnected: AI OFFLINE, warnings continue
+classifier pid=30261285 died: its /po_dir entry is cleared
 SQUAT verdict classifier_bound_rc=0 squatter_rc=0 forged_death_rc=0 slot_cleared_rc=0 rc=0
