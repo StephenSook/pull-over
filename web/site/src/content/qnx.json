@@ -40,7 +40,7 @@
     },
     {
       "name": "Separate programs",
-      "sentence": "The warning came back after the test killed the stereo. In a separate test, a recorded siren still raised the warning after the AI check was killed.",
+      "sentence": "The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not.",
       "status": "WIRED",
       "evidence": [
         { "commit": "fe51211eb5eac224679f7d396be23d926191da99", "log": "evidence/target/wow-green.log" },

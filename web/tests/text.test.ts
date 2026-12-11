@@ -126,6 +126,22 @@ describe('what the site says about phones matches the phone record', () => {
   });
 });
 
+describe('what the site says about killing the AI check matches the logs', () => {
+  const how = readFileSync(join(WEB, 'site', 'how', 'index.html'), 'utf8');
+  const qnx = readFileSync(join(WEB, 'site', 'src', 'content', 'qnx.json'), 'utf8');
+
+  it('says the siren alone warned and a siren under music did not, on /how/ and in the QNX pieces', () => {
+    for (const text of [how, qnx]) {
+      expect(text).toContain('With the AI check killed, a recorded siren on its own still raised the warning.');
+      expect(text).toContain('A recorded siren under music did not');
+    }
+  });
+
+  it('/how/ links the film record that shows the miss under music', () => {
+    expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/film\/README\.md/);
+  });
+});
+
 describe('never-say phrases on public copy', () => {
   // From the project's never-say list: timing and load claims, live-sound
   // claims, phone claims before a phone has met the QNX car, "first" claims,
@@ -145,6 +161,7 @@ describe('never-say phrases on public copy', () => {
     [/counts? each (published )?number again|nothing on it is typed|loads the (committed )?run logs/i, 'evidence page overstated'],
     [/being fixed|two recorded siren clips|\bthe stereo crashes\b/i, 'stale or wrong run detail'],
     [/vibration for each recorded siren/i, 'phone record overstated: one buzz per SIREN span, none in CLEARING'],
+    [/still raised the warning after the AI check was killed/i, 'AI-kill result overstated: only the siren alone warned; under music it did not'],
     [/time in (NO SOUND|NOT SURE|LISTENING|SIREN|CLEARING|HELD)/i, 'timing shown from a recording'],
   ];
   const surfaces = [
