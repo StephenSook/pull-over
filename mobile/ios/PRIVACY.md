@@ -7,20 +7,20 @@ Pull Over collects no data. It has no account, no analytics, no advertising, no 
 ## What stays on your phone
 
 - **The car address** you pair with (for example `192.168.1.20:8090`), in the app's own settings.
-- **The pairing code**, if the dash shows one, in the iOS Keychain on this phone only.
-- **The drive log**: for each siren during a drive, its start time, how long it lasted, the siren pattern, whether the data was live or a replay, and whether the link to the car stayed up. No location, no audio and no other data is logged.
+- **The pairing code**, if the dash shows one, in the iOS Keychain, kept for this device only.
+- **The drive log**: for each siren during a drive, its start time, how long it lasted, the siren pattern, whether the data was live or a replay, whether the link to the car stayed up (not shown for a replay) and how the siren ended (for example the next state, or the end of the drive). No location, no audio and no other data is logged.
 
-None of this leaves the phone. It is not included in any upload to us, because the app sends nothing to us.
+We never receive any of this. The car address and the drive log are app data, so they are included in your iPhone's own backup (to iCloud or to a computer) if you back up your phone, like other app data. The pairing code is kept for this device only and is not moved to another phone.
 
 ## What the app sends
 
-The app talks only to the car computer at the address you pair with, over your local network:
+The app sends data only to the car computer address you give it, over your local network:
 
-- `GET /health` to check the car computer when you pair.
+- `GET /health` to check the address when you pair, before the car is saved.
 - `GET /state` to read the warning state during a drive.
 - `POST /settings` with the pull-over side you ask for, and your pairing code, when you send a request from Settings.
 
-The app refuses an address that is not on this phone or on a private or link-local network. The demo drive uses no network at all: it plays a recording that is inside the app.
+The app refuses an address that is not on this phone, on a private or link-local network, or a `.local` name. The demo drive uses no network at all: it plays a recording that is inside the app.
 
 ## Permissions
 
@@ -29,13 +29,13 @@ The app refuses an address that is not on this phone or on a private or link-loc
 - **Notifications**: a siren alert from the app itself while it is in the background. These are local notifications; no server is involved.
 - **Live Activities**: the warning state on the Lock Screen and in the Dynamic Island during a drive.
 
-You can turn each of these off in iOS Settings. The app still works without them, and its Settings tab shows whether notifications and Live Activities are on.
+You can turn each of these off in iOS Settings. Without the camera, type the car address instead. Without local network access, the app cannot reach the car computer; the demo drive still works. Without notifications or Live Activities, the app still shows warnings on its own screen, and its Settings tab shows which of these two are on.
 
 ## Deleting your data
 
 - Delete one siren from the drive log by swiping it, or all of them with **Delete all** on the Log tab.
-- Remove the car address and pairing code with **Forget this car** in Settings.
-- Deleting the app removes everything it stored.
+- Remove the car address and the pairing code with **Forget this car** in Settings.
+- Deleting the app removes the car address and the drive log. iOS may keep Keychain items after an app is deleted, so use **Forget this car** first to be sure the pairing code is removed.
 
 ## Children
 
