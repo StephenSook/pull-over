@@ -628,6 +628,12 @@ int main() {
     }
     return 1;
   }
+  // Stream epochs go on from the ring, not from 1 (Codex round 3): the ring outlives a mic
+  // restart, so the newest epoch in it plus one is new to every reader, and a hint about the
+  // old mic's stream can never match the new one.
+  std::uint32_t last_epoch = 0;
+  for (const auto& slot : g.ring->slot) last_epoch = std::max(last_epoch, slot.epoch);
+  g.epoch = last_epoch + 1;
   g.ring->h.writer_pid.store(getpid());
   dispatch_t* dpp = dispatch_create();
   resmgr_attr_t ra{};
