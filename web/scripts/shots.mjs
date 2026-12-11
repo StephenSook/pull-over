@@ -125,7 +125,22 @@ async function waitRevealed(page) {
   await page.waitForTimeout(1600);
 }
 
+/** The dash as the site serves it, at /dash/: its replay files must load from there too. */
+async function shootSiteDash(browser, bname, vp, dir) {
+  const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  const page = await ctx.newPage();
+  await page.goto(`${SITE}/dash/?replay=1`);
+  try {
+    await page.waitForSelector('.po-dash[data-screen="LISTENING"]', { timeout: 8000 });
+  } catch {
+    problems.push(`site /dash/ ${bname} ${vp.name}: the replay did not start`);
+  }
+  await page.screenshot({ path: join(dir, `site-dash-replay-${vp.name}-${bname}.png`) });
+  await ctx.close();
+}
+
 async function shootSite(browser, bname, vp, dir) {
+  await shootSiteDash(browser, bname, vp, dir);
   for (const motion of ['normal', 'reduce']) {
     const ctx = await browser.newContext({
       viewport: { width: vp.width, height: vp.height },
