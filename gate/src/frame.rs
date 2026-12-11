@@ -88,9 +88,9 @@ impl Parser {
         }
     }
 
-    pub fn finish(self) -> Option<DropReason> {
+    pub fn finish(&mut self) -> Option<DropReason> {
         let remaining = &self.bytes[..self.len];
-        if remaining.is_empty() {
+        let reason = if remaining.is_empty() {
             None
         } else if MAGIC.starts_with(remaining) || remaining.starts_with(MAGIC) {
             Some(DropReason::Truncated)
@@ -98,7 +98,12 @@ impl Parser {
             None
         } else {
             Some(DropReason::Magic)
-        }
+        };
+        self.len = 0;
+        self.needed = MAGIC.len();
+        self.recovering = false;
+        self.last_sequence = None;
+        reason
     }
 
     fn parse_ready(&mut self, emit: &mut impl FnMut(Event<'_>)) {

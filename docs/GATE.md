@@ -37,3 +37,24 @@ the sender's claim. CRC32 checks for damaged bytes.
   range. Count it as a sequence rejection and log one line.
 
 The mic and listener detect stalls downstream.
+
+## Run on the host
+
+```sh
+cargo run --release --manifest-path gate/Cargo.toml -- --listen 127.0.0.1:7071 --forward-port 7072
+```
+
+These are the default ports. The PCM output always binds to IPv4 loopback.
+The gate serves one producer and one consumer at a time. Keep both TCP
+directions open on the consumer. The raw PCM connection can stay open when
+the producer reconnects.
+
+The gate keeps no output queue in user space. If the consumer is absent or its
+socket would block, the gate drops the payload and counts the reason. After a
+short write, the gate closes that consumer connection and counts the frame as
+a partial delivery. TCP may already have sent a prefix. The mic must discard
+any incomplete sample at that connection's end.
+
+The gate prints cumulative counters to stderr every 5 seconds. `frames_ok`
+counts frames that pass validation. Output drops have their own counters.
+`gaps` counts forward jumps.
