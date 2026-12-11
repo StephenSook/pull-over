@@ -102,10 +102,11 @@ jobs:
         run: cargo test
       - name: Install pytest
         run: python3 -m pip install pytest
-      - name: Python fixture and TCP tests
+      - name: Python fixture, TCP and evidence tests
         run: >-
           python3 -m pytest -q tests/host/test_framed_send.py
           tests/host/test_gate_e2e.py tests/host/test_gate_connect_e2e.py
+          tests/host/test_verify_evidence.py
   ios-core:
     name: iOS core (swift test)
     # Pinned image and Xcode, never -latest: the package needs Swift 6.

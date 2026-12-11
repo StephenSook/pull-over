@@ -1,0 +1,9 @@
+Flip one bit in a copied raw log
+$ python3 -B -I tools/verify_evidence.py
+FAIL: evidence/prereg/raw.log: SHA-256 differs from the manifest
+exit=1
+
+Remove the first run from a copied raw log
+$ python3 -B -I tools/verify_evidence.py
+FAIL: evidence/prereg/raw.log: expected run ('normal', '1'), got ('normal', '2')
+exit=1
