@@ -155,6 +155,7 @@ struct Load {
   rcvid_t rcvid = -1;  // the waiting client (64-bit in QNX 8, never an int)
   const void* ocb = nullptr;  // its open descriptor's OCB
   bool given_up = false;      // answered already; the clip must not be installed
+  bool off = false;           // no loader thread: WAV sources get EAGAIN, the rest works
   std::vector<std::int16_t> clip;  // the new clip, then the old one to free
   const char* err = nullptr;
 };
@@ -602,6 +603,8 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     }
     const char* why = s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag";
     if (s.rc == 0 && s.kind == proto::kMicWav) {
+      // No loader thread (it could not start): WAV sources only are unavailable.
+      if (g_load.off) return EAGAIN;
       // One WAV at a time: while the loader is reading one, another gets EBUSY.
       if (g_load.stage.load(std::memory_order_acquire) != 0) return EBUSY;
       // The loader thread reads the file; the reply comes from the timer tick that swaps the
@@ -729,8 +732,9 @@ int main() {
                      ? po::qnx::start_thread(loader, po::prio::pick(po::prio::kMicLoad), load_main, nullptr)
                      : errno;
   if (le != 0) {
-    g.log.error("WAV loader thread errno=%d", le);
-    return 1;
+    // Codex round 4: mic still runs (live and gate input, the timer); only WAV replay is off.
+    g_load.off = true;
+    g.log.error("WAV loader thread errno=%d: WAV sources are off (EAGAIN), every other source works", le);
   }
   // Same uid as the listener: the block pulse must not cross uids (spike S0 probe 1).
   const int dr = po::qnx::drop_privileges(proto::kWarnUid, dpp, "/dev/mic_probe", g.log, g.prio);
