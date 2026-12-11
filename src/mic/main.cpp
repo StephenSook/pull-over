@@ -19,6 +19,7 @@
 #include "common/proto.h"
 #include "common/refwin.h"
 #include "common/wav.h"
+#include "qnx/devctl.hpp"
 #include "qnx/qnx.hpp"
 
 #include <algorithm>
@@ -337,7 +338,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
   std::size_t out = 0;
   if (dcmd == static_cast<unsigned>(DCMD_MIC_SOURCE)) {
     if (!(ocb->ioflag & _IO_FLAG_WR)) return EPERM;
-    if (msg->i.nbytes < sizeof(proto::MicSource)) return EINVAL;
+    if (const int e = po::qnx::check_devctl(ctp, msg, sizeof(proto::MicSource), sizeof(proto::MicSource))) return e;
     proto::MicSource s;
     std::memcpy(&s, data, sizeof s);
     s.path[sizeof s.path - 1] = '\0';
@@ -395,6 +396,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     std::memcpy(data, &s, sizeof s);
     out = sizeof s;
   } else if (dcmd == static_cast<unsigned>(DCMD_MIC_STATUS)) {
+    if (const int e = po::qnx::check_devctl(ctp, msg, 0, sizeof(proto::MicStatus))) return e;
     proto::MicStatus st{};
     st.kind = g.kind;
     st.mix = g.mix;

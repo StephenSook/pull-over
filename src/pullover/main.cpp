@@ -31,6 +31,7 @@
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/statejson.h"
+#include "qnx/devctl.hpp"
 #include "qnx/qnx.hpp"
 
 #include <algorithm>
@@ -200,7 +201,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
   std::size_t out = 0;
   if (dcmd == static_cast<unsigned>(DCMD_PO_UPDATE)) {
     if (!(ocb->ioflag & _IO_FLAG_WR)) return EPERM;
-    if (msg->i.nbytes < sizeof(StateUpdate)) return EINVAL;
+    if (const int e = po::qnx::check_devctl(ctp, msg, sizeof(StateUpdate), 0)) return e;
     StateUpdate u;
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
@@ -220,11 +221,13 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     }
     refresh(now);
   } else if (dcmd == static_cast<unsigned>(DCMD_PO_GET)) {
+    if (const int e = po::qnx::check_devctl(ctp, msg, 0, sizeof g.view)) return e;
     refresh(now);
     std::memcpy(data, &g.view, sizeof g.view);
     out = sizeof g.view;
   } else if (dcmd == static_cast<unsigned>(DCMD_PO_SIDE)) {
-    if (msg->i.nbytes < sizeof(po::proto::SideRequest)) return EINVAL;
+    if (const int e = po::qnx::check_devctl(ctp, msg, sizeof(po::proto::SideRequest), sizeof(po::proto::SideRequest)))
+      return e;
     po::proto::SideRequest r;
     std::memcpy(&r, data, sizeof r);
     refresh(now);

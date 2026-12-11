@@ -11,7 +11,7 @@ sudo -n $B/po_devctl
 rc=$?
 after="$(po_pid pullover) $(po_pid mic)"
 echo "pids pullover, mic before: $before after: $after"
-$P status | head -1
+$P status | head -1 | sed "s/age_ms=[0-9]*/age_ms=<redacted>/"
 $P status | grep -q "not answering" && ans=1 || ans=0
 [ $rc -eq 0 ] && [ "$before" = "$after" ] && [ $ans -eq 0 ] && v=0 || v=1
 echo "DEVCTL verdict rc=$v"

@@ -1,0 +1,24 @@
+# test: tests/target/devctl.sh  tag: red
+# started: 2026-12-11 00:12:50 EST
+# commit: 868867d (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b76171ef564a461efcf6b9f187584a9f69b438a49b335dcdd79da87111c10044
+# guest command: sh /tmp/po/tests/devctl.sh
+# rc: 1
+# edit: 1 age_ms value(s) replaced by <redacted> after the run; nothing else changed.
+
+po_devctl uid=0
+ok   /dev/pullover GET control: whole read request: got 0 (No error), want 0 (No error)
+BAD  /dev/pullover GET combine: two read requests in one message: got 77 (Bad message), want 48 (Not supported)
+BAD  /dev/pullover GET small: reply buffer 4 bytes short: got 0 (No error), want 22 (Invalid argument)
+ok   /dev/mic STATUS control: whole read request: got 0 (No error), want 0 (No error)
+BAD  /dev/mic STATUS combine: two read requests in one message: got 77 (Bad message), want 48 (Not supported)
+BAD  /dev/mic STATUS small: reply buffer 4 bytes short: got 0 (No error), want 22 (Invalid argument)
+ok   /dev/pullover SIDE control: whole request: got 0 (No error), want 0 (No error)
+     side control reply: accepted=1 reason=side updated
+BAD  /dev/pullover SIDE short: header only: got 0 (No error), want 77 (Bad message)
+BAD  /dev/mic SOURCE short: header only: got 0 (No error), want 77 (Bad message)
+po_devctl verdict bad=6 FAIL
+pids pullover, mic before: 4771854 4771860 after: 4771854 4771860
+status state=NO_SOUND block_state=INCONCLUSIVE age_ms=<redacted> mic_seq=618 pattern=none ref=NONE ai=ON source=NONE listener=4771859 mic=4771860 pullover=4771854 classifier=4771862 tunes=0 hints=0
+DEVCTL verdict rc=1
