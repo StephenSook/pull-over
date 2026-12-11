@@ -1,38 +1,38 @@
 # test: tests/target/c2_replay.sh  tag: green
-# started: 2026-12-10 20:55:48 EST
-# commit: 9ea2afb (code under test clean)
+# started: 2026-12-10 21:08:07 EST
+# commit: 3556f8a (code under test clean)
 # guest command: sh /tmp/po/tests/c2_replay.sh
 # rc: 0
 
 == processes: pid tid name uid priority (pidin as root)
      pid tid name                      uid prio
-57667619   1 mic                      1001  61f
-57667619   2 mic                      1001  40f
+64524323   1 mic                      1001  61f
+64524323   2 mic                      1001  40f
      pid tid name                      uid prio
-57667617   1 listener                 1001  60f
+64524322   1 listener                 1001  60f
      pid tid name                      uid prio
-57618462   1 pullover                 1002  59f
+64475166   1 pullover                 1002  59f
 == replay siren clip, expect SIREN (input labelled REPLAY)
-replay /tmp/po/clips/siren.wav source=REPLAY first_seq=8166 blocks=47
-event seq=8166 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
-event seq=8173 state=SIREN pattern=wail ref=NONE source=REPLAY
-replay final state=SIREN block_state=SIREN mic_seq=8212 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=57667617 mic=57667619 pullover=57618462 classifier=0 tunes=0 hints=0
+replay /tmp/po/clips/siren.wav source=REPLAY first_seq=12552 blocks=47
+event seq=12552 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=12559 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=12598 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=64524322 mic=64524323 pullover=64475166 classifier=0 tunes=0 hints=0
 replay verdict expect=SIREN final=SIREN rc=0
 pullctl rc=0
 == replay song-only clip, expect NONE (input labelled REPLAY)
-replay /tmp/po/clips/song.wav source=REPLAY first_seq=8213 blocks=47
-event seq=8213 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
-event seq=8220 state=LISTENING pattern=none ref=NONE source=REPLAY
-replay final state=LISTENING block_state=LISTENING mic_seq=8259 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=57667617 mic=57667619 pullover=57618462 classifier=0 tunes=0 hints=0
+replay /tmp/po/clips/song.wav source=REPLAY first_seq=12599 blocks=47
+event seq=12599 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=12606 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=12645 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=64524322 mic=64524323 pullover=64475166 classifier=0 tunes=0 hints=0
 replay verdict expect=NONE final=LISTENING rc=0
 pullctl rc=0
-status state=LISTENING block_state=LISTENING mic_seq=8259 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=57667617 mic=57667619 pullover=57618462 classifier=0 tunes=0 hints=0
+status state=LISTENING block_state=LISTENING mic_seq=12645 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=64524322 mic=64524323 pullover=64475166 classifier=0 tunes=0 hints=0
 == listener log
 drop: uid=1001 abilities locked; EPERM check resmgr_attach /dev/listener_probe errno=1(Operation not permitted)
-listener pid=57667617 prio=60 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
+listener pid=64524322 prio=60 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1
 connected to /dev/pullover
 stereo reference ring found (tunes pid=0)
-no block for 256 ms: INCONCLUSIVE -> NO_SOUND
-seq=8173 INCONCLUSIVE -> SIREN score=0.994 pattern=WAIL ref=NONE hint=0 source=REPLAY
-seq=8220 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+no block for 250 ms: INCONCLUSIVE -> NO_SOUND
+seq=12559 INCONCLUSIVE -> SIREN score=0.994 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=12606 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
 C2 verdict siren_rc=0 song_rc=0 rc=0
