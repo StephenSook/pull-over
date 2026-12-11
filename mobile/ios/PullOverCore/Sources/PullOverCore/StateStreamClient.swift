@@ -5,6 +5,27 @@ import Foundation
 // and SSE item to a sink, reconnecting with a short backoff until cancelled.
 // It never interprets the state: LinkMonitor does that.
 
+/// Refuses every HTTP redirect. The car address is checked when the driver
+/// pairs (PrivateNetwork), and a redirect would let the host at that address
+/// send the phone on to any other host. With the redirect refused, the 3xx
+/// answer itself is the response: LINK ERROR on /state, and "No answer" or
+/// "No clear answer" with the status on /health and /settings.
+///
+/// It is passed with every request, so it holds for any session.
+final class RedirectRefuser: NSObject, URLSessionTaskDelegate, Sendable {
+    static let shared = RedirectRefuser()
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+}
+
 public struct StateStreamClient: Sendable {
     public let stateURL: URL
     public let session: URLSession
@@ -51,7 +72,7 @@ public struct StateStreamClient: Sendable {
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         var heard = false
         do {
-            let (bytes, response) = try await session.bytes(for: request)
+            let (bytes, response) = try await session.bytes(for: request, delegate: RedirectRefuser.shared)
             guard let http = response as? HTTPURLResponse else {
                 await sink(.protocolFault("Not an HTTP answer"))
                 return false
@@ -125,7 +146,7 @@ public struct BridgeRequests: Sendable {
 
     public func health() async -> Result<HealthInfo, HealthCheckFailure> {
         do {
-            let (bytes, response) = try await session.bytes(from: pairing.healthURL)
+            let (bytes, response) = try await session.bytes(from: pairing.healthURL, delegate: RedirectRefuser.shared)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else {
                 // The status is the answer. The body is not read.
@@ -147,7 +168,7 @@ public struct BridgeRequests: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = SettingsRequest.body(side: side)
         do {
-            let (bytes, response) = try await session.bytes(for: request)
+            let (bytes, response) = try await session.bytes(for: request, delegate: RedirectRefuser.shared)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 202 else {
                 // The status is the answer. The body is not read.
