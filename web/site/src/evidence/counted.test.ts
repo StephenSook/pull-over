@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { marksOf } from '../pages/evidence';
+import { marksOf, totalsWords } from '../pages/evidence';
 import { parseManifest, wilson } from './compute';
 import {
   compareWithSummary,
@@ -193,6 +193,12 @@ describe('reading a copy', () => {
     expect(marksOf(c4, o).map((m) => m.word)).toEqual(['HIT', 'REF NOT LOST']);
     expect(marksOf(c4, { ...o, refLost: true }, true).map((m) => m.word)).toEqual(['HIT', 'REF LOST']);
     expect(marksOf(c4, { ...o, hit: null, refLost: null }).map((m) => m.word)).toEqual(['N/A']);
+    // The totals line agrees with the tiles: "no reference in use" only while no run recorded a loss.
+    const t = { case: 'c4', hits: { k: 5, n: 5 }, early: null, falseAlarms: null, refLost: { k: 0, n: 5 } };
+    expect(totalsWords(t, true)).toBe('5 of 5 hit, no reference in use');
+    expect(totalsWords(t)).toBe('5 of 5 hit, reference lost in 0 of 5');
+    expect(totalsWords({ ...t, refLost: { k: 1, n: 5 } }, true)).toBe('5 of 5 hit, reference lost in 1 of 5');
+    expect(totalsWords({ ...t, hits: { k: 0, n: 0 }, refLost: { k: 0, n: 0 } })).toBe('n/a');
     const one = raw();
     expect(parseCountedSet({ ...one, conditions: [{ id: 'x', label: 'x', note: '', caseLabels: { nope: 'y' } }], headlines: [] })).toBeNull();
     expect(parseCountedSet({ ...one, conditions: [{ id: 'x', label: 'x', note: '', noReference: 'yes' }], headlines: [] })).toBeNull();

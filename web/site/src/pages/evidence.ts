@@ -27,6 +27,7 @@ import {
   parseSummary,
   totalsFor,
   type CaseOutcome,
+  type CaseTotals,
   type CountedCase,
   type CountedCondition,
   type CountedRun,
@@ -216,24 +217,31 @@ function ofText(k: number, n: number): string {
   return n === 0 ? 'n/a' : `${k} of ${n}`;
 }
 
+/** One case's totals in one condition, in words. */
+export function totalsWords(t: CaseTotals, noReference = false): string {
+  const parts: string[] = [];
+  if (t.hits) parts.push(t.hits.n === 0 ? 'n/a' : `${ofText(t.hits.k, t.hits.n)} hit`);
+  if (t.early && t.early.k > 0) parts.push(`${t.early.k} early`);
+  if (t.falseAlarms) parts.push(t.falseAlarms.n === 0 ? 'n/a' : `${t.falseAlarms.count} false alarm${t.falseAlarms.count === 1 ? '' : 's'}`);
+  // "No reference in use" only while no run says otherwise: a recorded loss is always counted out loud.
+  if (t.refLost && t.refLost.n > 0) {
+    parts.push(noReference && t.refLost.k === 0 ? 'no reference in use' : `reference lost in ${ofText(t.refLost.k, t.refLost.n)}`);
+  }
+  return parts.join(', ');
+}
+
 /** The totals of one condition, in words, counted here. */
 function conditionTotals(runs: readonly CountedRun[], set: CountedSet, cond: string): HTMLElement {
   const dl = h('dl', 'totals');
   const totals = totalsFor(runs, set.cases, [cond]);
   const condition = set.conditions.find((x) => x.id === cond);
   set.cases.forEach((c, i) => {
-    const t = totals[i]!;
-    const parts: string[] = [];
-    if (t.hits) parts.push(t.hits.n === 0 ? 'n/a' : `${ofText(t.hits.k, t.hits.n)} hit`);
-    if (t.early && t.early.k > 0) parts.push(`${t.early.k} early`);
-    if (t.falseAlarms) parts.push(t.falseAlarms.n === 0 ? 'n/a' : `${t.falseAlarms.count} false alarm${t.falseAlarms.count === 1 ? '' : 's'}`);
-    if (t.refLost && t.refLost.n > 0) parts.push(condition?.noReference ? 'no reference in use' : `reference lost in ${ofText(t.refLost.k, t.refLost.n)}`);
     const row = h('div', '');
     const dt = h('dt', '');
     const k = h('span', 'run__k', String(i + 1));
     k.setAttribute('aria-hidden', 'true');
     dt.append(k, caseLabel(c, condition));
-    row.append(dt, h('dd', '', parts.join(', ')));
+    row.append(dt, h('dd', '', totalsWords(totals[i]!, condition?.noReference === true)));
     dl.append(row);
   });
   return dl;
@@ -338,6 +346,7 @@ async function countedSection(set: CountedSet): Promise<HTMLElement> {
     [{ kind: 'lost', word: 'REF LOST' }, "the log said the stereo's signal was lost"],
     [{ kind: 'na', word: 'N/A' }, 'the case did not apply in that run'],
   ];
+  if (set.conditions.some((c) => c.noReference)) legend.push([{ kind: 'na', word: 'NO REF IN USE' }, 'the filter was off, so there was no stereo signal to lose']);
   for (const [m, text] of legend) {
     const li = h('li', '');
     li.append(markEl(m), ` ${text}`);
