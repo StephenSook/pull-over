@@ -74,8 +74,13 @@ int check_net_source(std::uint8_t kind, const char* text) noexcept {
 // air) after tunes wrote it. The listener reads the reference 128 ms back and lets the
 // NLMS filter find the remaining 5 ms.
 constexpr std::int64_t kMixDelayNs = 2 * kBlockPeriodNs + 5'000'000;
-constexpr std::size_t kJitterCap = 16000;     // 1 s of network audio
+constexpr std::size_t kJitterCap = 16000;     // 1 s of network audio (storage)
 constexpr std::size_t kJitterPrefill = 2048;  // two blocks before the first live block
+// Old audio is never stamped as current. At most this much waits in the buffer (the oldest
+// is dropped past it), and once nothing has arrived for kNetQuietNs the rest is dropped:
+// a feed that went quiet must not keep making blocks for up to a second.
+constexpr std::size_t kJitterMax = 4096;              // 256 ms
+constexpr std::int64_t kNetQuietNs = 250'000'000;
 
 struct Net {
   po::qnx::PiMutex mu;
@@ -88,6 +93,8 @@ struct Net {
   std::uint32_t gen = 0;   // bumps when `want` changes
   std::uint64_t bytes = 0;
   std::uint32_t src = proto::kSrcLive;
+  std::int64_t last_rx_ns = 0;  // when the newest samples arrived
+  std::uint64_t stale = 0;      // samples dropped as too old
 };
 Net g_net;
 
@@ -152,8 +159,15 @@ void set_kind(std::uint8_t kind) noexcept {
 }
 
 bool take_net(Block& b, std::uint32_t& source) noexcept {
+  const std::int64_t now = po::qnx::now_ns();
   g_net.mu.lock();
   source = g_net.src;  // LIVE for the Mac microphone, REPLAY for a streamed WAV
+  if (g_net.size > 0 && now - g_net.last_rx_ns > kNetQuietNs) {
+    g_net.stale += g_net.size;  // the feed went quiet: what is left is old
+    g_net.head = (g_net.head + g_net.size) % kJitterCap;
+    g_net.size = 0;
+    g_net.primed = false;
+  }
   if (!g_net.primed && g_net.size >= kJitterPrefill) g_net.primed = true;
   const bool ok = g_net.primed && g_net.size >= kBlockSamples;
   if (ok) {
@@ -317,13 +331,15 @@ void* net_main(void*) {
     const std::size_t count = static_cast<std::size_t>(n) / 2;  // a split sample is rare; drop it
     g_net.mu.lock();
     for (std::size_t i = 0; i < count; ++i) {
-      if (g_net.size == kJitterCap) {  // overflow: drop the oldest sample
+      if (g_net.size == kJitterMax) {  // more than 256 ms waiting: drop the oldest sample
         g_net.head = (g_net.head + 1) % kJitterCap;
         --g_net.size;
+        ++g_net.stale;
       }
       g_net.buf[(g_net.head + g_net.size) % kJitterCap] = chunk[i];
       ++g_net.size;
     }
+    g_net.last_rx_ns = po::qnx::now_ns();
     g_net.bytes += static_cast<std::uint64_t>(n);
     g_net.mu.unlock();
   }
