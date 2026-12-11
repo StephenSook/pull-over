@@ -131,6 +131,13 @@ describe('never-say phrases on public copy', () => {
     [/would have (saved|prevented)|could have prevented|prevents? (a |the )?crash/i, 'outcome claim'],
     [/our own (songs|music)/i, 'songs must be called generated'],
     [/\bAI (detects|decides)|AI-powered/i, 'AI claim'],
+    // Claims the claims audit retired. Each one overstated a bench result.
+    [/see the siren coming|pull over in time|music loud|loud music|siren still gets through|goes out with it|\bIgnored\b/i, 'filter or outcome overstated'],
+    [/never blank|warnings still work|raw mic|emergency vehicle near|no siren heard/i, 'warning screen overstated'],
+    [/same screen the car shows|live from the car|put the phone in the mount|on the same network can/i, 'vehicle or network setup claim'],
+    [/counts? each (published )?number again|nothing on it is typed|loads the (committed )?run logs/i, 'evidence page overstated'],
+    [/being fixed|two recorded siren clips|\bthe stereo crashes\b/i, 'stale or wrong run detail'],
+    [/time in (NO SOUND|NOT SURE|LISTENING|SIREN|CLEARING|HELD)/i, 'timing shown from a recording'],
   ];
   const surfaces = [
     ...['index.html', 'judge/index.html', 'evidence/index.html', 'how/index.html', 'app/index.html'].map((p) => join(WEB, 'site', p)),
@@ -139,6 +146,15 @@ describe('never-say phrases on public copy', () => {
     join(WEB, 'site', 'src', 'content', 'qnx.json'),
     join(WEB, 'site', 'src', 'content', 'app.json'),
     join(WEB, 'site', 'public', 'evidence', 'replays', 'index.json'),
+    // Code that puts words on the warning screen, the drive and the evidence page.
+    join(WEB, 'shared', 'view.ts'),
+    join(WEB, 'site', 'src', 'pages', 'home.ts'),
+    join(WEB, 'site', 'src', 'pages', 'evidence.ts'),
+    join(WEB, 'dash', 'src', 'main.ts'),
+    ...readdirSync(join(WEB, 'site', 'replay-src')).map((p) => join(WEB, 'site', 'replay-src', p)),
+    ...readdirSync(join(WEB, 'site', 'public', 'evidence', 'replays'))
+      .filter((p) => p.endsWith('.steps.json'))
+      .map((p) => join(WEB, 'site', 'public', 'evidence', 'replays', p)),
   ];
 
   it('finds a banned phrase when one is there', () => {
@@ -146,10 +162,16 @@ describe('never-say phrases on public copy', () => {
     expect(BANNED.some(([re]) => re.test('The first system to warn Deaf drivers.'))).toBe(true);
     expect(BANNED.some(([re]) => re.test('Recorded sound, not a live mic'))).toBe(false);
     expect(BANNED.some(([re]) => re.test('The first four objects say LIVE.'))).toBe(false);
+    expect(BANNED.some(([re]) => re.test('A Deaf driver feels and sees the siren coming, even with the music loud.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('AI check offline, warnings still work'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('Put the phone in the mount.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('Time in SIREN'))).toBe(true);
+    // The tagline itself is allowed.
+    expect(BANNED.some(([re]) => re.test("feel it as a buzz on their phone, even if the car's stereo crashes."))).toBe(false);
   });
 
   it('none is on any page, partial, dash or content file', () => {
-    expect(surfaces.length).toBeGreaterThanOrEqual(12);
+    expect(surfaces.length).toBeGreaterThanOrEqual(18);
     const found: string[] = [];
     for (const file of surfaces) {
       const text = readFileSync(file, 'utf8');
