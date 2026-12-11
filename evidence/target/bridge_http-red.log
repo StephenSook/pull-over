@@ -1,0 +1,22 @@
+# test: tests/target/bridge_http.sh  tag: red
+# started: 2026-12-11 00:17:45 EST
+# commit: 471338b (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=b76171ef564a461efcf6b9f187584a9f69b438a49b335dcdd79da87111c10044
+# guest command: sh /tmp/po/tests/bridge_http.sh
+# rc: 1
+
+BAD  OPTIONS, long allowed origin: HTTP/1.1 204 No Content, 631 bytes, clean=False, origin echoed=True
+BAD  POST bad body, long allowed origin: HTTP/1.1 400 Bad Request, 246 bytes, clean=True, origin echoed=False
+ok   POST, empty Content-Length, body starts with digits: HTTP/1.1 400 Bad Request
+BAD  POST, "v":1.5: HTTP/1.1 202 Accepted
+ok   control: GET /health: HTTP/1.1 200 OK
+ok   control: well-formed request for the right side: HTTP/1.1 202 Accepted
+BRIDGE_HTTP probe bad=3
+test bridge pid=6344742
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
+bridge pid=6344742 prio=35 set_fifo=0 uid=1000 port=8099 settings_origins=http://ok.test,http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+pairing code set from /tmp/po/secret/pair-code: settings need it
+settings request side=right -> {"accepted":true,"reason":"side updated"}
+settings request side=right -> {"accepted":true,"reason":"side updated"}
+BRIDGE_HTTP verdict rc=1

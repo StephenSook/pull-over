@@ -149,14 +149,30 @@ bool send_all(Client& c, const char* p, std::size_t n) {
   return true;
 }
 
+// The length snprintf wrote, or 0 when it failed or did not fit (its return value is the
+// length it wanted, and sending that many bytes would send past the buffer).
+std::size_t fitted(int n, std::size_t cap) noexcept {
+  return n > 0 && static_cast<std::size_t>(n) < cap ? static_cast<std::size_t>(n) : 0;
+}
+
+constexpr char kTooLong[] =
+    "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+
 void reply(Client& c, const char* status, const char* type, const char* body, std::string_view acao = "*") {
-  char head[512];
+  char head[1024];
   const int bl = static_cast<int>(std::strlen(body));
-  const int hl = std::snprintf(head, sizeof head,
-                               "HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\n"
-                               "Access-Control-Allow-Origin: %.*s\r\nVary: Origin\r\nConnection: close\r\n\r\n",
-                               status, type, bl, static_cast<int>(acao.size()), acao.data());
-  if (send_all(c, head, static_cast<std::size_t>(hl))) send_all(c, body, static_cast<std::size_t>(bl));
+  const std::size_t hl = fitted(std::snprintf(head, sizeof head,
+                                              "HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: "
+                                              "no-store\r\nAccess-Control-Allow-Origin: %.*s\r\nVary: Origin\r\n"
+                                              "Connection: close\r\n\r\n",
+                                              status, type, bl, static_cast<int>(acao.size()), acao.data()),
+                                sizeof head);
+  if (hl == 0) {
+    g.log.error("reply header did not fit (%zu-byte origin): sent 500", acao.size());
+    send_all(c, kTooLong, sizeof kTooLong - 1);
+  } else if (send_all(c, head, hl)) {
+    send_all(c, body, static_cast<std::size_t>(bl));
+  }
   drop(c, nullptr);
 }
 
@@ -176,9 +192,10 @@ int read_view(proto::StateView& v) {
 
 void sse_send(const char* event, const char* data) {
   char buf[1200];
-  const int n = std::snprintf(buf, sizeof buf, "event: %s\ndata: %s\n\n", event, data);
+  const std::size_t n = fitted(std::snprintf(buf, sizeof buf, "event: %s\ndata: %s\n\n", event, data), sizeof buf);
+  if (n == 0) return;
   for (auto& c : g.c) {
-    if (c.fd != -1 && c.sse) send_all(c, buf, static_cast<std::size_t>(n));
+    if (c.fd != -1 && c.sse) send_all(c, buf, n);
   }
 }
 
@@ -248,7 +265,9 @@ void settings(Client& c, std::string_view body, std::string_view acao) {
   int side = -1;
   if (s && end - s >= 7 && std::strncmp(s, "\"right\"", 7) == 0) side = 0;
   if (s && end - s >= 6 && std::strncmp(s, "\"left\"", 6) == 0) side = 1;
-  if (!v || end - v < 1 || *v != '1' || (end - v > 1 && v[1] >= '0' && v[1] <= '9') || side < 0) {
+  // Version 1 is the integer 1 and nothing longer: 1.5, 1e0 and 12 are not.
+  const bool v1 = v && end - v >= 2 && *v == '1' && std::strchr(" \t\r\n,}", v[1]) != nullptr;
+  if (!v1 || side < 0) {
     reply(c, "400 Bad Request", "application/json",
           "{\"accepted\":false,\"reason\":\"expected {\\\"v\\\":1,\\\"side\\\":\\\"right\\\"|\\\"left\\\"}\"}");
     return;
@@ -289,6 +308,28 @@ std::string_view header(std::string_view head, const char* name) {
     return head.substr(b, e - b);
   }
   return {};
+}
+
+// The Content-Length value in a header block (case-insensitive name): one to four digits
+// after optional spaces or tabs, then only spaces or tabs to the end of its line. -1 when
+// it is absent, empty, longer or anything else. Reads only inside the header block.
+long content_length(std::string_view head) {
+  constexpr std::string_view name = "\r\nContent-Length:";
+  for (std::size_t i = 0; i + name.size() <= head.size(); ++i) {
+    if (strncasecmp(head.data() + i, name.data(), name.size()) != 0) continue;
+    std::size_t j = i + name.size();
+    while (j < head.size() && (head[j] == ' ' || head[j] == '\t')) ++j;
+    long value = 0;
+    std::size_t digits = 0;
+    while (j < head.size() && head[j] >= '0' && head[j] <= '9') {
+      if (++digits > 4) return -1;
+      value = value * 10 + (head[j] - '0');
+      ++j;
+    }
+    while (j < head.size() && (head[j] == ' ' || head[j] == '\t')) ++j;
+    return digits > 0 && (j == head.size() || head[j] == '\r') ? value : -1;
+  }
+  return -1;
 }
 
 bool origin_allowed(std::string_view origin) {
@@ -413,13 +454,19 @@ bool handle(Client& c, std::int64_t now) {
       reply(c, "403 Forbidden", "text/plain", "origin not allowed\n");
       return true;
     }
-    char pre[512];
-    const int n = std::snprintf(pre, sizeof pre,
-                                "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: %.*s\r\nVary: Origin\r\n"
-                                "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: "
-                                "Content-Type, Authorization\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-                                static_cast<int>(origin.size()), origin.data());
-    send_all(c, pre, static_cast<std::size_t>(n));
+    char pre[1024];
+    const std::size_t n = fitted(
+        std::snprintf(pre, sizeof pre,
+                      "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: %.*s\r\nVary: Origin\r\n"
+                      "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: "
+                      "Content-Type, Authorization\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                      static_cast<int>(origin.size()), origin.data()),
+        sizeof pre);
+    if (n == 0) {
+      send_all(c, kTooLong, sizeof kTooLong - 1);
+    } else {
+      send_all(c, pre, n);
+    }
     drop(c, nullptr);
     return true;
   }
@@ -431,8 +478,8 @@ bool handle(Client& c, std::int64_t now) {
     c.len = 0;
     if (!send_all(c, head, sizeof head - 1)) return true;
     char buf[1200];
-    const int n = std::snprintf(buf, sizeof buf, "event: state\ndata: %s\n\n", g.obj);
-    send_all(c, buf, static_cast<std::size_t>(n));
+    const std::size_t n = fitted(std::snprintf(buf, sizeof buf, "event: state\ndata: %s\n\n", g.obj), sizeof buf);
+    if (n != 0) send_all(c, buf, n);
     return true;
   }
   if (method == "GET" && path == "/state.json") {
@@ -455,20 +502,13 @@ bool handle(Client& c, std::int64_t now) {
     }
     const std::string_view acao = origin.empty() ? std::string_view("*") : origin;
     if (!authorized(c, in.substr(0, head_end), now, acao)) return true;
-    std::size_t want = 0;
-    // Content-Length, case-insensitive name.
-    for (std::size_t i = 0; i + 15 < head_end; ++i) {
-      if (strncasecmp(c.in + i, "\r\nContent-Length:", 17) == 0) {
-        want = static_cast<std::size_t>(std::strtoul(c.in + i + 17, nullptr, 10));
-        break;
-      }
-    }
-    if (want == 0 || want > 256) {
+    const long want = content_length(in.substr(0, head_end));
+    if (want <= 0 || want > 256) {
       reply(c, "400 Bad Request", "application/json", "{\"accepted\":false,\"reason\":\"a JSON body is required\"}");
       return true;
     }
-    if (c.len < head_end + 4 + want) return false;
-    settings(c, in.substr(head_end + 4, want), acao);
+    if (c.len < head_end + 4 + static_cast<std::size_t>(want)) return false;
+    settings(c, in.substr(head_end + 4, static_cast<std::size_t>(want)), acao);
     return true;
   }
   reply(c, "404 Not Found", "text/plain", "not found\n");
