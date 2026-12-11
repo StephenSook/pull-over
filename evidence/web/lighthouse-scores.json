@@ -1,0 +1,75 @@
+{
+  "tool": "Lighthouse 12.8.2, headless Chrome for Testing, against the local preview of the built site",
+  "note": "Scores only. is-crawlable fails on purpose: the site is closed to search engines until submission day (web/site/public/robots.txt).",
+  "pages": {
+    "home": {
+      "preset": "desktop",
+      "scores": {
+        "performance": 98,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 66
+      },
+      "failed_audits": [
+        "is-crawlable"
+      ]
+    },
+    "judge": {
+      "preset": "desktop",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 63
+      },
+      "failed_audits": [
+        "is-crawlable"
+      ]
+    },
+    "evidence": {
+      "preset": "desktop",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 63
+      },
+      "failed_audits": [
+        "is-crawlable"
+      ]
+    },
+    "how": {
+      "preset": "desktop",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 63
+      },
+      "failed_audits": [
+        "is-crawlable"
+      ]
+    },
+    "app": {
+      "preset": "desktop",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 66
+      },
+      "failed_audits": [
+        "is-crawlable"
+      ]
+    },
+    "home-mobile": {
+      "preset": "mobile",
+      "scores": {
+        "performance": 97,
+        "accessibility": 100,
+        "best-practices": 100
+      },
+      "failed_audits": []
+    }
+  }
+}

@@ -1,0 +1,34 @@
+# RED (planted, at f661bea): the replay index names the first step (NO SOUND) as the poster, and points the first chapter at a step where no warning is up.
+# command (in web/): npx vitest run shared/replay.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ shared/replay.test.ts (16 tests | 1 failed)
+   ❯ the replay index and the shipped step files (11)
+     × the first replay opens on a SIREN step and has chapters that land on what they name
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  shared/replay.test.ts > the replay index and the shipped step files > the first replay opens on a SIREN step and has chapters that land on what they name
+AssertionError: expected 'NO_SOUND' to be 'SIREN' // Object.is equality
+
+Expected: "SIREN"
+Received: "NO_SOUND"
+
+ ❯ shared/replay.test.ts:84:60
+     82|     // The poster is what a visitor sees before pressing Play: never N…
+     83|     expect(first.poster).toBeDefined();
+     84|     expect(steps[indexOfSeq(steps, first.poster!)]?.state).toBe('SIREN…
+       |                                                            ^
+     85|     expect(first.chapters?.length).toBe(3);
+     86|     for (const c of first.chapters!) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+

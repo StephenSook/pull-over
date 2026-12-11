@@ -1,0 +1,71 @@
+# RED (planted, at f661bea): the picture on /how/ says the listener is found by a pattern that is not in the code, and gives the mic priority 71.
+# command (in web/): npx vitest run site/src/content/arch.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ site/src/content/arch.test.ts (7 tests | 3 failed)
+   ❯ the picture on /how/ (7)
+     × every box and wire is found in the code
+     × every priority is the constant in the code
+     × every priority is what pidin read back on the booted guest
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 4 passed (7)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  site/src/content/arch.test.ts > the picture on /how/ > every box and wire is found in the code
+AssertionError: listener: _NTO_CHF_NOT_IN_THE_CODE in src/listener/main.cpp: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ site/src/content/arch.test.ts:37:97
+     35|       expect(item.proof.length, label).toBeGreaterThan(0);
+     36|       for (const p of item.proof) {
+     37|         expect(new RegExp(p.pattern).test(read(p.file)), `${label}: ${…
+       |                                                                                                 ^
+     38|         checked += 1;
+     39|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  site/src/content/arch.test.ts > the picture on /how/ > every priority is the constant in the code
+AssertionError: mic: expected '70' to be '71' // Object.is equality
+
+Expected: "71"
+Received: "70"
+
+ ❯ site/src/content/arch.test.ts:64:93
+     62|       const name = constant[n.id];
+     63|       expect(name, n.id).toBeDefined();
+     64|       expect(new RegExp(`inline constexpr int ${name!} = (\\d+);`).exe…
+       |                                                                                             ^
+     65|     }
+     66|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  site/src/content/arch.test.ts > the picture on /how/ > every priority is what pidin read back on the booted guest
+AssertionError: mic: expected '70' to be '71' // Object.is equality
+
+Expected: "71"
+Received: "70"
+
+ ❯ site/src/content/arch.test.ts:73:30
+     71|       // The process's first thread: "  94228   1 mic   1001  70f".
+     72|       const m = new RegExp(`^\\s*\\d+\\s+1\\s+${n.name}\\s+\\d+\\s+(\\…
+     73|       expect(m?.[1], n.name).toBe(String(n.prio));
+       |                              ^
+     74|     }
+     75|     expect(repoBlob(arch.priorityCommit, arch.priorityLog)).not.toBeNu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+

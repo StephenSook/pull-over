@@ -1,0 +1,16 @@
+# GREEN (at f661bea): every unit test of web/, with nothing planted.
+# command (in web/): npm run test
+# exit code: 0
+
+
+> pull-over-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 web
+
+
+ Test Files  19 passed (19)
+      Tests  284 passed (284)
+
+

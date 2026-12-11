@@ -1,0 +1,203 @@
+# RED (as it happened, before commit 2a46b6c): the home page already said "10 false alarms across 5 runs" and "inside the test window", and /how/ still had the old wording ("10 in 5 runs", "met the hit rule"). The test that recounts the typed numbers from evidence/prereg failed until both pages agreed.
+# command (in web/): npx vitest run site/src/content/prereg.test.ts
+# exit code: 1
+
+
+ RUN  v5.1.2 web
+
+ ❯ site/src/content/prereg.test.ts (4 tests | 2 failed)
+   ❯ the bench numbers on the site match the PREREG results (4)
+     × siren under a song: the normal hits, and that the misses warned late
+     × song with a siren in it: false alarms with the filter on and off, each count next to its own number of runs
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  site/src/content/prereg.test.ts > the bench numbers on the site match the PREREG results > siren under a song: the normal hits, and that the misses warned late
+AssertionError: expected '<!doctype html>\n<html lang="en" data…' to contain 'inside the test window in 3 of 5 runs'
+
+- Expected
++ Received
+
+- inside the test window in 3 of 5 runs
++ <!doctype html>
++ <html lang="en" data-loading="inner">
++   <head>
++     <!-- include:head -->
++     <title>How Pull Over works</title>
++     <meta name="description" content="How Pull Over listens for a siren under the car's own music, what the bench tests showed, and where QNX 8.0 is used. Prototype, not for real-world use." />
++   </head>
++   <body data-page="how">
++     <!-- include:curtain -->
++     <!-- include:header page=how -->
++     <main id="main" tabindex="-1">
++       <section class="pagehead sheet sheet--signal curve" aria-labelledby="page-h">
++         <div class="wrap">
++           <p class="hero__kicker">In plain words</p>
++           <h1 id="page-h" class="display display--l" data-split>How it works</h1>
++           <p class="lede">Four steps. Then the QNX pieces, one sentence each.</p>
++         </div>
++       </section>
++
++       <section class="sheet sheet--ink" aria-labelledby="steps-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="steps-h" class="vh">The four steps</h2>
++           <ol class="how">
++             <li class="how__step">
++               <div class="how__pic how__pic--mic" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">The mic listens</h3>
++                 <p>A cabin microphone is meant to listen all the time, in small blocks of sound. In this prototype the sound is recorded clips played inside QNX, not a live mic.</p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">The stereo's own sound is taken out</h3>
++                 <p>Pull Over knows what the stereo is playing and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm in 20 runs with this filter on, and 10 in 5 runs with it off. A recorded siren under a song met the hit rule in 3 of 5 runs. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/evidence/prereg/README.md" rel="noopener">The counted runs</a></p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--arrow" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">A siren is left: warn</h3>
++                 <p>The dash shows SIREN and the side to pull over to. On the bench, a Pixel 10 read the QNX stream over USB through a Mac relay: the same recorded clip played twice, and Android logged a vibration for each warning. iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a></p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--split" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">Fault tests</h3>
++                 <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md">the film record</a>). When the listener was killed, SLM started it again and the state read RESTARTING while it came back.</p>
++               </div>
++             </li>
++           </ol>
++         </div>
++       </section>
++
++       <section class="sheet sheet--paper" id="qnx" aria-labelledby="qnx-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="qnx-h" class="display display--m">The QNX pieces</h2>
++           <p class="lede">Pull Over runs on QNX 8.0. Each piece below has a status word.</p>
++           <ul class="legend">
++             <li><span class="status status--planned">PLANNED</span> Not built yet.</li>
++             <li><span class="status status--wired">WIRED</span> Built, with a committed log that shows it ran.</li>
++           </ul>
++           <ul class="cards cards--one" id="qnx-list"></ul>
++           <noscript><p class="notice notice--paper">This list needs JavaScript. The same map is in docs/QNX-MAP.md in the code.</p></noscript>
++           <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
++         </div>
++       </section>
++     </main>
++     <!-- include:footer page=how -->
++     <script type="module" src="/src/main.ts"></script>
++   </body>
++ </html>
++
+
+ ❯ site/src/content/prereg.test.ts:55:17
+     53|     const line = `the warning came inside the test window in ${normal.…
+     54|     expect(home).toContain(line);
+     55|     expect(how).toContain(`inside the test window in ${normal.c3_hits}…
+       |                 ^
+     56|   });
+     57|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  site/src/content/prereg.test.ts > the bench numbers on the site match the PREREG results > song with a siren in it: false alarms with the filter on and off, each count next to its own number of runs
+AssertionError: expected '<!doctype html>\n<html lang="en" data…' to contain '1 false alarm across 20 runs with the…'
+
+- Expected
++ Received
+
+- 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off
++ <!doctype html>
++ <html lang="en" data-loading="inner">
++   <head>
++     <!-- include:head -->
++     <title>How Pull Over works</title>
++     <meta name="description" content="How Pull Over listens for a siren under the car's own music, what the bench tests showed, and where QNX 8.0 is used. Prototype, not for real-world use." />
++   </head>
++   <body data-page="how">
++     <!-- include:curtain -->
++     <!-- include:header page=how -->
++     <main id="main" tabindex="-1">
++       <section class="pagehead sheet sheet--signal curve" aria-labelledby="page-h">
++         <div class="wrap">
++           <p class="hero__kicker">In plain words</p>
++           <h1 id="page-h" class="display display--l" data-split>How it works</h1>
++           <p class="lede">Four steps. Then the QNX pieces, one sentence each.</p>
++         </div>
++       </section>
++
++       <section class="sheet sheet--ink" aria-labelledby="steps-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="steps-h" class="vh">The four steps</h2>
++           <ol class="how">
++             <li class="how__step">
++               <div class="how__pic how__pic--mic" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">The mic listens</h3>
++                 <p>A cabin microphone is meant to listen all the time, in small blocks of sound. In this prototype the sound is recorded clips played inside QNX, not a live mic.</p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">The stereo's own sound is taken out</h3>
++                 <p>Pull Over knows what the stereo is playing and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm in 20 runs with this filter on, and 10 in 5 runs with it off. A recorded siren under a song met the hit rule in 3 of 5 runs. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/evidence/prereg/README.md" rel="noopener">The counted runs</a></p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--arrow" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">A siren is left: warn</h3>
++                 <p>The dash shows SIREN and the side to pull over to. On the bench, a Pixel 10 read the QNX stream over USB through a Mac relay: the same recorded clip played twice, and Android logged a vibration for each warning. iPhone not yet tested with QNX. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a></p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--split" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">Fault tests</h3>
++                 <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md">the film record</a>). When the listener was killed, SLM started it again and the state read RESTARTING while it came back.</p>
++               </div>
++             </li>
++           </ol>
++         </div>
++       </section>
++
++       <section class="sheet sheet--paper" id="qnx" aria-labelledby="qnx-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="qnx-h" class="display display--m">The QNX pieces</h2>
++           <p class="lede">Pull Over runs on QNX 8.0. Each piece below has a status word.</p>
++           <ul class="legend">
++             <li><span class="status status--planned">PLANNED</span> Not built yet.</li>
++             <li><span class="status status--wired">WIRED</span> Built, with a committed log that shows it ran.</li>
++           </ul>
++           <ul class="cards cards--one" id="qnx-list"></ul>
++           <noscript><p class="notice notice--paper">This list needs JavaScript. The same map is in docs/QNX-MAP.md in the code.</p></noscript>
++           <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/8fbab9b73258d85fc11cfcac151471f5480c4f24/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
++         </div>
++       </section>
++     </main>
++     <!-- include:footer page=how -->
++     <script type="module" src="/src/main.ts"></script>
++   </body>
++ </html>
++
+
+ ❯ site/src/content/prereg.test.ts:63:17
+     61|     expect(home).toContain(`<span class="duel__n">${fa}</span><span cl…
+     62|     expect(home).toContain(`<span class="duel__n">${gateOff.c2_false_a…
+     63|     expect(how).toContain(`${fa} false alarm${s1} across ${faRuns} run…
+       |                 ^
+     64|     // Unequal run counts are never written as "N in M runs" side by s…
+     65|     for (const page of [home, how]) expect(page).not.toMatch(/\d+ in \…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+
+

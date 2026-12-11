@@ -294,3 +294,9 @@
 .fold[open] summary {
   margin-bottom: 1rem;
 }
+
+/* The runs arrive after the page: hold a window's height for them, so the
+   sections below do not jump when they do. */
+#evidence-logs {
+  min-height: 105svh;
+}
