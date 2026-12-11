@@ -79,7 +79,7 @@ class DriveSession(private val context: Context) {
     private var settingsJob: Job? = null
     private var client: CarClient? = null
     private var link: StateLink? = null
-    private var activeEpisode: ObservedEpisode? = null
+    private val sirens = SirenEpisodes { UUID.randomUUID().toString() }
     private var notifications: DriveAlert? = null
     // How many of the app's own screens are on show. While one is, it shows the siren itself.
     private var screens = 0
@@ -250,53 +250,26 @@ class DriveSession(private val context: Context) {
         // Memory first, so a screen never pairs a new view with the memory of the old one.
         _memory.value = link?.memory ?: LinkMemory(now)
         _view.value = next
+        // The log keeps every label the screen showed, PLACEHOLDER included.
+        sirens.update(next, now, System.currentTimeMillis(), fromStateEvent) { first ->
+            Presenter.logSource(first.source, _placeholder.value, _recordedMixed.value)
+        }?.let(::save)
         val siren = next?.frame?.takeIf { it.warning == Warning.SIREN }
-        val old = activeEpisode
-        if (old != null && (siren == null || old.bootId != siren.bootId || old.source != siren.source)) {
-            // A broken link gives no evidence that the siren lasted past the last verified frame.
-            if (fromStateEvent && next?.link == Link.STATE && next.frame?.bootId == old.bootId) {
-                save(old, now)
-            }
-            activeEpisode = null
-        }
         if (siren == null) {
             notifications?.end()
             return
         }
-        val episode = activeEpisode
-        activeEpisode = when {
-            episode == null -> ObservedEpisode(
-                UUID.randomUUID().toString(), System.currentTimeMillis(), now, siren.bootId,
-                siren.source, siren.pattern,
-                // The log keeps every label the screen showed, PLACEHOLDER included.
-                Presenter.logSource(siren.source, _placeholder.value, _recordedMixed.value),
-            )
-            episode.pattern == Pattern.none -> episode.copy(pattern = siren.pattern)
-            else -> episode
-        }
-        if (fromStateEvent) save(checkNotNull(activeEpisode), now)
         // While one of the app's own screens is up it shows the siren itself, and a banner would
         // cover the alert. The vibration starts either way, and the ongoing notification names the state.
         notifications?.siren(siren, postNotification = _mode.value == Source.LIVE && screens == 0)
     }
 
-    private fun save(episode: ObservedEpisode, now: Long) {
+    private fun save(write: EpisodeWrite) {
+        val episode = write.episode
         logWrites.trySend(
             DriveDatabase.Episode(
-                episode.id, episode.startedMs, now - episode.startedElapsedMs,
-                episode.pattern.name, episode.label,
+                episode.id, episode.startedWallMs, write.durationMs, episode.pattern.name, episode.label,
             ),
         )
     }
-
-    private data class ObservedEpisode(
-        val id: String,
-        val startedMs: Long,
-        val startedElapsedMs: Long,
-        val bootId: String,
-        val source: Source,
-        val pattern: Pattern,
-        /** What the drive log shows as the source. */
-        val label: String,
-    )
 }

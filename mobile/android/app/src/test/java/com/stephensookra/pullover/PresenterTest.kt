@@ -139,6 +139,34 @@ class PresenterTest {
         assertEquals("Last heard: CLEARING, 1.9 s ago.", Presenter.screen(broken.view, broken.memory, 2_000).recall)
     }
 
+    @Test fun aClosedStreamShowsConnectingWithTheLastHeardAlertAndItsAge() {
+        val tracker = StateLink(0)
+        tracker.opened(0)
+        tracker.state(siren, 1_000)
+        tracker.closed(1_400)
+        val closed = Presenter.screen(tracker.view, tracker.memory, 3_000)
+        // Never SIREN: the phone does not know. It says what it last heard and how long ago.
+        assertEquals(Triple("CONNECTING", "CONNECTING", false), Triple(closed.key, closed.word, closed.alert))
+        assertEquals("Last heard: SIREN, 2.0 s ago.", closed.recall)
+        // A new stream that has given only heartbeats still does not know the state.
+        tracker.opened(3_100)
+        tracker.heartbeat(3_200)
+        val waiting = Presenter.screen(tracker.view, tracker.memory, 3_500)
+        assertEquals("CONNECTING", waiting.word)
+        assertEquals("Last heard: SIREN, 2.5 s ago.", waiting.recall)
+
+        // Before any state, and after a calm state, there is nothing to recall.
+        val fresh = StateLink(0)
+        fresh.opened(0)
+        assertNull(Presenter.screen(fresh.view, fresh.memory, 900).recall)
+        val calm = StateLink(0)
+        calm.opened(0)
+        calm.state(frame(Warning.LISTENING), 100)
+        calm.closed(300)
+        assertEquals("CONNECTING", Presenter.screen(calm.view, calm.memory, 500).word)
+        assertNull(Presenter.screen(calm.view, calm.memory, 500).recall)
+    }
+
     @Test fun serviceStatesShowTheStateBeforeWithItsAge() {
         val tracker = StateLink(0)
         tracker.state(siren, 1_000)

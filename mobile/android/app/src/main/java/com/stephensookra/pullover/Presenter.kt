@@ -175,7 +175,8 @@ object Presenter {
         return when (view.link) {
             Link.CONNECTING -> ScreenView(
                 key = "CONNECTING", tone = Tone.LINK, shape = StateShape.DOTS, word = "CONNECTING",
-                line = "Looking for the car.", labels = labels,
+                // A stream that ended with an alert on: say what was last heard, with its age. Never the alert itself.
+                line = "Looking for the car.", recall = heard, labels = labels,
             )
             Link.ERROR -> ScreenView(
                 key = "LINK_ERROR", tone = Tone.LINK, shape = StateShape.ERROR, word = "LINK ERROR",
