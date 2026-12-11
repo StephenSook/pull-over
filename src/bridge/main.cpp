@@ -85,22 +85,25 @@ constexpr std::size_t kCodeLen = 8;
 constexpr std::int64_t kWrongDelayNs = 1'000'000'000;  // a wrong or missing code waits this long for its 401
 constexpr std::int64_t kRefusedLogNs = 10'000'000'000;  // refused codes are logged at most this often
 
-// At most this many codes are compared in any one second, across all connections. Past it a
-// request is answered 429 at once, before its code is looked at: the number of guesses no
-// longer depends on how many connections a device opens or how soon it closes them.
-constexpr int kChecksPerSecond = 4;
+// Guesses are bounded by the connection table: a connection whose code was wrong keeps its
+// slot for its whole 1 s hold, even if the peer closes, so at most kMaxClients codes are
+// compared per second. A request without a code is never compared and counts toward nothing.
+// As a backstop only, past kWrongPerSecond wrong codes in one second a request is answered
+// 429 before its code is looked at; with the slots held it cannot be reached.
+constexpr int kWrongPerSecond = 16;
 
 struct Pairing {
   char code[kCodeLen] = {};
   bool set = false;
   std::uint64_t refused = 0, refused_logged = 0, limited = 0;
   std::int64_t last_log = 0;
-  std::int64_t window_start = 0;  // the one-second window of compared codes
-  int window_checks = 0;
+  std::int64_t window_start = 0;  // the one-second window of wrong codes
+  int window_wrong = 0;
 } g_pair;
 
 struct Client {
   int fd = -1;
+  std::int64_t reserved_until = 0;  // a closed held connection keeps its slot until its hold ends
   bool sse = false;
   bool held = false;          // a wrong or missing code: answered with 401 at answer_at
   std::int64_t answer_at = 0;
@@ -138,7 +141,9 @@ void drop(Client& c, const char* why) {
     ++g.dropped;
   }
   close(c.fd);
+  const std::int64_t until = c.held ? c.answer_at : 0;
   c = Client{};
+  c.reserved_until = until;
 }
 
 // The whole buffer goes out now or the client is dropped: a client that cannot keep up is
@@ -417,16 +422,18 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
   }
   if (now - g_pair.window_start >= 1'000'000'000) {
     g_pair.window_start = now;
-    g_pair.window_checks = 0;
+    g_pair.window_wrong = 0;
   }
-  if (g_pair.window_checks >= kChecksPerSecond) {
-    ++g_pair.limited;
-    reply(c, "429 Too Many Requests", "application/json",
-          "{\"accepted\":false,\"reason\":\"too many settings requests; try again in a second\"}", acao);
-    return false;
+  if (!code.empty()) {
+    if (g_pair.window_wrong >= kWrongPerSecond) {
+      ++g_pair.limited;
+      reply(c, "429 Too Many Requests", "application/json",
+            "{\"accepted\":false,\"reason\":\"too many wrong codes; try again in a second\"}", acao);
+      return false;
+    }
+    if (code_matches(code)) return true;
+    ++g_pair.window_wrong;
   }
-  ++g_pair.window_checks;  // a right code counts too, so the answer time says nothing about the code
-  if (code_matches(code)) return true;
   ++g_pair.refused;
   if (now - g_pair.last_log >= kRefusedLogNs) {
     g.log.info("settings requests refused for a missing or wrong pairing code: %llu so far (each answered 401 after 1 s)",
@@ -572,7 +579,7 @@ void on_accept(std::int64_t now) {
     set_nonblock(fd);  // before anything is sent on it, the 503 below included
     Client* slot = nullptr;
     for (auto& c : g.c) {
-      if (c.fd == -1) {
+      if (c.fd == -1 && now >= c.reserved_until) {
         slot = &c;
         break;
       }
