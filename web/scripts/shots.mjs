@@ -118,6 +118,15 @@ async function shootDash(browser, bname, vp, dir) {
   for (const id of ['details', 'pair', 'setup']) {
     await page.click(`[data-open="${id}"]`);
     await page.waitForSelector(`#${id}[open]`);
+    if (id === 'pair') {
+      // In a replay there is no car: no QR and no address, and the dialog says why.
+      const pair = await page.evaluate(() => ({
+        qr: document.getElementById('qr')?.hidden === true && document.getElementById('qr')?.childElementCount === 0,
+        url: document.getElementById('pair-url')?.hidden === true,
+        says: document.getElementById('pair-replay')?.hidden === false,
+      }));
+      if (!pair.qr || !pair.url || !pair.says) problems.push(`dash replay ${bname} ${vp.name}: Pair phone still shows a code or an address (${JSON.stringify(pair)})`);
+    }
     await page.screenshot({ path: join(dir, `dash-dialog-${id}-${vp.name}-${bname}.png`) });
     if (bname === 'chromium') await axe(page, `dash-dialog-${id}-${vp.name}`);
     await page.keyboard.press('Escape');

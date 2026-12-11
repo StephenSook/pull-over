@@ -270,10 +270,16 @@ function isLocalOnly(url: string): boolean {
 
 function fillPair(): void {
   const url = cfg.bridge;
-  byId('qr').innerHTML = renderSVG(pairingPayload(url, pairingCode), { border: 2 });
-  byId('pair-url').textContent = url;
-  byId('pair-code-hint').hidden = pairingCode !== null;
-  byId('pair-hint').hidden = !isLocalOnly(url);
+  // A replay has no car behind it: a QR here would point a phone at an
+  // address that is not serving this screen. Say so, and show no code.
+  const replay = cfg.mode === 'replay';
+  byId('pair-replay').hidden = !replay;
+  byId('qr').hidden = replay;
+  byId('pair-url').hidden = replay;
+  byId('qr').innerHTML = replay ? '' : renderSVG(pairingPayload(url, pairingCode), { border: 2 });
+  byId('pair-url').textContent = replay ? '' : url;
+  byId('pair-code-hint').hidden = replay || pairingCode !== null;
+  byId('pair-hint').hidden = replay || !isLocalOnly(url);
 }
 
 const setupForm = byIdAs('setup-form', HTMLFormElement);
