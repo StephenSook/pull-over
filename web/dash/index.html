@@ -11,6 +11,7 @@
   <body>
     <main id="app" class="app">
       <h1 class="vh">Pull Over dash</h1>
+      <p id="addr" class="addr" hidden></p>
       <div id="screen" class="app__screen"></div>
 
       <div id="replaybar" class="replaybar" hidden>
@@ -45,15 +46,18 @@
 
     <dialog id="setup" class="sheet" aria-labelledby="setup-h">
       <h2 id="setup-h">Setup</h2>
-      <form id="setup-form" class="setup">
+      <p id="setup-notice" class="sheet__warn" hidden></p>
+      <form id="setup-form" class="setup" novalidate>
         <fieldset>
           <legend>Source</legend>
           <label><input type="radio" name="mode" value="live" /> Live from the car</label>
           <label><input type="radio" name="mode" value="replay" /> Replay a recorded run</label>
         </fieldset>
         <label class="field">Car address
-          <input type="url" name="bridge" inputmode="url" autocomplete="off" spellcheck="false" />
+          <input type="url" name="bridge" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setup-help setup-error" />
         </label>
+        <p id="setup-help" class="sheet__hint">Only this machine or a private network address is accepted.</p>
+        <p id="setup-error" class="sheet__error" role="alert"></p>
         <label class="field">Replay file
           <select name="replay"></select>
         </label>

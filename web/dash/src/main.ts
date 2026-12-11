@@ -20,74 +20,58 @@ import {
   type ReplayEntry,
 } from '../../shared/replay';
 import { fmtAge, viewOf, type DashView, type Fact } from '../../shared/view';
+import {
+  confirmBridge,
+  defaultBridgeFor,
+  differsFromDefault,
+  resolveConfig,
+  STORE_KEY,
+  toStored,
+  type Config,
+} from './config';
 import { connect, requestSide, type Transport } from './transport';
 
-const DEFAULT_PORT = 8090;
 const REPLAY_DIR = './evidence/replays/';
-const STORE_KEY = 'pullover.dash.v1';
 const REFRESH_MS = 250;
 const ERROR_HOLD_MS = 1000;
 
-interface Config {
-  mode: 'live' | 'replay';
-  bridge: string;
-  replay: string;
-  theme: 'night' | 'day';
-}
+const DEFAULT_BRIDGE = defaultBridgeFor(location.hostname);
 
-function defaultBridge(): string {
-  return `http://${location.hostname || 'localhost'}:${DEFAULT_PORT}`;
-}
-
-function loadConfig(): Config {
-  const cfg: Config = {
-    mode: 'live',
-    bridge: defaultBridge(),
-    replay: '',
-    theme: matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night',
-  };
+function readStored(): string | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as Partial<Config> | null;
-    if (saved) {
-      if (saved.mode === 'live' || saved.mode === 'replay') cfg.mode = saved.mode;
-      if (typeof saved.bridge === 'string' && saved.bridge !== '') cfg.bridge = saved.bridge;
-      if (typeof saved.replay === 'string') cfg.replay = saved.replay;
-      if (saved.theme === 'night' || saved.theme === 'day') cfg.theme = saved.theme;
-    }
+    return localStorage.getItem(STORE_KEY);
   } catch {
-    // A broken saved value falls back to the defaults above.
+    return null;
   }
-  const q = new URLSearchParams(location.search);
-  const bridge = q.get('bridge');
-  if (bridge) {
-    cfg.bridge = bridge;
-    cfg.mode = 'live';
-  }
-  const replay = q.get('replay');
-  if (replay !== null) {
-    cfg.mode = 'replay';
-    if (replay !== '' && replay !== '1') cfg.replay = replay;
-  }
-  const theme = q.get('theme');
-  if (theme === 'night' || theme === 'day') cfg.theme = theme;
-  return cfg;
 }
 
-function saveConfig(cfg: Config): void {
+const resolved = resolveConfig({
+  search: location.search,
+  stored: readStored(),
+  pageHost: location.hostname,
+  prefersLight: matchMedia('(prefers-color-scheme: light)').matches,
+});
+const cfg: Config = resolved.cfg;
+/** A `?bridge=` value waits here until the person at the screen confirms it in Setup. */
+const proposal = resolved.proposal;
+/** The address that may be written to storage. Never one that came from a link. */
+let savedBridge = resolved.savedBridge;
+
+function saveConfig(): void {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+    localStorage.setItem(STORE_KEY, toStored(cfg, savedBridge));
   } catch {
     // Private mode: the choice lasts for this page only.
   }
 }
 
-const cfg = loadConfig();
 const dash = mountDash(byId('screen'));
 const detailsList = byId('details-list');
 const replayBar = byId('replaybar');
 const rpToggle = byIdAs('rp-toggle', HTMLButtonElement);
 const rpPos = byId('rp-pos');
 const themeBtn = byIdAs('theme', HTMLButtonElement);
+const addrLine = byId('addr');
 
 let lastView: DashView | null = null;
 let extraDetails: Fact[] = [];
@@ -136,7 +120,16 @@ function onLiveEvent(e: ClientEvent): void {
   renderLive();
 }
 
+function stopLive(): void {
+  transport?.stop();
+  transport = null;
+  clearTimeout(lostTimer);
+  clearTimeout(resyncTimer);
+  resyncTimer = undefined;
+}
+
 function startLive(): void {
+  replayBar.hidden = true;
   client = initialClient(performance.now());
   transport = connect(cfg.bridge, onLiveEvent, () => performance.now());
   lostTimer = setTimeout(renderLive, LINK_LOST_AFTER_MS);
@@ -195,6 +188,8 @@ async function loadIndex(): Promise<ReplayEntry[]> {
 }
 
 async function startReplay(): Promise<void> {
+  player = null;
+  replayEntry = null;
   replayBar.hidden = false;
   const entry = replayIndex.find((r) => r.file === cfg.replay) ?? replayIndex[0];
   if (!entry) {
@@ -249,7 +244,7 @@ byId('rp-restart').addEventListener('click', () => {
 
 themeBtn.addEventListener('click', () => {
   cfg.theme = cfg.theme === 'night' ? 'day' : 'night';
-  saveConfig(cfg);
+  saveConfig();
   applyTheme();
 });
 
@@ -301,6 +296,8 @@ function fillSetup(): void {
     select.append(opt);
   }
   select.value = cfg.replay || (replayIndex[0]?.file ?? '');
+  setupError.textContent = '';
+  setupNotice.hidden = true;
   byId('side-answer').textContent = cfg.mode === 'replay' ? 'A replay has no car to ask.' : '';
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-side]')) b.disabled = cfg.mode === 'replay';
 }
@@ -318,17 +315,28 @@ byId('setup-close').addEventListener('click', () => {
   byIdAs('setup', HTMLDialogElement).close();
 });
 
+const setupError = byId('setup-error');
+const setupNotice = byId('setup-notice');
+
 setupForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const data = new FormData(setupForm);
-  cfg.mode = data.get('mode') === 'replay' ? 'replay' : 'live';
   const bridge = data.get('bridge');
   const replay = data.get('replay');
-  cfg.bridge = typeof bridge === 'string' && bridge.trim() !== '' ? bridge.trim() : defaultBridge();
+  const confirmed = confirmBridge(typeof bridge === 'string' ? bridge : '', proposal, DEFAULT_BRIDGE);
+  if (!confirmed.ok) {
+    setupError.textContent = confirmed.reason;
+    return;
+  }
+  setupError.textContent = '';
+  cfg.mode = data.get('mode') === 'replay' ? 'replay' : 'live';
+  cfg.bridge = confirmed.bridge;
+  // An address that came from a link is used for this page only.
+  if (confirmed.persist) savedBridge = confirmed.bridge;
   cfg.replay = typeof replay === 'string' ? replay : '';
-  saveConfig(cfg);
-  // A clean start is the simplest way to be sure no old state is left on screen.
-  location.assign(location.pathname);
+  saveConfig();
+  byIdAs('setup', HTMLDialogElement).close();
+  start();
 });
 
 for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-side]')) {
@@ -342,9 +350,43 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-side]')) {
   });
 }
 
+/** The address in use is on screen whenever it is not the default one. */
+function showAddress(): void {
+  const on = cfg.mode === 'live' && differsFromDefault(cfg.bridge, DEFAULT_BRIDGE);
+  addrLine.hidden = !on;
+  addrLine.textContent = on ? `Car address: ${cfg.bridge}` : '';
+}
+
+function start(): void {
+  stopLive();
+  player = null;
+  showAddress();
+  if (cfg.mode === 'live') startLive();
+  else void startReplay();
+}
+
+/** A link asked for another address: put it in Setup and let the person decide. */
+function askAboutProposal(): void {
+  if (!proposal) return;
+  fillSetup();
+  if (proposal.check.ok) {
+    (setupForm.elements.namedItem('mode') as RadioNodeList).value = 'live';
+    (setupForm.elements.namedItem('bridge') as HTMLInputElement).value = proposal.check.url;
+    setupNotice.textContent =
+      'A link asked this screen to use the car address below. It is not in use. Check it, then press Use these.';
+  } else {
+    setupNotice.textContent = `A link asked for a car address this screen does not accept. ${proposal.check.reason}`;
+  }
+  setupNotice.hidden = false;
+  byIdAs('setup', HTMLDialogElement).showModal();
+}
+
 applyTheme();
+// Live mode starts at once: it must not wait for the replay list.
+if (cfg.mode === 'live') start();
+else showAddress();
 void loadIndex().then((list) => {
   replayIndex = list;
-  if (cfg.mode === 'replay') void startReplay();
+  if (cfg.mode === 'replay') start();
+  askAboutProposal();
 });
-if (cfg.mode === 'live') startLive();
