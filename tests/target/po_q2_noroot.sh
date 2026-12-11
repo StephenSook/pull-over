@@ -22,8 +22,9 @@
 # The guest has no system disk after this test: reboot it. Counts and states only; no times.
 . /tmp/po/tests/lib.sh
 
+# /dev/shmem has no folders, but takes names with a "/" in them; mic reads these clips (the run
+# stops before any kill if it cannot).
 S=/dev/shmem/po-q2
-sudo -n mkdir -p $S 2> /dev/null || mkdir -p $S
 sudo -n sh -c "cat /tmp/po/clips/song.wav > $S/song.wav; cat /tmp/po/clips/siren.wav > $S/siren.wav; chmod 644 $S/song.wav $S/siren.wav"
 ls -la $S
 echo "== the stack's library path (pidin env of the listener)"
@@ -42,7 +43,11 @@ bad=0
 fail() { echo "FAIL $*"; bad=$((bad + 1)); }
 pass() { echo "PASS $*"; }
 pidof() { set -- $(/proc/boot/pidin -p $1 -F "%a" 2> /dev/null); echo $2; }
-$P source wav $S/song.wav --loop
+if ! $P source wav $S/song.wav --loop; then
+    echo "FAIL the song clip in RAM could not be set as the source; nothing was killed"
+    echo "PO_Q2_NOROOT failed_checks=1"
+    exit 1
+fi
 /proc/boot/sleep 4
 echo "== before"
 $P status
@@ -80,8 +85,13 @@ case "$st" in
 esac
 echo "== a recorded siren from RAM"
 $P replay $S/siren.wav --expect SIREN > $S/replay.txt 2>&1
+rrc=$?
 /proc/boot/grep -E "^(replay verdict|event)" $S/replay.txt
-if /proc/boot/grep "state=SIREN" $S/replay.txt | /proc/boot/grep -v -q "pattern=none"; then pass "the siren raised SIREN (a siren pattern)"; else fail "no SIREN with a siren pattern"; fi
+if /proc/boot/grep -E "^event seq=[0-9]+ state=SIREN " $S/replay.txt | /proc/boot/grep -v -q "pattern=none" && [ $rrc -eq 0 ]; then
+    pass "the siren raised SIREN (a siren pattern, replay rc=0)"
+else
+    fail "no SIREN from the siren clip (replay rc=$rrc)"
+fi
 if /proc/boot/ls /system/bin > /dev/null 2>&1; then fail "/system answered again during the test"; else pass "/system still does not answer"; fi
 echo "== let the system's SLM go on (SIGCONT)"
 [ -n "$sys" ] && kill -CONT $sys
