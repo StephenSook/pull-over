@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="t d">
+  <title id="t">Placeholder for the hero picture</title>
+  <desc id="d">The final picture should show the Pull Over dash screen in a car at night, lit with the pull-over arrow, seen from the driver's seat.</desc>
+  <!-- PLACEHOLDER. Replace this file with the final render. Keep the name or change the src in site/index.html. -->
+  <g>
+    <!-- screen stand shadow -->
+    <rect x="150" y="96" width="700" height="430" rx="44" fill="#06102a" opacity=".34" transform="translate(22 26)"/>
+    <!-- bezel -->
+    <rect x="130" y="76" width="700" height="430" rx="44" fill="#06102a"/>
+    <rect x="130" y="76" width="700" height="430" rx="44" fill="none" stroke="#fbf7ea" stroke-width="6"/>
+    <!-- lit screen -->
+    <rect x="160" y="106" width="640" height="370" rx="22" fill="#a80018"/>
+    <rect x="172" y="118" width="616" height="346" rx="14" fill="none" stroke="#ffffff" stroke-width="8"/>
+    <text x="210" y="218" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="60" fill="#ffffff">SIREN</text>
+    <text x="210" y="304" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="84" fill="#ffffff">PULL OVER</text>
+    <text x="210" y="386" font-family="'Arial Narrow', Arial, sans-serif" font-weight="800" font-size="84" fill="#ffffff">RIGHT</text>
+    <path d="M560 262h110v-56l98 90-98 90v-56H560z" fill="#ffffff"/>
+  </g>
+  <!-- the label that marks this as a placeholder -->
+  <g transform="rotate(-5 480 540)">
+    <rect x="196" y="508" width="568" height="72" rx="12" fill="#fbf7ea" stroke="#0a1633" stroke-width="5"/>
+    <text x="480" y="538" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="22" fill="#0a1633">PLACEHOLDER PICTURE</text>
+    <text x="480" y="566" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="18" fill="#0a1633">Final: the dash in a car at night, arrow lit</text>
+  </g>
+</svg>

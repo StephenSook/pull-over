@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-loading="inner">
+  <head>
+    <!-- include:head -->
+    <title>Evidence: Pull Over</title>
+    <meta name="description" content="This page loads the committed run logs and counts each published number again in your browser. Prototype, not for real-world use." />
+  </head>
+  <body data-page="evidence">
+    <!-- include:curtain -->
+    <!-- include:header page=evidence -->
+    <main id="main" tabindex="-1">
+      <section class="pagehead sheet sheet--signal curve" aria-labelledby="page-h">
+        <div class="wrap">
+          <p class="hero__kicker">Counted in your browser</p>
+          <h1 id="page-h" class="display display--l" data-split>Check the evidence</h1>
+          <p class="lede">This page loads the run logs and counts each number again, here, as you watch. Nothing on it is typed in by hand.</p>
+        </div>
+      </section>
+
+      <section class="sheet sheet--ink" aria-labelledby="logs-h">
+        <div class="wrap wrap--narrow">
+          <h2 id="logs-h" class="display display--m">Run logs</h2>
+          <div id="evidence-logs" aria-live="polite">
+            <p class="notice">Loading the list of logs.</p>
+          </div>
+          <noscript><p class="notice">This page needs JavaScript to load the logs and count the numbers.</p></noscript>
+        </div>
+      </section>
+
+      <section class="sheet sheet--paper" aria-labelledby="replays-h">
+        <div class="wrap wrap--narrow">
+          <h2 id="replays-h" class="display display--m">Replay files</h2>
+          <p class="lede">The drive on the home page plays one of these files.</p>
+          <ul class="cards" id="evidence-replays"></ul>
+        </div>
+      </section>
+
+      <section class="sheet sheet--ink" aria-labelledby="rules-h">
+        <div class="wrap wrap--narrow">
+          <h2 id="rules-h" class="display display--m">How the counting works</h2>
+          <dl class="defs" id="evidence-rules"></dl>
+          <p><a class="link link--signal" href="https://github.com/StephenSook/pull-over/blob/main/docs/PREREG.md" rel="noopener">The pass rules, written before any counted run</a></p>
+        </div>
+      </section>
+    </main>
+    <!-- include:footer page=evidence -->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

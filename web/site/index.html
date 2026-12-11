@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-loading="intro">
+  <head>
+    <!-- include:head -->
+    <title>Pull Over: see and feel the siren coming</title>
+    <meta name="description" content="A Deaf driver feels and sees the siren coming, even with the music loud, so they pull over in time. Prototype, not for real-world use. Advisory, not a safety system." />
+  </head>
+  <body data-page="home">
+    <!-- include:curtain -->
+    <!-- include:header page=home -->
+    <main id="main" tabindex="-1">
+      <section class="hero sheet sheet--signal curve" aria-labelledby="hero-h">
+        <div class="hero__inner">
+          <p class="hero__kicker">For Deaf and hard-of-hearing drivers</p>
+          <h1 id="hero-h" class="display hero__title" data-split>See the siren coming</h1>
+          <p class="hero__pitch">A Deaf driver feels and sees the siren coming, even with the music loud, so they pull over in time.</p>
+          <div class="hero__cta">
+            <a class="btn btn--ink btn--big" href="#drive">Watch a drive</a>
+            <a class="btn btn--paper btn--big" href="/evidence/">Check the evidence</a>
+          </div>
+        </div>
+        <figure class="hero__art">
+          <img src="/art/PLACEHOLDER-hero.svg" width="960" height="600" alt="Placeholder picture. The final picture will show the dash screen in a car at night with the pull-over arrow lit." />
+        </figure>
+      </section>
+
+      <section class="drive sheet sheet--ink curve" id="drive" aria-labelledby="drive-h">
+        <div class="wrap">
+          <div class="drive__head">
+            <h2 id="drive-h" class="display display--m">Watch a drive</h2>
+            <ul class="chips" id="drive-chips" aria-label="What this is">
+              <li class="chip">REPLAY</li>
+            </ul>
+          </div>
+          <p class="lede">This is the real dash screen, playing back a recorded run.</p>
+          <div class="drive__stage">
+            <div class="bezel">
+              <div class="bezel__screen" id="drive-screen">
+                <p class="bezel__wait">The replay needs JavaScript.</p>
+              </div>
+            </div>
+            <p class="drive__note" id="drive-note" aria-live="polite"></p>
+          </div>
+          <div class="player" id="drive-player" hidden>
+            <button type="button" class="btn btn--signal" id="drive-play">Play</button>
+            <div class="timeline">
+              <div class="timeline__track" id="drive-track" aria-hidden="true"></div>
+              <input class="timeline__seek" id="drive-seek" type="range" min="0" max="0" step="100" value="0" aria-label="Position in the replay" />
+            </div>
+            <p class="player__pos" id="drive-pos"></p>
+          </div>
+          <p class="drive__more"><a class="link" href="/dash/?replay=1" data-plain>Open the dash screen by itself</a></p>
+        </div>
+      </section>
+
+      <section class="moments sheet sheet--paper curve" id="moments" aria-labelledby="moments-h">
+        <h2 id="moments-h" class="vh">Three moments</h2>
+        <div class="moments__pin">
+          <ol class="moments__track">
+            <li class="moment">
+              <p class="moment__n" aria-hidden="true">1</p>
+              <h3 class="display display--xl">Music loud</h3>
+              <p class="moment__line">The siren still gets through. Pull Over takes the car's own music out of what the mic hears.</p>
+            </li>
+            <li class="moment">
+              <p class="moment__n" aria-hidden="true">2</p>
+              <h3 class="display display--xl">Siren in the song</h3>
+              <p class="moment__line">Ignored. A siren that is part of the song does not set off the warning.</p>
+            </li>
+            <li class="moment">
+              <p class="moment__n" aria-hidden="true">3</p>
+              <h3 class="display display--xl">Stereo crashes</h3>
+              <p class="moment__line">The warning lives on. It runs apart from the stereo and from the AI check.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <div class="band" aria-hidden="true">
+        <div class="band__row" id="band-row">
+          <span>Advisory, not a safety system</span><span class="band__dot"></span>
+          <span>Prototype, not for real-world use</span><span class="band__dot"></span>
+        </div>
+      </div>
+
+      <section class="phone sheet sheet--ink" id="phone" aria-labelledby="phone-h">
+        <div class="wrap phone__grid">
+          <figure class="phone__art">
+            <img src="/art/PLACEHOLDER-phone.svg" width="420" height="640" loading="lazy" alt="Placeholder picture. The final picture will show a phone in a car mount with the same pull-over warning on its screen." />
+          </figure>
+          <div>
+            <h2 id="phone-h" class="display display--l">The phone buzzes too</h2>
+            <p class="lede">A phone in the mount shows the same warning and buzzes, so you feel it as well as see it.</p>
+            <a class="btn btn--signal btn--big" href="/app/">Get the phone app</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="who sheet sheet--blue curve" id="who" aria-labelledby="who-h">
+        <div class="wrap wrap--narrow">
+          <h2 id="who-h" class="display display--l">Who it is for</h2>
+          <p class="lede">Deaf and hard-of-hearing drivers. A siren is made to be heard. Pull Over turns it into something you can see and feel.</p>
+          <p class="hand" aria-hidden="true">loud music welcome</p>
+        </div>
+      </section>
+
+      <section class="honest sheet sheet--paper" aria-labelledby="honest-h">
+        <div class="wrap wrap--narrow">
+          <h2 id="honest-h" class="display display--m">What this is, plainly</h2>
+          <ul class="cards">
+            <li class="card">
+              <h3 class="card__h">Prototype, not for real-world use</h3>
+              <p>It runs on QNX 8.0 in QEMU on a Mac. It has never been fitted to a vehicle.</p>
+            </li>
+            <li class="card">
+              <h3 class="card__h">Advisory, not a safety system</h3>
+              <p>It adds a warning you can see and feel. It never replaces your own attention to the road.</p>
+            </li>
+          </ul>
+          <p class="honest__more"><a class="link" href="/how/">How it works</a> <a class="link" href="/evidence/">Check the evidence</a></p>
+        </div>
+      </section>
+    </main>
+    <!-- include:footer page=home -->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
