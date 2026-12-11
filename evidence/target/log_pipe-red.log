@@ -1,11 +1,12 @@
 # test: tests/target/log_pipe.sh  tag: red
-# started: 2026-12-11 00:34:58 EST
-# commit: 8623c76 (code under test clean)
+# started: 2026-12-11 00:54:59 EST
+# commit: 81736e6 (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=b76171ef564a461efcf6b9f187584a9f69b438a49b335dcdd79da87111c10044
+# boot image: ifs-po.bin sha256=77ac0c38002cdc33e120f92ee7f5c64d25095fb7c67f4a976258c27502588029
 # guest command: sh /tmp/po/tests/log_pipe.sh
 # rc: 1
 
-refused requests answered: stuck of 200
-mic blocks in 3 s after the requests: 49
+filled the stderr FIFO with 65024 bytes
+refused requests answered: stuck of 20
+mic blocks in 3 s after the requests: 0
 LOG_PIPE verdict rc=1
