@@ -13,8 +13,10 @@
 # The raw trace (.kev) and traceprinter's text stay in the guest (/tmp/po/q2): they carry the
 # kernel's time stamps, which QNX licence 4.6(i) keeps out of public files. Times are used
 # here only to sort the events; this log has the order and the counts, no times.
-# Pass (exit 0) when, in that order: "listener SIREN", "pullover SIREN", "tunes duck on", then
-# "tunes duck off"; and the replay raised SIREN.
+# Pass (exit 0) when tracelogger captured into this run's own file, and the events show
+# "listener SIREN" first, then "pullover SIREN" and "tunes duck on" after it (in either order:
+# the listener sets the duck flag before it publishes the state to pullover, and tunes runs on
+# its own), then "tunes duck off" after "tunes duck on"; and the replay raised SIREN.
 . /tmp/po/tests/lib.sh
 
 [ -n "$1" ] && B=$1
@@ -33,17 +35,24 @@ sleep 4
 sudo -n $P source wav $C/song.wav --loop > /dev/null
 sleep 3
 TL=/system/bin/tracelogger
-nohup sudo -n $TL -F1 -F2 -F3 -F4 -F6 -F7 -s 24 -f $Q/po.kev > $Q/tracelogger.out 2>&1 &
+K=$Q/po-$$.kev
+nohup sudo -n $TL -F1 -F2 -F3 -F4 -F6 -F7 -s 24 -f $K > $Q/tracelogger.out 2>&1 &
 tp=$!
 sleep 2
 sudo -n $P replay $C/siren.wav --expect SIREN > $L/replay.txt 2>&1
-grep -E "^replay verdict" $L/replay.txt
-grep "state=SIREN" $L/replay.txt | grep -v -q "pattern=none" && pass "the siren raised SIREN (a siren pattern)" || \
-    fail "no SIREN with a siren pattern"
+rrc=$?
+grep -E "^(replay verdict|event)" $L/replay.txt | head -12
+# An event line whose own state is SIREN with a siren pattern (not block_state=, not a final
+# line), and pullctl's own verdict (rc 0: the clip's last block was judged and the warning is up).
+grep -E "^event seq=[0-9]+ state=SIREN " $L/replay.txt | grep -v -q "pattern=none" && [ $rrc -eq 0 ] && \
+    pass "the siren raised SIREN (a siren pattern, replay rc=0)" || fail "no SIREN from the siren clip (replay rc=$rrc)"
 sudo -n $P source wav $C/song.wav --loop > /dev/null
 wait $tp
+tlrc=$?
+[ $tlrc -eq 0 ] && [ -s $K ] && pass "tracelogger captured this run's trace (its own file, rc=0)" || \
+    fail "tracelogger rc=$tlrc, file $( [ -s $K ] && echo present || echo missing)"
 # traceprinter is not on the image; run.py push copies the SDP's into /tmp/po/bin.
-sudo -n /tmp/po/bin/traceprinter -f $Q/po.kev > $Q/po.txt 2>&1
+sudo -n /tmp/po/bin/traceprinter -f $K > $Q/po.txt 2>&1
 sudo -n chmod 644 $Q/po.txt
 python3 - $Q/po.txt > $Q/order.txt << 'EOF2'
 import re, sys
@@ -65,14 +74,19 @@ cat $Q/order.txt
 python3 - $Q/order.txt << 'EOF2'
 import sys
 seq = [l.split(" ", 3)[3].strip() for l in open(sys.argv[1]) if l.startswith("ORDER ")]
-want = ["listener SIREN", "pullover SIREN", "tunes duck on", "tunes duck off"]
-pos, found = 0, []
-for s in seq:
-    if pos < len(want) and s == want[pos]:
-        found.append(s)
-        pos += 1
-print("TRACE in order: " + " -> ".join(found) + f" ({pos} of {len(want)})")
-sys.exit(0 if pos == len(want) else 1)
+def first(name, after):
+    for i in range(after + 1, len(seq)):
+        if seq[i] == name:
+            return i
+    return None
+ls = first("listener SIREN", -1)
+ps = first("pullover SIREN", ls) if ls is not None else None
+on = first("tunes duck on", ls) if ls is not None else None
+off = first("tunes duck off", on) if on is not None else None
+pos = {k: v for k, v in (("listener SIREN", ls), ("pullover SIREN", ps), ("tunes duck on", on),
+                         ("tunes duck off", off))}
+print("TRACE positions: " + ", ".join(f"{k}={'-' if v is None else v + 1}" for k, v in pos.items()))
+sys.exit(0 if None not in pos.values() else 1)
 EOF2
 [ $? -eq 0 ] && pass "our events are in the kernel trace in the expected order" || fail "our events are missing or out of order"
 sudo -n $P source none --mix > /dev/null
