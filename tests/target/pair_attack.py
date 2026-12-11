@@ -1,7 +1,8 @@
 """An ordinary user cannot capture the pairing code by preparing its folder (Codex round 2).
 
 Run with `python3 -I tests/target/run.py host-py pair_attack [--tag T]`. Before the push, the
-login user (qnxuser, uid 1000) tries to take the folder of the code's path: it moves the
+login user (qnxuser, uid 1000) tries to take the folder of the code's path (root first moves
+an existing folder aside, as on a fresh guest): it moves the
 existing folder aside if it can, makes its own folder there if it can, creates the files the
 installer would write (pair-code.new, and .new.<pid> for the next 400 pids) as its own, mode
 0666, and keeps them open in a reader that reads them every 10 ms for 40 s. (Symlinks are not
@@ -47,6 +48,9 @@ def main() -> int:
     code = harness.pair_code()
     folder = harness.PAIR_GUEST.rsplit("/", 1)[0]
     harness.guest("run", f"cat > /tmp/po/log/pair-attack.py << 'EOP'\n{READER}EOP\necho written")
+    # A fresh guest has no folder yet: root moves the current one aside first, so the attacker
+    # can be first to the name, as on a first install.
+    rc, out = harness.guest("run", f"sudo -n sh -c '[ -e {folder} ] && mv {folder} {folder}.prev.$$; true'; echo cleared")
     attack = (f"F={folder}; p=$$; "
               "if mv $F $F.moved.$$ 2> /dev/null; then echo moved the folder aside; fi; "
               "if mkdir $F 2> /dev/null; then chmod 777 $F; echo made the folder; fi; "
