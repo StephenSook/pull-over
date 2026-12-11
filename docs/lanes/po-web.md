@@ -20,7 +20,8 @@ Branch `lane/po-web`, PR #40. Nothing was deployed from this lane. The root `REA
 ## Facts the shared docs can use
 
 - The site ships no lead, block, late or dropped column and no recorded time. The copy of `runs.csv` keeps 10 of its 16 columns: `cond`, `run`, the hit and early flags, the false-alarm count and the reference-lost flag.
-- Headline numbers on `/evidence/`, counted in the browser: siren alone 25 of 25 runs with a hit; siren under a song (normal) 3 of 5; the song's own siren with the filter on, 1 of 20 runs with a false alarm (1 in all); with the filter off, 5 of 5 runs (10 in all); siren with the stereo killed, 5 of 5. Each has its Wilson 95% interval on the page. They are the numbers in `evidence/prereg/summary.txt`; this lane measured nothing new.
+- Headline numbers on `/evidence/`, counted in the browser: siren alone 25 of 25 runs with a hit; siren under a song (the 5 normal runs) 3 of 5; the song's own siren with the filter on, 1 of 20 runs with a false alarm (1 in all); with the filter off, 5 of 5 runs (10 in all); siren with the stereo killed, 5 of 5. Each has its Wilson 95% interval on the page. They are the numbers in `evidence/prereg/summary.txt`; this lane measured nothing new.
+- The clip in the replay is `under-music.wav`, which the run log marks as a siren 6 dB under the music (`evidence/target/wow-green.log`, lines 55 to 57). The counted runs used another clip, and no committed measurement gives its level against the song (`evidence/prereg/README.md`). The home page now says which is which.
 - The replay on the home page and the dash is 27 steps from the final run. Its chapters are at `seq` 230959 (SIREN, reference OK, stereo running), 230973 (reference LOST, the stream lists the stereo's pid as 0) and 230987 (SIREN, reference LOST).
 - The home page has one outside fact: "37.5 million American adults report some trouble hearing", linked to the NIDCD quick statistics page, read on 2026-12-11 ("Approximately 15% of American adults (37.5 million) ages 18 and over report some trouble hearing").
 - Site address used in the link preview tags: `https://pull-over-web.vercel.app` (`web/site/og.ts`, `SITE_ORIGIN`). Change it there if the address changes.
@@ -39,7 +40,7 @@ All on the Mac, against the local preview of the built site. Nothing was deploye
 
 | Gate | Result | Record |
 |---|---|---|
-| Unit tests (`npm run test`) | 19 files, 284 tests, all pass | `evidence/web/unit-tests-green.log` |
+| Unit tests (`npm run test`) | 19 files, 289 tests, all pass | `evidence/web/unit-tests-green.log` |
 | Lint and TypeScript strict (`npm run lint`) | pass | `evidence/web/lint-green.log` |
 | Full build (`npm run build`: typecheck, evidence check, both bundles) | pass | run locally; the Web job in CI runs the same three commands |
 | Screenshots, Chromium, 1440 and 390 px, motion on and reduced | no problem found by the script | `evidence/web/shots-chromium.log` |
@@ -51,6 +52,12 @@ All on the Mac, against the local preview of the built site. Nothing was deploye
 | Text rules (no em dash, en dash or curly quote; both honesty lines; never-say list) | pass | `web/tests/text.test.ts`, in the unit test log |
 
 I looked at the captures of every page at both widths in Chromium, and at the home page, `/evidence/`, `/how/` and `/app/` in WebKit.
+
+## Review
+
+- Round 1, Codex (GPT), the whole lane diff against `c7c35fe`, read-only: 0 HIGH, 14 MEDIUM. All 14 were checked against the files. 13 were fixed (commits `f8933f6` to `bf5e9cf`): two test results named as one on the home page; case and condition labels on `/evidence/` (a run plays up to four cases; "no reference in use" with the filter off; FLAT also drops the fixed-priority flag); the priority log link pinned to a commit that did not hold the log; the priorities row citing a commit the map gives for another log; the slog2 sentence (six C++ programs, not the gate); two ring readers missing from the picture; a saved replay choice changing what a link plays; the pairing words; column order between the two copy makers and the reader; doubled totals; frames tied to a chapter's place in a filtered list; download addresses checked by pattern before parsing. One was a wording fix, not a defect: the arrow is the pull-over side from the `side` setting (`web/DESIGN.md`, section 5), and the caption now says so.
+- Round 2, Gemini, the fix diff only: 0 HIGH, 1 MEDIUM (a totals line that could say "no reference in use" over a recorded loss). Fixed in `f391cfc`, with a test.
+- Round 3: see the final report.
 
 ## Not done, and why
 

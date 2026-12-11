@@ -1,4 +1,4 @@
-# GREEN (at f661bea): the committed copies of the counted runs are what the sync script makes from the source.
+# GREEN (at f391cfc): the committed copies of the counted runs are what the sync script makes from the source.
 # command (in web/): npm run sync:evidence -- --check
 # exit code: 0
 

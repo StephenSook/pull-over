@@ -1,4 +1,4 @@
-# RED (planted, at f661bea): c1_lead is taken out of the drop list, so the source has a column that is neither read by a case nor dropped. The sync script must refuse it.
+# RED (planted, at f391cfc): c1_lead is taken out of the drop list, so the source has a column that is neither read by a case nor dropped. The sync script must refuse it.
 # command (in web/): npm run sync:evidence -- --check
 # exit code: 1
 

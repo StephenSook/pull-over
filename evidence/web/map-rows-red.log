@@ -1,4 +1,4 @@
-# RED (planted, at f661bea): the site marks the media-disk row WIRED while docs/QNX-MAP.md still says PLANNED, and gives it no log.
+# RED (planted, at f391cfc): the site marks the media-disk row WIRED while docs/QNX-MAP.md still says PLANNED, and gives it no log.
 # command (in web/): npx vitest run site/src/content/qnx.test.ts
 # exit code: 1
 

@@ -1,4 +1,4 @@
-# GREEN (at f661bea): ESLint, then TypeScript strict.
+# GREEN (at f391cfc): ESLint, then TypeScript strict.
 # command (in web/): npm run lint
 # exit code: 0
 
