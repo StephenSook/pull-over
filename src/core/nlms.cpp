@@ -242,13 +242,14 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
       : 1;
   const bool gap = have_mic_ && (mic.seq != mic_seq_ + 1 || periods > kRingBlocks);
   if (!gap && expect_reference_ && periods > 1) {
-    static constexpr Samples kQuiet{};
     for (std::uint64_t p = 1; p < periods; ++p) {
       store_reference(nullptr);
-      delay_.add(kQuiet, nullptr);
     }
     filter_.restart();
     residual_.reset();
+    // The delay search's traces restart rather than take silence for the missed time (an edge
+    // that is not in the song); the delay found so far stays.
+    delay_.reset();
   }
   if (gap) {
     raw_.reset();
