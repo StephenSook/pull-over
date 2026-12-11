@@ -33,6 +33,7 @@
 #include <poll.h>
 #include <semaphore.h>
 #include <string>
+#include <sys/ioctl.h>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/socket.h>
@@ -90,6 +91,11 @@ constexpr std::int64_t kNetQuietNs = 250'000'000;
 // arrival time, and older ones are dropped before a block is taken, so a block stamped
 // "now" never carries audio that waited in the buffer.
 constexpr std::int64_t kNetMaxAgeNs = 256'000'000;
+// The same bound in the socket, before any sample gets its arrival time (Codex round 3): if
+// more than 256 ms of audio (16 kHz, 2 bytes a sample) is already waiting in the socket when
+// the reader looks, the reader fell behind (stopped or starved), and everything before the
+// newest 256 ms is older than that however it would be stamped. It is read out and dropped.
+constexpr int kNetMaxBacklogBytes = 8192;
 
 struct Net {
   po::qnx::PiMutex mu;
@@ -467,6 +473,26 @@ void* net_main(void*) {
     pollfd pf{fd, POLLIN, 0};
     const int pr = poll(&pf, 1, 100);
     if (pr == 0 || (pr == -1 && errno == EINTR)) continue;
+    int queued = 0;
+    if (pr == 1 && ioctl(fd, FIONREAD, &queued) == 0 && queued > kNetMaxBacklogBytes) {
+      // Drop all but the newest 256 ms, ending on a sample boundary: with a carried byte the
+      // stream is one byte into a sample, so an odd count finishes that sample.
+      std::size_t drop = static_cast<std::size_t>(queued - kNetMaxBacklogBytes);
+      if ((drop & 1u) != (has_carry ? 1u : 0u)) ++drop;
+      std::size_t gone = 0;
+      unsigned char sink[1024];
+      while (gone < drop) {
+        const ssize_t r = recv(fd, sink, std::min(sizeof sink, drop - gone), 0);
+        if (r <= 0) break;
+        gone += static_cast<std::size_t>(r);
+      }
+      has_carry = false;
+      g_net.mu.lock();
+      g_net.stale += gone / 2;
+      g_net.bytes += gone;
+      g_net.mu.unlock();
+      if (gone < drop) continue;  // the peer closed or failed: the next pass handles it
+    }
     unsigned char bytes[1025];
     std::size_t have = 0;
     if (has_carry) bytes[have++] = carry;
