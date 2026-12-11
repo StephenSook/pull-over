@@ -76,6 +76,35 @@ struct DemoDriveTests {
         #expect(try #require(lines.last).tMs < 40_000)
     }
 
+    /// The drive log of a demo never shows "Link live": a replay has no link
+    /// to a car, and no frame of this recording may read LIVE.
+    @Test func demoLogRowsShowNoLinkStatus() throws {
+        let text = try String(contentsOf: Fixture.demoDriveURL, encoding: .utf8)
+        var monitor = LinkMonitor()
+        var tracker = EpisodeTracker()
+        var records: [SirenEpisodeRecord] = []
+        monitor.start(atMs: 0)
+        monitor.handle(.connectionOpened, atMs: 0)
+        var last: LinkDisplay?
+        for entry in ReplayFile.timeline(try ReplayFile.parse(text)) {
+            monitor.handle(.item(entry.item), atMs: entry.tMs)
+            let display = monitor.display(atMs: entry.tMs)
+            if display != last, let record = tracker.observe(display, atMs: entry.tMs, wallClock: Date()) {
+                records.append(record)
+            }
+            last = display
+        }
+        if let record = tracker.finish(atMs: 40_000) { records.append(record) }
+        #expect(records.count >= 2)
+        for record in records {
+            #expect(record.storageSource == "REPLAY")
+            #expect(!SirenEpisodeRecord.showsLinkStatus(record.storageSource))
+        }
+        #expect(SirenEpisodeRecord.showsLinkStatus("LIVE"))
+        #expect(SirenEpisodeRecord.showsLinkStatus("MIXED"))
+        #expect(!SirenEpisodeRecord.showsLinkStatus("PLACEHOLDER"))
+    }
+
     @Test func theRecordedRunIsNamedBesideReplay() {
         #expect(Presenter.sourceChips(source: .replay, recordedRun: true) == ["REPLAY", "Recorded QNX run"])
         #expect(Presenter.sourceChips(source: .replay, placeholder: true, recordedRun: true) == ["REPLAY", Presenter.placeholderLabel])
