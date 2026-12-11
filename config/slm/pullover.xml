@@ -1,17 +1,20 @@
 <!--
-  Pull Over on QNX: the alert stack under SLM. Prototype, not for real-world use.
+  Pull Over on QNX under SLM: the warning path (pullover, listener, mic), the AI check
+  (classifier), the stereo (tunes) and the state stream for the dash and phones (bridge).
+  Prototype, not for real-world use.
 
-  Our boot image's SLM reads this from /proc/boot. The on-target tests run it under our
-  own SLM instance (slm -n /dev/slm-po), with /proc/boot/ rewritten to the test's bin
-  directory; the system SLM is never changed.
+  Our boot image starts this from /proc/boot under our own SLM instance (/dev/slm-po,
+  config/ifs/slm-po.xml). The on-target tests run it the same way, with /proc/boot/
+  rewritten to the test's bin directory.
 
   SLM starts children round-robin (spike S0), so each process sets SCHED_FIFO itself.
   Each starts as root, takes what needs root, then drops to its own uid
-  (docs/PRIORITIES.md). SLM restarts a component that dies.
+  (docs/PRIORITIES.md). SLM restarts a component that dies, except the stereo (below).
 
-  Each component depends only on po-shm-init. They find each other at run time and
-  handle a peer's restart themselves, so a restart of one (for example the listener)
-  must not restart the others: a restarted mic would lose its source.
+  Each component depends only on po-shm-init (the bridge also on po-net). They find each
+  other at run time and handle a peer's restart themselves, so a restart of one (for
+  example the listener) must not restart the others: a restarted mic would lose its
+  source. Nothing on the warning path depends on the network, the AI check or the stereo.
 -->
 <SLM:system>
   <!-- Root makes the shared-memory objects before anything else runs. -->
@@ -40,5 +43,39 @@
     <SLM:command>/proc/boot/mic</SLM:command>
     <SLM:depend>po-shm-init</SLM:depend>
     <SLM:waitfor wait="pathname">/dev/mic</SLM:waitfor>
+  </SLM:component>
+
+  <!-- The AI check (priority 20, uid 1000). Optional: with it down the listener decides
+       alone and the screens say the AI check is offline. -->
+  <SLM:component name="po-classifier">
+    <SLM:command>/proc/boot/classifier</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+  </SLM:component>
+
+  <!-- The stereo (priority 12, uid 1000): plays our own songs from /tmp/po/tunes on the
+       data disk. Not repaired: a crashed stereo stays down until someone starts it again,
+       and the warning path never needs it (evidence/target/wow-green.log). -->
+  <SLM:component name="po-tunes">
+    <SLM:command>/proc/boot/tunes</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
+
+  <!-- Waits up to 60 s for io-sock, for the bridge only, so the warning path never waits
+       for the network. -->
+  <SLM:component name="po-net">
+    <SLM:command>waitfor</SLM:command>
+    <SLM:args>/dev/socket 60</SLM:args>
+    <SLM:waitfor wait="exits"></SLM:waitfor>
+    <SLM:repair>none</SLM:repair>
+  </SLM:component>
+
+  <!-- The state stream for the dash and phones on port 8080 (priority 35, uid 1000). Its
+       pairing code is the root-only file /tmp/po/secret/pair-code; without one, every
+       settings request gets 403 and the stream still runs. -->
+  <SLM:component name="po-bridge">
+    <SLM:command>/proc/boot/bridge</SLM:command>
+    <SLM:depend>po-shm-init</SLM:depend>
+    <SLM:depend>po-net</SLM:depend>
   </SLM:component>
 </SLM:system>

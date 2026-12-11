@@ -7,11 +7,11 @@ P=$B/pullctl
 [ -x /proc/boot/pullctl ] && P=/proc/boot/pullctl
 echo "== pullctl: $P"
 echo "== our files in the boot image"
-ls /proc/boot | grep -E '^(po_shm_init|pullover|listener|mic|pullctl|pullover\.xml)$'
+ls /proc/boot | grep -E '^(po_shm_init|pullover|listener|mic|classifier|tunes|bridge|pullctl|pullover\.xml)$'
 echo "== SLM instances"
 sudo -n pidin -p slm arguments
 echo "== the stack (pid, priority, name, uid)"
-for n in pullover listener mic; do
+for n in pullover listener mic bridge classifier tunes; do
     sudo -n pidin -p $n -F "%a %b %N %U %p"
 done
 echo "== doctor"

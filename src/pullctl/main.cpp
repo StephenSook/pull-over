@@ -22,13 +22,16 @@
 #include "common/statejson.h"
 #include "qnx/qnx.hpp"
 
+#include <arpa/inet.h>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <devctl.h>
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <signal.h>
+#include <sys/socket.h>
 #include <string_view>
 #include <unistd.h>
 
@@ -341,9 +344,24 @@ int cmd_side(int argc, char** argv) {
   return e == EOK && r.accepted ? 0 : 1;
 }
 
+// True when something accepts a TCP connection on 127.0.0.1:port (loopback answers at once).
+bool listening(std::uint16_t port) {
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd == -1) return false;
+  sockaddr_in sa{};
+  sa.sin_family = AF_INET;
+  sa.sin_port = htons(port);
+  inet_pton(AF_INET, "127.0.0.1", &sa.sin_addr);
+  const bool ok = connect(fd, reinterpret_cast<sockaddr*>(&sa), sizeof sa) == 0;
+  close(fd);
+  return ok;
+}
+
 // What a booted image must have: our own SLM instance, every path and shared-memory
-// object the stack serves, and a state from a running listener (any state but HELD,
-// RESTARTING or STATE DOWN; NO SOUND is fine, since nothing feeds the microphone at boot).
+// object the stack serves, a state from a running listener (any state but HELD,
+// RESTARTING or STATE DOWN; NO SOUND is fine, since nothing feeds the microphone at boot),
+// and the state stream for the dash on port 8080. The AI check and the stereo are
+// optional: their lines say INFO and never fail the doctor.
 int cmd_doctor() {
   int bad = 0;
   const auto check = [&bad](bool ok, const char* what, const char* detail) {
@@ -376,7 +394,12 @@ int cmd_doctor() {
                   v.pid_pullover);
     check(alive(v.pid_listener) && alive(v.pid_mic) && alive(v.pid_pullover),
           "listener, mic and pullover are running", detail);
+    std::printf("INFO the AI check (optional): %s pid=%d\n", alive(v.pid_classifier) ? "running" : "offline",
+                v.pid_classifier);
+    std::printf("INFO the stereo (optional): %s pid=%d ref=%s\n", alive(v.pid_tunes) ? "running" : "not running",
+                v.pid_tunes, proto::ref_name(v.ref));
   }
+  check(listening(8080), "the dash stream (bridge) accepts connections", "127.0.0.1:8080");
   std::printf("DOCTOR failed_checks=%d\n", bad);
   return bad == 0 ? 0 : 1;
 }
