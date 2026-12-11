@@ -61,3 +61,28 @@ def test_wav_frames_rejects_other_audio_formats(tmp_path, channels, width, rate)
         wav.writeframes(bytes(width * channels))
     with wave.open(str(path), "rb") as wav, pytest.raises(ValueError, match="16 kHz mono"):
         next(framed_send.wav_frames(wav))
+
+
+def test_live_frames_carry_the_live_source_byte_and_keep_the_short_tail():
+    import io
+
+    pcm = b"".join(struct.pack("<h", i) for i in range(700))
+    frames = list(framed_send.live_frames(io.BytesIO(pcm + b"\x01")))  # an odd last byte is dropped
+    assert [n for _, n in frames] == [320, 320, 60]
+    for sequence, (wire, n) in enumerate(frames):
+        assert struct.unpack("<4sBBHIII", wire[:20]) == (b"POGT", 1, 1, 0, sequence, 16_000, 2 * n)
+        assert wire == framed_send.encode_frame(wire[24:], sequence, source=framed_send.SOURCE_LIVE)
+    assert b"".join(w[24:] for w, _ in frames) == pcm
+
+
+def test_live_frames_stop_at_max_samples():
+    import io
+
+    frames = list(framed_send.live_frames(io.BytesIO(bytes(2000)), max_samples=400))
+    assert [n for _, n in frames] == [320, 80]
+
+
+def test_encode_frame_refuses_an_unknown_source():
+    with pytest.raises(ValueError, match="source"):
+        framed_send.encode_frame(b"\x00\x00", 0, source=3)
+

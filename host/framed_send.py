@@ -1,16 +1,29 @@
 #!/usr/bin/env python3
-"""Send a PCM WAV to the Pull Over audio gate as replay frames."""
+"""Send audio to the Pull Over audio gate as frames: a WAV as REPLAY, or a Mac microphone as LIVE.
+
+  python3 -I host/framed_send.py clip.wav [--serve 7071]            source byte 2 (REPLAY)
+  python3 -I host/framed_send.py --mic "MacBook Pro Microphone" --serve 7071 [--seconds N]
+                                                                     source byte 1 (LIVE)
+
+--mic reads the named macOS microphone with ffmpeg (avfoundation, 16 kHz mono s16le) and
+needs the macOS microphone permission, which only the Mac's owner can grant. It prints the
+device name and, at the end, how many frames it sent.
+"""
 
 from __future__ import annotations
 
 import argparse
+import signal
 import socket
 import struct
+import subprocess
 import sys
 import time
 import wave
 import zlib
 from collections.abc import Iterator
+from pathlib import Path
+from typing import BinaryIO
 
 SAMPLE_RATE = 16_000
 SAMPLES_PER_FRAME = 320
@@ -18,12 +31,16 @@ MAX_PAYLOAD = 4096
 GARBAGE = b"\x00\xffBAD\x00"
 HEADER = struct.Struct("<4sBBHIIII")
 CRC_OFFSET = HEADER.size - 4
+SOURCE_LIVE = 1
+SOURCE_REPLAY = 2
 
 
-def encode_frame(pcm: bytes, sequence: int, *, corrupt: bool = False) -> bytes:
+def encode_frame(pcm: bytes, sequence: int, *, corrupt: bool = False, source: int = SOURCE_REPLAY) -> bytes:
     if len(pcm) > MAX_PAYLOAD or len(pcm) % 2:
         raise ValueError("PCM payload must have an even length of at most 4096 bytes")
-    header = HEADER.pack(b"POGT", 1, 2, 0, sequence, SAMPLE_RATE, len(pcm), 0)
+    if source not in (SOURCE_LIVE, SOURCE_REPLAY):
+        raise ValueError("source must be 1 (LIVE) or 2 (REPLAY)")
+    header = HEADER.pack(b"POGT", 1, source, 0, sequence, SAMPLE_RATE, len(pcm), 0)
     checksum = zlib.crc32(pcm, zlib.crc32(header)) ^ int(corrupt)
     return header[:CRC_OFFSET] + struct.pack("<I", checksum) + pcm
 
@@ -58,6 +75,83 @@ def wav_frames(
         sequence = (sequence + 1) & 0xffff_ffff
 
 
+def live_frames(stream: BinaryIO, *, max_samples: int | None = None) -> Iterator[tuple[bytes, int]]:
+    """Frames of LIVE PCM (s16le, 16 kHz mono) read from a pipe, 320 samples each.
+
+    A short read at the end gives a short last frame; an odd trailing byte is dropped.
+    """
+    sequence = 0
+    sent = 0
+    want = SAMPLES_PER_FRAME * 2
+    while max_samples is None or sent < max_samples:
+        if max_samples is not None:
+            want = min(want, (max_samples - sent) * 2)
+        pcm = b""
+        while len(pcm) < want:
+            chunk = stream.read(want - len(pcm))
+            if not chunk:
+                break
+            pcm += chunk
+        pcm = pcm[: len(pcm) // 2 * 2]
+        if not pcm:
+            return
+        yield encode_frame(pcm, sequence, source=SOURCE_LIVE), len(pcm) // 2
+        sent += len(pcm) // 2
+        sequence = (sequence + 1) & 0xFFFF_FFFF
+
+
+def mic_command(device_spec: str) -> list[str]:
+    """ffmpeg reading one macOS microphone (avfoundation ":<name>") as 16 kHz mono s16le."""
+    return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "avfoundation", "-i", device_spec,
+            "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "-"]
+
+
+def send_mic(args: argparse.Namespace) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import macaudio  # Mac only; imported here so WAV sending works anywhere
+
+    try:
+        spec = macaudio.input_spec(args.mic)
+    except (LookupError, OSError, subprocess.SubprocessError) as error:
+        print(f"framed_send: {error}", file=sys.stderr)
+        return 1
+    max_samples = None if args.seconds is None else args.seconds * SAMPLE_RATE
+    frames = samples = 0
+    # A stop by SIGTERM still prints the count below.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    print(f"framed_send: LIVE input device={args.mic!r} (avfoundation {spec!r}); frames carry source 1 (LIVE)",
+          file=sys.stderr, flush=True)
+    try:
+        host = "127.0.0.1" if args.host is None else args.host
+        port = 7071 if args.port is None else args.port
+        with open_upstream(host, port, args.serve) as upstream:
+            upstream.settimeout(10)
+            print("framed_send: gate connected; capture starts now", file=sys.stderr, flush=True)
+            proc = subprocess.Popen(mic_command(spec), stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
+            tee = wave.open(args.tee, "wb") if args.tee else None
+            if tee:
+                tee.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
+            try:
+                for frame, n in live_frames(proc.stdout, max_samples=max_samples):
+                    upstream.sendall(frame)
+                    if tee:
+                        tee.writeframes(frame[HEADER.size:])
+                    frames += 1
+                    samples += n
+            finally:
+                proc.terminate()
+                proc.wait(timeout=10)
+                if tee:
+                    tee.close()
+    except OSError as error:
+        print(f"framed_send: {error} after {frames} frames", file=sys.stderr)
+        return 1
+    finally:
+        print(f"framed_send: sent {frames} LIVE frames ({samples} samples) from device={args.mic!r}",
+              file=sys.stderr, flush=True)
+    return 0 if frames else 1  # no audio at all (for example no microphone permission) is a failure
+
+
 def positive(text: str) -> int:
     value = int(text)
     if value < 1:
@@ -74,8 +168,11 @@ def open_upstream(host: str, port: int, serve: int | None) -> socket.socket:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("wav", help="path to a 16 kHz mono signed 16-bit PCM WAV")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("wav", nargs="?", help="path to a 16 kHz mono signed 16-bit PCM WAV (REPLAY)")
+    parser.add_argument("--mic", metavar="DEVICE", help="send this macOS microphone live (LIVE) instead of a WAV")
+    parser.add_argument("--seconds", type=positive, help="with --mic: stop after this many seconds of audio")
+    parser.add_argument("--tee", metavar="WAV", help="with --mic: also write what was sent to a local WAV")
     parser.add_argument("--host", help="gate host to dial (default: 127.0.0.1)")
     parser.add_argument("--port", type=positive, help="gate port to dial (default: 7071)")
     parser.add_argument("--serve", type=positive, metavar="PORT", help="wait for one client on IPv4 loopback")
@@ -90,6 +187,14 @@ def main() -> int:
         parser.error("--port must be at most 65535")
     if args.serve is not None and args.serve > 65535:
         parser.error("--serve must be at most 65535")
+    if (args.wav is None) == (args.mic is None):
+        parser.error("give a WAV or --mic DEVICE, not both")
+    if args.mic is not None:
+        if args.fast or args.corrupt_every or args.gap_at or args.garbage_at:
+            parser.error("--fast and the fault options apply to a WAV only")
+        return send_mic(args)
+    if args.seconds is not None or args.tee is not None:
+        parser.error("--seconds and --tee apply to --mic only")
 
     try:
         with wave.open(args.wav, "rb") as reader:
