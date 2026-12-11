@@ -1,0 +1,5 @@
+<resources>
+    <color name="window_ground">@color/brand_ink_deep</color>
+    <color name="splash_ground">@color/brand_ink_deep</color>
+    <color name="splash_mark">@color/brand_signal</color>
+</resources>

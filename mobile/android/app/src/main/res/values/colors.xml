@@ -1,0 +1,12 @@
+<resources>
+    <!-- Brand colours from the shared design reference (web/DESIGN.md section 1.1). -->
+    <color name="brand_signal">#FFD400</color>
+    <color name="brand_ink">#0A1633</color>
+    <color name="brand_ink_deep">#06102A</color>
+    <color name="brand_paper">#FBF7EA</color>
+    <!-- The alert ground of the warning screen (section 1.2). The same in light and dark. -->
+    <color name="alert_red">#A80018</color>
+    <color name="window_ground">@color/brand_paper</color>
+    <color name="splash_ground">@color/brand_signal</color>
+    <color name="splash_mark">@color/brand_ink</color>
+</resources>
