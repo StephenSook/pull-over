@@ -39,6 +39,10 @@ In order:
   6. put back: pullctl source none, tunes without a sink (when this run restarted it), the
      speaker's mute flag.
 
+Also checked: the stream kept coming, every siren play ran, this run's own sender was the
+connected one and sent frames, and (with a stereo) the speaker's player exited 0. An error
+or a SIGTERM is recorded as a failed check, and the put-back still runs, speaker first.
+
 Counts only: our own processes' block counters (pullctl status) and the state stream's
 objects in order. Ages are redacted, and the saved stream keeps no arrival times (QNX
 licence 4.6(i)). Exit 0 only when every check passes.
@@ -49,6 +53,7 @@ import argparse
 import hashlib
 import json
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -227,15 +232,23 @@ def main(argv: list[str]) -> int:
     say()
 
     spk = macaudio.coreaudio_device(SPEAKER)
-    out_index = macaudio.output_index(SPEAKER)
+    macaudio.output_index(SPEAKER)  # refuses a missing speaker before anything starts
     macaudio.input_spec(MIC)  # refuses a missing microphone before anything starts
     was_muted = macaudio.output_mute(spk)
     say(f"speaker before the run: mute={int(was_muted)} volume_scalar={macaudio.output_volume(spk):.3f}")
+    # The local microphone copy is room audio: owner-only folder, a new owner-only file per run.
+    PRIV.chmod(0o700)
+    tee = PRIV / f"mic-{a.tag}.wav"
+    if tee.exists() or tee.is_symlink():
+        tee.unlink()
+    # A SIGTERM still runs the put-back below.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 
     stream = Stream()
     stream.start()
-    procs: list[subprocess.Popen] = []
+    procs: dict[str, subprocess.Popen] = {}
     restarted_tunes = False
+    completed = False
     try:
         say("\n== 1. the stack, as the boot image's SLM started it")
         rc, out = guest(f"{P} doctor")
@@ -252,24 +265,23 @@ def main(argv: list[str]) -> int:
         macaudio.output_mute(spk, False)
         say(f"speaker unmuted for the run: mute={int(macaudio.output_mute(spk))}")
         if music:
-            sink = subprocess.Popen([sys.executable, "-I", str(ROOT / "host" / "sink.py"), "--wav",
-                                     str(PRIV / f"sink-{a.tag}.wav"), "--play", "--device", SPEAKER,
-                                     "--port", str(SINK_PORT), "--seconds", str(a.listen_seconds + 12 * a.siren_plays + 60)],
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            procs.append(sink)
+            procs["sink"] = subprocess.Popen([sys.executable, "-I", str(ROOT / "host" / "sink.py"), "--wav",
+                                              str(PRIV / f"sink-{a.tag}.wav"), "--play", "--device", SPEAKER,
+                                              "--port", str(SINK_PORT),
+                                              "--seconds", str(a.listen_seconds + 12 * a.siren_plays + 60)],
+                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            restarted_tunes = True  # set before the guest call: it stops tunes first
             rc, out = guest("sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; "
                             f"nohup sudo -n env PO_SINK=10.0.2.2:{SINK_PORT} /proc/boot/tunes /tmp/po/tunes/{a.music} "
                             "> /tmp/po/log/tunes-live.log 2>&1 & sleep 4; cat /tmp/po/log/tunes-live.log; "
                             "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
-            restarted_tunes = True
             say(out)
             check("tunes plays the song to the Mac speaker (sink connected)", "sink 10.0.2.2" in out and "connected" in out)
         # Every Pull Over guest's gate dials the same host port: accept only this guest's QEMU.
-        sender = subprocess.Popen([sys.executable, "-I", str(ROOT / "host" / "framed_send.py"), "--mic", MIC,
-                                   "--serve", str(SENDER_PORT), "--peer-pid", str(qemu_pid()),
-                                   "--tee", str(PRIV / f"mic-{a.tag}.wav")],
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        procs.append(sender)
+        procs["sender"] = subprocess.Popen([sys.executable, "-I", str(ROOT / "host" / "framed_send.py"), "--mic", MIC,
+                                            "--serve", str(SENDER_PORT), "--peer-pid", str(qemu_pid()),
+                                            "--tee", str(tee)],
+                                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         time.sleep(4)
         rc, out = guest(f"sudo -n {P} source gate --live")
         say(out)
@@ -290,6 +302,9 @@ def main(argv: list[str]) -> int:
         say(f"stream objects {q0 + 1}..{q1}: {len(quiet)}; sources {sorted({s['source'] for s in quiet})}; "
             f"states {sorted({s['state'] for s in quiet})}; refs {sorted({s['ref'] for s in quiet})}; "
             f"NO_SOUND objects while the microphone ran (input gaps) {gaps}")
+        # The bridge sends a state object about once a second while nothing changes.
+        check("the stream kept coming while listening (at least one object every 2 s)",
+              len(quiet) >= a.listen_seconds // 2 and not stream.error, f"{len(quiet)} objects")
         check("no SIREN raised while no siren was played (false alarms)", not fa,
               f"{len(fa)} raised" + (f" at seq {[s['seq'] for s in fa]}" if fa else ""))
 
@@ -297,7 +312,7 @@ def main(argv: list[str]) -> int:
             say(f"\n== 4. the siren clip from the speaker, {a.siren_plays} times")
             s0 = stream.last_seq()
             before = stream.between(s0 - 1, s0)
-            prc = play_siren(out_index, a.siren_plays)
+            prc = play_siren(macaudio.output_index(SPEAKER), a.siren_plays)
             time.sleep(2)
             s1 = stream.last_seq()
             during = stream.between(s0, s1)
@@ -305,6 +320,7 @@ def main(argv: list[str]) -> int:
             sirens = [s for s in during if s["state"] == "SIREN"]
             say(f"siren played (ffmpeg rc={prc}) between stream seq {s0} and {s1}; "
                 f"SIREN objects {len(sirens)}; raises {len(hit)}")
+            check("every siren play ran (ffmpeg rc=0)", prc == 0, f"rc={prc}")
             check("SIREN raised with source LIVE while the siren played", bool(hit),
                   f"first at seq {hit[0]['seq']}" if hit else "none")
         else:
@@ -312,60 +328,85 @@ def main(argv: list[str]) -> int:
 
         say("\n== 5. the microphone sender stops")
         n0 = stream.last_seq()
-        sender.terminate()
-        sender.wait(timeout=15)
+        procs["sender"].terminate()
+        procs["sender"].wait(timeout=15)
         nos = stream.wait_for(lambda s: s["state"] == "NO_SOUND", n0, 15)
         time.sleep(6)
-        tail = stream.between(stream.last_seq() - 1)
-        held = bool(tail) and tail[-1]["state"] == "NO_SOUND"
+        after = stream.between(nos["seq"] - 1) if nos else []
+        held = bool(after) and all(s["state"] == "NO_SOUND" for s in after) and not stream.error
         check("the stream shows NO_SOUND when the live input stops, and stays there", nos is not None and held,
-              (f"first seq={nos['seq']}" if nos else "none within 15 s") +
-              (f"; last seq={tail[-1]['seq']} state={tail[-1]['state']}" if tail else ""))
+              (f"first seq={nos['seq']}; {len(after)} objects after it, states "
+               f"{sorted({s['state'] for s in after})}" if nos else "none within 15 s") +
+              (f"; stream error {stream.error}" if stream.error else ""))
         rc, out = guest(f"{P} status")
         say(out)
         c1 = counters(out)
         if c0 and c1:
             say(f"our counters over the run (listener): blocks={c1[0] - c0[0]} late={c1[1] - c0[1]} "
                 f"dropped={c1[2] - c0[2]}")
-            check("blocks advanced on the live input", c1[0] > c0[0])
+        check("blocks advanced on the live input (counters read before and after)", bool(c0 and c1 and c1[0] > c0[0]))
+        completed = True
+    except BaseException as e:  # noqa: BLE001 - recorded as a failure; the put-back below still runs
+        check("the run completed", False, f"{type(e).__name__}: {e}")
     finally:
         say("\n== 6. put back")
-        for p in procs:
+        # The speaker first: nothing below may leave it unmuted.
+        try:
+            macaudio.output_mute(spk, was_muted)
+            say(f"speaker mute put back: mute={int(macaudio.output_mute(spk))}")
+        except OSError as e:
+            check("speaker mute put back", False, str(e))
+        texts = {}
+        for name, p in procs.items():
             if p.poll() is None:
                 p.terminate()
-        for p in procs:
             try:
                 p.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 p.kill()
-            text = (p.stdout.read() if p.stdout else "").strip().splitlines()
-            refused = sum(1 for line in text if "refused a connection" in line)
-            for line in text:
+                p.wait()
+            texts[name] = (p.stdout.read() if p.stdout else "").strip().splitlines()
+            refused = sum(1 for line in texts[name] if "refused a connection" in line)
+            for line in texts[name]:
                 if line.startswith(("framed_send: LIVE", "framed_send: connection", "framed_send: gate",
-                                    "framed_send: sent", "sink:")):
+                                    "framed_send: sent", "framed_send: the microphone", "sink:")):
                     say(f"host: {line}")
             if refused:
                 say(f"host: framed_send closed {refused} connections from other guests' gates (same host port)")
-        rc, out = guest(f"sudo -n {P} source none")
-        say(out)
+        sent = " ".join(texts.get("sender", []))
+        m = re.search(r"framed_send: sent (\d+) LIVE frames", sent)
+        check("this run's sender was the one connected (accepted the guest's QEMU) and sent frames",
+              f"connection from pid {qemu_pid()} accepted" in sent and bool(m) and int(m.group(1)) > 0,
+              f"frames={m.group(1) if m else 'none'}")
+        if music:
+            check("the stereo reached the speaker (sink player exit status 0)",
+                  "sink: player exit status 0" in " ".join(texts.get("sink", [])))
+        for cmd, what in ((f"sudo -n {P} source none", "source none"),):
+            try:
+                rc, out = guest(cmd)
+                say(out)
+            except (OSError, subprocess.SubprocessError) as e:
+                check(f"put back: {what}", False, f"{type(e).__name__}")
         if restarted_tunes:
-            rc, out = guest("sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; "
-                            "nohup sudo -n /proc/boot/tunes > /tmp/po/log/tunes-after-live.log 2>&1 & sleep 3; "
-                            "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
-            say(f"tunes restarted without a sink, by hand (not under SLM): {out.splitlines()[-1] if out else ''}")
-        macaudio.output_mute(spk, was_muted)
-        say(f"speaker mute put back: mute={int(macaudio.output_mute(spk))}")
+            try:
+                rc, out = guest("sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; "
+                                "nohup sudo -n /proc/boot/tunes > /tmp/po/log/tunes-after-live.log 2>&1 & sleep 3; "
+                                "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
+                say(f"tunes restarted without a sink, by hand (not under SLM): {out.splitlines()[-1] if out else ''}")
+            except (OSError, subprocess.SubprocessError) as e:
+                check("put back: tunes", False, f"{type(e).__name__}")
         with stream.lock:
             rows = list(stream.states)
         with jsonl.open("w") as f:
             for st in rows:
                 f.write(json.dumps({k: st[k] for k in KEEP if k in st}) + "\n")
         say(f"saved {len(rows)} state objects (order only, no times) to {jsonl.relative_to(ROOT)}")
-        say(f"\nVERDICT {'PASS' if BAD == 0 else 'FAIL'} ({BAD} failed checks)")
-        LINES.insert(rc_line, f"# rc: {0 if BAD == 0 else 1}")
+        ok = BAD == 0 and completed
+        say(f"\nVERDICT {'PASS' if ok else 'FAIL'} ({BAD} failed checks)")
+        LINES.insert(rc_line, f"# rc: {0 if ok else 1}")
         log.write_text("\n".join(LINES) + "\n")
         print(f"log: {log.relative_to(ROOT)}")
-    return 0 if BAD == 0 else 1
+    return 0 if BAD == 0 and completed else 1
 
 
 if __name__ == "__main__":
