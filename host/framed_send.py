@@ -65,18 +65,31 @@ def positive(text: str) -> int:
     return value
 
 
+def open_upstream(host: str, port: int, serve: int | None) -> socket.socket:
+    if serve is None:
+        return socket.create_connection((host, port), timeout=10)
+    with socket.create_server(("127.0.0.1", serve), backlog=1) as listener:
+        upstream, _ = listener.accept()
+    return upstream
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wav", help="path to a 16 kHz mono signed 16-bit PCM WAV")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", default=7071, type=positive)
+    parser.add_argument("--host", help="gate host to dial (default: 127.0.0.1)")
+    parser.add_argument("--port", type=positive, help="gate port to dial (default: 7071)")
+    parser.add_argument("--serve", type=positive, metavar="PORT", help="wait for one client on IPv4 loopback")
     parser.add_argument("--fast", action="store_true", help="send without pacing")
     parser.add_argument("--corrupt-every", type=positive, metavar="N", help="flip a CRC bit on each Nth frame")
     parser.add_argument("--gap-at", type=positive, metavar="N", help="skip a sequence number before frame N")
     parser.add_argument("--garbage-at", type=positive, metavar="N", help="insert garbage before frame N")
     args = parser.parse_args()
-    if args.port > 65535:
+    if args.serve is not None and (args.host is not None or args.port is not None):
+        parser.error("--serve cannot be combined with --host or --port")
+    if args.port is not None and args.port > 65535:
         parser.error("--port must be at most 65535")
+    if args.serve is not None and args.serve > 65535:
+        parser.error("--serve must be at most 65535")
 
     try:
         with wave.open(args.wav, "rb") as reader:
@@ -89,7 +102,10 @@ def main() -> int:
             first = next(frames, None)
             if first is None:
                 return 0
-            with socket.create_connection((args.host, args.port), timeout=10) as upstream:
+            host = "127.0.0.1" if args.host is None else args.host
+            port = 7071 if args.port is None else args.port
+            with open_upstream(host, port, args.serve) as upstream:
+                upstream.settimeout(10)
                 started = time.monotonic()
                 samples_sent = first[1]
                 upstream.sendall(first[0])
