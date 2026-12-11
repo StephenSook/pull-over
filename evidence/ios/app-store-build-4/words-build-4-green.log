@@ -1,0 +1,11 @@
+# check_ipa_words.py on the build 4 App Store IPA (0.1.0 (4), archived from commit 3354319), 2026-12-11T18:08:06Z
+ipa sha256 ee66b3ecc229091139c7bbfce353af6368f1ed22fbc8a59b2edfc21ef908fa56
+Payload/PullOver.app/PullOver: 1119440 bytes
+Payload/PullOver.app/PlugIns/PullOverLiveActivity.appex/PullOverLiveActivity: 208080 bytes
+PASS absent  'Prototype': 0 hit(s)
+PASS absent  'Emergency vehicle near.': 0 hit(s)
+PASS absent  'safety system': 0 hit(s)
+PASS present 'Advisory only. Do not handle your phone while you drive.': 1 hit(s)
+PASS present 'No siren warning.': 1 hit(s)
+0 check(s) failed
+# exit 0
