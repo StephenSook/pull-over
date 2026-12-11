@@ -4,18 +4,30 @@ A second sense for the driver. The car computer (QNX) decides every warning. The
 
 ## What it does
 
-- **Pair** with the car by scanning the QR code on the dash, opening a `pullover://pair?...` link, or typing the address (`host:port`, default port 8080) and the pairing code. The app checks `GET /health` before it saves the car.
-- **Live** reads `GET /state` (Server-Sent Events) and shows the state in big plain words with a symbol. The tone colour only adds to the shape and the words.
-- **Siren** fills the screen: the word SIREN, a large arrow for the pull-over side, and a repeating strong Core Haptics pattern. The border pulses once a second at most and not at all with Reduce Motion on.
-- **Link lost / link error** follow `docs/STATE-PROTOCOL.md` (see the rules below). The phone never shows an old CLEAR as current.
-- **Live Activity and Dynamic Island** show the state and audio age during a drive. If the app stops updating, the activity says "Not updating. Open Pull Over. Watch the dash." instead of an old state.
+- **Pair** with the car by scanning the QR code on the dash, opening a `pullover://pair?...` link, or typing the address (`host:port`, default port 8080) and the pairing code. A link only fills the pairing screen in; the driver confirms it. Only an address on this phone or on a private or link-local network is accepted (see the rules below). The app checks `GET /health` before it saves the car.
+- **Live** reads `GET /state` (Server-Sent Events). During a drive the Live tab is the warning screen: the same state word, shape, line and state colours as the dash. Dark mode is the night theme and light mode is the day theme. The screen stays awake for the whole drive.
+- **Siren** fills the screen: the block arrow on the side to pull over to, the word SIREN, and PULL OVER RIGHT or LEFT as the largest text, with a repeating strong Core Haptics pattern. It arrives as a cut. The white frame steps between full and 30% once a second and is solid with Reduce Motion on.
+- **Link lost / link error** follow `docs/STATE-PROTOCOL.md` (see the rules below). Both say "This screen can not warn you now." and "Watch the dash". The phone never shows an old clear state as current.
+- **Live Activity and Dynamic Island** show the state word, shape and sound age during a drive. If the app stops updating, the activity says "NOT UPDATING. Open Pull Over. Watch the dash." in the grey link tone instead of an old state.
 - **Drive log** (SwiftData, on this phone only): each siren with start time, duration, pattern, source and whether the link stayed live. Swipe to delete, or Delete all.
 - **Settings** sends the pull-over side as a request (`POST /settings`) and shows the car computer's answer, including a refusal.
-- **Demo drive** plays the bundled replay through the same code path as a live drive. Every screen shows REPLAY while it runs.
+- **Demo drive** plays the bundled replay through the same code path as a live drive. Every screen shows the REPLAY chip while it runs.
+
+## Design
+
+The app follows the shared design reference, `web/DESIGN.md` (matched at commit `b4648a8` on `lane/site`), so the site, the dash and the phone read as one product.
+
+- **Two colour systems.** Brand colours (Signal, Ink, Paper and the accents) are for pairing, the drive log, settings and the screen before a drive. State colours are for the warning screen only. Both sets are in `Shared/Design/Tokens.swift` and `Shared/Design/StatePalette.swift` with the same hex values as the reference.
+- **Type.** Barlow Condensed 800 for display and Inter Tight 400, 600, 700 and 800 for text, both SIL OFL 1.1 and bundled in `Shared/Fonts` with their licence files. Brand screens use the app type scale and grow with Dynamic Type. On the warning screen the word and the action are sized from the screen, as on the dash, and the small text grows with Dynamic Type up to a cap so nothing clips.
+- **Shapes.** The twelve state shapes are the dash's own paths from `web/shared/render.ts`, drawn as vectors on the same 100 grid (`Shared/Design/StateShapes.swift`). Every state has a word, a shape and a tone, never colour alone.
+- **Words.** State words and lines are the fixed strings of the reference, built in `PullOverCore/Presenter.swift` and pinned by tests.
+- **Motion.** Brand screens use the reference motion tokens: a 160 ms press, cards that arrive from 48 pt lower, and the seven-layer curtain after launch. All of it is off with Reduce Motion. The warning screen has no decorative motion: states change as cuts and only the alert frame steps, once a second (the limit is three flashes a second).
+- **Safety over brand** on every screen a driver may glance at: the warning screen, the siren alert, link lost, link error, the Live Activity and the Dynamic Island.
+- **Icon and launch screen.** Our own art, drawn from the brand mark by `Art/make_art.swift`: a "turn right" arrow on Signal, with dark and tinted variants. Xcode makes every icon size from the 1024 px files.
 
 ## Placeholder replay
 
-`PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl` is invented from the protocol document. It is **not** a recording of a QNX run, and every line says so (`boot_id` "PLACEHOLDER", a `note` field, `qnx` "PLACEHOLDER, not a QNX run"). The app labels it "Placeholder data, not a real QNX run" on every screen. It must be replaced by a recording of a real QNX run before any store submission; the team plans one shared real replay for iOS and Android.
+`PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl` is invented from the protocol document. It is **not** a recording of a QNX run, and every line says so (`boot_id` "PLACEHOLDER", a `note` field, `qnx` "PLACEHOLDER, not a QNX run"). The app shows the chip "PLACEHOLDER, not a QNX run" beside REPLAY on every screen while it plays. It must be replaced by a recording of a real QNX run before any store submission; the team plans one shared real replay for iOS and Android.
 
 ## Build and test
 
@@ -52,12 +64,16 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 
 - **LINK LOST** after 1,500 ms with no event or heartbeat, and at once when the connection closes. Heartbeats are any SSE comment line or any event type other than `state` or `message`; the protocol document does not fix the heartbeat format, so this needs confirming with the bridge.
 - After a reconnect the screen stays LINK LOST until a fresh state object arrives. A repeat of the last `seq` counts as that confirmation.
-- **LINK ERROR** on malformed JSON, a missing field, an unknown `v`, a non-200 status, a stream that is not `text/event-stream`, or `seq` going backwards with the same `boot_id`. It holds until a valid state arrives on a new connection.
+- **LINK ERROR** on malformed JSON, a missing field, an unknown `v`, a non-200 status, a stream that is not `text/event-stream`, a line or a whole event larger than 64 KiB, or `seq` going backwards with the same `boot_id`. It holds until a valid state arrives on a new connection.
 - A new `boot_id` is a restart: `seq` starts over and the app accepts it.
-- STATE_DOWN and RESTARTING are shown in plain words with the last known state and its age only.
+- STATE SERVICE DOWN and RESTARTING are shown with the last known state and its age only ("Last state: SIREN, 590 ms ago.").
+- LINK LOST says how long there has been no data. It recalls the last state only when that was SIREN or CLEARING, and always with its age.
 - `age_ms` is shown as the car computer reported it, not extrapolated. `trend` is shown only when it is not `unknown`. The arrow on the siren screen is the pull-over side, not a siren direction.
-- HELD is shown as "Held by the car computer"; the protocol document does not define it further.
+- HELD is shown with the reference line "The listener is not answering. Last sound 8.4 s ago." (the age is live).
 - The pairing code is stored and shown. Protocol v1 has no pairing check, so the code does not secure anything yet.
+- **`GET /health` and `POST /settings` replies** are read through a 4 KiB cap (`BridgeRequests.defaultMaxReplyBytes`); a real reply is about 60 bytes. A declared length over the cap is refused before the body is read, a longer body is cut off at the cap and never read further, and a whole request ends within 10 s. The pairing screen then says "No answer" with "The answer from (address) was too large, so it was not read.", and Settings says "No clear answer" with "The reply was too large, so it was not read." A wrong status is shown as the answer and its body is not read.
+- **Redirects are refused** on `/state`, `/health` and `/settings` (`RedirectRefuser` in `PullOverCore/StateStreamClient.swift`), so the host at the car address can not send the phone on to another host. The 3xx status is shown as the answer: LINK ERROR on the warning screen, "No answer" on the pairing screen and "No clear answer" in Settings, each with "HTTP 302" (or the status given).
+- **Car addresses** are `http` or `https` only, and the host must be `localhost`, 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, `::1`, `fe80::/10`, `fd00::/8` or a `.local` name (`PullOverCore/Pairing.swift`, `PrivateNetwork`). Any other host is refused on the pairing screen with "Not a private address", whether it was typed, scanned or came from a link. A saved car is checked again at every launch and forgotten if it fails. The phone has no default car address, so the rule has no exception. The rule looks at the address as written; it does not check where a `.local` name resolves.
 
 ## Limits
 
@@ -73,4 +89,11 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 
 ## Screenshots
 
-`screenshots/` holds simulator captures (iPhone 18 Pro, iOS 27.2) taken against `host/mock_bridge.py` and the bundled placeholder replay. None of them show a real QNX run.
+No screenshots are kept in the repository. Debug builds take launch arguments that open any screen or state for a capture (`PullOver/Debug/DebugLaunch.swift` lists them), for example:
+
+```
+xcrun simctl launch booted com.stephensookra.pullover -po-pair 127.0.0.1:8080 -po-drive live
+xcrun simctl launch booted com.stephensookra.pullover -po-gallery lock
+```
+
+`-po-gallery` draws the Live Activity views inside the app. Live states come from `host/mock_bridge.py`, so those captures carry the REPLAY chip. None of this code is in a release build.

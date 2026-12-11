@@ -48,8 +48,8 @@ final class LiveActivityController {
     func update(_ content: Content) {
         guard let activityID else { return }
         let changed = lastSent.map {
-            $0.headline != content.headline || $0.tone != content.tone
-                || $0.sourceLabel != content.sourceLabel || $0.pullOverSide != content.pullOverSide
+            $0.word != content.word || $0.tone != content.tone || $0.action != content.action
+                || $0.sourceLabel != content.sourceLabel || $0.shape != content.shape
         } ?? true
         // Routine sends go out even when nothing changed, to move the stale date.
         let due = Date().timeIntervalSince(lastSentAt) >= Self.routineUpdateSeconds

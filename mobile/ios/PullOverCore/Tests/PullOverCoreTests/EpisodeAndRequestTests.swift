@@ -98,6 +98,77 @@ struct PairingTests {
     }
 }
 
+@Suite("Only this phone or a private network address is accepted")
+struct PrivateAddressTests {
+    @Test(arguments: [
+        "localhost", "LOCALHOST", "127.0.0.1", "127.255.255.254",
+        "10.0.0.1", "10.255.255.255", "172.16.0.1", "172.31.255.255", "192.168.0.1", "192.168.255.255",
+        "169.254.10.20",
+        "[::1]", "::1", "[fe80::1]", "fe80::1%en0", "[febf::1]", "[fd00::1]", "[fdff:1:2:3::4]",
+        "car.local", "Pull-Over-7.LOCAL", "qnx.car.local",
+    ])
+    func acceptsHost(host: String) {
+        #expect(PrivateNetwork.accepts(host: host))
+    }
+
+    @Test(arguments: [
+        "", "8.8.8.8", "1.1.1.1", "11.0.0.1", "126.0.0.1", "128.0.0.1",
+        "172.15.255.255", "172.32.0.1", "192.167.1.1", "192.169.1.1", "169.253.1.1", "169.255.1.1",
+        // Forms the system resolver would read as some other address.
+        "010.0.0.1", "127.1", "10.1", "2130706433", "0x7f.0.0.1", "10.0.0.256", "10.0.0", "10.0.0.1.",
+        "example.com", "10.0.0.1.example.com", "192.168.1.20.example.com", "localhost.example.com",
+        "car.local.example.com", "local", ".local", "-car.local", "car-.local", "car..local", "car_1.local", "localhost.",
+        "[2001:db8::1]", "[fc00::1]", "[fec0::1]", "[ff02::1]", "[::]", "[::2]", "[::ffff:10.0.0.1]", "[::ffff:127.0.0.1]", "[fd00::1", "fe80::zz",
+    ])
+    func refusesHost(host: String) {
+        #expect(!PrivateNetwork.accepts(host: host))
+    }
+
+    @Test(arguments: [
+        ("8.8.8.8", "8.8.8.8:8080"),
+        ("http://example.com:9000/?pair=AB12", "example.com:9000"),
+        ("https://203.0.113.7", "203.0.113.7:8080"),
+        ("pullover://pair?url=http%3A%2F%2Fevil.example%3A8080&code=AB12", "evil.example:8080"),
+        ("{\"url\":\"http://198.51.100.4:8080\",\"code\":\"AB12\"}", "198.51.100.4:8080"),
+        ("http://[2001:db8::1]:8080", "[2001:db8::1]:8080"),
+        ("010.0.0.1", "010.0.0.1:8080"),
+    ])
+    func aPublicAddressIsRefusedByNameInEveryForm(text: String, shown: String) {
+        #expect(PairingParser.check(text) == .failure(.notPrivate(address: shown)))
+        #expect(PairingParser.parse(text) == nil)
+    }
+
+    @Test(arguments: [
+        "http://192.168.1.20:8080/?pair=ab12", "https://10.0.0.5", "pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000&code=QX7K",
+        "{\"url\":\"http://car.local:8080\",\"code\":\"z9z9\"}", "http://[::1]:8080", "http://[fe80::1]:8080", "http://[fd12:3456::1]:8080", "localhost:8097", "169.254.1.1",
+    ])
+    func aPrivateAddressIsAcceptedInEveryForm(text: String) throws {
+        let info = try PairingParser.check(text).get()
+        #expect(PairingParser.parse(text) == info)
+    }
+
+    @Test(arguments: ["", "ftp://10.0.0.1", "http://user:pw@10.0.0.1:8080", "10.0.0.1:99999", "not a host", "{\"code\":\"AB12\"}", "pullover://pair?code=AB12"])
+    func aBrokenAddressIsNotAnAddress(text: String) {
+        #expect(PairingParser.check(text) == .failure(.notAnAddress))
+    }
+
+    @Test func aSavedPairingIsCheckedAgainWhenLoaded() throws {
+        let good = PairingInfo(baseURL: URL(string: "http://192.168.1.20:8080")!, code: "AB12")
+        #expect(PairingParser.recheck(good) == good)
+        let goodV6 = PairingInfo(baseURL: URL(string: "http://[fe80::1]:8080")!, code: nil)
+        #expect(PairingParser.recheck(goodV6) == goodV6)
+        // Saved before the rule, or an edited store.
+        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://example.com:8080")!, code: "AB12")) == nil)
+        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://8.8.8.8:8080")!, code: nil)) == nil)
+        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "ftp://10.0.0.1")!, code: nil)) == nil)
+        // A stored value with a path or credentials is not the address the driver confirmed.
+        #expect(PairingParser.recheck(PairingInfo(baseURL: URL(string: "http://10.0.0.1:8080/elsewhere")!, code: nil)) == nil)
+        // The round trip through the store keeps a good pairing.
+        let stored = try JSONEncoder().encode(good)
+        #expect(PairingParser.recheck(try JSONDecoder().decode(PairingInfo.self, from: stored)) == good)
+    }
+}
+
 @Suite("Settings and health replies")
 struct RequestTests {
     @Test func settingsBodyMatchesTheProtocol() {

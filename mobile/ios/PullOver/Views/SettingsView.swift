@@ -2,9 +2,12 @@ import PullOverCore
 import SwiftUI
 import UserNotifications
 
+/// Settings are requests. The car computer decides and may refuse, and the
+/// answer is shown as it came back.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(DriveSession.self) private var session
+    @Environment(\.colorScheme) private var scheme
     let onPair: () -> Void
 
     @State private var requestedSide: PullOverSide = .right
@@ -14,86 +17,126 @@ struct SettingsView: View {
     @State private var notificationText = "Checking"
 
     var body: some View {
-        NavigationStack {
-            Form {
-                sideSection
-                carSection
-                alertsSection
-                Section("About") {
-                    Text("Prototype, not for real-world use. The car computer decides every warning. This phone is a second sense and is never on the safety path.")
-                    Text("iOS pauses apps soon after they leave the screen. Keep Pull Over open on a mount during a drive.")
+        let theme = BrandTheme(scheme)
+        ScrollViewReader { scroller in
+        ScrollView {
+            VStack(spacing: 0) {
+                BrandHeader(title: ["Settings"])
+                VStack(spacing: Space.cardGap + HardShadow.rest.height) {
+                    sideCard.entrance(0)
+                    carCard.entrance(1)
+                    alertsCard.entrance(2)
+                    VStack(alignment: .leading, spacing: Space.s8) {
+                        Text(Presenter.prototypeLong)
+                        Text("The car decides every warning. This phone is a second sense and is never on the safety path.")
+                        Text("iOS pauses apps soon after they leave the screen. Keep Pull Over open on a mount during a drive.")
+                    }
+                    .font(.poSmall)
+                    .foregroundStyle(theme.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .font(.footnote)
+                .padding(.leading, Space.page)
+                .padding(.trailing, Space.page + HardShadow.rest.width)
+                .padding(.top, Space.s24)
+                .padding(.bottom, Space.s32)
             }
-            .navigationTitle("Settings")
-            .sourceBanner(session.sourceLabel, note: session.sourceNote)
-            .task {
-                await session.notifier.refreshStatus()
-                notificationText = Self.describe(session.notifier.status)
+        }
+        .onChange(of: answer) { _, new in
+            // Bring the car's answer into view. A cut, no scroll animation.
+            if new != nil { scroller.scrollTo(Self.answerID, anchor: .center) }
+        }
+        }
+        .brandGround(statusStrip: true)
+        .sourceChips(session.sourceChips)
+        .task {
+            await session.notifier.refreshStatus()
+            notificationText = Self.describe(session.notifier.status)
+            #if DEBUG
+            if let side = DebugLaunch.value("-po-send-side").flatMap(PullOverSide.init(rawValue:)) {
+                requestedSide = side
+                try? await Task.sleep(for: .milliseconds(DebugLaunch.value("-po-send-after-ms").flatMap(Int.init) ?? 0))
+                await send()
             }
+            #endif
+        }
+        .onChange(of: session.display.isLiveSiren) { _, isSiren in
+            if isSiren { confirmForget = false }
         }
     }
 
-    // MARK: Sections
+    private static let answerID = "answer"
 
-    private var sideSection: some View {
-        Section {
-            LabeledContent("The car says", value: carSide)
-            Picker("Ask for", selection: $requestedSide) {
-                Text("Right").tag(PullOverSide.right)
-                Text("Left").tag(PullOverSide.left)
-            }
-            .pickerStyle(.segmented)
-            Button {
+    // MARK: Cards
+
+    private var sideCard: some View {
+        PosterCard {
+            Text("Pull over side").cardHeading()
+            FactRow(name: "The car says", value: carSide)
+            SideChoice(side: $requestedSide)
+            Button(sending ? "Sending" : "Send request") {
                 Task { await send() }
-            } label: {
-                HStack {
-                    Text("Send request")
-                    if sending {
-                        Spacer()
-                        ProgressView()
-                    }
-                }
             }
+            .buttonStyle(PosterButtonStyle())
             .disabled(!canSend || sending)
             if let answer {
-                AnswerRow(answer: answer)
+                AnswerNotice(answer: answer)
+                    .id(Self.answerID)
             }
-        } header: {
-            Text("Pull over side")
-        } footer: {
             Text(session.isDemo
-                ? "Requests go to the car computer, not to a demo drive."
-                : "A request, not a command. The car computer decides and may refuse, for example during a warning.")
+                ? "Requests go to the car, not to a demo drive."
+                : "A request, not a command. The car decides and may refuse.")
+                .font(.poSmall)
         }
     }
 
-    private var carSection: some View {
-        Section("Car") {
+    private var carCard: some View {
+        PosterCard {
+            Text("Car").cardHeading()
             if let pairing = model.pairing {
-                LabeledContent("Address", value: pairing.displayAddress)
-                LabeledContent("Pairing code", value: pairing.code ?? "None")
+                FactRow(name: "Address", value: pairing.displayAddress)
+                FactRow(name: "Pairing code", value: pairing.code ?? "None")
                 Button("Pair with another car", action: onPair)
-                Button("Forget this car", role: .destructive) { confirmForget = true }
+                    .buttonStyle(PosterButtonStyle(kind: .paper))
+                Button("Forget this car") { confirmForget = true }
+                    .buttonStyle(PosterButtonStyle(kind: .dashed))
                     .confirmationDialog("Forget \(pairing.displayAddress)?", isPresented: $confirmForget, titleVisibility: .visible) {
                         Button("Forget", role: .destructive) { model.forgetPairing() }
                     }
             } else {
+                StatusPill(text: "Not paired", isOn: false)
                 Button("Pair with a car", action: onPair)
+                    .buttonStyle(PosterButtonStyle(kind: .paper))
             }
         }
     }
 
-    private var alertsSection: some View {
-        Section {
-            LabeledContent("Haptics", value: session.haptics.isSupported ? "Strong pattern" : "Not on this device")
+    private var alertsCard: some View {
+        PosterCard {
+            Text("Alerts on this phone").cardHeading()
+            pillRow("Haptics", text: session.haptics.isSupported ? "Strong pattern" : "Not on this device", isOn: session.haptics.isSupported)
+            pillRow("Notifications", text: notificationText, isOn: notificationText == "Allowed")
+            pillRow("Live Activity", text: session.activity.areEnabled ? "On" : "Off in iOS Settings", isOn: session.activity.areEnabled)
             Button("Feel the siren pattern") { session.haptics.preview() }
+                .buttonStyle(PosterButtonStyle(kind: .paper))
                 .disabled(!session.haptics.isSupported || session.display.isLiveSiren)
-            LabeledContent("Notifications", value: notificationText)
-            LabeledContent("Live Activity", value: session.activity.areEnabled ? "On" : "Off in iOS Settings")
-        } header: {
-            Text("Alerts on this phone")
         }
+    }
+
+    private func pillRow(_ name: String, text: String, isOn: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s12) {
+                Text(name).font(.poSmall)
+                Spacer(minLength: Space.s8)
+                StatusPill(text: text, isOn: isOn)
+            }
+            VStack(alignment: .leading, spacing: Space.s4) {
+                Text(name).font(.poSmall)
+                StatusPill(text: text, isOn: isOn)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name): \(text)")
     }
 
     // MARK: Helpers
@@ -128,38 +171,83 @@ struct SettingsView: View {
     }
 }
 
-private struct AnswerRow: View {
+/// Left or right, with the block arrow for the side to pull over to. The
+/// chosen side is solid; the other is a dashed outline.
+private struct SideChoice: View {
+    @Binding var side: PullOverSide
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: Space.s12) {
+            option(.left)
+            option(.right)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Side to ask for")
+    }
+
+    private func option(_ value: PullOverSide) -> some View {
+        let theme = BrandTheme(scheme)
+        let selected = side == value
+        let ink = selected ? theme.card : theme.text
+        let shape = RoundedRectangle(cornerRadius: Radius.button)
+        return Button {
+            side = value
+        } label: {
+            VStack(spacing: Space.s4) {
+                StateShapeView(name: value == .left ? "arrow-left" : "arrow-right", color: ink)
+                    .frame(width: 44, height: 44)
+                Text(value == .left ? "Left" : "Right")
+                    .font(.poButton)
+                    .textCase(.uppercase)
+            }
+            .foregroundStyle(ink)
+            .frame(maxWidth: .infinity, minHeight: 96)
+            .padding(.vertical, Space.s8)
+            .background(selected ? theme.text : Color.clear, in: shape)
+            .overlay {
+                if selected {
+                    shape.strokeBorder(theme.text, lineWidth: Stroke.solid)
+                } else {
+                    shape.strokeBorder(theme.text, style: StrokeStyle(lineWidth: Stroke.dashed, dash: Stroke.dashPattern))
+                }
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(value == .left ? "Left" : "Right")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The car computer's answer to a request, refusals included.
+private struct AnswerNotice: View {
     let answer: SettingsAnswer
 
     var body: some View {
-        Label(text, systemImage: symbol)
-            .foregroundStyle(color)
-            .accessibilityLabel("Answer from the car computer: \(text)")
+        NoticeBox(heading: heading) {
+            Text(detail)
+        }
+        .accessibilityLabel("Answer from the car: \(heading). \(detail)")
     }
 
-    private var text: String {
+    private var heading: String {
         switch answer {
-        case .accepted(let reason): reason.map { "Accepted: \($0)" } ?? "Accepted"
-        case .refused(let reason): reason.map { "Refused: \($0)" } ?? "Refused, no reason given"
-        case .unexpectedStatus(let code): "No answer: HTTP \(code)"
-        case .malformedReply: "Reply not understood"
-        case .unreachable: "Could not reach the car computer"
+        case .accepted: "Accepted"
+        case .refused: "Refused"
+        case .unexpectedStatus, .malformedReply, .replyTooLarge: "No clear answer"
+        case .unreachable: "Car not reached"
         }
     }
 
-    private var symbol: String {
+    private var detail: String {
         switch answer {
-        case .accepted: "checkmark.circle.fill"
-        case .refused: "xmark.octagon.fill"
-        default: "exclamationmark.triangle.fill"
-        }
-    }
-
-    private var color: Color {
-        switch answer {
-        case .accepted: ToneStyle.color("calm")
-        case .refused: ToneStyle.color("caution")
-        default: ToneStyle.color("fault")
+        case .accepted(let reason): reason ?? "The car took the request."
+        case .refused(let reason): reason ?? "The car gave no reason."
+        case .unexpectedStatus(let code): "The car computer answered HTTP \(code)."
+        case .malformedReply: "The reply was not understood."
+        case .replyTooLarge: "The reply was too large, so it was not read."
+        case .unreachable: "Could not reach the car computer."
         }
     }
 }

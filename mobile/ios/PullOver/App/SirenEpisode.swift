@@ -24,4 +24,16 @@ final class SirenEpisode {
         linkStayedLive = record.linkStayedLive
         endReason = record.endReason.storageValue
     }
+
+    #if DEBUG
+    /// Sample rows for screenshots.
+    init(startedAt: Date, durationMs: Int, pattern: String, source: String, linkStayedLive: Bool, endReason: String) {
+        self.startedAt = startedAt
+        self.durationMs = durationMs
+        self.pattern = pattern
+        self.source = source
+        self.linkStayedLive = linkStayedLive
+        self.endReason = endReason
+    }
+    #endif
 }

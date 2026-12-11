@@ -28,6 +28,8 @@ targets:
     sources:
       - path: PullOver
       - path: Shared
+        excludes:
+          - "**/*.md"
     dependencies:
       - package: PullOverCore
       - target: PullOverLiveActivity
@@ -43,12 +45,18 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchGround
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSSupportsLiveActivities: true
+        UIAppFonts:
+          - BarlowCondensed-ExtraBold.ttf
+          - InterTight-Variable.ttf
         NSCameraUsageDescription: Pull Over uses the camera only to scan the pairing code shown on the car's dash.
         NSLocalNetworkUsageDescription: Pull Over reads the warning state from the car computer on your local network. It never sends your data anywhere else.
         NSAppTransportSecurity:
@@ -70,6 +78,8 @@ targets:
     sources:
       - path: PullOverLiveActivity
       - path: Shared
+        excludes:
+          - "**/*.md"
     dependencies:
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
@@ -80,6 +90,9 @@ targets:
         CFBundleDisplayName: Pull Over
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts:
+          - BarlowCondensed-ExtraBold.ttf
+          - InterTight-Variable.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

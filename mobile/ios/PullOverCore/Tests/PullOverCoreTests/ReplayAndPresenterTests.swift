@@ -92,39 +92,128 @@ struct PresenterTests {
         return all
     }
 
+    private func strings(_ text: ScreenText) -> [String] {
+        [text.word, text.action ?? "", text.line, text.recall ?? "", text.reminder ?? "", text.accessibilityLabel]
+            + text.notices + text.facts.flatMap { [$0.name, $0.value] }
+    }
+
     @Test func noDashesOrCurlyQuotesAnywhere() {
         for display in displays() {
             let text = Presenter.screen(for: display, nowMs: 12_345)
-            for string in [text.headline, text.detail ?? "", text.accessibilityLabel] + text.labels {
+            for string in strings(text) {
                 #expect(!containsBanned(string), "banned character in \(string)")
             }
         }
         for source in StateSource.allCases {
-            #expect(!containsBanned(Presenter.sourceLabel(source) ?? ""))
+            for placeholder in [false, true] {
+                for chip in Presenter.sourceChips(source: source, placeholder: placeholder) {
+                    #expect(!containsBanned(chip))
+                }
+            }
         }
+        for fixed in [Presenter.prototypeLine, Presenter.prototypeLong, Presenter.placeholderLabel] {
+            #expect(!containsBanned(fixed))
+        }
+    }
+
+    @Test func everyScreenHasAWordAShapeAndALine() {
+        for display in displays() {
+            let text = Presenter.screen(for: display, nowMs: 12_345)
+            #expect(!text.word.isEmpty)
+            #expect(text.word == text.word.uppercased())
+            #expect(!text.line.isEmpty)
+            #expect(text.accessibilityLabel.hasPrefix(text.word))
+            #expect(!text.accessibilityLabel.contains(".."))
+        }
+    }
+
+    // The fixed strings from the shared design reference (web/DESIGN.md
+    // section 7). The dash and the phones use the same words.
+    @Test func stateWordsAndLinesAreTheFixedOnes() {
+        func screen(_ state: WarningState, ageMs: Int = 64) -> ScreenText {
+            Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: state, ageMs: ageMs), receivedAtMs: 0), nowMs: 0)
+        }
+        #expect(screen(.listening).word == "LISTENING")
+        #expect(screen(.listening).line == "No siren heard.")
+        #expect(screen(.clearing).word == "CLEARING")
+        #expect(screen(.clearing).line == "Siren fading. Keep looking.")
+        #expect(screen(.inconclusive).word == "NOT SURE")
+        #expect(screen(.inconclusive).line == "The sound is not clear. Look around.")
+        #expect(screen(.noSound).word == "NO SOUND")
+        #expect(screen(.noSound).line == "The mic hears nothing. No warnings now.")
+        #expect(screen(.held, ageMs: 8_400).word == "HELD")
+        #expect(screen(.held, ageMs: 8_400).line == "The listener is not answering. Last sound 8.4 s ago.")
+        #expect(screen(.restarting).word == "RESTARTING")
+        #expect(screen(.restarting).line == "The listener is coming back.")
+        #expect(screen(.stateDown).word == "STATE SERVICE DOWN")
+        #expect(screen(.stateDown).line == "No warnings on this screen now.")
+        #expect(Presenter.screen(for: .connecting, nowMs: 0).word == "CONNECTING")
+        #expect(Presenter.screen(for: .connecting, nowMs: 0).line == "Looking for the car.")
+        #expect(Presenter.screen(for: .error(.malformed("x")), nowMs: 0).line == "Bad data from the car. This screen can not warn you now.")
+    }
+
+    @Test func tonesAndShapesMatchTheDesignTable() {
+        let expected: [WarningState: (Tone, StateShape)] = [
+            .listening: (.calm, .ring), .siren: (.alert, .arrowRight), .clearing: (.caution, .fade),
+            .inconclusive: (.caution, .diamond), .noSound: (.fault, .mute), .held: (.fault, .hold),
+            .restarting: (.fault, .restart), .stateDown: (.fault, .down),
+        ]
+        for state in WarningState.allCases {
+            let text = Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: state), receivedAtMs: 0), nowMs: 0)
+            #expect(text.tone == expected[state]?.0)
+            #expect(text.shape == expected[state]?.1)
+            #expect(text.isAlert == (state == .siren))
+        }
+        let lost = Presenter.screen(for: .lost(LostInfo(lastHeardMs: 0, lastObject: nil, reconnecting: false)), nowMs: 0)
+        let error = Presenter.screen(for: .error(.malformed("x")), nowMs: 0)
+        let connecting = Presenter.screen(for: .connecting, nowMs: 0)
+        #expect([lost.tone, error.tone, connecting.tone] == [.link, .link, .link])
+        #expect([lost.shape, error.shape, connecting.shape] == [.unlink, .error, .dots])
+        #expect(StateShape.allCases.count == 12)
     }
 
     @Test func sirenSaysWhichWayToPullOver() {
         let right = Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: .siren, side: .right), receivedAtMs: 0), nowMs: 0)
         let left = Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: .siren, side: .left), receivedAtMs: 0), nowMs: 0)
-        #expect(right.headline == "Siren")
-        #expect(right.detail == "Pull over right")
-        #expect(left.detail == "Pull over left")
+        #expect(right.word == "SIREN")
+        #expect(right.action == "PULL OVER RIGHT")
+        #expect(left.action == "PULL OVER LEFT")
+        // The arrow is the pull-over side, never the siren's bearing.
+        #expect(right.shape == .arrowRight)
+        #expect(left.shape == .arrowLeft)
         #expect(right.tone == .alert)
-        #expect(right.accessibilityLabel == "Siren. Pull over right.")
+        #expect(right.line == "Emergency vehicle near.")
+        #expect(right.accessibilityLabel == "SIREN. PULL OVER RIGHT. Emergency vehicle near.")
     }
 
     @Test func trendOnlyWhenMeasuredAndAgeAlwaysShown() {
         for trend in Trend.allCases {
-            let labels = Presenter.liveLabels(CarState(seq: 1, bootID: "b", state: .siren, ageMs: 64, trend: trend))
-            #expect(labels.first == "Audio age 64 ms")
-            #expect(labels.contains { $0.hasPrefix("Trend") } == (trend != .unknown))
+            let text = Presenter.liveScreen(
+                LiveInfo(object: CarState(seq: 1, bootID: "b", state: .siren, ageMs: 64, pattern: .yelp, trend: trend), receivedAtMs: 0), nowMs: 0
+            )
+            #expect(text.facts.first == ScreenFact("Sound age", "64 ms"))
+            if trend == .unknown {
+                #expect(text.line == "Yelp.")
+            } else {
+                #expect(text.line == "Yelp. \(Presenter.trendWord(trend)).")
+            }
         }
+        #expect(Presenter.trendWord(.closer) == "Getting closer")
+        #expect(Presenter.trendWord(.unknown).isEmpty)
     }
 
-    @Test func aiOfflineUsesTheProtocolWording() {
-        #expect(Presenter.aiText(.offline) == "AI check offline, warnings still work")
-        #expect(Presenter.refText(.lost) == "Stereo ref lost: raw mic")
+    @Test func aiOfflineAndRefLostAreNoticesNotStates() {
+        let plain = Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: .listening), receivedAtMs: 0), nowMs: 0)
+        let degraded = Presenter.liveScreen(
+            LiveInfo(object: CarState(seq: 1, bootID: "b", state: .listening, ref: .lost, ai: .offline), receivedAtMs: 0), nowMs: 0
+        )
+        #expect(plain.notices.isEmpty)
+        #expect(degraded.notices == ["AI check offline, warnings still work", "Stereo reference lost, listening on the raw mic"])
+        // The word, shape and tone do not change.
+        #expect(degraded.word == plain.word)
+        #expect(degraded.shape == plain.shape)
+        #expect(degraded.tone == plain.tone)
+        #expect(degraded.facts == [ScreenFact("Sound age", "64 ms"), ScreenFact("AI check", "OFFLINE"), ScreenFact("Stereo ref", "LOST")])
     }
 
     @Test func sourceLabels() {
@@ -132,25 +221,39 @@ struct PresenterTests {
         #expect(Presenter.sourceLabel(nil) == nil)
         #expect(Presenter.sourceLabel(.replay) == "REPLAY")
         #expect(Presenter.sourceLabel(.mixed) == "MIXED")
+        #expect(Presenter.sourceChips(source: .live).isEmpty)
+        #expect(Presenter.sourceChips(source: nil).isEmpty)
+        #expect(Presenter.sourceChips(source: .replay) == ["REPLAY"])
+        #expect(Presenter.sourceChips(source: .mixed) == ["MIXED, song mixed in software"])
+        #expect(Presenter.sourceChips(source: .replay, placeholder: true) == ["REPLAY", "PLACEHOLDER, not a QNX run"])
     }
 
     @Test func everyStateHasItsOwnShape() {
-        var symbols: Set<String> = []
+        var shapes: Set<StateShape> = []
         for state in WarningState.allCases {
-            symbols.insert(Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: state), receivedAtMs: 0), nowMs: 0).symbol)
+            shapes.insert(Presenter.liveScreen(LiveInfo(object: CarState(seq: 1, bootID: "b", state: state), receivedAtMs: 0), nowMs: 0).shape)
         }
-        #expect(symbols.count == WarningState.allCases.count)
-        let lost = Presenter.screen(for: .lost(LostInfo(lastHeardMs: 0, lastObject: nil, reconnecting: false)), nowMs: 0).symbol
-        let error = Presenter.screen(for: .error(.malformed("x")), nowMs: 0).symbol
-        #expect(!symbols.contains(lost))
-        #expect(!symbols.contains(error))
+        #expect(shapes.count == WarningState.allCases.count)
+        let lost = Presenter.screen(for: .lost(LostInfo(lastHeardMs: 0, lastObject: nil, reconnecting: false)), nowMs: 0).shape
+        let error = Presenter.screen(for: .error(.malformed("x")), nowMs: 0).shape
+        #expect(!shapes.contains(lost))
+        #expect(!shapes.contains(error))
+        #expect(lost != error)
     }
 
     @Test func durations() {
         #expect(Presenter.duration(ms: 64) == "64 ms")
+        #expect(Presenter.duration(ms: 590) == "590 ms")
         #expect(Presenter.duration(ms: 1_234) == "1.2 s")
-        #expect(Presenter.duration(ms: 45_000) == "45 s")
-        #expect(Presenter.duration(ms: 185_000) == "3 min")
+        #expect(Presenter.duration(ms: 8_400) == "8.4 s")
+        #expect(Presenter.duration(ms: 9_960) == "10.0 s")
+        #expect(Presenter.duration(ms: 42_900) == "42 s")
+        #expect(Presenter.duration(ms: 125_000) == "2 min 5 s")
         #expect(Presenter.duration(ms: -5) == "0 ms")
+    }
+
+    @Test func oneFlashASecondIsUnderTheLimit() {
+        #expect(1_000 / Presenter.alertStepMs <= Presenter.maxFlashesPerSecond)
+        #expect(Presenter.alertStepMs == 1_000)
     }
 }

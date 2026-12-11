@@ -1,65 +1,117 @@
 import Foundation
 
-// Plain words for every display. Kept in the core so tests can check the
-// rules: no stale clear on LINK LOST, the source label on non-live data,
-// trend only when measured, and no dashes or curly quotes in any string.
+// The words, shape and tone for every display, following the shared design
+// reference (web/DESIGN.md sections 1.2, 5 and 7; working copy web/shared/view.ts).
+// State words and lines are fixed across the dash and the phones. Kept in the
+// core so tests can check the rules: no stale clear on LINK LOST, the source
+// label on non-live data, trend only when measured, and no dashes or curly
+// quotes in any string.
 
+/// The five tones of the warning screen. A tone never stands alone: every
+/// screen also has a word and a shape.
 public enum Tone: String, Sendable, Codable, CaseIterable {
-    case alert, calm, caution, muted, fault
+    case calm, alert, caution, fault, link
+}
+
+/// The twelve state shapes, drawn on a 100 grid. Raw values match the dash.
+public enum StateShape: String, Sendable, Codable, CaseIterable {
+    case ring
+    case arrowRight = "arrow-right"
+    case arrowLeft = "arrow-left"
+    case fade
+    case diamond
+    case mute
+    case hold
+    case restart
+    case down
+    case unlink
+    case error
+    case dots
+}
+
+public struct ScreenFact: Sendable, Equatable, Hashable {
+    public var name: String
+    public var value: String
+
+    public init(_ name: String, _ value: String) {
+        self.name = name
+        self.value = value
+    }
 }
 
 public struct ScreenText: Sendable, Equatable {
-    public var headline: String
-    public var detail: String?
-    /// SF Symbol name. Every state has its own shape, never colour alone.
-    public var symbol: String
+    /// Changes when the screen means something new. Used for announcements.
+    public var key: String
     public var tone: Tone
-    /// Small honest labels (audio age, stereo ref, AI check, pattern, trend).
-    public var labels: [String]
+    public var shape: StateShape
+    /// The state word, always upper case.
+    public var word: String
+    /// The one thing to do, for SIREN only.
+    public var action: String?
+    public var line: String
+    /// An older state, always with its age.
+    public var recall: String?
+    /// "AI check offline, warnings still work" and the stereo reference notice.
+    public var notices: [String]
+    /// Sound age, AI check, Stereo ref.
+    public var facts: [ScreenFact]
+    /// "Watch the dash" on screens where this phone can not warn.
+    public var reminder: String?
+    public var isAlert: Bool
+    /// One sentence for VoiceOver when the screen changes meaning.
     public var accessibilityLabel: String
 }
 
 public enum Presenter {
     public static let watchTheDash = "Watch the dash"
+    public static let aiOfflineNotice = "AI check offline, warnings still work"
+    public static let refLostNotice = "Stereo reference lost, listening on the raw mic"
+    public static let placeholderLabel = "PLACEHOLDER, not a QNX run"
+    public static let mixedSuffix = "song mixed in software"
+    public static let canNotWarn = "This screen can not warn you now."
+    public static let prototypeLine = "Prototype. Advisory, not a safety system."
+    public static let prototypeLong = "Prototype, not for real-world use. Advisory, not a safety system."
+
+    /// The alert frame steps once per period: one flash a second, under the
+    /// protocol limit of three.
+    public static let alertStepMs = 1_000
+    public static let maxFlashesPerSecond = 3
 
     public static func screen(for display: LinkDisplay, nowMs: Int) -> ScreenText {
         switch display {
         case .idle:
-            return ScreenText(
-                headline: "Not driving", detail: "Start a drive to connect", symbol: "car",
-                tone: .muted, labels: [], accessibilityLabel: "Not driving. Start a drive to connect."
+            return make(
+                key: "IDLE", tone: .link, shape: .dots, word: "NOT DRIVING",
+                line: "Start a drive to connect."
             )
         case .connecting:
-            return ScreenText(
-                headline: "Connecting", detail: "Waiting for the car computer",
-                symbol: "antenna.radiowaves.left.and.right", tone: .muted, labels: [],
-                accessibilityLabel: "Connecting. Waiting for the car computer."
+            return make(
+                key: "CONNECTING", tone: .link, shape: .dots, word: "CONNECTING",
+                line: "Looking for the car."
             )
         case .lost(let info):
-            let detail: String
-            if info.reconnecting {
-                detail = "Reconnecting"
-            } else if let heard = info.lastHeardMs {
-                // Only a SIREN is named: a stale clear is never shown.
-                if info.lastObject?.state == .siren {
-                    detail = "Last heard: siren, \(ago(ms: nowMs - heard))"
-                } else {
-                    detail = "Last heard \(ago(ms: nowMs - heard))"
-                }
+            let silence: String
+            if let since = info.silentSinceMs {
+                silence = "No data for \(duration(ms: nowMs - since))."
             } else {
-                detail = "Nothing heard yet"
+                silence = "No data from the car."
             }
-            return ScreenText(
-                headline: "Link lost", detail: detail, symbol: "antenna.radiowaves.left.and.right.slash",
-                tone: .muted, labels: [watchTheDash],
-                accessibilityLabel: "Link lost. \(detail). \(watchTheDash)."
+            var recall: String?
+            // Only SIREN or CLEARING is named, and only with its age. A stale
+            // LISTENING is never shown.
+            if let last = info.lastObject, let heard = info.lastHeardMs, recallOnLinkScreen.contains(last.state) {
+                recall = "Last heard: \(stateWord(last.state)), \(ago(ms: nowMs - heard))."
+            }
+            return make(
+                key: "LINK_LOST", tone: .link, shape: .unlink, word: "LINK LOST",
+                line: "\(silence) \(canNotWarn)", recall: recall,
+                notices: info.reconnecting ? ["Reconnecting"] : [], reminder: watchTheDash
             )
         case .error(let error):
-            let reason = linkErrorReason(error)
-            return ScreenText(
-                headline: "Link error", detail: reason, symbol: "exclamationmark.triangle",
-                tone: .fault, labels: [watchTheDash],
-                accessibilityLabel: "Link error. \(reason). \(watchTheDash)."
+            return make(
+                key: "LINK_ERROR", tone: .link, shape: .error, word: "LINK ERROR",
+                line: "Bad data from the car. \(canNotWarn)",
+                facts: [ScreenFact("Error", linkErrorReason(error))], reminder: watchTheDash
             )
         case .live(let info):
             return liveScreen(info, nowMs: nowMs)
@@ -68,74 +120,83 @@ public enum Presenter {
 
     public static func liveScreen(_ info: LiveInfo, nowMs: Int) -> ScreenText {
         let object = info.object
-        let labels = liveLabels(object)
-        let headline: String
-        var detail: String?
-        let symbol: String
-        let tone: Tone
+        var notices: [String] = []
+        if object.ai == .offline { notices.append(aiOfflineNotice) }
+        if object.ref == .lost { notices.append(refLostNotice) }
+        let facts = liveFacts(object)
+
         switch object.state {
         case .siren:
-            headline = "Siren"
-            detail = sideInstruction(object.side)
-            symbol = "light.beacon.max.fill"
-            tone = .alert
+            let extra = [patternWord(object.pattern), trendWord(object.trend)].filter { !$0.isEmpty }.joined(separator: ". ")
+            return make(
+                key: "SIREN:\(object.side.rawValue)", tone: .alert,
+                shape: object.side == .left ? .arrowLeft : .arrowRight, word: "SIREN",
+                action: sideInstruction(object.side),
+                line: extra.isEmpty ? "Emergency vehicle near." : "\(extra).",
+                notices: notices, facts: facts, isAlert: true
+            )
         case .listening:
-            headline = "Listening"
-            detail = "No siren heard"
-            symbol = "ear"
-            tone = .calm
+            return make(key: "LISTENING", tone: .calm, shape: .ring, word: "LISTENING", line: "No siren heard.", notices: notices, facts: facts)
         case .clearing:
-            headline = "Clearing"
-            detail = "Siren fading"
-            symbol = "waveform.path.badge.minus"
-            tone = .caution
+            return make(key: "CLEARING", tone: .caution, shape: .fade, word: "CLEARING", line: "Siren fading. Keep looking.", notices: notices, facts: facts)
         case .inconclusive:
-            headline = "Not sure"
-            detail = "Look around"
-            symbol = "questionmark.circle"
-            tone = .caution
+            return make(key: "INCONCLUSIVE", tone: .caution, shape: .diamond, word: "NOT SURE", line: "The sound is not clear. Look around.", notices: notices, facts: facts)
         case .noSound:
-            headline = "No sound"
-            detail = "The microphone hears nothing"
-            symbol = "mic.slash"
-            tone = .caution
+            return make(key: "NO_SOUND", tone: .fault, shape: .mute, word: "NO SOUND", line: "The mic hears nothing. No warnings now.", notices: notices, facts: facts)
         case .held:
-            headline = "Held"
-            detail = "Held by the car computer"
-            symbol = "pause.circle"
-            tone = .caution
+            return make(
+                key: "HELD", tone: .fault, shape: .hold, word: "HELD",
+                line: "The listener is not answering. Last sound \(ago(ms: object.ageMs)).",
+                notices: notices, facts: facts
+            )
         case .restarting:
-            headline = "Restarting"
-            detail = lastKnownText(info.lastKnown, nowMs: nowMs)
-            symbol = "arrow.clockwise.circle"
-            tone = .fault
+            return make(
+                key: "RESTARTING", tone: .fault, shape: .restart, word: "RESTARTING",
+                line: "The listener is coming back.", recall: lastKnownText(info.lastKnown, nowMs: nowMs),
+                notices: notices, facts: facts
+            )
         case .stateDown:
-            headline = "Warning system down"
-            detail = lastKnownText(info.lastKnown, nowMs: nowMs)
-            symbol = "exclamationmark.octagon"
-            tone = .fault
+            return make(
+                key: "STATE_DOWN", tone: .fault, shape: .down, word: "STATE SERVICE DOWN",
+                line: "No warnings on this screen now.", recall: lastKnownText(info.lastKnown, nowMs: nowMs),
+                notices: notices, facts: facts
+            )
         }
-        let spoken = [headline, detail].compactMap { $0 }.joined(separator: ". ")
-        return ScreenText(
-            headline: headline, detail: detail, symbol: symbol, tone: tone, labels: labels,
-            accessibilityLabel: spoken + "."
-        )
     }
 
-    public static func liveLabels(_ object: CarState) -> [String] {
-        var labels = ["Audio age \(duration(ms: object.ageMs))"]
-        if object.pattern != .none { labels.append("\(patternWord(object.pattern)) pattern") }
-        if object.trend != .unknown { labels.append("Trend: \(object.trend.rawValue)") }
-        labels.append(refText(object.ref))
-        labels.append(aiText(object.ai))
-        return labels
+    /// The small row at the bottom of the warning screen. The sound age is never hidden.
+    public static func liveFacts(_ object: CarState) -> [ScreenFact] {
+        [
+            ScreenFact("Sound age", duration(ms: object.ageMs)),
+            ScreenFact("AI check", object.ai.rawValue),
+            ScreenFact("Stereo ref", object.ref.rawValue),
+        ]
+    }
+
+    /// The raw facts from the car computer, for the Details sheet.
+    public static func details(_ object: CarState) -> [ScreenFact] {
+        var out = [
+            ScreenFact("State", object.state.rawValue),
+            ScreenFact("In this state", duration(ms: object.sinceMs)),
+            ScreenFact("Side", object.side.rawValue),
+            ScreenFact("Seq", String(object.seq)),
+            ScreenFact("Boot", object.bootID),
+            ScreenFact("Source", object.source.rawValue),
+        ]
+        if let qnx = object.qnx { out.append(ScreenFact("System", qnx)) }
+        if let procs = object.procs {
+            for (name, pid) in procs.sorted(by: { $0.key < $1.key }) {
+                out.append(ScreenFact("pid \(name)", String(pid)))
+            }
+        }
+        return out
     }
 
     public static func sideInstruction(_ side: PullOverSide) -> String {
-        "Pull over \(side.rawValue)"
+        "PULL OVER \(side.rawValue.uppercased())"
     }
 
-    /// nil for LIVE. REPLAY and MIXED are labelled on every screen that shows them.
+    /// nil for LIVE. The short word for small places (lock screen, log rows).
     public static func sourceLabel(_ source: StateSource?) -> String? {
         switch source {
         case .replay: "REPLAY"
@@ -144,47 +205,55 @@ public enum Presenter {
         }
     }
 
+    /// The source chips for the label row. REPLAY and MIXED are labelled on
+    /// every screen that shows them; a placeholder replay says so too.
+    public static func sourceChips(source: StateSource?, placeholder: Bool = false) -> [String] {
+        var chips: [String] = []
+        switch source {
+        case .replay: chips.append("REPLAY")
+        case .mixed: chips.append("MIXED, \(mixedSuffix)")
+        case .live, nil: break
+        }
+        if placeholder { chips.append(placeholderLabel) }
+        return chips
+    }
+
     public static func stateWord(_ state: WarningState) -> String {
         switch state {
-        case .inconclusive: "Not sure"
-        case .listening: "Listening"
-        case .siren: "Siren"
-        case .clearing: "Clearing"
-        case .noSound: "No sound"
-        case .held: "Held"
-        case .restarting: "Restarting"
-        case .stateDown: "Warning system down"
+        case .inconclusive: "NOT SURE"
+        case .listening: "LISTENING"
+        case .siren: "SIREN"
+        case .clearing: "CLEARING"
+        case .noSound: "NO SOUND"
+        case .held: "HELD"
+        case .restarting: "RESTARTING"
+        case .stateDown: "STATE SERVICE DOWN"
         }
     }
 
+    /// Empty for `none`.
     public static func patternWord(_ pattern: SirenPattern) -> String {
         switch pattern {
         case .wail: "Wail"
         case .yelp: "Yelp"
-        case .hilo: "Hi lo"
-        case .none: "None"
+        case .hilo: "Hi-lo"
+        case .none: ""
         }
     }
 
-    public static func refText(_ ref: ReferenceStatus) -> String {
-        switch ref {
-        case .ok: "Stereo ref OK"
-        case .lost: "Stereo ref lost: raw mic"
-        case .none: "No stereo ref"
-        }
-    }
-
-    public static func aiText(_ ai: AIStatus) -> String {
-        switch ai {
-        case .on: "AI check on"
-        case .off: "AI check off"
-        case .offline: "AI check offline, warnings still work"
+    /// Empty for `unknown`: a trend is shown only when it was measured.
+    public static func trendWord(_ trend: Trend) -> String {
+        switch trend {
+        case .closer: "Getting closer"
+        case .passing: "Passing"
+        case .steady: "Steady"
+        case .unknown: ""
         }
     }
 
     public static func lastKnownText(_ lastKnown: LastKnownState?, nowMs: Int) -> String {
-        guard let lastKnown else { return "No earlier state" }
-        return "Last known: \(stateWord(lastKnown.object.state).lowercased()), \(ago(ms: nowMs - lastKnown.atMs))"
+        guard let lastKnown else { return "Last state not known." }
+        return "Last state: \(stateWord(lastKnown.object.state)), \(ago(ms: nowMs - lastKnown.atMs))."
     }
 
     public static func linkErrorReason(_ error: LinkError) -> String {
@@ -198,19 +267,45 @@ public enum Presenter {
         }
     }
 
-    /// 64 ms, 1.2 s, 45 s, 3 min.
+    /// One format for every age: "590 ms", "8.4 s", "42 s", "2 min 5 s".
     public static func duration(ms: Int) -> String {
         let ms = max(0, ms)
         if ms < 1_000 { return "\(ms) ms" }
         if ms < 10_000 {
-            let tenths = ms / 100
+            let tenths = (ms + 50) / 100
             return "\(tenths / 10).\(tenths % 10) s"
         }
-        if ms < 120_000 { return "\(ms / 1_000) s" }
-        return "\(ms / 60_000) min"
+        if ms < 60_000 { return "\(ms / 1_000) s" }
+        let seconds = ms / 1_000
+        return "\(seconds / 60) min \(seconds % 60) s"
     }
 
     public static func ago(ms: Int) -> String {
         "\(duration(ms: ms)) ago"
+    }
+
+    // MARK: - Private
+
+    /// The only states a link screen may recall.
+    private static let recallOnLinkScreen: Set<WarningState> = [.siren, .clearing]
+
+    private static func make(
+        key: String, tone: Tone, shape: StateShape, word: String, action: String? = nil, line: String,
+        recall: String? = nil, notices: [String] = [], facts: [ScreenFact] = [], reminder: String? = nil,
+        isAlert: Bool = false
+    ) -> ScreenText {
+        var parts = [word]
+        if let action { parts.append(action) }
+        parts.append(line)
+        if let recall { parts.append(recall) }
+        parts.append(contentsOf: notices)
+        if let reminder { parts.append(reminder) }
+        let spoken = parts
+            .map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }
+            .joined(separator: ". ") + "."
+        return ScreenText(
+            key: key, tone: tone, shape: shape, word: word, action: action, line: line, recall: recall,
+            notices: notices, facts: facts, reminder: reminder, isAlert: isAlert, accessibilityLabel: spoken
+        )
     }
 }
