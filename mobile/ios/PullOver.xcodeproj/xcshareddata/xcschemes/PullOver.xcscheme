@@ -50,6 +50,17 @@
                ReferencedContainer = "container:PullOverCore">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B2D9A144E42EE0D5C5EFC26A"
+               BuildableName = "PullOverUITests.xctest"
+               BlueprintName = "PullOverUITests"
+               ReferencedContainer = "container:PullOver.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

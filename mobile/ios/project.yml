@@ -100,6 +100,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.pullover.LiveActivity
         PRODUCT_NAME: PullOverLiveActivity
         SKIP_INSTALL: YES
+  PullOverUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PullOverUITests
+    dependencies:
+      - target: PullOver
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.stephensookra.pullover.UITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: PullOver
 schemes:
   PullOver:
     build:
@@ -111,5 +123,6 @@ schemes:
       config: Debug
       targets:
         - package: PullOverCore/PullOverCoreTests
+        - PullOverUITests
     archive:
       config: Release
