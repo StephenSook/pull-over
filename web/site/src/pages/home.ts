@@ -88,6 +88,17 @@ export async function startHome(chrome: Chrome): Promise<void> {
   }
   seek.max = String(player.durationMs);
 
+  // A word that does not fit its segment is hidden, never cut: the segment
+  // keeps its pattern, and the slider names the state at every position.
+  function fitLabels(): void {
+    for (const seg of Array.from(track.children)) {
+      const word = seg.firstElementChild;
+      if (word instanceof HTMLElement) seg.classList.toggle('seg--tight', word.offsetWidth > seg.clientWidth);
+    }
+  }
+  new ResizeObserver(fitLabels).observe(track);
+  void document.fonts.ready.then(fitLabels);
+
   let lastNote = '';
   function draw(): void {
     const frame = player.frame;

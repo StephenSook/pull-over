@@ -816,6 +816,9 @@ html[data-loading='inner'] .sticker,
 .seg + .seg {
   border-left: 0.16rem solid var(--ink-deep);
 }
+.seg--tight span {
+  visibility: hidden;
+}
 /* A pattern for each tone, so the timeline is not read by colour alone. */
 .seg[data-tone='calm'] {
   background: #45e0a0;
