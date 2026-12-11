@@ -12,6 +12,7 @@ The warning path runs above 63. On QNX an ordinary user may take any priority up
 | `listener` | 69 | FIFO | Decides the warning from each block. Below `mic` so it never starves its own input. |
 | `pullover` | 68 | FIFO | Holds the state the screens read. Never above the decider. |
 | `mic` (network reader) | 40 | FIFO | Fills the jitter buffer for the TCP microphone feed (spike S1 fail path). Only copies bytes. |
+| `mic` (WAV loader) | 15 | FIFO | Reads a replay clip and allocates its buffer, so the thread that takes the timer pulses never waits on a file or the allocator. The clip is swapped in on the next tick. |
 | `bridge` | 35 | FIFO | HTTP state stream to the dash and phones. Never on the warning path. |
 | `floodgen` | 30 | FIFO | The fixed CPU load in the PREREG runs. |
 | `classifier` | 20 | FIFO | The AI helper. It can lower the raise threshold, never decide. |

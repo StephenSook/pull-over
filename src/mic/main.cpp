@@ -29,7 +29,9 @@
 #include <cstring>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <new>
 #include <poll.h>
+#include <semaphore.h>
 #include <string>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
@@ -123,6 +125,46 @@ struct Mic {
   int prio = 0;
 };
 Mic g;
+
+// WAV clips are loaded on their own low-priority thread (Codex round 3): reading a file and
+// allocating its buffer can wait on the disk or the allocator, and mic's dispatch thread is
+// the one that takes the 64 ms timer pulses. The dispatch thread hands a request over
+// without replying (_RESMGR_NOREPLY); the loader reads the file; the next timer tick on the
+// dispatch thread swaps the clip in (a pointer swap) and replies; the loader then frees the
+// old clip. One request at a time: another source request meanwhile gets EBUSY.
+// stage: 0 idle, 1 asked (dispatch -> loader), 2 loaded (loader -> dispatch), 3 swapped in
+// (dispatch -> loader: free the old clip).
+struct Load {
+  std::atomic<int> stage{0};
+  sem_t wake;
+  proto::MicSource req{};
+  int rcvid = -1;
+  std::vector<std::int16_t> clip;  // the new clip, then the old one to free
+  const char* err = nullptr;
+};
+Load g_load;
+
+void* load_main(void*) {
+  for (;;) {
+    if (sem_wait(&g_load.wake) == -1) continue;
+    const int stage = g_load.stage.load(std::memory_order_acquire);
+    if (stage == 3) {
+      std::vector<std::int16_t>().swap(g_load.clip);  // free the old clip here, not on the timer thread
+      g_load.stage.store(0, std::memory_order_release);
+    } else if (stage == 1) {
+      g_load.err = nullptr;
+      try {
+        g_load.err = po::wav::load(g_load.req.path, g_load.clip, po::wav::kClipMaxBytes);
+        if (!g_load.err && g_load.clip.empty()) g_load.err = "the clip has no samples";
+      } catch (const std::bad_alloc&) {
+        std::vector<std::int16_t>().swap(g_load.clip);
+        g_load.err = "out of memory";
+      }
+      g_load.stage.store(2, std::memory_order_release);
+    }
+  }
+  return nullptr;
+}
 
 resmgr_connect_funcs_t g_connect;
 resmgr_io_funcs_t g_io;
@@ -247,6 +289,52 @@ void produce(std::int64_t stamp) noexcept {
   notify_listener(b.seq);
 }
 
+// What every accepted source change does first: the mix and loop flags, and the network
+// worker told to drop its source and everything it had queued.
+void begin_source(const proto::MicSource& s) noexcept {
+  g.mix = s.mix != 0;
+  g.loop = s.loop != 0;
+  g_net.mu.lock();
+  g_net.want[0] = '\0';
+  ++g_net.gen;
+  g_net.head = g_net.size = 0;  // nothing queued from the old source reaches the new one
+  g_net.primed = false;
+  g_net.mu.unlock();
+}
+
+// On the dispatch thread, after a tick's blocks: a clip the loader has finished is swapped in
+// (or refused) and the waiting request is answered. The old clip goes back to the loader to
+// be freed.
+void apply_load() noexcept {
+  if (g_load.stage.load(std::memory_order_acquire) != 2) return;
+  proto::MicSource s = g_load.req;
+  if (g_load.err) {
+    s.rc = std::strcmp(g_load.err, "the clip has no samples") == 0 ? EINVAL : ENOENT;
+    g.log.error("source kind=%u path=%s refused rc=%d (%s)", s.kind, s.path, s.rc, g_load.err);
+  } else {
+    begin_source(s);
+    g.clip.swap(g_load.clip);
+    g.pos = 0;
+    set_kind(proto::kMicWav);
+    s.rc = 0;
+    s.first_seq = g.ring->h.next.load();
+    s.blocks = (g.clip.size() + kBlockSamples - 1) / kBlockSamples;
+    g.ring->h.replay_end.store(s.first_seq + s.blocks - 1);
+    // The clip starts on the next tick boundary (this tick's block is already out).
+    g.log.info("source kind=%u mix=%d loop=%d live=%d path=%s rc=0 first_seq=%llu blocks=%llu", s.kind, g.mix, g.loop,
+               s.live, s.path, static_cast<unsigned long long>(s.first_seq), static_cast<unsigned long long>(s.blocks));
+  }
+  struct _io_devctl_reply head{};
+  head.nbytes = sizeof s;
+  iov_t iov[2];
+  SETIOV(&iov[0], &head, sizeof head);
+  SETIOV(&iov[1], &s, sizeof s);
+  (void)MsgReplyv(g_load.rcvid, EOK, iov, 2);  // a client that has gone needs no answer
+  g_load.rcvid = -1;
+  g_load.stage.store(3, std::memory_order_release);
+  sem_post(&g_load.wake);
+}
+
 int on_tick(message_context_t*, int, unsigned, void*) {
   const std::int64_t now = po::qnx::now_ns();
   const std::uint64_t due = static_cast<std::uint64_t>((now - g.t0) / kBlockPeriodNs);
@@ -260,6 +348,7 @@ int on_tick(message_context_t*, int, unsigned, void*) {
     ++g.done;
     produce(g.t0 + static_cast<std::int64_t>(g.done) * kBlockPeriodNs);
   }
+  apply_load();
   return 0;
 }
 
@@ -437,18 +526,18 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       s.rc = check_net_source(s.kind, s.path);
     }
-    // A WAV is loaded before anything changes, so a missing, unreadable or empty file is
-    // refused and leaves the current source running.
-    std::vector<std::int16_t> clip;
+    // One source request at a time: a WAV still loading answers every other one with EBUSY.
+    if (g_load.stage.load(std::memory_order_acquire) != 0) return EBUSY;
     const char* why = s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag";
     if (s.rc == 0 && s.kind == proto::kMicWav) {
-      if (const char* err = po::wav::load(s.path, clip, po::wav::kClipMaxBytes)) {
-        why = err;
-        s.rc = ENOENT;
-      } else if (clip.empty()) {
-        why = "the clip has no samples";
-        s.rc = EINVAL;
-      }
+      // The loader thread reads the file; the reply comes from the timer tick that swaps the
+      // clip in (apply_load). A missing, unreadable or empty file is refused then, and the
+      // current source keeps running.
+      g_load.req = s;
+      g_load.rcvid = ctp->rcvid;
+      g_load.stage.store(1, std::memory_order_release);
+      sem_post(&g_load.wake);
+      return _RESMGR_NOREPLY;
     }
     if (s.rc != 0) {
       g.log.error("source kind=%u path=%s live=%d refused rc=%d (%s)", s.kind, s.path, s.live, s.rc, why);
@@ -457,26 +546,8 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
       msg->o.nbytes = sizeof s;
       return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + sizeof s);
     }
-    g.mix = s.mix != 0;
-    g.loop = s.loop != 0;
-    g_net.mu.lock();
-    g_net.want[0] = '\0';
-    ++g_net.gen;
-    g_net.head = g_net.size = 0;  // nothing queued from the old source reaches the new one
-    g_net.primed = false;
-    g_net.mu.unlock();
-    if (s.kind == proto::kMicWav) {
-      {
-        g.clip.swap(clip);
-        g.pos = 0;
-        set_kind(proto::kMicWav);
-        s.first_seq = g.ring->h.next.load();
-        s.blocks = (g.clip.size() + kBlockSamples - 1) / kBlockSamples;
-        g.ring->h.replay_end.store(s.first_seq + s.blocks - 1);
-        // Start the clip on the next tick boundary, not mid-way through a late one.
-        g.done = static_cast<std::uint64_t>((po::qnx::now_ns() - g.t0) / kBlockPeriodNs);
-      }
-    } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
+    begin_source(s);
+    if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       g_net.mu.lock();
       std::snprintf(g_net.want, sizeof g_net.want, "%.63s", s.path);
       g_net.raw = s.kind == proto::kMicGate;
@@ -554,6 +625,14 @@ int main() {
   const int self = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
   pthread_t net;
   const int te = po::qnx::start_thread(net, po::prio::pick(po::prio::kMicNet), net_main, nullptr);
+  pthread_t loader;
+  const int le = sem_init(&g_load.wake, 0, 0) == 0
+                     ? po::qnx::start_thread(loader, po::prio::pick(po::prio::kMicLoad), load_main, nullptr)
+                     : errno;
+  if (le != 0) {
+    g.log.error("WAV loader thread errno=%d", le);
+    return 1;
+  }
   // Same uid as the listener: the block pulse must not cross uids (spike S0 probe 1).
   const int dr = po::qnx::drop_privileges(proto::kWarnUid, dpp, "/dev/mic_probe", g.log, g.prio);
   g.log.info("mic pid=%d prio=%d set_fifo=%d uid=%d drop=%d net_thread=%d next_seq=%llu", getpid(), g.prio, pe,

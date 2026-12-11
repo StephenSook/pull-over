@@ -17,6 +17,7 @@ inline constexpr int kUnprivilegedMax = 63;
 
 // Supporting work, below the warning path.
 inline constexpr int kMicNet = 40;     // Mic's network reader: fills the jitter buffer only.
+inline constexpr int kMicLoad = 15;    // Mic's WAV loader: file reads and allocation, off the timer thread.
 inline constexpr int kBridge = 35;     // HTTP state stream to the dash and phones.
 inline constexpr int kFloodgen = 30;   // Fixed CPU load for the PREREG ablation.
 inline constexpr int kClassifier = 20; // The AI helper: may lower a threshold, never decides.

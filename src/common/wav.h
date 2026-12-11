@@ -1,6 +1,6 @@
 // Load a whole 16 kHz PCM16 WAV (mono, or stereo averaged to mono) into memory.
-// Used by mic (replay clips) and tunes (the stereo's songs). Loading happens before
-// playback starts; the block path never touches the file.
+// Used by mic (replay clips, on its loader thread, never on the thread that takes the timer
+// pulses) and tunes (the stereo's songs, at start). The block path never touches the file.
 #pragma once
 
 #include "core/audio.hpp"
@@ -76,6 +76,13 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
     } else if (!std::memcmp(ch, "data", 4)) {
       if (!have_fmt) {
         err = "data before fmt";
+        break;
+      }
+      // The header's size is a claim: it must fit in what is left of the file (itself at
+      // most max_bytes) before anything is allocated for it.
+      const long at = std::ftell(f);
+      if (at < 0 || static_cast<std::uint64_t>(size) > static_cast<std::uint64_t>(st.st_size) - static_cast<std::uint64_t>(at)) {
+        err = "data chunk larger than the file";
         break;
       }
       const std::size_t frames = size / (2 * channels);
