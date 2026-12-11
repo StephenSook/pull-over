@@ -2,7 +2,9 @@
 
 Deaf and hard-of-hearing drivers see when an ambulance is coming, even with the music loud or the car stereo crashed.
 
-Built on QNX 8.0. Prototype, not for real-world use: it runs on QNX in QEMU on a Mac and has never been fitted to a vehicle. It is advisory, not a safety system: it adds a visual and haptic warning and never replaces the driver's own attention to the road.
+Prototype, not for real-world use. It has never been fitted to a vehicle. It is advisory, not a safety system: it adds a visual and haptic warning and never replaces the driver's own attention to the road.
+
+What runs today, each with a log in `evidence/target/`: the warning path (`mic`, `listener`, `pullover`), the AI check (`classifier`), the stereo (`tunes`) and the state stream for the dash and phones (`bridge`) run as separate processes on QNX 8.0, in a QNX guest under QEMU on a Mac. The processes are started by test scripts; starting them from our own boot image is not done yet. Sound reaches the guest as recorded clips played inside it, labelled REPLAY or MIXED, because QNX's own sound stack had no driver for the virtual sound card (`docs/spikes/S1.md`). `docs/QNX-MAP.md` lists each QNX feature with its status and log.
 
 Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run.
 
