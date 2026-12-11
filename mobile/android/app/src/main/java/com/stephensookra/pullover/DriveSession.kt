@@ -107,7 +107,6 @@ class DriveSession(private val context: Context) {
         streamJob = scope.launch {
             val retry = RetryWait()
             while (isActive) {
-                var gaveState = false
                 try {
                     val tracker = checkNotNull(link)
                     connection.follow(tracker) { signal ->
@@ -116,13 +115,14 @@ class DriveSession(private val context: Context) {
                             // Observe expiry before processing an event that arrived after the deadline.
                             if (tracker.remainingMs(now) == 0L) publish(tracker.expire(now), now)
                             val next = tracker.signal(signal, now)
-                            if (signal is StreamSignal.State && next.link == Link.STATE) gaveState = true
+                            retry.seen(signal, next.link, now)
                             publish(next, now, signal is StreamSignal.State)
                             armWatchdog()
                         }
                     }
                 } catch (_: IOException) {
-                    // A reconnect does not reset the silence timer or the sequence check.
+                    // A failed connection or a failed read ends the stream like any other end: the
+                    // wait below grows. A reconnect does not reset the silence timer or the sequence check.
                 }
                 // The stream is closed. A heartbeat alone no longer confirms the last state, and
                 // only a valid frame on the next stream may clear LINK ERROR.
@@ -133,7 +133,7 @@ class DriveSession(private val context: Context) {
                     armWatchdog()
                 }
                 // Wait before connecting again, longer after repeated failures.
-                delay(retry.after(good = gaveState && !failed))
+                delay(retry.ended(failed))
             }
         }
     }

@@ -124,14 +124,31 @@ enum class Link { CONNECTING, STATE, LOST, ERROR }
 
 /**
  * How long the client waits before it connects again: 250 ms, doubling to 2,000 ms after
- * repeated failures. A stream that gave a valid state and did not end in LINK ERROR starts the
- * wait over. The dash uses the same numbers.
+ * repeated failures. The dash uses the same numbers. The wait starts over only after a stream
+ * that kept a state current for 5 s (state frames or heartbeats) and did not end in LINK ERROR.
+ * A failed connection, a read that timed out and a stream that gave one frame all count as failures.
  */
 class RetryWait {
     private var nextMs = MIN_MS
+    private var firstStateMs: Long? = null
+    private var lastGoodMs: Long? = null
 
-    /** The wait after a stream ended. [good]: it gave a valid state and no link error. */
-    fun after(good: Boolean): Long {
+    /** One signal of the current stream, with the link it left behind. */
+    fun seen(signal: StreamSignal, link: Link, nowMs: Long) {
+        if (link != Link.STATE) return
+        if (firstStateMs == null && signal is StreamSignal.State) firstStateMs = nowMs
+        if (firstStateMs != null) lastGoodMs = nowMs
+    }
+
+    /** The stream ended. [failed]: it ended in LINK ERROR. Returns the wait before the next one. */
+    fun ended(failed: Boolean): Long {
+        val first = firstStateMs
+        val last = lastGoodMs
+        // One valid frame is not health: a stream that gives a frame and then dies would
+        // reconnect at the shortest wait for ever.
+        val good = !failed && first != null && last != null && last - first >= HEALTHY_MS
+        firstStateMs = null
+        lastGoodMs = null
         if (good) nextMs = MIN_MS
         val wait = nextMs
         nextMs = minOf(nextMs * 2, MAX_MS)
@@ -141,6 +158,9 @@ class RetryWait {
     companion object {
         const val MIN_MS = 250L
         const val MAX_MS = 2_000L
+
+        /** A stream must keep a state current this long before its end counts as a fresh start. */
+        const val HEALTHY_MS = 5_000L
     }
 }
 

@@ -225,11 +225,41 @@ class ProtocolTest {
 
     @Test fun waitsLongerBeforeEachReconnectAfterRepeatedFailuresUpToTwoSeconds() {
         val retry = RetryWait()
-        assertEquals(listOf(250L, 500L, 1_000L, 2_000L, 2_000L), List(5) { retry.after(good = false) })
-        // A stream that gave a state and no link error starts the wait over, every time.
-        assertEquals(listOf(250L, 250L), List(2) { retry.after(good = true) })
-        assertEquals(listOf(500L, 1_000L), List(2) { retry.after(good = false) })
-        assertEquals(250L, retry.after(good = true))
+        // No stream at all, or a stream that gave nothing: 250 ms, doubling to 2,000 ms.
+        assertEquals(listOf(250L, 500L, 1_000L, 2_000L, 2_000L), List(5) { retry.ended(failed = false) })
+        // A stream that kept a state current for 5 s starts the wait over.
+        fun stream(start: Long, lastGoodAfterMs: Long, failed: Boolean = false): Long {
+            retry.seen(StreamSignal.Opened, Link.CONNECTING, start)
+            retry.seen(StreamSignal.State(siren), Link.STATE, start + 10)
+            retry.seen(StreamSignal.Heartbeat, Link.STATE, start + 10 + lastGoodAfterMs)
+            return retry.ended(failed)
+        }
+        assertEquals(250L, stream(10_000, 5_000))
+        assertEquals(250L, stream(20_000, 60_000))
+        // Just under 5 s is not healthy, and neither is a healthy stream that ended in LINK ERROR.
+        assertEquals(500L, stream(90_000, 4_999))
+        assertEquals(1_000L, stream(100_000, 9_000, failed = true))
+        assertEquals(250L, stream(120_000, 5_000))
+    }
+
+    @Test fun oneFrameThenAReadTimeoutDoesNotLoopAtTheShortestWait() {
+        val retry = RetryWait()
+        val waits = List(6) { round ->
+            val start = round * 10_000L
+            retry.seen(StreamSignal.Opened, Link.CONNECTING, start)
+            // One valid frame, then nothing until the read times out 3 s later.
+            retry.seen(StreamSignal.State(siren), Link.STATE, start + 20)
+            retry.ended(failed = false)
+        }
+        assertEquals(listOf(250L, 500L, 1_000L, 2_000L, 2_000L, 2_000L), waits)
+        // Heartbeats that can not confirm a state (LINK ERROR holds, or no state yet) do not count as health.
+        retry.seen(StreamSignal.Opened, Link.ERROR, 100_000)
+        retry.seen(StreamSignal.Heartbeat, Link.ERROR, 100_100)
+        retry.seen(StreamSignal.Heartbeat, Link.ERROR, 109_000)
+        assertEquals(2_000L, retry.ended(failed = false))
+        retry.seen(StreamSignal.Opened, Link.CONNECTING, 120_000)
+        retry.seen(StreamSignal.Heartbeat, Link.CONNECTING, 129_000)
+        assertEquals(2_000L, retry.ended(failed = false))
     }
 
     @Test fun replayForcesReplaySourceAndParsesTime() {
