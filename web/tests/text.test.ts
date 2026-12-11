@@ -134,10 +134,9 @@ describe('what the site says about phones matches the phone record', () => {
     for (const page of pages) expect(page).not.toMatch(/not yet tested with the QNX car/i);
   });
 
-  it('/how/ names the Android bench test as it was (one clip, twice, over USB), says the iPhone is not yet tested, and links the record', () => {
+  it('/how/ names the Android bench test as it was (one clip, twice, over USB), and links the record', () => {
     expect(how).toContain('a Pixel 10 read the QNX stream over USB');
     expect(how).toContain('the same recorded clip played twice');
-    expect(how).toContain('iPhone not yet tested with QNX');
     expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/README\.md/);
   });
 
@@ -148,9 +147,26 @@ describe('what the site says about phones matches the phone record', () => {
     }
   });
 
-  it('every page that names the Pixel test also says the iPhone was not tested with QNX', () => {
-    for (const page of pages.filter((p) => p.includes('Pixel 10'))) {
-      expect(page).toContain('iPhone not yet tested with QNX');
+  // evidence/android/pixel-release: the published APK on a locked Pixel 10, woken by the
+  // app's full-screen alert while the QNX stream carried SIREN from a recorded siren (REPLAY).
+  it('every page names the locked-phone alert as a recorded siren, and links the Pixel release record', () => {
+    for (const page of pages) {
+      expect(page).toContain('a locked Pixel 10 woke and showed the full-screen siren alert');
+      expect(page).toContain('when QNX raised SIREN on a recorded siren');
+      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/pixel-release\/README\.md/);
+    }
+  });
+
+  // evidence/ios/live-bridge: the iPhone app read the QNX bridge in the iOS Simulator only.
+  // "iPhone not yet tested with QNX" stopped being true with that record; no physical iPhone
+  // has met the bridge, and no SIREN reached the iPhone app from it.
+  it('every page that names the Pixel test says the iPhone met QNX only in the Simulator, and links that record', () => {
+    const withPixel = pages.filter((p) => p.includes('Pixel 10'));
+    expect(withPixel.length).toBe(3);
+    for (const page of withPixel) {
+      expect(page).toContain('The iPhone app has read the QNX stream only in the iOS Simulator, not on a physical iPhone yet.');
+      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/live-bridge\/README\.md/);
+      expect(page).not.toContain('iPhone not yet tested with QNX');
     }
   });
 });

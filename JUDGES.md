@@ -2,13 +2,13 @@
 
 Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype.
 
-Prototype, not for real-world use. You need only Python 3 and a copy of this repo.
+Prototype, not for real-world use. You need only Python 3.12 (the version CI uses) and a copy of this repo.
 
 ## 0:00 to 1:00 | Watch
 
 [FILM]
 
-Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The siren clip is a recording with one of our songs already mixed in (REPLAY). Before the clip, the bench mixed the stereo's song into the microphone in software (MIXED). The browser replay plays back saved state. [Bench take notes](evidence/film/README.md)
+Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The siren clip is a recording with one of our generated songs already mixed in (REPLAY). Before the clip, the bench mixed the stereo's song into the microphone in software (MIXED). The browser replay plays back saved state. [Bench take notes](evidence/film/README.md)
 
 ## 1:00 to 2:00 | Recount
 
@@ -38,5 +38,10 @@ C1 is the siren alone. C2 is a song with a siren effect. C3 adds a recorded sire
 2. `main` receives pulses on a fixed-priority channel. `publish` sends the warning state to `/dev/pullover`. [listener](src/listener/main.cpp)
 3. `io_devctl` stores and serves state. The bridge reads it with `read_view` and sends it to the dash and phones with `sse_send`. [pullover](src/pullover/main.cpp) · [bridge](src/bridge/main.cpp)
 4. The boot image starts the System Launch and Monitor (SLM) instance for these processes. In the restart log, the state shows `RESTARTING`, then `LISTENING` with a new listener process. [Boot and SLM](docs/ARCHITECTURE.md#boot-and-restart) · [Restart log](evidence/target/c3-green.log)
+5. QNX depth, each run with a red run beside it: the stereo's media disk driver killed while the warning path kept going, the listener restarted from the boot image with the system disk gone, a security policy that refuses the stereo's type a connection to the listener (pushed after boot by the test; not in force at boot), and our own state changes in the kernel trace, in order. [QNX depth record](evidence/po-q2/README.md) · [QNX map](docs/QNX-MAP.md)
 
 The mixed siren met the hit rule in 3 of 5 normal runs. FLAT had no more late or dropped blocks than normal. The stereo-kill test stopped the stereo process only. These are bench results from recorded sound in a virtual machine. Pull Over has never been fitted to a vehicle. [Counted runs and limits](evidence/prereg/README.md)
+
+Since then the detector changed. Scored once offline on the host (not on QNX) on a fresh held-out set, it warned within 8 blocks on 414 of 800 siren-under-song items, against 216 for the earlier detector, with one more false alarm on 148 song-only items (AI check off). It has not had counted QNX runs yet. [Held-out results](evidence/ml/fresh-2026-12-11/README.md)
+
+On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. The iPhone app has read the QNX stream only in the iOS Simulator. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/live-bridge/README.md)

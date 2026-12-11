@@ -1,7 +1,7 @@
 {
   "note": "One sentence per row of docs/QNX-MAP.md at map.commit (main). To change a row, edit its entry here: status (WIRED, PLANNED or CUT), sentence, and evidence (a WIRED row needs at least one commit and one log; any other status needs none). Each commit and log is one the map gives for that row: the commit where the code came in, or the code a log's own header names. A test fails if the counts per status differ from the map in the repository, or if a log is not in the repository. Log links are pinned to map.commit, which must hold every log listed here. QNX behaviour findings (what a priority test or a load test showed) stay off the site.",
   "map": {
-    "commit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
+    "commit": "de5d2f51a12a257d89b551f09db44200ca234b6f",
     "path": "docs/QNX-MAP.md"
   },
   "pieces": [
@@ -92,12 +92,16 @@
     {
       "id": "duck-flag",
       "name": "Duck flag in shared memory",
-      "sentence": "While the warning is up, the listener sets a shared flag and the stereo turns its own level down. No run has checked that the drop can be heard.",
+      "sentence": "While the warning is up, the listener sets a shared flag and the stereo turns its own level down. In the duck check, the median level of the blocks the stereo played fell from -15.0 to -29.0 dBFS during the warning and came back to -15.1 dBFS.",
       "status": "WIRED",
       "evidence": [
         {
           "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
           "log": "evidence/target/c4-green.log"
+        },
+        {
+          "commit": "3c78a0e5f3731c398db47f4f8a20043504daaf02",
+          "log": "evidence/po-q2/po_q2_duck.log"
         }
       ]
     },
@@ -128,7 +132,7 @@
     {
       "id": "separate-programs",
       "name": "Separate programs",
-      "sentence": "The warning came back after the test killed the stereo, and nothing restarted the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not.",
+      "sentence": "The warning came back after the test killed the stereo, and in that run nothing restarted the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not.",
       "status": "WIRED",
       "evidence": [
         {
@@ -144,7 +148,7 @@
     {
       "id": "boot-image",
       "name": "Our boot image",
-      "sentence": "At power-on our own boot image starts our programs by itself: the warning path, the AI check, the stereo, the dash stream and the gate.",
+      "sentence": "At power-on our own boot image starts our programs by itself: the warning path, the AI check, the stereo, the dash stream and the gate. On the newer image the warning path's programs and libraries are in the boot image: with the system disk's driver killed, SLM started a new listener and a recorded siren still raised SIREN.",
       "status": "WIRED",
       "evidence": [
         {
@@ -154,18 +158,26 @@
         {
           "commit": "7c7082948c1995b60989437e24f558b9803b1108",
           "log": "evidence/boot/cold-boot-stack.log"
+        },
+        {
+          "commit": "f3b9067d9f61c8264946cbd1bc90bc356890a0d5",
+          "log": "evidence/po-q2/po_q2_noroot.log"
         }
       ]
     },
     {
       "id": "slm-restart",
       "name": "SLM restart",
-      "sentence": "When the test killed the listener, SLM started it again with a new process ID, and the state read RESTARTING while it came back.",
+      "sentence": "When the test killed the listener, SLM started it again with a new process ID, and the state read RESTARTING while it came back. In another test SLM restarted a killed stereo, and the warning path kept running while it did.",
       "status": "WIRED",
       "evidence": [
         {
           "commit": "3556f8a6d9c4d1adbe4089cd1eca250c635cedb4",
           "log": "evidence/target/c3-green.log"
+        },
+        {
+          "commit": "ae8627cf1a69a6eb37c58c68fd7a7c3e5b36bc86",
+          "log": "evidence/po-q2/po_q2_tunes_repair.log"
         }
       ]
     },
@@ -236,23 +248,38 @@
     {
       "id": "media-disk",
       "name": "Media on its own disk",
-      "sentence": "The stereo's media is meant to sit on its own virtual disk with its own driver. It is not built yet.",
-      "status": "PLANNED",
-      "evidence": []
+      "sentence": "The stereo's songs sit on their own virtual disk with its own driver. When the test killed that driver, the music stopped and a recorded siren still raised the warning. Then SLM brought the driver and the music back.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "229076b4ab44a909853f142b489d06440015fb3c",
+          "log": "evidence/po-q2/po_q2_media-boot.log"
+        }
+      ]
     },
     {
       "id": "secpol",
       "name": "Security policy",
-      "sentence": "A QNX security policy on our image, shown with one allowed and one denied action. It is not built yet.",
-      "status": "PLANNED",
-      "evidence": []
+      "sentence": "A QNX security policy on our image, pushed after boot by a test: the AI check's type may connect to the listener, the stereo's type is refused, and the kernel logs the refusal. It is not in force at boot.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "8db8ea2e7d5a7a45152f45f970766a05becab4e9",
+          "log": "evidence/po-q2/po_q2_secpol.log"
+        }
+      ]
     },
     {
       "id": "tracelogger",
       "name": "Trace of our own events",
-      "sentence": "A tracelogger capture of our own events, in order. It is not built yet.",
-      "status": "PLANNED",
-      "evidence": []
+      "sentence": "Our programs write their own state changes into the QNX kernel trace. A tracelogger capture showed one warning in order: listener SIREN, pullover SIREN, stereo duck on, stereo duck off.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "8b59497149c47cbf48985884474bf0e9d7e3b6c5",
+          "log": "evidence/po-q2/po_q2_trace.log"
+        }
+      ]
     },
     {
       "id": "io-snd",

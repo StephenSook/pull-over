@@ -50,6 +50,8 @@ const WIRE_PATH: Record<string, { d: string; arrow: boolean }> = {
   'bridge>pullover': { d: 'M790 390H770', arrow: true },
   'bridge>dash': { d: 'M940 372H964V248H982', arrow: true },
   'bridge>android': { d: 'M940 408H982', arrow: true },
+  // Down the gap between the bridge and the Android box, into the iPhone box.
+  'bridge>iphone': { d: 'M940 432H964V534H982', arrow: true },
   'mic>shm': { d: 'M372 446V468H452V490', arrow: false },
   'listener>shm': { d: 'M509 446V490', arrow: false },
   // Down the gap between the listener and pullover.

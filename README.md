@@ -4,13 +4,13 @@ A prototype siren warning for Deaf and hard-of-hearing drivers: light on a dash 
 
 Prototype, not for real-world use. It has never been fitted to a vehicle. It is advisory, not a safety system: it adds a visual and haptic warning on top of the driver's own attention to the road.
 
-What runs today, each with a log in `evidence/target/`: the warning path (`mic`, `listener`, `pullover`), the AI check (`classifier`), the stereo stand-in (`tunes`) and the state stream for the dash and phones (`bridge`) run as separate processes on QNX 8.0. With the Rust audio gate (`pogate`) that makes seven, and all seven start by themselves from our own boot image, under their own SLM instance. In the cold-boot test (`evidence/target/doctor-green.log`), the `tests/target/doctor.sh` harness listed all seven with their priorities and sampled the gate's abilities, and `pullctl doctor` checked the warning path and the bridge and reported the optional stereo and AI check as running. The image is the QNX quickstart image plus our files, built by `tools/build_ifs_po.py`. In one cold-boot run, the test killed the stereo and a recorded siren still raised the warning (`evidence/target/wow-green.log`, with the dash stream as received in `evidence/target/wow-final-stream.jsonl`). Sound reaches the guest as recorded clips played inside it, or over io-sock through the gate, labelled REPLAY or MIXED. We have not installed QNX's sound packages (they need a myQNX login, `docs/spikes/S1.md`), so QNX's own sound stack is not used. `docs/QNX-MAP.md` lists each QNX feature with its status and log.
+What runs today, each with a log in `evidence/target/`: the warning path (`mic`, `listener`, `pullover`), the AI check (`classifier`), the stereo stand-in (`tunes`) and the state stream for the dash and phones (`bridge`) run as separate processes on QNX 8.0. With the Rust audio gate (`pogate`) that makes seven, and all seven start by themselves from our own boot image, under their own SLM instance. In the cold-boot test (`evidence/target/doctor-green.log`), the `tests/target/doctor.sh` harness listed all seven with their priorities and sampled the gate's abilities, and `pullctl doctor` checked the warning path and the bridge and reported the optional stereo and AI check as running. The image is the QNX quickstart image plus our files, built by `tools/build_ifs_po.py`. In one cold-boot run, the test killed the stereo and a recorded siren still raised the warning (`evidence/target/wow-green.log`, with the dash stream as received in `evidence/target/wow-final-stream.jsonl`). Sound reaches the guest as recorded clips played inside it, or over io-sock through the gate, labelled REPLAY or MIXED. We have not installed QNX's sound packages (they need a myQNX login, `docs/spikes/S1.md`), so QNX's own sound stack is not used. `docs/QNX-MAP.md` lists each QNX feature with its status and log: 20 are WIRED and 1 (the QNX sound stack) is CUT.
 
-Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run.
+Built for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run, and `JUDGES.md` for a three-minute route through the evidence.
 
 ## What the counted runs showed
 
-25 counted runs (5 conditions, 5 runs each) followed the rules in `docs/PREREG.md`, which was committed before any of them. All sound was recorded. Platform: QNX 8.0 in QEMU under TCG on a Mac. Details, failures included, are in `evidence/prereg/README.md`.
+25 counted runs (5 conditions, 5 runs each) followed the rules in `docs/PREREG.md`, which was committed before any of them. All sound was recorded. Platform: QNX 8.0 in QEMU under TCG on a Mac. Details, failures included, are in `evidence/prereg/README.md`. Recount them from the committed logs with `python3 -B -I tools/verify_evidence.py` (Python 3.12).
 
 - **Fault survival.** In the reference-cut case, the test killed the stereo's process (`tunes`, with `-9`) during the replay's lead-in, before the labelled siren onset. The stream showed `ref=LOST` and the warning still came in 5 of 5 normal runs, and in 15 of 15 runs across the three conditions with the stereo gate on. With the stereo killed and left down (condition stereo-kill), the recorded siren raised the warning in 5 of 5 runs.
 - **A real siren under the song is the weak case.** With the song mixed in, a recorded siren met the hit rule (a warning within 8 blocks of the labelled onset) in 3 of 5 normal runs, 3 of 5 flag-only, 2 of 5 FLAT, and 1 of 5 with the stereo gate off. In the normal, flag-only and FLAT misses the warning came after the 8-block window. With the gate off, three runs raised nothing.
@@ -18,7 +18,17 @@ Work in progress for the QNX Global Hackathon (December 2026). See `docs/PREREG.
 - **Scheduling: a null.** FLAT (the PREREG harness processes at priority 10, with no fixed-priority flag) had no more late or dropped blocks than normal. By the rule we wrote before the runs, we publish the null and lead with fault survival, not scheduling.
 - **The AI helper.** With the AI helper stopped, the mixed-siren clip did not raise a warning in the one filmed run (`evidence/film/po-t4b-20261211T095114Z`); with the AI helper on it did, in both PO-T1 takes (`evidence/film/README.md`). In the other PO-T4 take, SLM restarted the killed AI helper, and the clip did not raise a warning then either (`evidence/film/po-t4-20261211T095012Z`). With the AI helper stopped, the siren alone still raised the warning (`evidence/target/classifier-green.log`).
 
-The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
+These 25 runs used the detector as it was then. The detector has changed since (next section), and the changed detector has not had counted QNX runs in this repo yet.
+
+## The detector under music, scored once on the host
+
+After the counted runs, the detector changed (`docs/lanes/po-ml.md`): the stereo filter slows or stops its adaptation while the mic holds a siren candidate that the song does not explain, a delay finder lines up a song that reaches the mic later than the filter expects once its estimate is stable, and a warning is raised on 6 cabin siren blocks among the last 8. It was then scored once on a fresh held-out set, pinned by hash before any look (`docs/PREREG-ML-FRESH.md`). This ran offline on the host (a Mac), on mixes of recorded audio. It is not a QNX run. A block is one 64 ms block of the input. Full tables: `evidence/ml/fresh-2026-12-11/README.md`.
+
+- **Siren under a song** (800 items, stereo gate on): a warning within 8 blocks of onset in 414 of 800 with the new detector, against 216 of 800 with the earlier one (AI check off). With the AI check on: 426 against 252.
+- **Songs alone** (148 items of 10 s): 1 item with a false alarm for the new detector, against 0 for the earlier one (AI check off). With the AI check on: 4 against 3.
+- By the rule written before the run, the higher hit count does not allow a claim of improvement under music, because the songs-alone false alarms rose by one in each setting. What we can say is the two lines above.
+- The AI check adds little on top of the new detector here: 426 against 414 hits.
+- The weak point is a song that reaches the mic late, as it does through the air. In the test's fixed stand-in for that path (the song 300 ms late through a speaker stand-in), the song is not taken out before the delay is found, and the new detector raised more early false alarms than the earlier one: 32 against 12, in 160 items (AI check off).
 
 ## Where QNX lives
 
@@ -33,15 +43,33 @@ Each line names the code and a log of it running on the QNX 8.0 guest. `docs/QNX
 - **State stream over io-sock:** `src/bridge/main.cpp` `main()`, `refresh()` and `handle()`. Log: `evidence/target/c5-green.log`.
 - **The stereo-kill run:** `tests/target/wow.py`. Log: `evidence/target/wow-green.log`, with the dash stream in `evidence/target/wow-final-stream.jsonl`.
 
+The QNX depth runs below ran in a second guest (2 vCPUs, 2 GB, and a media disk on an AHCI controller). Each has a red run beside its green run, listed in `evidence/po-q2/README.md`, and the green runs passed again after merging main (`evidence/po-q2-merge/`). They report counts, states and levels of our own software only.
+
+- **The stereo's media on its own disk and driver:** `tools/qemu/run-po.sh` (the media disk on AHCI; the system disk stays on IDE), `tools/build_media_po.py`, `config/slm/pullover.xml` `po-media` (`devb-ahci`), and `src/tunes/main.cpp` `fill_stream()`, which reads each block of a song from the disk as it plays. When the test killed `devb-ahci` with `-9`, the stereo went silent (48 of 48 blocks), the warning path kept its processes and kept counting blocks, and a recorded siren still raised SIREN. SLM then started a new driver and the music came back. Log: `evidence/po-q2/po_q2_media-boot.log` (red: a stereo that loads its songs whole kept playing).
+- **The alert stack's programs and libraries are in the boot image:** `tools/build_ifs_po.py`, `config/ifs/po-sdp-files.txt` (libc++ in `/proc/boot/po-lib`), `config/ifs/slm-po.xml` (our SLM instance waits only for slogger2, with a library path inside the boot image). With the system disk's driver killed, SLM started a new listener, and a siren clip held in RAM raised SIREN while `/system` still did not answer. In that run the AI check did not show as connected to the new listener (`ai=OFFLINE`). Log: `evidence/po-q2/po_q2_noroot.log` (red: the earlier image could not load libc++ for a new listener).
+- **A security policy, pushed at run time:** `config/secpol/pullover.policy`, compiled into the boot image as `/proc/boot/secpol.bin`. The test pushes it after boot and starts the listener, mic, AI check and stereo in their own types. A process in the AI check's type may connect to the listener; a process in the stereo's type is refused (EPERM), as the same user, and the kernel logs the DENY. Limit: the policy is not in force at boot. Pushed at boot, it stopped the quickstart system's own components that have no type, and the guest did not finish booting. Log: `evidence/po-q2/po_q2_secpol.log`.
+- **Our own events in the kernel trace:** `src/qnx/trace.cpp` `trace_event()`, called by the listener, pullover and the stereo when their state changes. A `tracelogger` capture held the one warning in order: listener SIREN, pullover SIREN, stereo duck on, stereo duck off. The test prints order and counts only. Log: `evidence/po-q2/po_q2_trace.log`.
+- **SLM restarts a killed stereo:** `config/slm/pullover.xml` `po-tunes`. After `kill -9` of `tunes`, a recorded siren raised SIREN while no stereo ran, then SLM started a new stereo, and the warning path kept its processes. Log: `evidence/po-q2/po_q2_tunes_repair.log`.
+- **The duck, measured at the stereo's output:** `tests/target/po_refmon.cpp` reads every block the stereo plays. With a steady test tone it captured 260 blocks; their median levels were -15.0 dBFS before the warning, -29.0 dBFS in the 41 blocks with the duck flag up, and -15.1 dBFS after. That is our own output level; no speaker was in the test. Log: `evidence/po-q2/po_q2_duck.log`.
+
+## Phones
+
+The phone apps are in `mobile/ios/` and `mobile/android/`, each with its own README. The car computer decides every warning; a phone only shows it. Advisory only. Do not handle your phone while you drive.
+
+- **Android.** The release-signed APK is the asset of GitHub Release `android-v0.1`: `pullover-0.1-release.apk`, SHA-256 `dce1c7be020c6cbde482f17c7dae7bdebf8aa97b266d28f5942d4bb0e9475f4a` (`evidence/android/release-signed/`). That APK, downloaded from the release, ran on a Pixel 10 reading the QNX bridge over USB. With the phone locked during a drive, it woke and showed the full-screen siren alert, with an alarm vibration, each time QNX raised SIREN on a recorded siren played into the guest (labelled REPLAY). Record: `evidence/android/pixel-release/README.md`. Not done: a camera scan of the dash QR code.
+- **iPhone.** The iPhone app read the QNX bridge in the iOS Simulator (iPhone 17 Pro, iOS 27.2): 45 state frames and 77 heartbeats. The guest was in NO SOUND for 42 of the 45 frames and never in SIREN, so no SIREN reached the app from the bridge. A physical iPhone has not read the bridge yet. Record: `evidence/ios/live-bridge/README.md`. Build 4 of the app passed its binary checks and was uploaded to App Store Connect (`evidence/ios/app-store-build-4/`). The project site has no App Store link yet.
+
+The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
+
 ## Build and run
 
 - **QNX version:** QNX 8.0. We build with QNX SDP 8.0 (free with a QNX Everywhere licence). In the guest, `uname -a` reports QNX 8.0.0, `x86pc x86_64`.
-- **Target:** QEMU, x86_64. The QNX 8.0 x86_64 QEMU quickstart image from the SDP, with our own boot image (`ifs-po.bin`), booted by `qemu-system-x86_64` under TCG with 4 vCPUs and 4 GB on a Mac. It has not been run on hardware.
+- **Target:** QEMU, x86_64. The QNX 8.0 x86_64 QEMU quickstart image from the SDP, with our own boot image (`ifs-po.bin`), booted by `qemu-system-x86_64` under TCG with 4 vCPUs and 4 GB on a Mac (the QNX depth runs used 2 vCPUs and 2 GB; `run-po.sh` reads `PO_SMP` and `PO_MEM`). It has not been run on hardware.
 - **Toolchain:**
   - C++ processes and on-target tests: `q++ -Vgcc_ntox86_64_cxx -std=c++20 -D_QNX_SOURCE` (GCC 12.2, from the SDP), driven by `Makefile.qnx`.
-  - Boot image: `mkifs` and `dumpifs` from the SDP, driven by `tools/build_ifs_po.py`. It starts from the quickstart's own buildfile and adds our files (`config/ifs/po-files.txt`) and our SLM instance (`config/ifs/slm-po.xml`, `config/slm/pullover.xml`).
+  - Boot image: `mkifs` and `dumpifs` from the SDP, driven by `tools/build_ifs_po.py`. It starts from the quickstart's own buildfile and adds our files (`config/ifs/po-files.txt`, `config/ifs/po-sdp-files.txt`), our SLM instance (`config/ifs/slm-po.xml`, `config/slm/pullover.xml`) and our security policy (compiled with the SDP's `secpolcompile`).
   - Rust gate (`gate/`): Rust `nightly-2026-12-11`, target `x86_64-pc-qnx`, built with `-Zbuild-std` and linked with `qcc`, driven by `tools/build_gate_qnx.sh` (it pins the toolchain by its rustc commit).
-  - Host: Python 3 for the guest driver and the tests, CMake, Ninja and a C++20 compiler for the host tests, and Node 22.13 or later for `web/`.
+  - Host: Python 3.12 (the version CI uses) for the guest driver, the evidence check and the host tests; CMake, Ninja and a C++20 compiler for the host tests; and Node 22.13 or later for `web/`.
 
 QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev` (the version `docs/spikes/R2.md` records for the build box). Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
 
@@ -51,6 +79,7 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
    cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release
    cmake --build build-host
    ctest --test-dir build-host --output-on-failure
+   python3 -m pytest -q tests/host
    ```
 
 2. Build for QNX, in a Linux x86_64 shell with the SDP and this checkout:
@@ -68,9 +97,15 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
    python3 -I tools/build_ifs_po.py --out <guest folder>/ifs-po.bin
    ```
 
-4. Boot. Prepare a copy-on-write overlay backed by the QNX quickstart disk, and put it in the guest folder as `overlay.qcow2`, beside `ifs-po.bin`. Copy `tools/qemu/run-po.sh` there as `run.sh` and run it. The serial console is `serial.sock` in that folder, and the launcher forwards Mac loopback port 8090 (`127.0.0.1:8090`) to guest port 8080, where the state stream listens.
+4. Build the stereo's media disk. Without it the stereo is silent, because it plays only from `/media`. The script makes a QNX6 file system in the `qnx-dev` container. It needs the generated songs, which are not in this repo (`ml/README.md`, row 1b); it reads them from `~/dev/pull-over/ml/data/clean/own-music/`.
 
-5. Run the checks on the guest. Put `QNX_GUEST_SOCK` (the path of `serial.sock`) and the guest login in `.private/guest.env` (gitignored), then:
+   ```sh
+   python3 -I tools/build_media_po.py --out <guest folder>/media.img
+   ```
+
+5. Boot. Prepare a copy-on-write overlay backed by the QNX quickstart disk, and put it in the guest folder as `overlay.qcow2`, beside `ifs-po.bin` and `media.img`. Copy `tools/qemu/run-po.sh` there as `run.sh` and run it. It attaches `media.img` on an AHCI controller when the file is there. The serial console is `serial.sock` in that folder, and the launcher forwards Mac loopback port 8090 (`127.0.0.1:8090`) to guest port 8080, where the state stream listens.
+
+6. Run the checks on the guest. Put `QNX_GUEST_SOCK` (the path of `serial.sock`) and the guest login in `.private/guest.env` (gitignored), then:
 
    ```sh
    python3 -I tests/target/run.py push
@@ -78,8 +113,6 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
    python3 -I tests/target/run.py host-py wow
    ```
 
-   `doctor` runs the harness that lists the stack and runs `pullctl doctor` after a cold boot. `wow` is the stereo-kill run. Each writes its log to `evidence/target/`. The sound clips are built by the steps in `ml/README.md`.
-
-The phone apps are in `mobile/ios/` and `mobile/android/`, each with its own README.
+   `doctor` runs the harness that lists the stack and runs `pullctl doctor` after a cold boot. `wow` is the stereo-kill run. Each writes its log to `evidence/target/`. The QNX depth tests run the same way, for example `python3 -I tests/target/run.py run po_q2_media --dir po-q2-rerun --tag boot --args boot` (each test's header says its arguments). Use a new `--dir`: the runner overwrites a log of the same name. The sound clips are built by the steps in `ml/README.md`.
 
 Licence: Apache-2.0. QNX is a trademark of BlackBerry Limited.

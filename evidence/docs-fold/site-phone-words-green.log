@@ -1,0 +1,35 @@
+# web/tests/text.test.ts (the new phone wording tests) after the page edit, on top of c3cc738
+# command: npx vitest run tests/text.test.ts -t 'phones' --reporter=verbose
+
+ RUN  v5.1.2 ~/dev/wt/po-docs-fold/web
+
+ ↓ tests/text.test.ts > text rules > walks the real tree
+ ↓ tests/text.test.ts > text rules > finds a banned character when one is there
+ ↓ tests/text.test.ts > text rules > has no em dashes, en dashes or curly quotes
+ ↓ tests/text.test.ts > honesty lines > the site footer carries both lines
+ ↓ tests/text.test.ts > honesty lines > every site page includes the footer
+ ↓ tests/text.test.ts > honesty lines > the dash carries both lines in full, on screen
+ ↓ tests/text.test.ts > the hero says what the tests were > carries the tagline, with the bench line right under it
+ ↓ tests/text.test.ts > the hero says what the tests were > says both in the page description too
+ ↓ tests/text.test.ts > the pictures are live screens or real stills from bench tests, not promises > the hero mounts the live dash and the tall layout, says what they are, and keeps the PO-T1 still for a browser without scripts
+ ↓ tests/text.test.ts > the pictures are live screens or real stills from bench tests, not promises > the phone sections show the Pixel still from the Android record, with its caption
+ ↓ tests/text.test.ts > the pictures are live screens or real stills from bench tests, not promises > no placeholder picture is left to promise a final one
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > no page says no phone has met QNX: an Android phone has (evidence/android) 1ms
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > /how/ names the Android bench test as it was (one clip, twice, over USB), and links the record 0ms
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > home and /app/ say a buzz at each SIREN and none in CLEARING, and cite the film phone record 0ms
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > every page names the locked-phone alert as a recorded siren, and links the Pixel release record 0ms
+ ✓ tests/text.test.ts > what the site says about phones matches the phone record > every page that names the Pixel test says the iPhone met QNX only in the Simulator, and links that record 0ms
+ ↓ tests/text.test.ts > what the site says about killing the AI check matches the logs > says the siren alone warned and a siren under music did not, on /how/ and in the QNX pieces
+ ↓ tests/text.test.ts > what the site says about killing the AI check matches the logs > /how/ links the film record that shows the miss under music
+ ↓ tests/text.test.ts > never-say phrases on public copy > finds a banned phrase when one is there
+ ↓ tests/text.test.ts > never-say phrases on public copy > none is on any page, partial, dash or content file
+ ↓ tests/text.test.ts > never-say phrases on public copy > the shipped replay is marked as a placeholder in its name and its index entry
+ ↓ tests/text.test.ts > never-say phrases on public copy > the home page says in its own HTML what the first replay is, before any script runs
+ ↓ tests/text.test.ts > never-say phrases on public copy > no evidence log is listed without a committed file
+
+ Test Files  1 passed (1)
+      Tests  5 passed | 18 skipped (23)
+   Start at  15:16:45
+   Duration  77ms (import 53%, transform 17%, tests 16%, worker 14%)
+
+exit=0
