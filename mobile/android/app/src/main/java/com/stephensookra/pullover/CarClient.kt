@@ -236,7 +236,12 @@ internal suspend fun readEvents(source: BufferedSource, signal: suspend (StreamS
                         } catch (_: ProtocolError) {
                             null
                         }
-                        signal(frame?.let(StreamSignal::State) ?: StreamSignal.Error)
+                        if (frame == null) {
+                            // LINK ERROR holds until this stream is closed, so stop reading it here.
+                            signal(StreamSignal.Error)
+                            return
+                        }
+                        signal(StreamSignal.State(frame))
                     }
                 }
                 event = ""

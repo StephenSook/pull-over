@@ -108,6 +108,70 @@ class CarClientTest {
         }
     }
 
+    @Test fun stopsReadingAStreamAfterBadData() {
+        val later = sample.replace("\"seq\":1042", "\"seq\":1043")
+        val signals = readAll("event: state\ndata: ${flat(sample)}\n\nevent: state\ndata: {\n\nevent: state\ndata: ${flat(later)}\n\n")
+        assertEquals(listOf(StreamSignal.State(Protocol.state(sample)), StreamSignal.Error), signals)
+        for (bad in listOf(
+            sample.replace("\"v\":1", "\"v\":2"),
+            sample.replace("\"side\":\"right\",", ""),
+            sample.replace("\"seq\":1042", "\"seq\":-1"),
+        )) {
+            assertEquals(bad, listOf(StreamSignal.Error), readAll("data: ${flat(bad)}\n\n: later\n\n"))
+        }
+    }
+
+    @Test fun aBadHttpAnswerOnTheStateStreamIsALinkErrorAndIsNotFollowed() {
+        val answers = listOf(
+            MockResponse().setResponseCode(500).setHeader("Content-Type", "text/event-stream").setBody(": hi\n\n"),
+            MockResponse().setResponseCode(204),
+            MockResponse().setHeader("Content-Type", "application/json").setBody(flat(sample)),
+            MockResponse().setBody(": no content type\n\n"),
+            MockResponse().setResponseCode(302).setHeader("Location", "/state"),
+            MockResponse().setResponseCode(307).setHeader("Location", "http://127.0.0.1:1/state"),
+        )
+        for (answer in answers) {
+            MockWebServer().use { server ->
+                server.start(InetAddress.getByName("127.0.0.1"), 0)
+                server.enqueue(answer)
+                server.enqueue(
+                    MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: ${flat(sample)}\n\n"),
+                )
+                val signals = mutableListOf<StreamSignal>()
+                runBlocking { withTimeout(5_000) { client(server).stream { signals.add(it) } } }
+                assertEquals(answer.status, listOf<StreamSignal>(StreamSignal.Error), signals)
+                assertEquals(answer.status, 1, server.requestCount)
+            }
+        }
+    }
+
+    @Test fun linkErrorFromOneStreamClearsOnTheFirstValidFrameOfTheNextConnection() {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            val later = sample.replace("\"seq\":1042", "\"seq\":1043")
+            fun events(body: String) = MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body)
+            server.enqueue(events("data: ${flat(sample)}\n\ndata: {\n\ndata: ${flat(later)}\n\n"))
+            server.enqueue(events(": hello\n\ndata: ${flat(sample)}\n\n"))
+            val car = client(server)
+            val tracker = StateLink(0)
+            val links = mutableListOf<Link>()
+            var now = 0L
+            // The same loop as a live drive: every signal in order, then the stream is closed.
+            repeat(2) {
+                runBlocking {
+                    withTimeout(5_000) { car.stream { links.add(tracker.signal(it, ++now).link) } }
+                }
+                links.add(tracker.closed(++now).link)
+            }
+            assertEquals(
+                listOf(Link.STATE, Link.ERROR, Link.ERROR, Link.ERROR, Link.STATE, Link.STATE),
+                links,
+            )
+            assertEquals(Protocol.state(sample), tracker.view.frame)
+            assertEquals(2, server.requestCount)
+        }
+    }
+
     @Test fun postsSideWithProtocolVersionAndShowsRefusalUnchanged() {
         MockWebServer().use { server ->
             server.start(InetAddress.getByName("127.0.0.1"), 0)
@@ -209,6 +273,8 @@ class CarClientTest {
         runBlocking { readEvents(Buffer().writeUtf8(stream)) { signals.add(it) } }
         return signals
     }
+
+    private fun flat(json: String) = json.lines().joinToString("") { it.trim() }
 
     private fun client(server: MockWebServer) = CarClient(CarAddress.parse("127.0.0.1:${server.port}"))
 }

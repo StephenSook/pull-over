@@ -56,26 +56,86 @@ class ProtocolTest {
         assertNull(tracker.view.frame)
     }
 
-    @Test fun heartbeatRenewsDeadlineUntilLinkIsLost() {
+    @Test fun heartbeatRenewsTheDeadlineAndClearsLinkLostOnTheSameStream() {
         val tracker = StateLink(0)
         tracker.state(siren, 100)
         tracker.heartbeat(1599)
         assertEquals(Link.STATE, tracker.expire(3098).link)
-        assertEquals(Link.LOST, tracker.heartbeat(3099).link)
-        assertEquals(Link.LOST, tracker.heartbeat(3100).link)
+        assertEquals(Link.LOST, tracker.expire(3099).link)
+        assertNull(tracker.view.frame)
+        // The stream never closed, so no change can have been missed.
+        assertEquals(DriveView(Link.STATE, siren), tracker.heartbeat(3200))
+        assertEquals(LinkMemory(3200, frameAtMs = 100), tracker.memory)
+    }
+
+    @Test fun aFrameIdenticalToTheLastOneClearsLinkLost() {
+        val tracker = StateLink(0)
+        tracker.state(listening, 10)
+        assertEquals(Link.LOST, tracker.expire(1510).link)
+        assertNull(tracker.view.frame)
+        assertEquals(DriveView(Link.STATE, listening), tracker.state(listening, 1520))
+        // since_ms in a resend was counted from the first arrival.
+        assertEquals(LinkMemory(1520, frameAtMs = 10), tracker.memory)
+    }
+
+    @Test fun afterAReconnectOnlyAStateFrameClearsLinkLost() {
+        val tracker = StateLink(0)
+        tracker.state(listening, 10)
+        tracker.closed(500)
+        assertEquals(Link.LOST, tracker.expire(1510).link)
+        // A heartbeat on the new stream can not prove what the state is.
+        assertEquals(Link.LOST, tracker.heartbeat(2100).link)
+        assertNull(tracker.view.frame)
+        assertEquals(DriveView(Link.STATE, listening), tracker.state(listening, 2200))
+    }
+
+    @Test fun heartbeatsOnANewStreamDoNotHoldTheLastState() {
+        val tracker = StateLink(0)
+        tracker.state(siren, 0)
+        tracker.closed(100)
+        for (at in listOf(500L, 900L, 1300L)) assertEquals(Link.STATE, tracker.heartbeat(at).link)
+        assertEquals(Link.STATE, tracker.expire(1599).link)
+        assertEquals(Link.LOST, tracker.heartbeat(1600).link)
+
+        val fresh = StateLink(0)
+        assertEquals(Link.CONNECTING, fresh.heartbeat(1000).link)
+        assertEquals(1L, fresh.remainingMs(1499))
+        assertEquals(Link.LOST, fresh.heartbeat(1500).link)
+    }
+
+    @Test fun linkErrorHoldsThroughSilenceAndLaterFramesOnTheSameStream() {
+        val tracker = StateLink(0)
+        tracker.state(siren, 0)
+        assertEquals(Link.ERROR, tracker.error(100).link)
+        assertEquals(Link.ERROR, tracker.expire(1600).link)
+        assertEquals(Link.ERROR, tracker.expire(60_000).link)
+        assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1043), 60_100).link)
+        assertEquals(Link.ERROR, tracker.heartbeat(60_200).link)
         assertNull(tracker.view.frame)
     }
 
-    @Test fun neverRestoresStaleListeningAfterLossOrError() {
+    @Test fun linkErrorClearsOnlyOnAValidFrameFromANewConnection() {
         val tracker = StateLink(0)
-        tracker.state(listening, 10)
-        tracker.expire(1510)
-        assertEquals(Link.LOST, tracker.state(listening, 1520).link)
-        assertNull(tracker.view.frame)
-        assertEquals(Link.STATE, tracker.state(listening.copy(sequence = 1043), 1530).link)
-        tracker.error(1540)
-        assertEquals(Link.ERROR, tracker.state(listening.copy(sequence = 1043), 1550).link)
-        assertNull(tracker.view.frame)
+        tracker.state(siren, 0)
+        tracker.error(100)
+        assertEquals(Link.ERROR, tracker.closed(200).link)
+        assertEquals(Link.ERROR, tracker.heartbeat(300).link)
+        assertEquals(Link.ERROR, tracker.expire(4_000).link)
+        // The new connection sends bad data too: an older seq with the same boot_id.
+        assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1041), 4_100).link)
+        assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1043), 4_200).link)
+        tracker.closed(4_300)
+        val next = siren.copy(sequence = 1043)
+        assertEquals(DriveView(Link.STATE, next), tracker.state(next, 4_400))
+    }
+
+    @Test fun aResendOfTheLastFrameOnANewConnectionClearsLinkError() {
+        val tracker = StateLink(0)
+        tracker.state(listening, 0)
+        tracker.error(100)
+        assertEquals(Link.ERROR, tracker.state(listening, 150).link)
+        tracker.closed(200)
+        assertEquals(DriveView(Link.STATE, listening), tracker.state(listening, 600))
     }
 
     @Test fun keepsSequenceAcrossLossAndStartsOverOnNewBoot() {
@@ -84,26 +144,33 @@ class ProtocolTest {
         tracker.expire(1501)
         assertEquals(Link.ERROR, tracker.state(listening.copy(sequence = 1041), 1600).link)
         assertNull(tracker.view.frame)
+        tracker.closed(1610)
         val current = listening.copy(bootId = "new", sequence = 1, warning = Warning.RESTARTING)
         assertEquals(current, tracker.state(current, 1650).frame)
+        // A frame from the boot that ended is bad data.
         assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1043), 1700).link)
+        tracker.closed(1710)
         assertEquals(Link.STATE, tracker.state(current.copy(sequence = 7), 1800).link)
     }
 
-    @Test fun exactDuplicateIsHeartbeatAndConflictingDuplicateIsError() {
+    @Test fun exactDuplicateConfirmsTheStateAndConflictingDuplicateIsError() {
         val tracker = StateLink(0)
         tracker.state(siren, 5)
         assertEquals(siren, tracker.state(siren, 1400).frame)
+        assertEquals(LinkMemory(1400, frameAtMs = 5), tracker.memory)
         assertEquals(siren, tracker.expire(2000).frame)
         assertEquals(Link.ERROR, tracker.state(listening, 2100).link)
     }
 
     @Test fun errorAndLostKeepReplayAndMixedLabels() {
         for (source in listOf(Source.REPLAY, Source.MIXED)) {
-            val tracker = StateLink(0)
-            tracker.state(siren.copy(source = source), 0)
-            assertEquals(DriveView(Link.ERROR, source = source), tracker.error(1))
-            assertEquals(DriveView(Link.LOST, source = source), tracker.expire(1501))
+            val broken = StateLink(0)
+            broken.state(siren.copy(source = source), 0)
+            assertEquals(DriveView(Link.ERROR, source = source), broken.error(1))
+            assertEquals(DriveView(Link.ERROR, source = source), broken.expire(1501))
+            val silent = StateLink(0)
+            silent.state(siren.copy(source = source), 0)
+            assertEquals(DriveView(Link.LOST, source = source), silent.expire(1500))
         }
     }
 

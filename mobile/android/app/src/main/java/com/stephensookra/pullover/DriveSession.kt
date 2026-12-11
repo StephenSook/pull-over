@@ -108,17 +108,20 @@ class DriveSession(private val context: Context) {
                             val tracker = checkNotNull(link)
                             // Observe expiry before processing an event that arrived after the deadline.
                             if (tracker.remainingMs(now) == 0L) publish(tracker.expire(now), now)
-                            val next = when (signal) {
-                                is StreamSignal.State -> tracker.state(signal.frame, now)
-                                StreamSignal.Heartbeat -> tracker.heartbeat(now)
-                                StreamSignal.Error -> tracker.error(now)
-                            }
+                            val next = tracker.signal(signal, now)
                             publish(next, now, signal is StreamSignal.State)
                             armWatchdog()
                         }
                     }
                 } catch (_: IOException) {
                     // A reconnect does not reset the silence timer or the sequence check.
+                }
+                // The stream is closed. Only now may a valid frame on the next connection clear
+                // LINK ERROR, and a heartbeat alone no longer confirms the last state.
+                link?.let { tracker ->
+                    val now = SystemClock.elapsedRealtime()
+                    publish(tracker.closed(now), now)
+                    armWatchdog()
                 }
                 delay(400)
             }

@@ -139,6 +139,18 @@ data class LinkMemory(
     val frameAtMs: Long? = null,
 )
 
+/**
+ * The client link rules as one reducer. The transport feeds it state frames, heartbeats, errors
+ * and stream closes; nothing here touches the network or the clock.
+ *
+ * LINK LOST: 1,500 ms with no event, or 1,500 ms on a new stream with no state frame. Any valid
+ * state frame clears it, a resend of the last frame included. So does a heartbeat on a stream
+ * that has not closed since its last frame, because no change can have been missed there.
+ *
+ * LINK ERROR: bad data from the car. It holds through silence and through later frames on the
+ * same stream. It clears only when that stream is closed and a valid state frame arrives on a
+ * new connection.
+ */
 class StateLink(startMs: Long, source: Source = Source.LIVE) {
     var view = DriveView(Link.CONNECTING, source = source)
         private set
@@ -146,61 +158,106 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         private set
     private var contactMs = startMs
     private var lastFrame: StateFrame? = null
+    private var lastFrameAtMs: Long? = null
     private var lastGoodMs: Long? = null
     private var lastKnown: Recall? = null
     private val retiredBoots = mutableSetOf<String>()
 
+    // True from the start and after the stream closes, until a state frame arrives. A heartbeat
+    // on a new stream can not prove what the state is.
+    private var needsState = true
+    private var needsStateSinceMs = startMs
+
+    // True from a link error until the client closes that stream.
+    private var errorOnStream = false
+
+    /** One transport signal, in the order the stream gave it. */
+    fun signal(signal: StreamSignal, nowMs: Long): DriveView = when (signal) {
+        is StreamSignal.State -> state(signal.frame, nowMs)
+        StreamSignal.Heartbeat -> heartbeat(nowMs)
+        StreamSignal.Error -> error(nowMs)
+    }
+
     fun state(frame: StateFrame, nowMs: Long): DriveView {
         expire(nowMs)
+        // Nothing the broken stream sends after the error is trusted.
+        if (errorOnStream) return view
         val last = lastFrame
         if (frame.bootId in retiredBoots) return error(nowMs)
+        var resend = false
         if (last != null && frame.bootId == last.bootId) {
             if (frame.sequence < last.sequence) return error(nowMs)
             if (frame.sequence == last.sequence) {
-                return if (frame == last) heartbeat(nowMs) else error(nowMs)
+                if (frame != last) return error(nowMs)
+                // The car sends its current state again on every new connection.
+                resend = true
             }
         } else if (last != null) {
             retiredBoots.add(last.bootId)
         }
-        if (frame.warning in serviceStates) {
-            if (last != null && last.warning !in serviceStates) {
-                lastKnown = Recall(last.warning, lastGoodMs ?: nowMs)
+        if (!resend) {
+            if (frame.warning in serviceStates) {
+                if (last != null && last.warning !in serviceStates) {
+                    lastKnown = Recall(last.warning, lastGoodMs ?: nowMs)
+                }
+            } else {
+                lastKnown = null
             }
-        } else {
-            lastKnown = null
+            lastFrame = frame
+            // A resend keeps the first arrival time: its since_ms was counted from there.
+            lastFrameAtMs = nowMs
         }
-        lastFrame = frame
-        contactMs = nowMs
-        lastGoodMs = nowMs
-        view = DriveView(Link.STATE, frame, frame.source)
-        memory = LinkMemory(nowMs, lastKnown = lastKnown, frameAtMs = nowMs)
-        return view
+        return confirm(frame, nowMs)
     }
 
     fun heartbeat(nowMs: Long): DriveView {
         expire(nowMs)
         contactMs = nowMs
-        if (view.link == Link.STATE) {
-            lastGoodMs = nowMs
-            memory = memory.copy(silentSinceMs = nowMs)
-        }
-        return view
+        val frame = lastFrame
+        if (needsState || errorOnStream || frame == null) return view
+        return confirm(frame, nowMs)
     }
 
     fun error(nowMs: Long): DriveView {
         contactMs = nowMs
+        errorOnStream = true
         view = DriveView(Link.ERROR, source = view.source)
         memory = broken()
         return view
     }
 
-    fun remainingMs(nowMs: Long): Long = (LINK_TIMEOUT_MS - (nowMs - contactMs)).coerceAtLeast(0)
+    /** The stream ended or the client closed it. The next state frame comes on a new connection. */
+    fun closed(nowMs: Long): DriveView {
+        expire(nowMs)
+        errorOnStream = false
+        if (!needsState) {
+            needsState = true
+            needsStateSinceMs = nowMs
+        }
+        return view
+    }
+
+    fun remainingMs(nowMs: Long): Long {
+        val silent = LINK_TIMEOUT_MS - (nowMs - contactMs)
+        val unsynced = if (needsState) LINK_TIMEOUT_MS - (nowMs - needsStateSinceMs) else silent
+        return minOf(silent, unsynced).coerceAtLeast(0)
+    }
 
     fun expire(nowMs: Long): DriveView {
-        if (remainingMs(nowMs) == 0L && view.link != Link.LOST) {
+        // Silence never turns LINK ERROR into LINK LOST.
+        if (remainingMs(nowMs) == 0L && view.link != Link.LOST && view.link != Link.ERROR) {
             view = DriveView(Link.LOST, source = view.source)
             memory = broken()
         }
+        return view
+    }
+
+    private fun confirm(frame: StateFrame, nowMs: Long): DriveView {
+        contactMs = nowMs
+        lastGoodMs = nowMs
+        needsState = false
+        view = DriveView(Link.STATE, frame, frame.source)
+        memory = LinkMemory(nowMs, lastKnown = lastKnown, frameAtMs = lastFrameAtMs)
         return view
     }
 
