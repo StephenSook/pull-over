@@ -85,11 +85,18 @@ constexpr std::size_t kCodeLen = 8;
 constexpr std::int64_t kWrongDelayNs = 1'000'000'000;  // a wrong or missing code waits this long for its 401
 constexpr std::int64_t kRefusedLogNs = 10'000'000'000;  // refused codes are logged at most this often
 
+// At most this many codes are compared in any one second, across all connections. Past it a
+// request is answered 429 at once, before its code is looked at: the number of guesses no
+// longer depends on how many connections a device opens or how soon it closes them.
+constexpr int kChecksPerSecond = 4;
+
 struct Pairing {
   char code[kCodeLen] = {};
   bool set = false;
-  std::uint64_t refused = 0, refused_logged = 0;
+  std::uint64_t refused = 0, refused_logged = 0, limited = 0;
   std::int64_t last_log = 0;
+  std::int64_t window_start = 0;  // the one-second window of compared codes
+  int window_checks = 0;
 } g_pair;
 
 struct Client {
@@ -408,6 +415,17 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
     code = h.substr(7);
     while (!code.empty() && code.front() == ' ') code.remove_prefix(1);
   }
+  if (now - g_pair.window_start >= 1'000'000'000) {
+    g_pair.window_start = now;
+    g_pair.window_checks = 0;
+  }
+  if (g_pair.window_checks >= kChecksPerSecond) {
+    ++g_pair.limited;
+    reply(c, "429 Too Many Requests", "application/json",
+          "{\"accepted\":false,\"reason\":\"too many settings requests; try again in a second\"}", acao);
+    return false;
+  }
+  ++g_pair.window_checks;  // a right code counts too, so the answer time says nothing about the code
   if (code_matches(code)) return true;
   ++g_pair.refused;
   if (now - g_pair.last_log >= kRefusedLogNs) {
@@ -591,7 +609,13 @@ int main(int argc, char** argv) {
   {
     int e = 0;
     if (proto::Dir* d = po::qnx::open_dir(true, e)) {
-      d->bridge_pid.store(getpid(), std::memory_order_release);
+      // A second bridge (a test on another port) does not take the place of a running one.
+      const int named = d->bridge_pid.load(std::memory_order_acquire);
+      if (named <= 0 || (kill(named, 0) == -1 && errno == ESRCH)) {
+        d->bridge_pid.store(getpid(), std::memory_order_release);
+      } else {
+        g.log.info("bridge pid=%d is already named in /po_dir: this bridge's side requests will be refused", named);
+      }
       po::qnx::close_dir(d);
     } else {
       g.log.error("cannot name the bridge in /po_dir (errno=%d): side requests will be refused", e);
