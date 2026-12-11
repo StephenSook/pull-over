@@ -149,6 +149,72 @@ class PresenterTest {
         assertEquals("Last state not known.", Presenter.screen(fresh.view, fresh.memory, 200).recall)
     }
 
+    @Test fun aRecallKeepsItsSourceLabelOnRestartingStateDownAndLinkLost() {
+        for ((source, label) in listOf(Source.REPLAY to "REPLAY", Source.MIXED to "MIXED, song mixed in software")) {
+            val tracker = StateLink(0)
+            val heard = siren.copy(source = source)
+            tracker.state(heard, 1_000)
+            tracker.state(heard.copy(sequence = 1043, warning = Warning.RESTARTING), 1_200)
+            val restarting = Presenter.screen(tracker.view, tracker.memory, 3_800)
+            assertEquals("Last state: SIREN, 2.8 s ago.", restarting.recall)
+            assertEquals(listOf(label), restarting.labels)
+
+            val down = heard.copy(sequence = 1044, warning = Warning.STATE_DOWN)
+            tracker.state(down, 2_000)
+            val stateDown = Presenter.screen(tracker.view, tracker.memory, 3_800)
+            assertEquals("STATE SERVICE DOWN", stateDown.word)
+            assertEquals("Last state: SIREN, 2.8 s ago.", stateDown.recall)
+            assertEquals(listOf(label), stateDown.labels)
+
+            // Silence: the label stays, and a down state is not recalled as if it were an alert.
+            tracker.expire(3_500)
+            val lost = Presenter.screen(tracker.view, tracker.memory, 3_800)
+            assertEquals("LINK LOST", lost.word)
+            assertNull(lost.recall)
+            assertEquals(listOf(label), lost.labels)
+
+            // The link comes back on the same stream, or with a resend: the recall is still there.
+            tracker.heartbeat(4_000)
+            assertEquals("Last state: SIREN, 3.2 s ago.", Presenter.screen(tracker.view, tracker.memory, 4_200).recall)
+            tracker.closed(4_300)
+            tracker.expire(6_000)
+            tracker.state(down, 6_100)
+            val back = Presenter.screen(tracker.view, tracker.memory, 6_200)
+            assertEquals("Last state: SIREN, 5.2 s ago.", back.recall)
+            assertEquals(listOf(label), back.labels)
+
+            val alert = StateLink(0)
+            alert.state(heard, 100)
+            alert.expire(1_600)
+            val silent = Presenter.screen(alert.view, alert.memory, 2_100)
+            assertEquals("Last heard: SIREN, 2.0 s ago.", silent.recall)
+            assertEquals(listOf(label), silent.labels)
+            assertEquals("No data for 2.0 s. This screen can not warn you now.", silent.line)
+        }
+    }
+
+    @Test fun noScreenOrNotificationShowsARawStateName() {
+        val raw = listOf("INCONCLUSIVE", "STATE_DOWN", "NO_SOUND", "LINK_LOST", "LINK_ERROR")
+        val shown = mutableListOf<String>()
+        for (warning in Warning.entries) {
+            for (before in Warning.entries) {
+                val memory = LinkMemory(0, lastKnown = Recall(before, 0), lastAlert = Recall(before, 0), frameAtMs = 0)
+                val views = listOf(DriveView(Link.STATE, frame(warning)), DriveView(Link.LOST), DriveView(Link.ERROR))
+                for (view in views) {
+                    val screen = Presenter.screen(view, memory, 500)
+                    shown += listOfNotNull(screen.word, screen.action, screen.line, screen.recall, screen.reminder)
+                    shown += screen.notices + screen.labels + screen.announcement
+                    val words = Presenter.notification(view)
+                    shown += listOfNotNull(words.title, words.text, words.label)
+                }
+            }
+        }
+        for (text in shown) for (name in raw) assertFalse(text, text.contains(name))
+        assertTrue(shown.contains("NOT SURE"))
+        assertTrue(shown.contains("STATE SERVICE DOWN"))
+        assertTrue(shown.contains("Last state: NOT SURE, 500 ms ago."))
+    }
+
     @Test fun agesUseOneFormat() {
         assertEquals("0 ms", Presenter.age(-5))
         assertEquals("590 ms", Presenter.age(590))
