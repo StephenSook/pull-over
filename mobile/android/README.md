@@ -21,7 +21,7 @@ To request a different side, open **Settings** during a drive and tap **Request 
 
 ## Demo drive
 
-Use **Play placeholder replay** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it. The example is hand-authored and contains no measured output. Add real QNX JSONL recordings to `mobile/shared/replays/` and rebuild to include them in the demo picker. All demo frames say **REPLAY**.
+Use **Play placeholder replay** to try the same live display and haptics from a bundled recording file. Demo playback stays in the app and ends when you leave it. The example is hand-authored and contains no measured output. Add real QNX JSONL recordings to `mobile/shared/replays/` and rebuild to include them in the demo picker. All demo frames say **REPLAY**, and frames from a file whose name starts with `PLACEHOLDER` say **PLACEHOLDER REPLAY**.
 
 ## Build and sign
 
