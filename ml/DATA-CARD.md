@@ -30,10 +30,26 @@ We treat ambulance, firetruck and police as `siren`, and traffic as `not_siren`.
 - To add it later: download `Emergency Vehicle Sirens.zip` (1,086,241,971 bytes, md5 `c1ecd379f4733a8cce25d989f8288699`) and `Road Noises.zip` (1,208,215,622 bytes, md5 `0a31a070604c32450a2a2c497c5f8d13`) in a browser into `ml/data/raw/asif/`, then run `ml/fetch_data.py asif`, which checks size and hash. Adding it changes the held-out set, so it needs a new dated section here and new held-out pins committed before any training that uses it.
 - The paper says 100 of its 900 siren files and 110 of its 900 road files came from online datasets; the rest were recorded in Karachi.
 
-### 3. Music (OPEN)
-- No real music is used yet. We do not download copyrighted songs. The coordinator will supply our own licensed tracks.
-- Placeholder until then: 300 clips of 3.0 s made by `ml/synth_music.py` (chords with harmonics, a bass line, drum-like noise bursts; no pitch glides except a short low kick sweep). They are **SYNTHETIC**. Every row that contains them is marked `synthetic=1`. No number measured on them is evidence about real music.
-- When real tracks arrive: pin their held-out files here in a new dated section before training on them.
+### 3. Music: our own generated songs (added 2026-12-10, after the first pin, before any training on them)
+- Provenance: generated for this project on 2026-12-10 with Suno V6 through kie.ai on Stephen's account, from prompts and lyrics we wrote. No third-party music. Each song folder in `ml/data/raw/own-music/` holds the generation record (`record.json`: task id, model, style prompt, both takes).
+- Four songs, two takes each (8 MP3 files, 48 kHz stereo):
+
+| song | style prompt (from record.json) | vocals | take 1 | take 2 | siren sound inside |
+|---|---|---|---|---|---|
+| windows-down | upbeat summer pop, female vocals, radio | yes | 26.65 s | 25.14 s | no |
+| late-drive | smooth R&B slow jam, warm bass, soft keys, soulful female vocals | yes | 52.38 s | 57.85 s | no |
+| city-lights-siren | hip-hop, trap, heavy 808, police siren sound effect in the hook, male rap | yes | 46.43 s | 43.21 s | yes, on purpose |
+| alarm-drop | EDM festival, big room, wailing siren synth lead, big drops | instrumental | 198.71 s | 192.01 s | yes, on purpose |
+
+- The two "siren inside" songs are hard negatives: music with a siren-like sound and no real emergency vehicle. They are labelled `not_siren`.
+- These are generated songs, not commercial recordings. They are our best stand-in for car-radio music, but they are four songs from one generator, so they do not cover real music in general.
+- Split by SONG, fixed by hand before any training used music: held-out = late-drive (both takes) and city-lights-siren (both takes); windows-down and alarm-drop give take 1 to train and take 2 to val. Pins (raw MP3s and decoded WAVs): `ml/heldout-music.sha256`, committed alone as 3be46a0 before mixing. `ml/heldout.sha256` was not changed.
+- Decode (`ml/prepare_data.py`): `soundfile` reads the MP3, mean of the two channels, `resample_poly(x, 1, 3)` to 16 kHz, 16-bit PCM. Deterministic (two runs gave byte-identical files).
+- Consequence: the only held-out song with a siren sound is city-lights-siren. alarm-drop is in train (take 1) and val (take 2), so its false-alarm count is reported but is NOT held-out evidence.
+
+### 4. Synthetic music placeholder (kept, labelled)
+- 300 clips of 3.0 s made by `ml/synth_music.py` (chords with harmonics, a bass line, drum-like noise bursts; no pitch glides except a short low kick sweep). They are **SYNTHETIC**. Every row that contains them is marked `synthetic=1`. No number measured on them is evidence about real music.
+- Kept beside the songs for variety; in training they are now a minority of music examples (see `ml/train.py`).
 
 ## Processing (`ml/prepare_data.py`)
 1. Read each WAV from the zip in memory with Python (`python3 -I`); nothing is extracted or executed.
@@ -54,6 +70,7 @@ Rule, applied per class to the originals:
 4. **Guard band**: a train or val original within 2 numbers of a held-out original, or a train original within 2 numbers of a val original, is dropped.
 5. An augmented twin follows its original. Twins of train originals are used for training. Twins of val, held-out and guard originals are dropped; evaluation uses originals only.
 6. Synthetic music: seeded shuffle of the 300 indices, 45 held-out, 45 val, 210 train.
+7. Our songs: by song, see Sources section 3.
 
 | class | held-out | val | train originals | train twins | guard | dropped |
 |---|---|---|---|---|---|---|
@@ -73,7 +90,14 @@ Ratios: +10, 0, -6, -12 and -18 dB, siren (or traffic) to background.
 - For one foreground clip and one background type, the same background clip is used at all five ratios.
 - `ml/data/mixes/manifest.csv` has a row per mix with the licence of each part and a combined `licence` column, a `synthetic` flag and a sha256.
 
-Held-out items: siren alone 87; siren + traffic 87 x 5 = 435; siren + synthetic music 435 (SYNTHETIC); traffic alone 63; traffic + synthetic music 63 x 5 = 315 (SYNTHETIC); synthetic music alone 45 (SYNTHETIC). Val has the same kinds built from val clips.
+Held-out items: siren alone 87; siren + traffic 87 x 5 = 435; siren + synthetic music 435 (SYNTHETIC); traffic alone 63; traffic + synthetic music 63 x 5 = 315 (SYNTHETIC); synthetic music alone 45 (SYNTHETIC). Val has the same kinds built from val clips. These 2,598 mixes are byte-identical before and after the song kinds were added.
+
+Song kinds (added 2026-12-10, seed 20261212; songs are cut into non-overlapping 3.0 s segments from the start, segments under -50 dBFS RMS would be skipped and none were):
+- siren + song: background is a segment of a song with no siren sound (held-out: late-drive), 87 x 5 = 435;
+- siren + siren_song: background is a segment of a song with a siren sound (held-out: city-lights-siren), 435;
+- traffic + song: background from any held-out song segment, 315;
+- song alone: every held-out segment, 65 (late-drive 36, city-lights-siren 29).
+Val: 375, 375, 290 and 72 (windows-down take 2: 8 segments, alarm-drop take 2: 64).
 
 Training mixes are made on the fly from train clips only (random ratio, random gain, random offsets) and are not stored.
 
@@ -85,11 +109,26 @@ Training mixes are made on the fly from train clips only (random ratio, random g
 - Hit: a siren item called siren. Miss: a siren item not called siren. False alarm: a not-siren item called siren.
 - Counts are reported per kind and per ratio, with Wilson 95% intervals (`ml/stats.py`).
 - Rows built only from real clips (siren alone, siren + traffic, traffic alone) are the measured result. Rows with synthetic music are labelled SYNTHETIC and are not evidence about real music.
+- Song rows (added 2026-12-10) are reported separately, plus int8 false alarms per song take for song alone and traffic + song. Val takes appear in that table labelled as not held-out.
+- A first training run that used only synthetic music was stopped from use when the songs arrived; it was never scored on held-out (`ml/runs/synth-only`, val only).
 - Val is used for model selection only. Held-out is scored once the model is frozen; every held-out run is reported, failures included.
 - Window-level counts are reported as a secondary table.
 
+## Amendment, 2026-12-10, after held-out run 1 (written before run 2's candidates finished training)
+Held-out run 1 (`ml/runs/main`, epoch picked by pooled val window accuracy, rule "siren when logit[1] > logit[0]") was scored and is reported in full. Its misses were low but its false alarms were high (traffic alone: 30 of 63 items). Val showed the same pattern (traffic alone: 27 of 58 items called siren by the float model), so the problem was visible without held-out. Because run 1's held-out result was seen before these changes were made, run 2's held-out numbers are weaker evidence than run 1's: the held-out set influenced the decision to try again, though not any setting.
+Changes for run 2, every choice made on val only:
+1. Epoch selection by window ROC AUC on val items with no synthetic audio (threshold-free; pooled accuracy favoured the larger siren class).
+2. Two candidates trained with the same seed: A = rule 1 only; B = rule 1 plus training siren mixes drawn from -15 to +15 dB instead of -21 to +15 dB (below about -15 dB a training "siren" window is often indistinguishable from traffic). The candidate with the higher val AUC is used.
+3. Operating threshold: siren when int8 logit[1] - logit[0] > T, with T the smallest integer whose window false-alarm rate on val not-siren items with no synthetic audio is at most 5%. Exported as `kSirenMarginThreshold`. The held-out tables report T and, beside it, T = 0.
+Unchanged: the calibration percentile for activation scales is 100, chosen on val agreement before held-out run 1 (see `ml/quantize.py`); it applies to both runs.
+Held-out is then scored once for the chosen candidate; that run and run 1 are both reported.
+
+Outcome of the val choices: val window AUC (no synthetic audio) A 0.8838, B 0.8903, both at epoch 49, so B is used (`ml/runs/B_auc_m15`). T = 4 (val window false alarms 0.043, val window recall 0.622; at T = 0 they were 0.094 and 0.700). Candidate A was not quantised or scored on held-out.
+
 ## Known limits
-- Only one real source. The only real negative class is street traffic from the same dataset. There is no real music, speech, horn-only or in-cabin audio yet.
+- Only one real siren source. The real negatives are street traffic from the same dataset and four generated songs. There is no commercial music, speech, horn-only or in-cabin audio yet.
+- The threshold T was set on val, and both val songs also have a take in training, so val false alarms on songs are optimistic for a song the model has never heard. Held-out song false alarms (unseen songs) came out higher than the val target.
+- Song segments from one take are not independent, and two takes of one song share most of their material; per-take intervals are narrower than the truth.
 - sireNNet clips were scraped from the internet and augmented by its authors; the original recordings, places and microphones are unknown.
 - Recording leakage is reduced by runs and guard bands, not ruled out: two clips from one recording can still land in different splits if their fingerprints differ.
 - Wilson intervals treat items as independent. Clips from one recording are not independent, and the same background clip is reused across ratios, so the true uncertainty is wider than the intervals shown.
