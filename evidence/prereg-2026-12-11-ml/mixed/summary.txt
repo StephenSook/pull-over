@@ -1,0 +1,26 @@
+# QNX 8.0 (our image on the 805r1 quickstart) in QEMU under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro shared with other work; recorded audio (REPLAY, MIXED); counts only; the detection lane's fresh held-out clips, song mixed in software (MIXED)
+# per condition and song: hits (a raise 0 to 8 blocks after the onset) over valid siren clips, near, early raises; and raises while each song played alone for 40 s
+normal: planned=55 scored=55 valid=55 invalid=0 missing=0
+normal m01 -15dBFS: clips=13 valid=13 hits=7 near=0 early=0 leads=[5,5,7,17,5,none,none,none,6,5,17,5,12]
+normal m01 -21dBFS: clips=13 valid=13 hits=8 near=0 early=0 leads=[5,5,6,18,5,none,7,11,6,5,18,5,26]
+normal n01 -15dBFS: clips=13 valid=13 hits=8 near=0 early=0 leads=[5,5,7,23,5,none,10,11,4,5,18,5,7]
+normal n01 -21dBFS: clips=13 valid=13 hits=9 near=0 early=0 leads=[7,5,7,none,7,none,6,7,6,4,15,4,31]
+normal songs alone (raises in 40 s): m01=0 m16=0 n01=0
+AI-off: planned=55 scored=55 valid=55 invalid=0 missing=0
+AI-off m01 -15dBFS: clips=13 valid=13 hits=8 near=0 early=0 leads=[5,5,7,22,5,none,9,9,6,5,18,5,7]
+AI-off m01 -21dBFS: clips=13 valid=13 hits=8 near=0 early=0 leads=[5,5,7,none,5,none,none,7,6,5,18,6,15]
+AI-off n01 -15dBFS: clips=13 valid=13 hits=8 near=0 early=0 leads=[5,5,7,23,5,none,12,11,6,5,18,5,7]
+AI-off n01 -21dBFS: clips=13 valid=13 hits=7 near=0 early=0 leads=[5,5,7,22,5,none,15,11,6,5,18,2,12]
+AI-off songs alone (raises in 40 s): m01=0 m16=0 n01=0
+REFGATE=0: planned=55 scored=55 valid=55 invalid=0 missing=0
+REFGATE=0 m01 -15dBFS: clips=13 valid=13 hits=3 near=0 early=0 leads=[5,10,none,none,none,none,none,none,28,5,none,6,44]
+REFGATE=0 m01 -21dBFS: clips=13 valid=13 hits=0 near=0 early=0 leads=[none,45,none,none,none,none,none,none,38,none,none,none,none]
+REFGATE=0 n01 -15dBFS: clips=13 valid=13 hits=1 near=0 early=9 leads=[none,none,none,none,none,none,none,none,none,none,20,4,none]
+REFGATE=0 n01 -21dBFS: clips=13 valid=13 hits=0 near=0 early=13 leads=[none,none,none,none,none,none,none,none,none,none,none,none,none]
+REFGATE=0 songs alone (raises in 40 s): m01=2 m16=0 n01=3
+AI-off+REFGATE=0: planned=55 scored=55 valid=55 invalid=0 missing=0
+AI-off+REFGATE=0 m01 -15dBFS: clips=13 valid=13 hits=3 near=0 early=0 leads=[6,10,none,none,none,none,none,none,16,5,none,5,none]
+AI-off+REFGATE=0 m01 -21dBFS: clips=13 valid=13 hits=0 near=0 early=0 leads=[none,none,none,none,none,none,none,none,36,19,none,30,none]
+AI-off+REFGATE=0 n01 -15dBFS: clips=13 valid=13 hits=2 near=0 early=9 leads=[none,9,43,none,none,none,none,none,none,5,none,4,none]
+AI-off+REFGATE=0 n01 -21dBFS: clips=13 valid=13 hits=0 near=0 early=13 leads=[none,none,none,none,none,none,none,none,none,none,none,none,none]
+AI-off+REFGATE=0 songs alone (raises in 40 s): m01=2 m16=0 n01=3
