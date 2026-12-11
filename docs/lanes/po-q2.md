@@ -128,6 +128,12 @@ for any sender aimed at po-b.
     flag at -29.0 dBFS, then 161 blocks back at -15.1 dBFS.
   - Red: `evidence/po-q2/po_q2_duck-red.log` (the no-duck mutant): -15.0, -15.1, -15.1 dBFS.
 
+## After merging main
+
+Main took the PO-ML lane's listener and detector changes while this lane ran. Commit 99f0ae0
+merges main (the listener keeps both PO-ML's new `step()` input and our trace event), and all
+seven green runs passed again on that build: `evidence/po-q2-merge/` (boot image 26f700ab...).
+
 ## Review
 
 Three Codex rounds (read-only, pinned bases 9d98387, c5c9649, 21aaacc). Round 1: 15 findings;
