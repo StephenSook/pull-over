@@ -25,21 +25,21 @@
     <SLM:repair>none</SLM:repair>
   </SLM:component>
 
-  <!-- Holds the state the screens read (priority 59, uid 1002). -->
+  <!-- Holds the state the screens read (priority 68, uid 1002). -->
   <SLM:component name="po-pullover">
     <SLM:command>/proc/boot/pullover</SLM:command>
     <SLM:depend>po-shm-init</SLM:depend>
     <SLM:waitfor wait="pathname">/dev/pullover</SLM:waitfor>
   </SLM:component>
 
-  <!-- Decides the warning from every block (priority 60, uid 1001). -->
+  <!-- Decides the warning from every block (priority 69, uid 1001). -->
   <SLM:component name="po-listener">
     <SLM:command>/proc/boot/listener</SLM:command>
     <SLM:depend>po-shm-init</SLM:depend>
     <SLM:waitfor wait="pathname">/dev/name/local/po_listener</SLM:waitfor>
   </SLM:component>
 
-  <!-- Takes a block every 64 ms (priority 61, uid 1001). -->
+  <!-- Takes a block every 64 ms (priority 70, uid 1001). -->
   <SLM:component name="po-mic">
     <SLM:command>/proc/boot/mic</SLM:command>
     <SLM:depend>po-shm-init</SLM:depend>
