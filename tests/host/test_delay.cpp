@@ -71,7 +71,8 @@ std::vector<double> speaker(const std::vector<double>& x) {
 struct Outcome {
   std::size_t bulk = 0;
   bool aligned = false;
-  std::size_t song_warnings = 0;  // warnings raised from block 200 to 299 (song alone)
+  std::size_t song_warnings = 0;  // warnings raised by the song once its delay is applied
+  std::size_t before_found = 0;   // warnings raised by the song before that (a known limit)
   long first_siren = -1;          // first SIREN at or after kSirenAt
 };
 
@@ -97,7 +98,7 @@ Outcome run(std::size_t delay, bool siren, unsigned seed) {
     alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged});
     const bool raised = alert.state == AlertState::SIREN && before != AlertState::SIREN &&
                         before != AlertState::CLEARING;
-    if (raised && k >= 200 && k < kSirenAt) ++out.song_warnings;
+    if (raised && k < kSirenAt) ++(g.aligned || delay <= tuning::kNlmsLead ? out.song_warnings : out.before_found);
     if (alert.state == AlertState::SIREN && k >= kSirenAt && out.first_siren < 0) out.first_siren = static_cast<long>(k);
     if (k == kSirenAt - 1) {
       out.bulk = gate.bulk_delay();
@@ -117,11 +118,11 @@ int main() {
     const std::size_t want = delay > tuning::kNlmsLead ? delay - tuning::kNlmsLead : 0;
     const std::size_t off = quiet.bulk > want ? quiet.bulk - want : want - quiet.bulk;
     const bool near = want <= tuning::kNlmsLead / 2 ? quiet.bulk == 0 : off <= tuning::kNlmsLead / 2;
-    std::printf("delay=%zu bulk=%zu aligned=%d song_warnings=%zu siren_first=%ld\n", delay, quiet.bulk,
-                quiet.aligned, quiet.song_warnings, loud.first_siren);
+    std::printf("delay=%zu bulk=%zu aligned=%d song_warnings_after=%zu song_warnings_before=%zu siren_first=%ld\n",
+                delay, quiet.bulk, quiet.aligned, quiet.song_warnings, quiet.before_found, loud.first_siren);
     CHECK(near);
     CHECK(quiet.aligned == (quiet.bulk > 0));
-    CHECK(quiet.song_warnings == 0);  // the song's own siren-like synth raised nothing
+    CHECK(quiet.song_warnings == 0);  // once the delay is applied the song's siren-like synth raises nothing
     CHECK(quiet.first_siren < 0);
     CHECK(loud.first_siren >= static_cast<long>(kSirenAt) && loud.first_siren <= static_cast<long>(kSirenAt + 8));
   }

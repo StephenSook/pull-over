@@ -55,6 +55,21 @@ double rms(const std::vector<double>& x, std::size_t from, std::size_t to) {
   return std::sqrt(e / static_cast<double>(to - from));
 }
 
+// Blocks in which the gate held its taps (only a gate that has GateResult::holding counts).
+[[maybe_unused]] std::size_t held_blocks = 0;
+
+template <typename R = GateResult>
+constexpr bool gate_can_hold() {
+  return requires(R r) { r.holding; };
+}
+
+template <typename G>
+void count_hold(const G& g) {
+  if constexpr (requires { g.holding; }) {
+    held_blocks += g.holding;
+  }
+}
+
 // First SIREN block, or -1. siren_db: siren to song, RMS over the siren's span; none: no siren.
 long run(const std::vector<double>& song, Shape shape, double siren_db, bool siren) {
   constexpr std::size_t delay = 80;  // the MIXED path's 5 ms
@@ -76,6 +91,7 @@ long run(const std::vector<double>& song, Shape shape, double siren_db, bool sir
       mic.samples[i] = pcm(heard + (siren && k >= kOnset ? outside.next() : 0));
     }
     const auto g = gate.process(mic, &reference);
+    if (siren && k >= kOnset) count_hold(g);
     alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin});
     if (alert.state == AlertState::SIREN) return static_cast<long>(k);
   }
@@ -100,5 +116,9 @@ int main() {
     }
   }
   CHECK(misses == 0);
+  if constexpr (gate_can_hold()) {
+    std::printf("blocks with the taps held while a siren played: %zu\n", held_blocks);
+    CHECK(held_blocks > 0);  // the hits come with the hold engaged, not by luck
+  }
   return result();
 }
