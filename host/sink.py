@@ -82,11 +82,23 @@ def main(argv: list[str]) -> int:
         if not b:
             break
         data += b
-        if player:
-            player.stdin.write(b)
+        if player and player.poll() is None:
+            try:
+                player.stdin.write(b)
+            except BrokenPipeError:
+                pass  # the player has died; its exit status is reported below
     conn.close()
+    prc = None
     if player:
-        player.stdin.close()
+        try:
+            player.stdin.close()
+        except BrokenPipeError:
+            pass
+        try:
+            prc = player.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            player.kill()
+            prc = player.wait()
     data = data[: len(data) // 2 * 2]
     with wave.open(a.wav, "wb") as w:
         w.setnchannels(1)
@@ -97,7 +109,9 @@ def main(argv: list[str]) -> int:
     rms = math.sqrt(sum(x * x for x in s) / len(s)) if s else 0.0
     dbfs = 20 * math.log10(rms / 32768) if rms > 0 else float("-inf")
     print(f"sink: {len(s)} samples ({len(s) / RATE:.1f} s) written to {a.wav}; RMS {dbfs:.1f} dBFS", flush=True)
-    return 0 if s else 1
+    if player:
+        print(f"sink: player exit status {prc}", flush=True)
+    return 0 if s and prc in (None, 0) else 1
 
 
 if __name__ == "__main__":
