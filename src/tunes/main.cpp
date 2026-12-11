@@ -11,7 +11,7 @@
 // The duck: the listener sets a flag in /po_dir while the warning is up (SIREN or
 // CLEARING) and tunes reads it every tick, ramping to -14 dB within one block. A shared
 // flag, not a pulse: the listener runs as uid 1001 and tunes as 1000, and a pulse across
-// uids is refused (spike S0 surprise 1). Nothing on the warning path ever sends tunes a
+// uids is refused (spike S0 item 1). Nothing on the warning path ever sends tunes a
 // message, so a stalled stereo cannot hold it.
 //
 // With PO_SINK=host:port a second thread (priority 11) streams what it plays to

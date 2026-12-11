@@ -7,7 +7,7 @@
 
 namespace po::prio {
 
-// The warning path, in the unprivileged SCHED_FIFO band (59 to 63, spike S0 surprise 3).
+// The warning path, in the unprivileged SCHED_FIFO band (59 to 63, spike S0 item 3).
 inline constexpr int kMic = 61;        // Takes the 64 ms block before anything else can delay it.
 inline constexpr int kListener = 60;   // Decides the warning from each block.
 inline constexpr int kPullover = 59;   // Holds the state the screens read; never above the decider.

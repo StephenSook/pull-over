@@ -16,7 +16,7 @@ namespace po::qnx {
 
 // ---- sched.cpp -------------------------------------------------------------------------
 // SCHED_FIFO at `prio` for the calling thread. Returns 0 or an errno value. SLM starts
-// children round-robin (spike S0 surprise 7), so every process calls this itself.
+// children round-robin (spike S0 item 7), so every process calls this itself.
 int set_fifo(int prio) noexcept;
 int current_priority() noexcept;
 std::int64_t now_ns() noexcept;  // CLOCK_MONOTONIC
@@ -144,7 +144,7 @@ class Log {
 };
 
 // ---- ability.cpp -----------------------------------------------------------------------
-// Called after every path is attached (spike S0 surprise 2): become `uid` (and the same gid),
+// Called after every path is attached (spike S0 item 2): become `uid` (and the same gid),
 // then deny and lock the dangerous abilities (list in ability.cpp). Checked by effect (S0
 // surprise 5): attaching `probe_path` must now fail with EPERM. `dpp` may be null; then a
 // throwaway dispatch handle is used for the check. Returns 0 when the check passed; the
@@ -154,7 +154,7 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
 // ---- death.cpp -------------------------------------------------------------------------
 // Asks procmgr for a pulse on every process death. The event is registered with
 // MsgRegisterEvent(SYSMGR_COID) and made updateable, so the pulse value is the dead pid
-// (spike S0 surprise 4). Every death in the system arrives: filter by pid.
+// (spike S0 item 4). Every death in the system arrives: filter by pid.
 int watch_deaths(int coid, int code, int prio) noexcept;
 
 } // namespace po::qnx

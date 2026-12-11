@@ -30,7 +30,7 @@ int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& 
       kDeny | PROCMGR_AID_CHROOT, kDeny | PROCMGR_AID_CLOCKSET, kDeny | PROCMGR_AID_MOUNTIFS,
       kDeny | PROCMGR_AID_XPROCESS_DEBUG, kDeny | PROCMGR_AID_XPROCESS_MEM_READ, kDeny | PROCMGR_AID_TRACE,
       kDeny | PROCMGR_AID_CONFSET, kDeny | PROCMGR_AID_ABLE_CREATE, PROCMGR_AID_EOL);
-  // procmgr_ability can return EOK when it changed nothing (spike S0 surprise 5): check the effect.
+  // our S0 probe saw EOK from procmgr_ability when nothing changed (spike S0 item 5): check the effect.
   static resmgr_connect_funcs_t cf;
   static resmgr_io_funcs_t io;
   static iofunc_attr_t attr;

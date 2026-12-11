@@ -2,7 +2,7 @@
 
 Prototype, not for real-world use.
 
-Every number below is in `src/common/priorities.h`. Each process sets `SCHED_FIFO` itself at start, because SLM starts children round-robin (spike S0, surprise 7). The warning path sits in the unprivileged band 59 to 63 (S0 surprise 3), so it keeps its priorities after the processes drop root.
+Every number below is in `src/common/priorities.h`. Each process sets `SCHED_FIFO` itself at start, because SLM starts children round-robin (spike S0, item 7). The warning path sits in the unprivileged band 59 to 63 (S0 item 3), so it keeps its priorities after the processes drop root.
 
 | Process (thread) | Priority | Policy | Why this level |
 |---|---|---|---|
@@ -53,7 +53,7 @@ The same channel also has:
 
 ## Checked against `pidin`
 
-`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log` (commit 9a881c7), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
+`pidin` must run as root to see other users' processes (S0 item 8). The capture is in `evidence/target/c2_replay.log` (commit 9a881c7), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
 
 ```
      pid tid name                      uid prio
