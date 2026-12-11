@@ -24,9 +24,9 @@ sys.path.insert(0, str(ROOT / "tests" / "target"))
 import run as harness  # noqa: E402
 
 SEEN = "/tmp/po/log/pair-attack-seen.txt"
-READER = """import hashlib, os, sys, time
+READER = """import glob, hashlib, os, sys, time
 fds = []
-for f in sys.argv[2:]:
+for f in glob.glob(sys.argv[2] + "/pair-code.new") + glob.glob(sys.argv[2] + "/.new.*"):
     try:
         fds.append(os.open(f, os.O_RDONLY))
     except OSError:
@@ -46,14 +46,14 @@ def main() -> int:
     bad = 0
     code = harness.pair_code()
     folder = harness.PAIR_GUEST.rsplit("/", 1)[0]
-    names = " ".join(["$F/pair-code.new"] + [f"$F/.new.$((p + {i}))" for i in range(400)])
     harness.guest("run", f"cat > /tmp/po/log/pair-attack.py << 'EOP'\n{READER}EOP\necho written")
     attack = (f"F={folder}; p=$$; "
               "if mv $F $F.moved.$$ 2> /dev/null; then echo moved the folder aside; fi; "
               "if mkdir $F 2> /dev/null; then chmod 777 $F; echo made the folder; fi; "
-              f"n=0; for f in {names}; do (: > $f && chmod 666 $f) 2> /dev/null && n=$((n + 1)); done; "
-              "echo created $n files; ls -ldn $F; "
-              f"nohup python3 /tmp/po/log/pair-attack.py {SEEN} {names} > /dev/null 2>&1 & echo reader started")
+              "n=0; i=0; for f in $F/pair-code.new; do (: > $f && chmod 666 $f) 2> /dev/null && n=$((n + 1)); done; "
+              "while [ $i -lt 400 ]; do f=$F/.new.$((p + i)); (: > $f && chmod 666 $f) 2> /dev/null && n=$((n + 1)); "
+              "i=$((i + 1)); done; echo created $n files; ls -ldn $F; "
+              f"nohup python3 /tmp/po/log/pair-attack.py {SEEN} $F > /dev/null 2>&1 & echo reader started")
     rc, out = harness.guest("run", attack)
     print("attack as qnxuser:\n" + out)
     time.sleep(2)
