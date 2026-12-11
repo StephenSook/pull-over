@@ -42,6 +42,9 @@ STEPS: dict[str, list[tuple]] = {
         ("cmd", f"sudo -n {P} source none --mix", "source none --mix"),
         ("hold", 6.0),
         ("cmd", f"sudo -n {P} replay {CLIP}", "replay 1"),
+        # The clip over, the cabin hears the stereo again (as the wow run does), so it is the
+        # kill that takes the sound away.
+        ("cmd", f"sudo -n {P} source none --mix", "source none --mix again"),
         ("hold", 4.0),
         ("cmd", "t=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' '); echo tunes=$t; "
                 "sudo -n kill -9 $t", "kill tunes"),
