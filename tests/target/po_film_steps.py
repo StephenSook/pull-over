@@ -6,7 +6,7 @@ film_take_po.py runs this inside macOS `script -r`, so the console pane is a rea
 of this process's terminal. State ages are redacted from the output (run.py's redact); the
 guest login, the password and the pairing code never reach this process.
 
-  python3 -I tests/target/po_film_steps.py po-t1|po-t3|po-t4 <marks-file>
+  python3 -I tests/target/po_film_steps.py po-t1|po-t3|po-t4|po-link <marks-file>
 
 Writes one JSON line per step start to <marks-file> (Mac wall clock; private).
 Exit 0 when every command's guest exit status was 0.
@@ -51,6 +51,19 @@ STEPS: dict[str, list[tuple]] = {
         ("cmd", "sudo -n pidin -p tunes", "pidin tunes"),
         ("hold", 4.0),
         ("cmd", f"sudo -n {P} replay {CLIP}", "replay 2"),
+        ("hold", 3.0),
+    ],
+    # PO-T2's link shot: the phone's link is cut (by the phone lane, on the Mac) while the dash
+    # keeps warning. The stereo is started again (SLM does not restart it), its song put back
+    # into the cabin path, and the clip looped so the warning lasts while the link is cut.
+    "po-link": [
+        ("cmd", ". /tmp/po/tests/lib.sh; nohup sudo -n python3 -c \"$DETACH\" /proc/boot/tunes > $L/tunes-link.log "
+                "2>&1 & sleep 2; sudo -n pidin -p tunes -F '%a %b %N %U %p'", "start tunes"),
+        ("cmd", f"sudo -n {P} source none --mix", "source none --mix"),
+        ("hold", 4.0),
+        ("cmd", f"sudo -n {P} replay {CLIP} --loop", "replay looped"),
+        ("hold", 22.0),  # the phone lane cuts its relay about 3 s after SIREN, for about 10 s
+        ("cmd", f"sudo -n {P} source none --mix", "loop stopped"),
         ("hold", 3.0),
     ],
     # The AI check gone (not repaired by SLM), and the siren still raises the warning.
