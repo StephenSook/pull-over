@@ -85,7 +85,10 @@ final class LiveBridgeUITests: XCTestCase {
             record.append("\(utc()) pairing: Paired")
             button("Done").tap()
         } else {
-            record.append("\(utc()) pairing: already paired from an earlier run")
+            // An earlier pairing must be to this bridge, or the run would read another car.
+            XCTAssertTrue(element(labelContains: address).waitForExistence(timeout: 5),
+                          "the saved pairing is not \(address)")
+            record.append("\(utc()) pairing: already paired to \(address) from an earlier run")
         }
 
         let start = button("Start drive")
@@ -99,20 +102,26 @@ final class LiveBridgeUITests: XCTestCase {
         // A state from the car computer, not CONNECTING or a link screen.
         let live = board()
         XCTAssertTrue(live.waitForExistence(timeout: 20), "no state word arrived from the bridge")
-        XCTAssertFalse(element(labelContains: "REPLAY").exists, "a live drive must not say REPLAY")
+        // Not the bundled demo drive. (A bridge may itself stream a REPLAY source, which the
+        // app labels; that is still the bridge.)
+        XCTAssertFalse(element(labelContains: "Recorded QNX run").exists, "the demo drive is playing, not the bridge")
         XCTAssertFalse(element(labelContains: "Prototype").exists)
         shoot("live-state-first")
 
-        // What the board said, once a second for 30 s.
+        // What the board said, once a second for 30 s. Every sample must hold a state word:
+        // a link screen (LINK LOST, LINK ERROR, CONNECTING) fails the run.
         var last = ""
+        var missing = 0
         for _ in 0..<30 {
             let label = board().exists ? board().label : "(no state word on screen)"
+            if !board().exists { missing += 1 }
             if label != last {
                 record.append("\(utc()) board: \(label)")
                 last = label
             }
             Thread.sleep(forTimeInterval: 1)
         }
+        record.append("\(utc()) samples without a state word: \(missing) of 30")
         shoot("live-state-after-30s")
 
         // Details: the raw facts the car computer sent.
@@ -120,6 +129,7 @@ final class LiveBridgeUITests: XCTestCase {
         XCTAssertTrue(details.waitForExistence(timeout: 5))
         details.tap()
         XCTAssertTrue(element(labelContains: "System").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(labelContains: address).exists, "Details does not show the bridge address")
         shoot("details")
         let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
         record.append("\(utc()) details texts: \(texts.joined(separator: " | "))")
@@ -131,5 +141,6 @@ final class LiveBridgeUITests: XCTestCase {
         record.append("\(utc()) tapped End drive")
         XCTAssertTrue(button("Start drive").waitForExistence(timeout: 5))
         attach("live-bridge-record.txt", record)
+        XCTAssertEqual(missing, 0, "the link dropped during the 30 s window")
     }
 }
