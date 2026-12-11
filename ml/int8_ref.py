@@ -1,8 +1,8 @@
 """Pure-integer reference for the Pull Over int8 SirenNet. The C++ must match it bit for bit.
 
 Tensors are channel-major: activations [C][H][W], input [32 frames][64 mels] as
-one channel, conv weights [out][in][3][3], fc weights [2][32]. All scales are
-symmetric (zero point 0), so zero padding is the integer 0.
+one channel, conv weights [out][in][3][3], fc weights [2][C3] (C3 = 32 in runs 1
+and 2). All scales are symmetric (zero point 0), so zero padding is the integer 0.
 
 Input quantisation (the only float step, float32 throughout):
     t = (logmel - IN_MU) * IN_K                      # two float32 ops, no FMA
