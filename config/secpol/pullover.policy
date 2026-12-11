@@ -25,32 +25,130 @@ type po_mic_t;         # the microphone (warning path)
 type po_classifier_t;  # the AI check
 type po_tunes_t;       # the stereo
 
-# io-sock checks this ability on every socket call of a process that is not root; mic reads the
-# audio gate over a local socket.
+# The custom abilities QNX's own services check (from QNX's abilities list and the SDP's
+# binaries): declared so that a policy can grant them. io-sock checks network/jailroot on every
+# socket call of a process that is not root; mic reads the audio gate over a local socket.
+ability fsevmgr/qnxext;
+ability fsevmgr/recurse;
+ability iofunc/chown;
+ability iofunc/dup;
+ability iofunc/exec;
+ability iofunc/read;
+ability io-gpio/all;
+ability network/admin;
+ability network/ipsec;
 ability network/jailroot;
+ability network/privport;
+ability network/rawsocket;
+ability network/reuseport;
+ability smmu/attach;
+ability smmu/target;
+ability vfs/fs-control;
+ability vfs/mount-blk;
+ability vfs/pregrow;
+ability vfs/relearn;
+ability vfs/stats-clear;
+
+# With our boot image built with --secpol-boot, this policy is in force from the boot script on,
+# and SLM starts no component without a type: the system's own components (and the untyped
+# parts of our stack) start in the type "default". A process started in a type gets abilities
+# only from the policy, so "default" gets what QNX gives a process with no policy: every
+# ability as root, and the ones QNX does not count as privileged when not root. "unlock" lets a
+# process change its own abilities as it could with no policy: a driver that drops to its own
+# user keeps the abilities it needs that way (devb-eide "cam user=20:20", slogger2 -U, and our
+# own drop to the warning path's priorities); without it, devb-eide and pullover failed at boot.
+# That keeps the
+# rest of the system as it was; it is not a hardening of the system's own services. (QNX's
+# list also names "sandbox", which this SDP's secpolcompile does not know, so it is left out;
+# "dumper" is not on QNX's list, and dumper died at boot without it. io-sock lets a process
+# that is not root use sockets through network/jailroot, which our audio gate needs.)
+allow default self : ability {
+    unlock
+    able_create able_priv channel_connect child_newapp chroot clockset
+    confset connection cpumode default_timer_tolerance event fork
+    getid high_resolution_timer hyp interrupt io mac_policy
+    map_fixed mem_add mem_lock mem_peer mem_phys mem_special
+    mountifs msg_queue path_trust pathspace pgrp power
+    priority privreg prot_exec prot_write_and_exec public_channel rconstraint
+    reboot rlimit rlimit_peer rsrcdbmgr schedule
+    server_monitor session setgid settypeid setuid sigev_thread
+    signal spawn spawn_setgid spawn_setuid srandom swap
+    trace umask untrusted_exec wait xprocess_able xprocess_debug
+    xprocess_mem_read xprocess_query dumper fsevmgr/qnxext fsevmgr/recurse iofunc/chown iofunc/dup
+    iofunc/exec iofunc/read io-gpio/all network/admin network/ipsec network/jailroot
+    network/privport network/rawsocket network/reuseport smmu/attach smmu/target vfs/fs-control
+    vfs/mount-blk vfs/pregrow vfs/relearn vfs/stats-clear
+};
+allow default self : ability {
+    nonroot
+    fork map_fixed pgrp prot_exec prot_write_and_exec public_channel
+    rconstraint sigev_thread spawn untrusted_exec
+    network/jailroot
+};
 
 # The untyped rest of the system keeps working as it did with no policy: untyped processes may
 # attach any path with every file type secpolcompile knows, and make any process-manager link
 # (allow_link, which also covers linking another process's channel to a path), as they could
-# before. Both attach forms are needed: when we first tried pushing the policy at boot, with
-# only "/..." pci-server failed, and with only the prefixed forms our own SLM instance could
-# not register /dev/slm-po. (It is now pushed after boot; see the top of this file.)
+# before. The plain and the prefixed forms are both needed, and "/" itself apart from "/...":
+# with only "/..." pci-server failed at boot, with only the prefixed forms our own SLM instance
+# could not register /dev/slm-po, and without "mount:/" a disk driver cannot attach its mounter
+# (devb-ahci started in the type "default" logged PATH_ATTACH NO_RULE for mount:/).
 allow_attach default {
+    /
     /...
+    all:/
+    all:/...
+    all+:/
     all+:/...
+    link:/
+    link:/...
+    link+:/
     link+:/...
+    pipe:/
+    pipe:/...
+    pipe+:/
     pipe+:/...
+    shmem:/
+    shmem:/...
+    shmem+:/
     shmem+:/...
+    mqueue:/
+    mqueue:/...
+    mqueue+:/
     mqueue+:/...
+    mq:/
+    mq:/...
+    mq+:/
     mq+:/...
+    socket:/
+    socket:/...
+    socket+:/
     socket+:/...
+    sem:/
+    sem:/...
+    sem+:/
     sem+:/...
+    photon:/
+    photon:/...
+    photon+:/
     photon+:/...
+    dumper:/
+    dumper:/...
+    dumper+:/
     dumper+:/...
+    mount:/
+    mount:/...
+    mount+:/
     mount+:/...
+    tymem:/
+    tymem:/...
+    tymem+:/
     tymem+:/...
 };
-allow_link default /...;
+allow_link default {
+    /
+    /...
+};
 
 # The listener publishes its name and mic its device; each channel has its process's type.
 allow_attach po_listener_t /dev/name/local/po_listener;
