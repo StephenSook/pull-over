@@ -162,6 +162,7 @@ describe('never-say phrases on public copy', () => {
     [/being fixed|two recorded siren clips|\bthe stereo crashes\b/i, 'stale or wrong run detail'],
     [/vibration for each recorded siren/i, 'phone record overstated: one buzz per SIREN span, none in CLEARING'],
     [/still raised the warning after the AI check was killed/i, 'AI-kill result overstated: only the siren alone warned; under music it did not'],
+    [/\b(?:SLM|QNX|stereo|restart\w*)\b[^.]{0,80}\b(?:at once|immediately|instantly|quickly)\b|\b(?:at once|immediately|instantly|quickly)\b[^.]{0,80}\b(?:SLM|QNX|stereo|restart\w*)\b/i, 'speed word next to SLM, QNX, the stereo or a restart (licence 4.6(i); no timing claims)'],
     [/time in (NO SOUND|NOT SURE|LISTENING|SIREN|CLEARING|HELD)/i, 'timing shown from a recording'],
   ];
   const surfaces = [
@@ -191,6 +192,9 @@ describe('never-say phrases on public copy', () => {
     expect(BANNED.some(([re]) => re.test('AI check offline, warnings still work'))).toBe(true);
     expect(BANNED.some(([re]) => re.test('Put the phone in the mount.'))).toBe(true);
     expect(BANNED.some(([re]) => re.test('Time in SIREN'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('SLM restarted the listener immediately.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('Instantly, the stereo is gone.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('SLM started it again and the state read RESTARTING while it came back.'))).toBe(false);
     // The tagline itself is allowed.
     expect(BANNED.some(([re]) => re.test("feel it as a buzz on their phone, even if the car's stereo crashes."))).toBe(false);
   });
