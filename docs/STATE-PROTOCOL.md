@@ -101,6 +101,8 @@ Show LINK ERROR for any of these:
 - The same `boot_id` and `seq` with different values in the state table.
 - A non-200 response to a state read, a `/state` Content-Type other than `text/event-stream`, or a redirect.
 
+On the web dash, `redirect: 'error'` blocks redirects, but the browser reports both a blocked redirect and an unreachable bridge as a `TypeError` before headers arrive, so a fetch failure before headers counts as no data toward LINK LOST.
+
 Close the stream on LINK ERROR. Wait before reconnecting and back off after repeated failures.
 Silence, heartbeats and later frames on the failed stream leave LINK ERROR in place.
 Only the first valid state frame on a new stream clears LINK ERROR.

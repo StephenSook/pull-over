@@ -58,11 +58,8 @@ export function connect(bridge: string, onEvent: (e: ClientEvent) => boolean, no
           cache: 'no-store',
           redirect: 'error',
           headers: { Accept: 'text/event-stream' },
-        }).catch(() => {
-          if (!aborted()) fault('The state request failed or was redirected.');
-          return null;
         });
-        if (res && !aborted()) {
+        if (!aborted()) {
           const error = streamFault(res.status, res.headers.get('Content-Type'));
           if (error || !res.body) {
             fault(error ?? 'The state response has no body.');
@@ -102,7 +99,8 @@ export function connect(bridge: string, onEvent: (e: ClientEvent) => boolean, no
           }
         }
       } catch {
-        // A transport close is timed by the reducer.
+        // A blocked redirect and an unreachable bridge both reject fetch before headers.
+        // The reducer times the silence after a transport failure.
       } finally {
         clearInterval(watchdog);
         attempt.abort();
