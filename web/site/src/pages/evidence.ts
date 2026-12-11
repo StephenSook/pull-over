@@ -145,8 +145,8 @@ async function showLogs(): Promise<void> {
   if (manifest.logs.length === 0) {
     box.replaceChildren(
       notice(
-        'No QNX run logs yet',
-        'No number is published until a run log is committed. When one is, this page will load it and count its numbers here. It never shows numbers that were typed in.',
+        'No counted run yet',
+        'No pass rate is published until a counted run is committed in a format this page reads. When one is, this page will load it and count its numbers here. It never shows numbers that were typed in.',
       ),
     );
     return;
