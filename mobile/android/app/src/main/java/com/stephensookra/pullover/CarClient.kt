@@ -16,6 +16,7 @@ import okio.BufferedSource
 import okio.utf8Size
 import java.io.EOFException
 import java.io.IOException
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.Proxy
 import java.net.URI
@@ -75,17 +76,22 @@ class CarAddress private constructor(val host: String, val port: Int) {
             val scheme = uri.scheme?.lowercase(Locale.ROOT)
             if (scheme == "https") throw IllegalArgumentException(NO_HTTPS)
             if (scheme != "http") throw IllegalArgumentException(HTTP_ONLY)
+            val authority = uri.rawAuthority
+            val plain = !authority.isNullOrEmpty() && '@' !in authority && uri.rawQuery == null &&
+                uri.rawFragment == null && (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/")
+            if (!plain) throw IllegalArgumentException(FORMAT)
+            // Not a name a host can have, such as "127.1" or "car..local". No local address is spelled so.
             val host = uri.host?.removeSurrounding("[", "]")?.lowercase(Locale.ROOT)
+                ?: throw IllegalArgumentException(NOT_LOCAL)
             val port = if (uri.port == -1) DEFAULT_PORT else uri.port
-            val plain = uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
-                (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/")
-            if (host == null || !plain || port !in 1..65535) throw IllegalArgumentException(FORMAT)
+            if (port !in 1..65535) throw IllegalArgumentException(FORMAT)
             val local = when {
                 host == "localhost" -> true
                 ':' in host -> {
                     // A zone id such as %wlan0 names an interface on one device. It is not an address.
                     if ('%' in host) throw IllegalArgumentException(FORMAT)
-                    isLocal(literal(host))
+                    // An IPv4 address written inside an IPv6 one (::ffff:127.0.0.1) is refused, not unwrapped.
+                    literal(host).let { it is Inet6Address && isLocal(it) }
                 }
                 host.endsWith(".local") -> true
                 host.all { it.isDigit() || it == '.' } -> {
@@ -93,8 +99,7 @@ class CarAddress private constructor(val host: String, val port: Int) {
                     // could mean 10.0.0.1 or 8.0.0.1. It is refused, not guessed.
                     val parts = host.split('.')
                     val decimal = parts.all { it.toIntOrNull() in 0..255 && (it.length == 1 || !it.startsWith('0')) }
-                    if (parts.size != 4 || !decimal) throw IllegalArgumentException(FORMAT)
-                    isLocal(literal(host))
+                    parts.size == 4 && decimal && isLocal(literal(host))
                 }
                 else -> false
             }
@@ -164,10 +169,11 @@ data class PairingQr(val address: CarAddress, val code: String?) {
             }
             val plain = uri.rawAuthority == "pair" && uri.rawPath.isNullOrEmpty() && uri.rawFragment == null
             val fields = uri.rawQuery?.split('&')?.map { it.substringBefore('=') to it.substringAfter('=', "") }
-            // Exactly one url and one code, in either order.
-            if (!plain || fields == null || fields.map { it.first }.sorted() != listOf("code", "url")) {
-                throw IllegalArgumentException(NOT_A_CAR)
-            }
+            if (!plain || fields == null) throw IllegalArgumentException(NOT_A_CAR)
+            // Exactly one url and one code, in either order. A link is for pairing, so it must carry a code.
+            val names = fields.map { it.first }.sorted()
+            if (names == listOf("url")) throw IllegalArgumentException(BAD_CODE)
+            if (names != listOf("code", "url")) throw IllegalArgumentException(NOT_A_CAR)
             val url = try {
                 URLDecoder.decode(fields.first { it.first == "url" }.second, "UTF-8")
             } catch (_: IllegalArgumentException) {
@@ -187,6 +193,8 @@ class SettingsDenied(message: String) : IOException(message)
 internal const val SETTINGS_REPLY_TOO_LARGE = "The settings reply was too large."
 
 sealed interface StreamSignal {
+    /** The car answered 200 with an event stream. Nothing has been read from it yet. */
+    data object Opened : StreamSignal
     data class State(val frame: StateFrame) : StreamSignal
     data object Heartbeat : StreamSignal
     data object Error : StreamSignal
@@ -240,6 +248,7 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
                     signal(StreamSignal.Error)
                     return@use
                 }
+                if (!signal(StreamSignal.Opened)) return@use
                 readEvents(response.body!!.source(), signal)
             }
         }

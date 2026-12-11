@@ -6,6 +6,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.net.InetAddress
@@ -68,15 +69,22 @@ class CarClientTest {
         }
         assertEquals("The car bridge does not use https. Start the car address with http://.", CarAddress.NO_HTTPS)
         for (input in listOf(
-            "", "http://", "127.1", "http://256.1.1.1", "http://user@localhost", "http://localhost:99999",
+            "", "http://", "http://user@localhost", "http://user:pass@dash.local", "http://localhost:99999",
             "http://localhost:0", "http://localhost/state", "http://localhost?code=1", "http://localhost#code",
             "http://[fe80::1%25wlan0]:8090", "http://exa mple.local",
-            "http://010.0.0.1:8090", "http://192.168.01.5", "http://00.0.0.0", "http://2130706433",
         )) {
             assertEquals(input, CarAddress.FORMAT, message(input))
         }
-        assertEquals(CarAddress.NOT_LOCAL, message("http://8.8.8.8:8090"))
-        assertEquals(CarAddress.NOT_LOCAL, message("example.org"))
+        // A host that is not one of the local forms, however it is spelled. A short, octal-looking
+        // or single-number IPv4 form is refused, not guessed, and so is IPv4 inside IPv6.
+        for (input in listOf(
+            "http://8.8.8.8:8090", "example.org", "http://dash.local.example", "http://dash..local",
+            "127.1", "http://256.1.1.1", "http://010.0.0.1:8090", "http://192.168.01.5", "http://00.0.0.0",
+            "http://0177.0.0.1", "http://2130706433", "http://[::ffff:127.0.0.1]", "http://[::ffff:10.0.0.1]:8090",
+            "http://[fc00::1]",
+        )) {
+            assertEquals(input, CarAddress.NOT_LOCAL, message(input))
+        }
     }
 
     @Test fun readsTheThreePairingFormsAndNothingElse() {
@@ -104,7 +112,7 @@ class CarClientTest {
         for (raw in listOf(
             "", "hello", "192.168.1.20:8090", "dash.local", "{\"code\":\"AB12\"}",
             "http://192.168.1.20:8090?code=A13B", "http://192.168.1.20:8090/?x=1&pair=AB12",
-            "pullover://pair?code=AB12", "pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000", "pullover://pair",
+            "pullover://pair?code=AB12", "pullover://pair",
             "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=AB12&code=ZZ",
             "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=AB12&extra=1",
             "pullover://other?url=http%3A%2F%2F10.0.0.5&code=AB12",
@@ -119,6 +127,8 @@ class CarClientTest {
             "http://192.168.1.20:8090/?pair=", "http://192.168.1.20:8090/?pair=A B", "http://192.168.1.20:8090/?pair=AB_12",
             "http://192.168.1.20:8090/?pair=A$long", "http://192.168.1.20:8090/?pair=AB12&x=1",
             "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=", "pullover://pair?url=http%3A%2F%2F10.0.0.5&code=AB%2D12",
+            // A pairing link with no code at all: a link is for pairing, so the code is what is missing.
+            "pullover://pair?url=http%3A%2F%2F10.0.0.5%3A9000",
         )) {
             assertEquals(raw, PairingQr.BAD_CODE, message(raw))
         }
@@ -227,7 +237,7 @@ class CarClientTest {
                 withTimeout(5_000) { client(server).stream { signals.add(it) } }
             }
             assertEquals(
-                listOf(StreamSignal.Heartbeat, StreamSignal.State(Protocol.state(sample)), StreamSignal.Error),
+                listOf(StreamSignal.Opened, StreamSignal.Heartbeat, StreamSignal.State(Protocol.state(sample)), StreamSignal.Error),
                 signals,
             )
             val request = server.takeRequest()
@@ -284,19 +294,30 @@ class CarClientTest {
             val car = client(server)
             val tracker = StateLink(0)
             val links = mutableListOf<Link>()
+            var shown: StateFrame? = null
             var now = 0L
             // The same loop as a live drive: every signal in order, then the stream is closed.
             repeat(2) {
                 runBlocking {
-                    withTimeout(5_000) { car.follow(tracker) { links.add(tracker.signal(it, ++now).link) } }
+                    withTimeout(5_000) {
+                        car.follow(tracker) {
+                            val view = tracker.signal(it, ++now)
+                            links.add(view.link)
+                            shown = view.frame
+                        }
+                    }
                 }
                 links.add(tracker.closed(++now).link)
             }
             assertEquals(
-                listOf(Link.STATE, Link.ERROR, Link.ERROR, Link.ERROR, Link.STATE, Link.STATE),
+                listOf(
+                    Link.CONNECTING, Link.STATE, Link.ERROR, Link.ERROR,
+                    Link.ERROR, Link.ERROR, Link.STATE, Link.CONNECTING,
+                ),
                 links,
             )
-            assertEquals(Protocol.state(sample), tracker.view.frame)
+            assertEquals(Protocol.state(sample), shown)
+            assertNull(tracker.view.frame)
             assertEquals(2, server.requestCount)
         }
     }
@@ -314,20 +335,32 @@ class CarClientTest {
             val car = client(server)
             val tracker = StateLink(0)
             val links = mutableListOf<Link>()
+            var shown: StateFrame? = null
             var now = 0L
             repeat(2) {
                 runBlocking {
-                    withTimeout(5_000) { car.follow(tracker) { links.add(tracker.signal(it, ++now).link) } }
+                    withTimeout(5_000) {
+                        car.follow(tracker) {
+                            val view = tracker.signal(it, ++now)
+                            links.add(view.link)
+                            shown = view.frame
+                        }
+                    }
                 }
                 links.add(tracker.closed(++now).link)
             }
-            // Stream one: the state, the refused frame, and the client closes it there. Stream two:
-            // a heartbeat alone clears nothing and does not close the new stream; the state does.
+            // Stream one: it opens, the state, the refused frame, and the client closes it there.
+            // Stream two: it opens, a heartbeat alone clears nothing and does not close the new
+            // stream, the state clears the error, and the stream ends.
             assertEquals(
-                listOf(Link.STATE, Link.ERROR, Link.ERROR, Link.ERROR, Link.STATE, Link.STATE),
+                listOf(
+                    Link.CONNECTING, Link.STATE, Link.ERROR, Link.ERROR,
+                    Link.ERROR, Link.ERROR, Link.STATE, Link.CONNECTING,
+                ),
                 links,
             )
-            assertEquals(Protocol.state(sample), tracker.view.frame)
+            assertEquals(Protocol.state(sample), shown)
+            assertNull(tracker.view.frame)
             assertEquals(2, server.requestCount)
         }
     }
@@ -406,7 +439,7 @@ class CarClientTest {
                 withTimeout(5_000) { client(server).stream { signals.add(it) } }
             }
             // The state after the oversized line is never read: the stream ends at the error.
-            assertEquals(listOf(StreamSignal.Error), signals)
+            assertEquals(listOf(StreamSignal.Opened, StreamSignal.Error), signals)
         }
     }
 

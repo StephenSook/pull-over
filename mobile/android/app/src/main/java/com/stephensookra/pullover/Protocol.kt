@@ -140,16 +140,17 @@ data class LinkMemory(
 )
 
 /**
- * The client link rules as one reducer. The transport feeds it state frames, heartbeats, errors
- * and stream closes; nothing here touches the network or the clock.
+ * The client link rules of docs/STATE-PROTOCOL.md as one reducer. The transport feeds it stream
+ * opens and closes, state frames, heartbeats and errors; nothing here touches the network or the
+ * clock. docs/contract/vectors.json holds the cases every client must pass (ContractTest).
  *
- * LINK LOST: 1,500 ms with no event, or 1,500 ms on a new stream with no state frame. Any valid
- * state frame clears it, a resend of the last frame included. So does a heartbeat on a stream
- * that has not closed since its last frame, because no change can have been missed there.
+ * LINK LOST: 1,500 ms with no state frame and no heartbeat. Any valid state frame clears it, a
+ * resend of the last frame included. A heartbeat clears it too: back to the state when the
+ * stream has given one, and to CONNECTING when it has not, because a heartbeat on a new stream
+ * can not prove what the state is. A closed stream shows CONNECTING, never a stale state.
  *
- * LINK ERROR: bad data from the car. It holds through silence and through later frames on the
- * same stream. It clears only when that stream is closed and a valid state frame arrives on a
- * new connection.
+ * LINK ERROR: bad data from the car. It holds through silence, heartbeats and later frames on
+ * the same stream. It clears only on the first valid state frame of a new stream.
  */
 class StateLink(startMs: Long, source: Source = Source.LIVE) {
     var view = DriveView(Link.CONNECTING, source = source)
@@ -163,22 +164,25 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
     private var lastKnown: Recall? = null
     private val retiredBoots = mutableSetOf<String>()
 
-    // True from the start and after the stream closes, until a state frame arrives. A heartbeat
-    // on a new stream can not prove what the state is.
+    // True from the start and after a stream opens or closes, until a state frame arrives. A
+    // heartbeat on a new stream can not prove what the state is.
     private var needsState = true
-    private var needsStateSinceMs = startMs
 
-    // True from a link error until the client closes that stream.
+    // True from a link error until a new stream opens.
     private var errorOnStream = false
+
+    // True from a link error until a valid state frame is accepted.
+    private var errored = false
 
     /**
      * True when the client must close the stream it is reading: LINK ERROR came from this
-     * stream, and nothing more on it counts. Only [closed] ends it.
+     * stream, and nothing more on it counts. Only a new stream ([opened]) ends it.
      */
     val refusesStream: Boolean get() = errorOnStream
 
     /** One transport signal, in the order the stream gave it. */
     fun signal(signal: StreamSignal, nowMs: Long): DriveView = when (signal) {
+        StreamSignal.Opened -> opened(nowMs)
         is StreamSignal.State -> state(signal.frame, nowMs)
         StreamSignal.Heartbeat -> heartbeat(nowMs)
         StreamSignal.Error -> error(nowMs)
@@ -218,43 +222,53 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
 
     fun heartbeat(nowMs: Long): DriveView {
         expire(nowMs)
+        // A heartbeat never clears LINK ERROR, on the failed stream or on a new one.
+        if (errored) return view
         contactMs = nowMs
         val frame = lastFrame
-        if (needsState || errorOnStream || frame == null) return view
+        if (needsState || frame == null) return waiting()
         return confirm(frame, nowMs)
     }
 
     fun error(nowMs: Long): DriveView {
         contactMs = nowMs
         errorOnStream = true
+        errored = true
         view = DriveView(Link.ERROR, source = view.source)
         memory = broken()
         return view
     }
 
-    /** The stream ended or the client closed it. The next state frame comes on a new connection. */
-    fun closed(nowMs: Long): DriveView {
+    /** A new stream answered with valid headers. Its first state frame is still to come. */
+    fun opened(nowMs: Long): DriveView {
         expire(nowMs)
         errorOnStream = false
-        if (!needsState) {
-            needsState = true
-            needsStateSinceMs = nowMs
+        needsState = true
+        return view
+    }
+
+    /** The stream ended or the client closed it. A state that was on show is no longer current. */
+    fun closed(nowMs: Long): DriveView {
+        expire(nowMs)
+        needsState = true
+        return if (view.link == Link.STATE) waiting() else view
+    }
+
+    fun remainingMs(nowMs: Long): Long = (LINK_TIMEOUT_MS - (nowMs - contactMs)).coerceAtLeast(0)
+
+    fun expire(nowMs: Long): DriveView {
+        // Silence never turns LINK ERROR into LINK LOST.
+        if (!errored && remainingMs(nowMs) == 0L && view.link != Link.LOST) {
+            view = DriveView(Link.LOST, source = view.source)
+            memory = broken()
         }
         return view
     }
 
-    fun remainingMs(nowMs: Long): Long {
-        val silent = LINK_TIMEOUT_MS - (nowMs - contactMs)
-        val unsynced = if (needsState) LINK_TIMEOUT_MS - (nowMs - needsStateSinceMs) else silent
-        return minOf(silent, unsynced).coerceAtLeast(0)
-    }
-
-    fun expire(nowMs: Long): DriveView {
-        // Silence never turns LINK ERROR into LINK LOST.
-        if (remainingMs(nowMs) == 0L && view.link != Link.LOST && view.link != Link.ERROR) {
-            view = DriveView(Link.LOST, source = view.source)
-            memory = broken()
-        }
+    // CONNECTING: the link is alive, but this stream has given no state yet.
+    private fun waiting(): DriveView {
+        view = DriveView(Link.CONNECTING, source = view.source)
+        memory = broken()
         return view
     }
 
@@ -262,6 +276,7 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         contactMs = nowMs
         lastGoodMs = nowMs
         needsState = false
+        errored = false
         view = DriveView(Link.STATE, frame, frame.source)
         memory = LinkMemory(nowMs, lastKnown = lastKnown, frameAtMs = lastFrameAtMs)
         return view

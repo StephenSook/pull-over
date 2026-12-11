@@ -80,29 +80,38 @@ class ProtocolTest {
         assertEquals(LinkMemory(1520, frameAtMs = 10), tracker.memory)
     }
 
-    @Test fun afterAReconnectOnlyAStateFrameClearsLinkLost() {
+    @Test fun aClosedStreamShowsConnectingAndNeverAStaleState() {
         val tracker = StateLink(0)
-        tracker.state(listening, 10)
-        tracker.closed(500)
+        tracker.state(siren.copy(source = Source.REPLAY), 10)
+        // The state is no longer current. The source label stays.
+        assertEquals(DriveView(Link.CONNECTING, source = Source.REPLAY), tracker.closed(500))
+        assertEquals(Link.CONNECTING, tracker.expire(1509).link)
+        // Silence is counted from the last frame, not from the close.
         assertEquals(Link.LOST, tracker.expire(1510).link)
-        // A heartbeat on the new stream can not prove what the state is.
-        assertEquals(Link.LOST, tracker.heartbeat(2100).link)
+        assertEquals(Link.LOST, tracker.opened(1600).link)
+        // A heartbeat on the new stream shows the link is alive. It can not prove what the state is.
+        assertEquals(DriveView(Link.CONNECTING, source = Source.REPLAY), tracker.heartbeat(2100))
         assertNull(tracker.view.frame)
-        assertEquals(DriveView(Link.STATE, listening), tracker.state(listening, 2200))
+        val resent = siren.copy(source = Source.REPLAY)
+        assertEquals(DriveView(Link.STATE, resent, Source.REPLAY), tracker.state(resent, 2200))
     }
 
-    @Test fun heartbeatsOnANewStreamDoNotHoldTheLastState() {
+    @Test fun heartbeatsOnAStreamWithNoStateKeepConnecting() {
         val tracker = StateLink(0)
         tracker.state(siren, 0)
         tracker.closed(100)
-        for (at in listOf(500L, 900L, 1300L)) assertEquals(Link.STATE, tracker.heartbeat(at).link)
-        assertEquals(Link.STATE, tracker.expire(1599).link)
-        assertEquals(Link.LOST, tracker.heartbeat(1600).link)
+        tracker.opened(200)
+        for (at in listOf(500L, 1300L, 2100L, 2900L)) assertEquals(Link.CONNECTING, tracker.heartbeat(at).link)
+        assertEquals(Link.CONNECTING, tracker.expire(4399).link)
+        assertEquals(Link.LOST, tracker.expire(4400).link)
+        // The siren that was on show when the link broke is recalled with its age, not shown as current.
+        assertEquals(LinkMemory(0, lastAlert = Recall(Warning.SIREN, 0)), tracker.memory)
 
         val fresh = StateLink(0)
         assertEquals(Link.CONNECTING, fresh.heartbeat(1000).link)
-        assertEquals(1L, fresh.remainingMs(1499))
-        assertEquals(Link.LOST, fresh.heartbeat(1500).link)
+        assertEquals(1L, fresh.remainingMs(2499))
+        assertEquals(Link.LOST, fresh.expire(2500).link)
+        assertEquals(Link.CONNECTING, fresh.heartbeat(2600).link)
     }
 
     @Test fun linkErrorHoldsThroughSilenceAndLaterFramesOnTheSameStream() {
@@ -133,8 +142,9 @@ class ProtocolTest {
             tracker.state(siren.copy(sequence = 1043), 300)
             tracker.expire(5_000)
             assertTrue(tracker.refusesStream)
-            // The error still shows after the close, but the new stream is read.
             assertEquals(Link.ERROR, tracker.closed(5_100).link)
+            // The error still shows on the new stream, but that stream is read.
+            assertEquals(Link.ERROR, tracker.opened(5_150).link)
             assertFalse(tracker.refusesStream)
             assertEquals(Link.ERROR, tracker.heartbeat(5_200).link)
             assertFalse(tracker.refusesStream)
@@ -151,12 +161,16 @@ class ProtocolTest {
         tracker.state(siren, 0)
         tracker.error(100)
         assertEquals(Link.ERROR, tracker.closed(200).link)
+        assertEquals(Link.ERROR, tracker.opened(250).link)
         assertEquals(Link.ERROR, tracker.heartbeat(300).link)
         assertEquals(Link.ERROR, tracker.expire(4_000).link)
         // The new connection sends bad data too: an older seq with the same boot_id.
         assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1041), 4_100).link)
         assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1043), 4_200).link)
         tracker.closed(4_300)
+        // Closing alone is not enough: only a frame on a stream that opened after the error counts.
+        assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1043), 4_350).link)
+        tracker.opened(4_380)
         val next = siren.copy(sequence = 1043)
         assertEquals(DriveView(Link.STATE, next), tracker.state(next, 4_400))
     }
@@ -167,6 +181,7 @@ class ProtocolTest {
         tracker.error(100)
         assertEquals(Link.ERROR, tracker.state(listening, 150).link)
         tracker.closed(200)
+        tracker.opened(500)
         assertEquals(DriveView(Link.STATE, listening), tracker.state(listening, 600))
     }
 
@@ -177,11 +192,13 @@ class ProtocolTest {
         assertEquals(Link.ERROR, tracker.state(listening.copy(sequence = 1041), 1600).link)
         assertNull(tracker.view.frame)
         tracker.closed(1610)
+        tracker.opened(1620)
         val current = listening.copy(bootId = "new", sequence = 1, warning = Warning.RESTARTING)
         assertEquals(current, tracker.state(current, 1650).frame)
         // A frame from the boot that ended is bad data.
         assertEquals(Link.ERROR, tracker.state(siren.copy(sequence = 1043), 1700).link)
         tracker.closed(1710)
+        tracker.opened(1720)
         assertEquals(Link.STATE, tracker.state(current.copy(sequence = 7), 1800).link)
     }
 
