@@ -21,7 +21,12 @@ inline std::uint32_t u32(const unsigned char* p) noexcept {
 inline std::uint16_t u16(const unsigned char* p) noexcept { return static_cast<std::uint16_t>(p[0] | (p[1] << 8)); }
 
 // Returns nullptr on success, or a short reason.
-inline const char* load(const char* path, std::vector<std::int16_t>& out) {
+// A file larger than max_bytes is refused before anything is read (the caller's thread may
+// be one that must not wait on a long read). mic: kClipMaxBytes; tunes: kSongMaxBytes.
+inline constexpr std::size_t kClipMaxBytes = 4u << 20;   // about 2 minutes of 16 kHz mono
+inline constexpr std::size_t kSongMaxBytes = 16u << 20;
+
+inline const char* load(const char* path, std::vector<std::int16_t>& out, std::size_t max_bytes) {
   out.clear();
   // O_NONBLOCK: opening a FIFO with no writer, or a device, must not block the caller (mic's
   // only dispatch thread). Only a regular file is read.
@@ -31,6 +36,10 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out) {
   if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
     ::close(fd);
     return "not a regular file";
+  }
+  if (static_cast<std::size_t>(st.st_size) > max_bytes) {
+    ::close(fd);
+    return "file too large";
   }
   std::FILE* f = ::fdopen(fd, "rb");
   if (!f) {

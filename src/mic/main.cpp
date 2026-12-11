@@ -442,7 +442,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     std::vector<std::int16_t> clip;
     const char* why = s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag";
     if (s.rc == 0 && s.kind == proto::kMicWav) {
-      if (const char* err = po::wav::load(s.path, clip)) {
+      if (const char* err = po::wav::load(s.path, clip, po::wav::kClipMaxBytes)) {
         why = err;
         s.rc = ENOENT;
       } else if (clip.empty()) {

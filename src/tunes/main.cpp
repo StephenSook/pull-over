@@ -100,7 +100,7 @@ void add_path(const std::string& p) {
     return;
   }
   Song s{p, {}};
-  if (const char* err = po::wav::load(p.c_str(), s.pcm)) {
+  if (const char* err = po::wav::load(p.c_str(), s.pcm, po::wav::kSongMaxBytes)) {
     g.log.error("song %s: %s", p.c_str(), err);
     return;
   }

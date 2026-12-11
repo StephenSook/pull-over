@@ -1,0 +1,12 @@
+# test: tests/target/wav_big.sh  tag: red
+# started: 2026-12-11 02:01:49 EST
+# commit: 1b5c169 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=1b8aae634a2b691775a660313df7ae62a000827706e4fa95fdb5a0575c58aa3c
+# guest command: sh /tmp/po/tests/wav_big.sh
+# rc: 1
+
+clip bytes: 6291500
+source kind=wav mix=0 loop=0 live=0 rc=0 first_seq=8544 blocks=3072
+blocks in 2 s after the request: 33
+WAV_BIG verdict rc=1
