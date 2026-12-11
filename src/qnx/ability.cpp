@@ -8,14 +8,16 @@
 
 namespace po::qnx {
 
-int drop_privileges(dispatch_t* dpp, const char* probe_path, Log& log) noexcept {
-  constexpr int kUser = 1000;
-  if (getuid() == 0) {
-    if (setgid(kUser) == -1 || setuid(kUser) == -1) {
-      log.error("drop: setgid/setuid(%d) failed errno=%d", kUser, errno);
-      return errno ? errno : EPERM;
+int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log) noexcept {
+  if (static_cast<unsigned>(getuid()) != uid) {
+    if (setgid(uid) == -1 || setuid(uid) == -1) {
+      const int e = errno;
+      log.error("drop: setgid/setuid(%u) failed errno=%d (start this process as root)", uid, e);
+      return e ? e : EPERM;
     }
   }
+  if (dpp == nullptr) dpp = dispatch_create();
+  if (dpp == nullptr) return errno;
   // Deny and lock what a compromised process could use to widen its reach. Not "all":
   // ConnectAttach, timers, events and public channels stay, because the warning path
   // reconnects to a restarted peer after this point.

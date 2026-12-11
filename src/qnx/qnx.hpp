@@ -71,12 +71,17 @@ class PulseTimer {
 
 // ---- shm.cpp ---------------------------------------------------------------------------
 // The writer creates the ring (or reopens it after a restart and continues its sequence).
+// An existing object owned by anyone other than root or the caller is unlinked and made
+// again, so a process that created the name first cannot keep a writable mapping of it.
 proto::Ring* create_ring(const char* name, int& err) noexcept;
 // A reader maps an existing ring read-only. Null with err = ENOENT if it does not exist yet.
 const proto::Ring* open_ring(const char* name, int& err) noexcept;
 void close_ring(const proto::Ring* r) noexcept;
-// The small /po_dir table. Writers (listener, tunes) create it; senders map it read-only.
-proto::Dir* open_dir(bool writable, int& err) noexcept;
+// The small /po_dir table. The listener creates it (as root, then owned by the warning-path
+// uid, mode 0644); mic and pullover map it read-only. A read-only open reports the
+// object's owner in *owner, so a reader can refuse a directory nobody trusted wrote.
+proto::Dir* open_dir(bool writable, int& err, unsigned* owner = nullptr) noexcept;
+void close_dir(const proto::Dir* d) noexcept;
 
 // ---- slog2.cpp -------------------------------------------------------------------------
 class Log {
@@ -91,10 +96,12 @@ class Log {
 };
 
 // ---- ability.cpp -----------------------------------------------------------------------
-// Called after every path is attached (spike S0 surprise 2): become uid/gid 1000, then deny
-// and lock the dangerous abilities (list in ability.cpp). Checked by effect (S0 surprise 5): a second resmgr_attach must
-// fail with EPERM. Returns 0 when the effect check passed; the EPERM is logged to slog2.
-int drop_privileges(dispatch_t* dpp, const char* probe_path, Log& log) noexcept;
+// Called after every path is attached (spike S0 surprise 2): become `uid` (and the same gid),
+// then deny and lock the dangerous abilities (list in ability.cpp). Checked by effect (S0
+// surprise 5): attaching `probe_path` must now fail with EPERM. `dpp` may be null; then a
+// throwaway dispatch handle is used for the check. Returns 0 when the check passed; the
+// EPERM is logged to slog2.
+int drop_privileges(unsigned uid, dispatch_t* dpp, const char* probe_path, Log& log) noexcept;
 
 // ---- death.cpp -------------------------------------------------------------------------
 // Asks procmgr for a pulse on every process death. The event is registered with

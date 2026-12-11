@@ -21,7 +21,7 @@ wait_dev() {
 po_start() {
     nohup sudo -n $B/pullover > $L/pullover.log 2>&1 &
     wait_dev /dev/pullover || echo "FAIL /dev/pullover did not appear"
-    nohup env "$@" $B/listener > $L/listener.log 2>&1 &
+    nohup sudo -n env "$@" $B/listener > $L/listener.log 2>&1 &
     nohup sudo -n $B/mic > $L/mic.log 2>&1 &
     wait_dev /dev/mic || echo "FAIL /dev/mic did not appear"
     sleep 2

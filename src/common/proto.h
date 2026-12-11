@@ -74,6 +74,14 @@ inline bool ring_read(const Ring& r, std::uint64_t seq, core::Block& out, std::u
   return s.ver.load(std::memory_order_relaxed) == want && out.seq == seq;
 }
 
+// ---- Identities ------------------------------------------------------------------------
+// mic and listener run as the warning-path uid. Only that uid (and root) may open
+// /dev/pullover for writing, and only the listener's pid is accepted as its writer. mic and
+// listener share the uid because a pulse across uids is refused (spike S0 probe 1).
+// pullover runs as its own uid; bridge, classifier and tunes as the ordinary user 1000.
+inline constexpr unsigned kWarnUid = 1001;
+inline constexpr unsigned kStateUid = 1002;
+
 // ---- Names, pulse codes and messages -----------------------------------------------------
 inline constexpr char kListenerName[] = "po_listener";  // name_attach by listener
 inline constexpr char kTunesName[] = "po_tunes";        // name_attach by tunes

@@ -11,6 +11,8 @@
 // Then core::step() moves the alert state, and the result goes to pullover.
 //
 // REFGATE=0 turns the residual gate off (detection on the raw microphone only).
+//
+// Starts as root: creates /po_dir owned by the warning-path uid, then drops to that uid.
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/refwin.h"
@@ -215,6 +217,13 @@ int main() {
   }
   dir->listener.chid.store(g.ch.chid, std::memory_order_relaxed);
   dir->listener.pid.store(getpid(), std::memory_order_release);
+  // Started as root so /po_dir is owned by the warning-path uid (pullover trusts only that
+  // owner). Now become that uid, the same as mic's, and lock the dangerous abilities.
+  const int dr = po::qnx::drop_privileges(proto::kWarnUid, nullptr, "/dev/listener_probe", g.log);
+  if (dr != 0) {
+    g.log.error("privilege drop failed rc=%d", dr);
+    return 1;
+  }
   g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d fixed_priority=%d refgate=%d ai=%d", getpid(), prio,
              pe, getuid(), g.ch.chid, fixed, g.refgate, g.ai_enabled);
   publish(false, po::qnx::now_ns());

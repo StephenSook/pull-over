@@ -82,8 +82,14 @@ iofunc_attr_t g_attr;
 void notify_listener(std::uint64_t seq) noexcept {
   if (!g.dir) {
     int e = 0;
-    g.dir = const_cast<proto::Dir*>(po::qnx::open_dir(false, e));
+    unsigned owner = ~0u;
+    g.dir = po::qnx::open_dir(false, e, &owner);
     if (!g.dir) return;
+    if (owner != proto::kWarnUid && owner != 0) {  // not written by the listener: ignore it
+      po::qnx::close_dir(g.dir);
+      g.dir = nullptr;
+      return;
+    }
   }
   const int pid = g.dir->listener.pid.load(std::memory_order_acquire);
   const int chid = g.dir->listener.chid.load(std::memory_order_acquire);
@@ -95,7 +101,11 @@ void notify_listener(std::uint64_t seq) noexcept {
   if (g.lcoid == -1) {
     // ConnectAttach sends no message, so a stopped listener cannot block us here.
     g.lcoid = ConnectAttach(0, pid, chid, _NTO_SIDE_CHANNEL, 0);
-    if (g.lcoid == -1) return;
+    if (g.lcoid == -1) {
+      po::qnx::close_dir(g.dir);  // map /po_dir afresh next time
+      g.dir = nullptr;
+      return;
+    }
     g.lpid = pid;
     g.lchid = chid;
     g.log.info("connected to listener pid=%d chid=%d", pid, chid);
@@ -103,6 +113,8 @@ void notify_listener(std::uint64_t seq) noexcept {
   if (MsgSendPulse(g.lcoid, g.prio, proto::kPulseBlock, static_cast<int>(seq)) == -1) {
     ConnectDetach(g.lcoid);
     g.lcoid = -1;
+    po::qnx::close_dir(g.dir);
+    g.dir = nullptr;
   }
 }
 
@@ -358,8 +370,10 @@ int main() {
   iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &g_connect, _RESMGR_IO_NFUNCS, &g_io);
   g_io.devctl = io_devctl;
   iofunc_attr_init(&g_attr, S_IFNAM | 0644, nullptr, nullptr);
-  g_attr.uid = 1000;
-  g_attr.gid = 1000;
+  // Only root and the warning-path uid may change the microphone source (pullctl runs
+  // under sudo for replay and source); everyone may read the status.
+  g_attr.uid = proto::kWarnUid;
+  g_attr.gid = proto::kWarnUid;
   if (!dpp || resmgr_attach(dpp, &ra, "/dev/mic", _FTYPE_ANY, 0, &g_connect, &g_io, &g_attr) == -1) {
     g.log.error("resmgr_attach /dev/mic errno=%d (needs root at start)", errno);
     return 1;
@@ -371,7 +385,8 @@ int main() {
   const int self = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
   pthread_t net;
   const int te = po::qnx::start_thread(net, po::prio::pick(po::prio::kMicNet), net_main, nullptr);
-  const int dr = po::qnx::drop_privileges(dpp, "/dev/mic_probe", g.log);
+  // Same uid as the listener: the block pulse must not cross uids (spike S0 probe 1).
+  const int dr = po::qnx::drop_privileges(proto::kWarnUid, dpp, "/dev/mic_probe", g.log);
   g.log.info("mic pid=%d prio=%d set_fifo=%d uid=%d drop=%d net_thread=%d next_seq=%llu", getpid(), g.prio, pe,
              getuid(), dr, te, static_cast<unsigned long long>(g.ring->h.next.load()));
   if (dr != 0) return 1;

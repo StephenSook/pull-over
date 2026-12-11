@@ -6,8 +6,17 @@
 //   devctl PO_UPDATE    from the listener only (needs the file open for writing)
 //   devctl PO_SIDE      a settings request; refused while a warning is active
 //
-// Starts as root only to attach /dev/pullover, then becomes uid 1000 and locks its
-// abilities. The state is never blank: before the first update it is INCONCLUSIVE.
+// Who may write: /dev/pullover is owned by the warning-path uid (1001) with mode 0644, so
+// only that uid and root can open it for writing. Among those, PO_UPDATE is accepted only
+// from the listener: the pid the listener published in /po_dir (an object owned by the
+// warning-path uid), or, before /po_dir exists, the first writer OCB. That binding holds
+// until procmgr reports the bound pid dead; then the state is RESTARTING until the new
+// listener writes. Anything else gets EPERM, the state does not change, and slog2 names
+// the refused pid.
+//
+// Starts as root only to attach /dev/pullover and register for death notices, then
+// becomes its own uid (1002) and locks its abilities. The state is never blank: before
+// the first update it is INCONCLUSIVE.
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/statejson.h"
@@ -35,8 +44,16 @@ struct Pullover {
   std::int64_t start_ns = 0;
   std::int64_t since_ns = 0;
   std::int64_t last_update_ns = 0;
-  iofunc_ocb_t* writer = nullptr;
-  int writer_pid = 0;
+  // The writer binding (see the header comment).
+  int bound_pid = 0;
+  bool bound_by_dir = false;
+  iofunc_ocb_t* bound_ocb = nullptr;
+  bool restarting = false;
+  int dead_listener = 0;
+  // Refusal logging: one line per new refused pid, then at most one a second.
+  int refused_pid = 0;
+  std::int64_t refused_logged_ns = 0;
+  std::uint64_t refused = 0;
   unsigned published = po::proto::kInconclusive;
   char qnx[128] = "QNX";
   char json[1024] = {};
@@ -50,8 +67,50 @@ iofunc_attr_t g_attr;
 // Which state to publish now.
 unsigned decide(std::int64_t now) noexcept {
   (void)now;
+  if (g.restarting) return po::proto::kRestarting;
   if (!g.have_update) return po::proto::kInconclusive;
   return g.last.state;
+}
+
+// The listener pid published in /po_dir, or 0 if there is none we trust.
+int published_listener() noexcept {
+  int e = 0;
+  unsigned owner = ~0u;
+  const po::proto::Dir* d = po::qnx::open_dir(false, e, &owner);
+  if (!d) return 0;
+  int pid = 0;
+  if (d->magic == po::proto::kDirMagic && (owner == po::proto::kWarnUid || owner == 0)) {
+    pid = d->listener.pid.load(std::memory_order_acquire);
+  } else {
+    g.log.error("ignoring /po_dir: owner uid %u is not the warning path's", owner);
+  }
+  po::qnx::close_dir(d);
+  return pid;
+}
+
+// True when this PO_UPDATE may change the state; binds the listener on first contact.
+bool accept_writer(int pid, iofunc_ocb_t* ocb, std::int64_t now) noexcept {
+  if (g.bound_pid == 0) {
+    const int listed = published_listener();
+    if (listed > 0 ? pid == listed : true) {
+      g.bound_pid = pid;
+      g.bound_by_dir = listed > 0;
+      g.bound_ocb = ocb;
+      g.restarting = false;
+      g.log.info("writer bound: listener pid=%d (%s)", pid, g.bound_by_dir ? "matches /po_dir" : "first writer");
+      return true;
+    }
+  } else if (pid == g.bound_pid && (g.bound_by_dir || ocb == g.bound_ocb)) {
+    return true;
+  }
+  ++g.refused;
+  if (pid != g.refused_pid || now - g.refused_logged_ns >= 1'000'000'000) {
+    g.log.error("refused PO_UPDATE from pid=%d: not the listener (bound pid=%d); state unchanged, %llu refused so far",
+                pid, g.bound_pid, static_cast<unsigned long long>(g.refused));
+    g.refused_pid = pid;
+    g.refused_logged_ns = now;
+  }
+  return false;
 }
 
 // Recompute the view; bump seq and since on every change a client must see.
@@ -63,7 +122,7 @@ void refresh(std::int64_t now) noexcept {
     g.published = state;
     g.since_ns = now;
     g.log.info("state %s -> %s listener=%d", po::proto::pub_name(before.state), po::proto::pub_name(state),
-               g.writer_pid);
+               g.bound_pid);
   }
   v.state = static_cast<std::uint8_t>(state);
   v.since_ms = static_cast<std::uint64_t>(now - g.since_ns) / 1'000'000;
@@ -84,7 +143,7 @@ void refresh(std::int64_t now) noexcept {
     v.dropped = g.last.dropped;
     v.hints = g.last.hints;
   }
-  v.pid_listener = g.writer_pid;
+  v.pid_listener = g.bound_pid;
   if (v.state != before.state || v.pattern != before.pattern || v.ref != before.ref || v.ai != before.ai ||
       v.source != before.source || v.side != before.side || v.pid_mic != before.pid_mic ||
       v.pid_listener != before.pid_listener || v.pid_classifier != before.pid_classifier ||
@@ -125,11 +184,7 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     StateUpdate u;
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
-    if (g.writer != ocb || g.writer_pid != ctp->info.pid) {
-      g.writer = ocb;
-      g.writer_pid = ctp->info.pid;
-      g.log.info("writer is listener pid=%d", g.writer_pid);
-    }
+    if (!accept_writer(ctp->info.pid, ocb, now)) return EPERM;
     g.last = u;
     g.have_update = true;
     g.last_update_ns = now;
@@ -163,6 +218,21 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
   return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + out);
 }
 
+// procmgr: a process died. Only the bound listener's death matters.
+int on_death(message_context_t* ctp, int, unsigned, void*) {
+  const int pid = ctp->msg->pulse.value.sival_int;
+  if (pid != 0 && pid == g.bound_pid) {
+    const std::int64_t now = po::qnx::now_ns();
+    g.log.info("listener pid=%d died: RESTARTING until a new listener writes", pid);
+    g.dead_listener = pid;
+    g.bound_pid = 0;
+    g.bound_ocb = nullptr;
+    g.restarting = true;
+    refresh(now);
+  }
+  return 0;
+}
+
 } // namespace
 
 int main() {
@@ -193,13 +263,23 @@ int main() {
   g_io.read = io_read;
   g_io.devctl = io_devctl;
   iofunc_attr_init(&g_attr, S_IFNAM | 0644, nullptr, nullptr);
-  g_attr.uid = 1000;  // the listener (uid 1000) may write; everyone may read
-  g_attr.gid = 1000;
+  g_attr.uid = po::proto::kWarnUid;  // only the warning-path uid may write; everyone may read
+  g_attr.gid = po::proto::kWarnUid;
   if (resmgr_attach(dpp, &ra, "/dev/pullover", _FTYPE_ANY, 0, &g_connect, &g_io, &g_attr) == -1) {
     g.log.error("resmgr_attach /dev/pullover errno=%d (needs root at start)", errno);
     return 1;
   }
-  const int dr = po::qnx::drop_privileges(dpp, "/dev/pullover_probe", g.log);
+  if (pulse_attach(dpp, 0, po::proto::kPulseDeath, on_death, nullptr) == -1) {
+    g.log.error("pulse_attach errno=%d", errno);
+    return 1;
+  }
+  const int self = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
+  const int we = po::qnx::watch_deaths(self, po::proto::kPulseDeath, prio);
+  if (we != 0) {
+    g.log.error("procmgr death watch errno=%d", we);
+    return 1;
+  }
+  const int dr = po::qnx::drop_privileges(po::proto::kStateUid, dpp, "/dev/pullover_probe", g.log);
   g.log.info("pullover pid=%d prio=%d set_fifo=%d uid=%d drop=%d boot_id=%s", getpid(), prio, pe, getuid(), dr,
              g.view.boot_id);
   if (dr != 0) return 1;
