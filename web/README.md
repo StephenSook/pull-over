@@ -25,32 +25,23 @@ npm run lint          # ESLint, then TypeScript strict
 
 ## What is real and what is not
 
-- **The drive is one real QNX run.** `site/public/evidence/replays/wow-siren-under-music.jsonl` is the dash stream the Mac received from the bridge on the QNX 8.0 guest in QEMU, byte for byte: `evidence/target/wow-stream.jsonl` at commit `7395026` (run log `evidence/target/wow-green.log`). The sound in that run is recorded (songs we generated, mixed into the mic in software, and a held-out siren clip played into the guest), never a live microphone, and every replayed frame says so. A test pins the file to the SHA-256 in `index.json`. The captions are the site's own, written from the project fact sheet, and the evidence page lists the recording's known defects (`caveats`).
+- **The drive is one real QNX run, step by step, with no recorded times.** The recorded stream (`evidence/replays/wow-siren-under-music.jsonl`, the dash stream the Mac received from the bridge on the QNX 8.0 guest in QEMU; run log `evidence/target/wow-green-7395026.log`) is not shipped. Times in it were taken on QNX under QEMU and on a public page would read as QNX timing. The site ships `site/public/evidence/replays/wow-siren-under-music.steps.json` instead: one step per change on screen, in order, with the sound age reduced to "fresh" or "late" and no `t_ms`, `since_ms`, `age_ms` or `recv_utc`. The sound in that run is recorded (songs we generated, mixed into the mic in software, and a held-out siren clip played into the guest), never a live microphone, and every step says so. The captions are the site's own, written from the project fact sheet, and the evidence page lists the recording's known defects (`caveats`).
 - **The evidence page shows no counted numbers.** `site/public/evidence/manifest.json` lists no logs, so the page shows an empty state.
 - **The hero and phone pictures are placeholders.** They are `site/public/art/PLACEHOLDER-*.svg` and each one says what the final picture should show.
 - **The app store links are empty.** `site/src/content/app.json` has an empty `url` for each store, and the page says "not published yet".
-- **The QNX pieces on `/how/` follow `docs/QNX-MAP.md` at `7395026` on the QNX lane.** Eight are WIRED, each with its commit and log, pinned to that commit; one is PLANNED.
+- **The QNX pieces on `/how/` follow `docs/QNX-MAP.md` at `8fbab9b` (main).** Each WIRED piece links its commit and log, pinned to that commit; one PLANNED piece is listed too.
 - `scripts/mock-bridge.mjs` is a stand-in for the bridge, for screenshots and manual checks. It is not QNX and it says so in every state object.
 
-## Swap in a real replay (a file change, not a code change)
+## Swap in a real replay
 
-1. Put the run in `site/public/evidence/replays/`, for example `drive-01.jsonl`. One state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
-2. Add it as the first entry in `site/public/evidence/replays/index.json`. A real run must say where it was recorded (`origin`, shown on every frame), and should give its hash and where it lives in the repo:
+1. The recorded run must be in the repository under `evidence/replays/`, one state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
+2. Add an input file under `site/replay-src/` (it is not shipped): the source path, its SHA-256, the step file name to write, and the captions, each tied to the `seq` of the step it starts.
+3. Run `UPDATE_STEPS=1 npx vitest run shared/steps.test.ts`. It writes the step file. Without the variable, the same test fails if the shipped step file is not exactly the steps of the source, or if the source's hash changed. A missing source fails the test; it never skips.
+4. List the step file first in `site/public/evidence/replays/index.json`, with `origin` (shown on every step), its `sha256`, where the source lives (`recorded`) and any `caveats`. The index refuses timed notes and any file that is not a step file.
+5. Write the captions from the fact sheet. A test refuses a caption that calls the sound live, says LOST before the stream does, or says a microphone heard a room, and needs a caveat and a "no input" caption when the source has frames recorded as LIVE.
+6. Put the same origin text in the `drive-origin` chip in `site/index.html`, so the page says it before any script runs. A test checks this too.
 
-   ```json
-   { "file": "drive-01.jsonl", "title": "Drive 1", "placeholder": false,
-     "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
-     "sha256": "<lower-case hex of the file>",
-     "recorded": { "commit": "<40-character commit>", "path": "evidence/target/drive-01.jsonl", "log": "evidence/target/drive-01.log" },
-     "notes": [{ "t_ms": 0, "text": "The stereo plays. No warning." }],
-     "caveats": ["Anything known to be wrong in the recording."] }
-   ```
-
-3. Copy the file byte for byte (`git show <commit>:<path> > site/public/evidence/replays/<file>`). Never edit a frame. A test checks the hash, and checks the bytes against `recorded.path` whenever that file is in the tree.
-4. Write the captions from the fact sheet. A test refuses a caption that calls the sound live, says LOST before the stream does, or says a microphone heard a room, and needs a caveat when the file has frames recorded as LIVE.
-5. Put the same origin text in the `drive-origin` chip in `site/index.html`, so the page says it before any script runs. A test checks this too.
-
-The home page plays the first entry. Captions come from `notes`. A file with a bad line is refused whole and the screen says which line.
+The home page and the dash play the first entry, one step at a time (at least 1.4 s per step; longer when a caption starts). A step file with any bad step, or any time field, is refused whole and the screen says why.
 
 ## Publish a number (a file change, not a code change)
 

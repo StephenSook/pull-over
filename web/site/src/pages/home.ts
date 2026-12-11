@@ -1,16 +1,17 @@
 /**
- * "Watch a drive": the real dash renderer playing a replay file.
- * Every caption, label and number here comes from the replay file or its
- * index entry. Swapping the run is a file change, not a code change.
+ * "Watch a drive": the real dash renderer playing a recorded run, step by
+ * step. Every caption, label and word here comes from the step file or its
+ * index entry; the recorded times are not shipped, so none is shown.
  */
 import '../../../shared/dash-view.css';
 import { byId, byIdAs, h } from '../../../shared/dom';
 import { mountDash } from '../../../shared/render';
-import { isPlaceholder, PLACEHOLDER_LABEL, ReplayPlayer, segmentsOf, type ReplayEntry } from '../../../shared/replay';
-import { fmtAge, viewOf, wordOf } from '../../../shared/view';
+import { isPlaceholder, PLACEHOLDER_LABEL, type ReplayEntry } from '../../../shared/replay';
+import { cueAt, stateRuns, StepPlayer, stepObject } from '../../../shared/steps';
+import { viewOf, wordOf } from '../../../shared/view';
 import type { WarningState } from '../../../shared/protocol';
 import type { Chrome } from '../motion/chrome';
-import { loadReplay, loadReplayIndex } from '../replays';
+import { loadReplayIndex, loadSteps } from '../replays';
 
 function toneOf(state: WarningState): string {
   // The same tone the dash uses for this state, so the timeline can not drift from it.
@@ -34,12 +35,6 @@ const BLANK = {
   qnx: '',
 } as const;
 
-function noteAt(entry: ReplayEntry, tMs: number): string {
-  let text = '';
-  for (const n of entry.notes ?? []) if (n.t_ms <= tMs) text = n.text;
-  return text;
-}
-
 export async function startHome(chrome: Chrome): Promise<void> {
   const screen = byId('drive-screen');
   const note = byId('drive-note');
@@ -61,7 +56,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
     return;
   }
   const entry: ReplayEntry = first;
-  const loaded = await loadReplay(entry);
+  const loaded = await loadSteps(entry);
   if (!loaded.ok) {
     problem(loaded.reason);
     return;
@@ -77,19 +72,24 @@ export async function startHome(chrome: Chrome): Promise<void> {
   }
 
   const dash = mountDash(screen, { announce: false });
-  const player = new ReplayPlayer(loaded.frames);
+  const steps = loaded.steps;
+  const player = new StepPlayer(steps);
+  const total = steps.length;
 
-  for (const seg of segmentsOf(loaded.frames)) {
+  // One timeline unit per step: the recorded times are not shipped.
+  for (const run of stateRuns(steps)) {
     const el = h('div', 'seg');
-    el.style.flex = `${seg.endMs - seg.startMs} 1 0`;
-    el.dataset.tone = toneOf(seg.state);
-    el.append(h('span', '', wordOf(seg.state)));
+    el.style.flex = `${run.steps} 1 0`;
+    el.dataset.tone = toneOf(run.state);
+    el.append(h('span', '', wordOf(run.state)));
     track.append(el);
   }
-  seek.max = String(player.durationMs);
+  seek.min = '0';
+  seek.max = String(total - 1);
+  seek.step = '1';
 
   // A word that does not fit its segment is hidden, never cut: the segment
-  // keeps its pattern, and the slider names the state at every position.
+  // keeps its pattern, and the slider names the state at every step.
   function fitLabels(): void {
     for (const seg of Array.from(track.children)) {
       const word = seg.firstElementChild;
@@ -101,24 +101,23 @@ export async function startHome(chrome: Chrome): Promise<void> {
 
   let lastNote = '';
   function draw(): void {
-    const frame = player.frame;
-    if (!frame) return;
+    const s = player.step;
     const view = viewOf(
-      { kind: 'state', obj: frame.obj, sinceMs: player.sinceMs, lastKnown: null },
-      { placeholder, recordedSource: frame.recordedSource, origin: entry.origin, replay: true },
+      { kind: 'state', obj: stepObject(s), sinceMs: 0, lastKnown: null },
+      { placeholder, recordedSource: s.source, origin: entry.origin, replay: true, sound: s.sound },
     );
     if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
     dash.update(view);
-    const text = noteAt(entry, player.positionMs);
+    const text = cueAt(steps, player.index);
     if (text !== lastNote) {
       lastNote = text;
       note.textContent = text;
     }
     playBtn.textContent = player.playing ? 'Pause' : player.ended ? 'Play again' : 'Play';
-    seek.value = String(Math.round(player.positionMs));
-    const where = `${fmtAge(player.positionMs)} of ${fmtAge(player.durationMs)}`;
+    seek.value = String(player.index);
+    const where = `Step ${player.index + 1} of ${total}`;
     seek.setAttribute('aria-valuetext', `${where}, ${view.word}`);
-    pos.textContent = `${entry.title}: ${where}`;
+    pos.textContent = `${entry.title}: ${where.toLowerCase()}`;
   }
   player.onChange(draw);
 
@@ -146,7 +145,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           seen.disconnect();
-          if (!player.playing && player.positionMs === 0) player.play(performance.now());
+          if (!player.playing && player.index === 0) player.play(performance.now());
         }
       },
       { threshold: 0.6 },

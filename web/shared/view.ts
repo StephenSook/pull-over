@@ -64,8 +64,8 @@ export interface DashView {
 export const ALERT_PULSE_MS = 1000;
 export const MAX_FLASHES_PER_SECOND = 3;
 
-export const AI_OFFLINE_NOTICE = 'AI check offline, warnings still work';
-export const REF_LOST_NOTICE = 'Stereo reference lost, listening on the raw mic';
+export const AI_OFFLINE_NOTICE = 'AI check offline. The audio detector runs without it';
+export const REF_LOST_NOTICE = 'Stereo reference lost. Using unfiltered input';
 
 export function fmtAge(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)} ms`;
@@ -103,6 +103,8 @@ export interface ViewOptions {
   origin?: string;
   /** A recording is being played: show freshness as words, no time readings. */
   replay?: boolean;
+  /** In a replay, the freshness the recording had (a step carries it as a word). */
+  sound?: 'fresh' | 'late';
 }
 
 function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
@@ -193,7 +195,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
 
   const replay = opts.replay === true;
   const facts: Fact[] = [
-    replay ? { k: 'Sound', v: soundWord(obj.age_ms) } : { k: 'Sound age', v: fmtAge(obj.age_ms) },
+    replay ? { k: 'Sound', v: opts.sound ?? soundWord(obj.age_ms) } : { k: 'Sound age', v: fmtAge(obj.age_ms) },
     { k: 'AI check', v: obj.ai },
     { k: 'Stereo ref', v: obj.ref },
   ];
@@ -227,12 +229,12 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
         shape: obj.side === 'left' ? 'arrow-left' : 'arrow-right',
         word: 'SIREN',
         action: `PULL OVER ${obj.side.toUpperCase()}`,
-        line: extra === '' ? 'Emergency vehicle near.' : `${extra}.`,
+        line: extra === '' ? 'Siren detected.' : `${extra}.`,
         alert: true,
       };
     }
     case 'LISTENING':
-      return { ...base, key: 'LISTENING', tone: 'calm', shape: 'ring', word: 'LISTENING', line: 'No siren heard.' };
+      return { ...base, key: 'LISTENING', tone: 'calm', shape: 'ring', word: 'LISTENING', line: 'No siren warning.' };
     case 'CLEARING':
       return {
         ...base,
@@ -268,7 +270,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
         shape: 'hold',
         word: 'HELD',
         line: replay
-          ? `The listener is not answering. Sound is ${soundWord(obj.age_ms)}.`
+          ? `The listener is not answering. Sound is ${opts.sound ?? soundWord(obj.age_ms)}.`
           : `The listener is not answering. Last sound ${fmtAge(obj.age_ms)} ago.`,
       };
     case 'RESTARTING':

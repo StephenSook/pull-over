@@ -1,5 +1,6 @@
-/** Loading replay files for the site. The list and the files ship under public/evidence/replays/. */
-import { parseReplay, parseReplayIndex, type ReplayEntry, type ReplayFrame } from '../../shared/replay';
+/** Loading replay steps for the site. The list and the step files ship under public/evidence/replays/. */
+import { parseReplayIndex, type ReplayEntry } from '../../shared/replay';
+import { parseSteps, type Step } from '../../shared/steps';
 
 export const REPLAY_DIR = '/evidence/replays/';
 
@@ -13,11 +14,10 @@ export async function loadReplayIndex(): Promise<ReplayEntry[] | null> {
   }
 }
 
-export type LoadedReplay =
-  | { ok: true; text: string; frames: ReplayFrame[]; durationMs: number }
-  | { ok: false; reason: string };
+export type LoadedSteps = { ok: true; text: string; steps: Step[] } | { ok: false; reason: string };
 
-export async function loadReplay(entry: ReplayEntry): Promise<LoadedReplay> {
+/** Loads a step file. A file with any bad step is refused whole, and the reason names the step. */
+export async function loadSteps(entry: ReplayEntry): Promise<LoadedSteps> {
   let text: string;
   try {
     const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-cache' });
@@ -26,11 +26,13 @@ export async function loadReplay(entry: ReplayEntry): Promise<LoadedReplay> {
   } catch {
     return { ok: false, reason: `Could not load ${entry.file}.` };
   }
-  const parsed = parseReplay(text);
-  if (!parsed.ok) {
-    const first = parsed.errors[0];
-    return { ok: false, reason: first ? `${entry.file}, line ${first.line}: ${first.error}.` : `${entry.file} could not be read.` };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: `${entry.file} is not valid JSON.` };
   }
-  if (parsed.frames.length === 0) return { ok: false, reason: `${entry.file} is empty.` };
-  return { ok: true, text, frames: parsed.frames, durationMs: parsed.durationMs };
+  const parsed = parseSteps(raw);
+  if (!parsed.ok) return { ok: false, reason: `${entry.file}: ${parsed.error}.` };
+  return { ok: true, text, steps: parsed.steps };
 }
