@@ -45,18 +45,20 @@ The same channel also has:
 
 `mic`, `listener` and `pullover` start as root only to attach their paths, then drop to these uids and lock their dangerous abilities (checked by effect in each start log).
 
+`po_shm_init` runs first, as root, and makes the shared-memory objects (`/po_dir`, `/po_mic`, `/po_ref`) owned by root with mode 0644. Writers open them before dropping root. `/dev/pullover` accepts state updates only from the pid that the root-written `/po_dir` names; with none, the state stays INCONCLUSIVE.
+
 ## Checked against `pidin`
 
-`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log` (commit e44a72b), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
+`pidin` must run as root to see other users' processes (S0 surprise 8). The capture is in `evidence/target/c2_replay.log` (commit 2011beb), from `sudo -n pidin -p <name> -F "%a %b %N %U %p"`:
 
 ```
      pid tid name                      uid prio
- 5300260   1 mic                      1001  61f
- 5300260   2 mic                      1001  40f
+10448931   1 mic                      1001  61f
+10448931   2 mic                      1001  40f
      pid tid name                      uid prio
- 5300257   1 listener                 1001  60f
+10448929   1 listener                 1001  60f
      pid tid name                      uid prio
- 5271581   1 pullover                 1002  59f
+10420253   1 pullover                 1002  59f
 ```
 
 `mic` main 61, `mic` network reader 40, `listener` 60, `pullover` 59. An earlier capture (commit c058fc3) caught `pullover` at `60f` while it was handling the listener's update, which is the inheritance described above.

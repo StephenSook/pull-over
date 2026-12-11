@@ -1,26 +1,26 @@
 # test: tests/target/forge.sh  tag: green
-# started: 2026-12-10 19:47:06 EST
-# commit: e44a72b (code under test clean)
+# started: 2026-12-10 19:57:49 EST
+# commit: 2011beb (code under test clean)
 # guest command: sh /tmp/po/tests/forge.sh
 # rc: 0
 
-source kind=wav mix=0 loop=1 rc=0 first_seq=506 blocks=47
-status state=SIREN block_state=SIREN mic_seq=553 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=4935713 mic=4939811 pullover=4907037 classifier=0 tunes=0
+source kind=wav mix=0 loop=1 rc=0 first_seq=979 blocks=47
+status state=SIREN block_state=SIREN mic_seq=1026 pattern=wail ref=LOST ai=OFFLINE source=REPLAY listener=10063905 mic=10068003 pullover=10035229 classifier=0 tunes=0
 == forge as uid 1000 (an ordinary process on the box)
-FORGE as uid=1000 pid=5001253; served before: state=SIREN listener=4935713 mic_seq=555
+FORGE as uid=1000 pid=10129445; served before: state=SIREN listener=10063905 mic_seq=1027
 FORGE open(/dev/pullover, O_WRONLY) refused errno=13 (Permission denied)
-FORGE served after: state=SIREN listener=4935713 mic_seq=558
+FORGE served after: state=SIREN listener=10063905 mic_seq=1030
 FORGE result rounds=0 accepted=0 refused=0 served_forged=0 listener_unchanged=1 -> PASS (forgery refused)
 == forge as uid 1001 (a process sharing the warning path's uid)
-FORGE as uid=1001 pid=5021733; served before: state=SIREN listener=4935713 mic_seq=560
+FORGE as uid=1001 pid=10149925; served before: state=SIREN listener=10063905 mic_seq=1032
 FORGE devctl(PO_UPDATE) refused rc=1 (Operation not permitted)
-FORGE served after: state=SIREN listener=4935713 mic_seq=567
+FORGE served after: state=SIREN listener=10063905 mic_seq=1039
 FORGE result rounds=20 accepted=0 refused=20 served_forged=0 listener_unchanged=1 -> PASS (forgery refused)
-status state=SIREN block_state=SIREN mic_seq=568 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=4935713 mic=4939811 pullover=4907037 classifier=0 tunes=0
+status state=SIREN block_state=SIREN mic_seq=1040 pattern=none ref=LOST ai=OFFLINE source=REPLAY listener=10063905 mic=10068003 pullover=10035229 classifier=0 tunes=0
 == pullover log
 drop: uid=1002 abilities locked; EPERM check resmgr_attach /dev/pullover_probe errno=1(Operation not permitted)
-pullover pid=4907037 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=d0166d07
-writer bound: listener pid=4935713 (matches /po_dir)
-state INCONCLUSIVE -> SIREN listener=4935713
-refused PO_UPDATE from pid=5021733: not the listener (bound pid=4935713); state unchanged, 1 refused so far
+pullover pid=10035229 prio=59 set_fifo=0 uid=1002 drop=0 boot_id=0c107a41
+writer bound: listener pid=10063905 (matches /po_dir)
+state INCONCLUSIVE -> SIREN listener=10063905
+refused PO_UPDATE from pid=10149925: not the bound listener pid=10063905; state unchanged, 1 refused so far
 FORGE verdict uid1000_rc=0 uid1001_rc=0 rc=0
