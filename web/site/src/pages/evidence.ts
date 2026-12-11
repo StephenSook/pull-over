@@ -21,7 +21,7 @@ import {
   type ManifestLog,
 } from '../evidence/compute';
 import type { Chrome } from '../motion/chrome';
-import { loadReplay, loadReplayIndex, REPLAY_DIR } from '../replays';
+import { loadReplay, loadReplayIndex, replayUrl } from '../replays';
 
 const EVIDENCE_DIR = '/evidence/';
 
@@ -171,7 +171,7 @@ async function replayCard(entry: ReplayEntry): Promise<HTMLElement> {
   if (isPlaceholder(entry)) {
     card.append(h('p', '', 'This file was made by hand to show how the screen behaves. The counts below describe the file. They are not results.'));
   }
-  card.append(fileLine(`${REPLAY_DIR}${entry.file}`, entry.file, await sha256Of(loaded.text)));
+  card.append(fileLine(replayUrl(entry), entry.file, await sha256Of(loaded.text)));
   const rows: Row[] = [
     ['Lines in the file', String(loaded.frames.length)],
     ['Length', fmtAge(loaded.durationMs)],

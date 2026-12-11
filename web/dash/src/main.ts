@@ -16,7 +16,9 @@ import {
   isPlaceholder,
   parseReplay,
   parseReplayIndex,
+  REPLAY_INDEX,
   ReplayPlayer,
+  replayPath,
   type ReplayEntry,
 } from '../../shared/replay';
 import { fmtAge, viewOf, type DashView, type Fact } from '../../shared/view';
@@ -34,7 +36,8 @@ import {
 } from './config';
 import { connect, requestSide, type Transport } from './transport';
 
-const REPLAY_DIR = './evidence/replays/';
+// Replay paths are relative: the dash runs next to the bridge or under /dash/ on the site.
+const PUBLIC = './';
 const REFRESH_MS = 250;
 
 const DEFAULT_BRIDGE = defaultBridgeFor(location.hostname);
@@ -178,7 +181,7 @@ function renderReplay(): void {
 
 async function loadIndex(): Promise<ReplayEntry[]> {
   try {
-    const res = await fetch(`${REPLAY_DIR}index.json`, { redirect: 'error', cache: 'no-store' });
+    const res = await fetch(`${PUBLIC}${REPLAY_INDEX}`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) return [];
     return parseReplayIndex(await res.json())?.replays ?? [];
   } catch {
@@ -198,7 +201,7 @@ async function startReplay(): Promise<void> {
   replayEntry = entry;
   let text: string;
   try {
-    const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-store' });
+    const res = await fetch(`${PUBLIC}${replayPath(entry)}`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) throw new Error(String(res.status));
     text = await res.text();
   } catch {

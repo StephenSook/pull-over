@@ -183,7 +183,7 @@ export class ReplayPlayer {
   }
 }
 
-/** One entry of public/evidence/replays/index.json. */
+/** One entry of public/replays/index.json. */
 export interface ReplayEntry {
   file: string;
   title: string;
@@ -199,6 +199,20 @@ export interface ReplayIndex {
 }
 
 export const PLACEHOLDER_LABEL = 'PLACEHOLDER, not a QNX run';
+
+/**
+ * Where replay files live, relative to the site's public folder. Real QNX runs go in
+ * evidence/replays/ and nothing else does; hand-made placeholders go in samples/replays/.
+ * The index lists both and sits outside evidence/.
+ */
+export const REPLAY_INDEX = 'replays/index.json';
+export const RUN_DIR = 'evidence/replays/';
+export const SAMPLE_DIR = 'samples/replays/';
+
+/** Path of a replay file relative to the public folder: placeholders under samples/. */
+export function replayPath(entry: Pick<ReplayEntry, 'file' | 'placeholder'>): string {
+  return (isPlaceholder(entry) ? SAMPLE_DIR : RUN_DIR) + entry.file;
+}
 
 /** A replay is a placeholder if the index says so or its name does. */
 export function isPlaceholder(entry: Pick<ReplayEntry, 'file' | 'placeholder'>): boolean {

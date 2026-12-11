@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GOOD } from './fixtures';
 import {
@@ -6,14 +6,17 @@ import {
   isPlaceholder,
   parseReplay,
   parseReplayIndex,
+  REPLAY_INDEX,
   ReplayPlayer,
+  replayPath,
+  RUN_DIR,
   segmentsOf,
 } from './replay';
 
 const line = (t_ms: number, over: Record<string, unknown> = {}): string =>
   JSON.stringify({ ...GOOD, ...over, t_ms });
 
-const REPLAY_DIR = new URL('../site/public/evidence/replays/', import.meta.url);
+const PUBLIC = new URL('../site/public/', import.meta.url);
 
 describe('parseReplay', () => {
   it('parses lines and forces source to REPLAY, keeping what was recorded', () => {
@@ -121,7 +124,7 @@ describe('frames and segments', () => {
 });
 
 describe('the replay index and the shipped files', () => {
-  const index = parseReplayIndex(JSON.parse(readFileSync(new URL('index.json', REPLAY_DIR), 'utf8')));
+  const index = parseReplayIndex(JSON.parse(readFileSync(new URL(REPLAY_INDEX, PUBLIC), 'utf8')));
 
   it('parses the shipped index', () => {
     expect(index).not.toBeNull();
@@ -130,7 +133,7 @@ describe('the replay index and the shipped files', () => {
 
   it('every listed replay file parses under protocol v1', () => {
     for (const entry of index!.replays) {
-      const parsed = parseReplay(readFileSync(new URL(entry.file, REPLAY_DIR), 'utf8'));
+      const parsed = parseReplay(readFileSync(new URL(replayPath(entry), PUBLIC), 'utf8'));
       expect(parsed, entry.file).toMatchObject({ ok: true });
     }
   });
@@ -143,9 +146,25 @@ describe('the replay index and the shipped files', () => {
 
   it('every hand-made file is marked as a placeholder in its own data too', () => {
     for (const entry of index!.replays.filter(isPlaceholder)) {
-      const parsed = parseReplay(readFileSync(new URL(entry.file, REPLAY_DIR), 'utf8'));
+      const parsed = parseReplay(readFileSync(new URL(replayPath(entry), PUBLIC), 'utf8'));
       if (!parsed.ok) throw new Error(entry.file);
       for (const f of parsed.frames) expect(f.obj.qnx).toContain('PLACEHOLDER');
+    }
+  });
+
+  it('places placeholders under samples/ and real runs under evidence/', () => {
+    expect(replayPath({ file: 'PLACEHOLDER-drive.jsonl', placeholder: true })).toBe('samples/replays/PLACEHOLDER-drive.jsonl');
+    expect(replayPath({ file: 'run-01.jsonl', placeholder: true })).toBe('samples/replays/run-01.jsonl');
+    expect(replayPath({ file: 'run-01.jsonl', placeholder: false })).toBe('evidence/replays/run-01.jsonl');
+  });
+
+  it('keeps every hand-made file out of the public evidence folder', () => {
+    const dir = new URL(RUN_DIR, PUBLIC);
+    const files = existsSync(dir) ? readdirSync(dir) : [];
+    expect(files.filter((f) => /placeholder/i.test(f))).toEqual([]);
+    for (const entry of index!.replays) {
+      if (!isPlaceholder(entry)) continue;
+      expect(existsSync(new URL(RUN_DIR + entry.file, PUBLIC)), entry.file).toBe(false);
     }
   });
 

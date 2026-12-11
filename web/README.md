@@ -34,8 +34,8 @@ npm run lint          # ESLint, then TypeScript strict
 
 ## Swap in a real replay (a file change, not a code change)
 
-1. Put the run in `site/public/evidence/replays/`, for example `drive-01.jsonl`. One state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
-2. Add it as the first entry in `site/public/evidence/replays/index.json`:
+1. Put the run in `site/public/evidence/replays/`, for example `drive-01.jsonl`. Only real QNX runs go there; hand-made placeholders live in `site/public/samples/replays/`. One state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
+2. Add it as the first entry in `site/public/replays/index.json`:
 
    ```json
    { "file": "drive-01.jsonl", "title": "Drive 1", "placeholder": false,
