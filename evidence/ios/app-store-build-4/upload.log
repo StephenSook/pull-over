@@ -1,0 +1,20 @@
+# App Store Connect validate and upload of the build 4 App Store IPA (sha256 ee66b3ec...), xcrun altool with an App Store Connect API key (key id and issuer kept out of this file)
+## altool --validate-app (exit 0)
+VERIFY SUCCEEDED with no errors
+No errors validating archive at 'export-appstore-4/PullOver.ipa'.
+## altool --upload-app (exit 0)
+UPLOAD SUCCEEDED with no errors
+Delivery UUID: 81cb6f0b-d525-4092-bb07-c342cf7261ab
+No errors uploading archive at 'export-appstore-4/PullOver.ipa'.
+## note: altool also printed one ERROR line about a missing upload-resume state file (CDUploaderStateInfoResumeFilePath); the upload still reported success. An accepted upload is not a processed build: see the processing status below.
+## altool --build-status --delivery-id 81cb6f0b-d525-4092-bb07-c342cf7261ab (exit 0), read 2026-12-11 about 13:16 EST
+=               BUILD-STATUS: VALID
+=              DELIVERY-UUID: 81cb6f0b-d525-4092-bb07-c342cf7261ab
+=        BUILD-AUDIENCE-TYPE: APP_STORE_ELIGIBLE
+=              IMPORT-STATUS: VALID
+=    IS-ON-APP-STORE-CONNECT: true
+=              UPLOADED-DATE: 12/11/26, 1:15:35 PM
+= USES-NON-EXEMPT-ENCRYPTION: false
+= VERSION: 4
+= PROCESSINGSTATE: VALID
+= MINOSVERSION: 18.0

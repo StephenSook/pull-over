@@ -1,0 +1,24 @@
+# check_ipa_release.py on the build 4 App Store IPA, expected build 4, 2026-12-11T18:25:19Z
+ipa sha256 ee66b3ecc229091139c7bbfce353af6368f1ed22fbc8a59b2edfc21ef908fa56 (1820637 bytes)
+PASS app CFBundleVersion '4'
+PASS app version '0.1.0'
+PASS app UIDeviceFamily [1]
+PASS extension CFBundleVersion '4'
+PASS extension version '0.1.0'
+PASS extension UIDeviceFamily [1]
+PASS app ITSAppUsesNonExemptEncryption False
+PASS bundled replay files: ['wow-siren-under-music.jsonl']
+PASS demo drive sha256 8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649
+PASS no PLACEHOLDER file in the IPA
+PASS PrivacyInfo.xcprivacy in the app: tracking False, 1 accessed-API entries, 0 collected-data entries
+PASS debug code absent: '-po-drive'
+PASS debug code absent: '-po-gallery'
+PASS debug code absent: '-po-memory-log'
+PASS debug code absent: 'DebugLaunch'
+PASS no bundled TLS library: 'OpenSSL'
+PASS no bundled TLS library: 'BoringSSL'
+PASS no bundled TLS library: 'CRYPTO_malloc'
+urls in the app executable, apple.com signature URLs left out: ['https://github.com/StephenSook/pull-over/blob/main/mobile/ios/PRIVACY.md', 'https://github.com/StephenSook/pull-over/issues']
+PASS only the privacy policy and support URLs
+0 check(s) failed
+# exit 0

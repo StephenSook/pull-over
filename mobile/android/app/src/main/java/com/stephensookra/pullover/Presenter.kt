@@ -188,7 +188,7 @@ object Presenter {
                 "LINK LOST" to "$WATCH_THE_DASH. This phone can not warn you now."
             else -> word(frame.warning) to when (frame.warning) {
                 Warning.SIREN -> "${action(frame.side)}. $WATCH_THE_DASH."
-                Warning.LISTENING -> "No siren heard."
+                Warning.LISTENING -> "No siren warning."
                 Warning.CLEARING -> "Siren fading. Keep looking."
                 Warning.INCONCLUSIVE -> "The sound is not clear. Look around."
                 Warning.NO_SOUND -> "$WATCH_THE_DASH. The mic hears nothing. No warnings now."
@@ -270,11 +270,11 @@ object Presenter {
                 val extra = listOf(pattern(frame.pattern), trend(frame.trend)).filter(String::isNotEmpty)
                 make(
                     Tone.ALERT, if (frame.side == Side.left) StateShape.ARROW_LEFT else StateShape.ARROW_RIGHT,
-                    if (extra.isEmpty()) "Emergency vehicle near." else extra.joinToString(". ") + ".",
+                    if (extra.isEmpty()) "Siren detected." else extra.joinToString(". ") + ".",
                     key = "SIREN:${frame.side.name}", action = action(frame.side),
                 )
             }
-            Warning.LISTENING -> make(Tone.CALM, StateShape.RING, "No siren heard.")
+            Warning.LISTENING -> make(Tone.CALM, StateShape.RING, "No siren warning.")
             Warning.CLEARING -> make(Tone.CAUTION, StateShape.FADE, "Siren fading. Keep looking.")
             Warning.INCONCLUSIVE -> make(Tone.CAUTION, StateShape.DIAMOND, "The sound is not clear. Look around.")
             Warning.NO_SOUND -> make(Tone.FAULT, StateShape.MUTE, "The mic hears nothing. No warnings now.")

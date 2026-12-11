@@ -1,0 +1,8 @@
+# signing checks on the build 4 exports (0.1.0 (4)), 2026-12-11T18:08:23Z
+app-store-connect IPA sha256 ee66b3ecc229091139c7bbfce353af6368f1ed22fbc8a59b2edfc21ef908fa56
+development IPA sha256 52da9a8b0e260096dd82e9a4b8dfbe9fb8d9948358ce55766b8eedae4ca9092f
+codesign --verify --deep --strict (App Store export): exit 0
+codesign --verify --deep --strict (development export): exit 0
+App Store export entitlements: {"application-identifier":"Y8XVCMLQCZ.com.stephensookra.pullover","beta-reports-active":true,"get-task-allow":false,"com.apple.developer.team-identifier":"Y8XVCMLQCZ","com.apple.developer.usernotifications.time-sensitive":true}
+signing authority: Apple Distribution, team Y8XVCMLQCZ
+app executables with the signature removed (codesign_allocate -r), App Store vs development export: cmp exit 0 (0 means byte-identical)

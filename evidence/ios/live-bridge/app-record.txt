@@ -1,0 +1,6 @@
+address 127.0.0.1:8095
+2026-12-11T17:51:25.830Z pairing: Paired
+2026-12-11T17:51:28.687Z tapped Start drive
+2026-12-11T17:51:32.115Z board: NO SOUND. The mic hears nothing. No warnings now. Stereo reference lost. Using unfiltered input.
+2026-12-11T17:52:09.618Z details texts: Details | FROM THE CAR | State, NO_SOUND | In this state, 37 s | Side, right | Seq, 253537 | Boot, c9104846 | Source, NONE | System, QNX qnxqemu 8.0.0 x86pc | pid classifier, 2150420 | pid listener, 90130 | pid mic, 90131 | pid pullover, 90129 | pid tunes, 0 | LINK | Address, 127.0.0.1:8095 | DETAILS | NO INPUT | State | NO_SOUND | In this state | 38 s | Side | right | Seq | 253538 | Boot | c9104846 | Source | NONE | System | QNX qnxqemu 8.0.0 x86pc | pid classifier | 2150420 | pid listener | 90130 | pid mic | 90131 | pid pullover | 90129 | pid tunes | 0 | Address | 127.0.0.1:8095 | NO SOUND. The mic hears nothing. No warnings now. Stereo reference lost. Using unfiltered input. | i | Stereo reference lost. Using unfiltered input | Advisory only. | NO SOUND | The mic hears nothing. No warnings now. | NO INPUT | Sound age | 40 s | AI check | ON | Stereo ref | LOST
+2026-12-11T17:52:11.922Z tapped End drive

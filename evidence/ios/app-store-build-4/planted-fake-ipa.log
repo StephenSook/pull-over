@@ -1,0 +1,8 @@
+# planted: an IPA whose executables are zero bytes plus the expected words (not Mach-O), 2026-12-11T18:25:10Z
+ipa sha256 b48e9becfce6cf90478774f21a7cdaf50289508177c63b80f7c38a46ef20d5ea
+Payload/PullOver.app/PullOver: 20074 bytes
+CAN NOT READ: not a Mach-O executable of plausible size
+# exit 2 (2 = can not read)
+# planted: the same IPA with an empty privacy manifest, through check_ipa_release.py
+CAN NOT READ <scratch>/fake.ipa: InvalidFileException: Invalid file
+# exit 2 (2 = can not read)
