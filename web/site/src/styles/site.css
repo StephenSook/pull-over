@@ -702,11 +702,20 @@ html[data-loading='inner'] .sticker,
 }
 .hero__art {
   width: min(100% - 2 * var(--pad), 30rem);
-  margin: 2.5rem auto calc(var(--curve) * -1 - 3rem);
+  margin: 2.5rem auto 0;
 }
 .hero__art img {
   width: 100%;
+  height: auto;
   filter: drop-shadow(0.5rem 0.7rem 0 rgb(6 16 42 / 30%));
+}
+/* A real still says what it is under it, in the section's own colours. */
+.hero__art figcaption,
+.phone__art figcaption {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 @media (min-width: 62rem) {
   .hero__title {
@@ -717,12 +726,13 @@ html[data-loading='inner'] .sticker,
     max-width: 26ch;
   }
 }
-/* Room beside the pitch: the picture sits at the bottom right, inside the first screen. */
+/* Room beside the pitch: the picture sits at the bottom right, inside the first screen,
+   with its caption above the curve so the words stay on the yellow. */
 @media (min-width: 62rem) and (min-height: 50rem) {
   .hero__art {
     position: absolute;
     right: clamp(1rem, 4vw, 5rem);
-    bottom: calc(var(--curve) * 0.3);
+    bottom: calc(var(--curve) + 1rem);
     width: min(38vw, 40rem);
     margin: 0;
   }

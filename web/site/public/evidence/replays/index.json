@@ -14,7 +14,7 @@
       },
       "caveats": [
         "This is an archived run on an earlier image. Its first four objects (seq 1349 to 1352) say source LIVE although nothing was connected. Here they show as REPLAY, like every step. The final run on the current image (evidence/target/wow-final-stream.jsonl) says NONE there.",
-        "After the test kills the stereo, this recording still lists its process and says Stereo ref OK until seq 1389, during the next clip. The final run reports the stereo gone and the reference lost at once.",
+        "After the test kills the stereo, this recording still lists its process and says Stereo ref OK until seq 1389, during the next clip. The final run reports the stereo gone and the reference lost.",
         "The stereo's sound reached the mic as a software mix, not through the air. So while the stereo was dead the mic got no sound (NO SOUND) until the next clip."
       ]
     }

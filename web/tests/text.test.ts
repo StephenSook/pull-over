@@ -97,6 +97,31 @@ describe('the hero says what the tests were', () => {
   });
 });
 
+describe('the pictures are real stills from bench tests, not promises', () => {
+  const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
+  const app = readFileSync(join(WEB, 'site', 'app', 'index.html'), 'utf8');
+  const art = join(WEB, 'site', 'public', 'art');
+
+  it('the hero shows the dash still from the PO-T1 take, with its caption', () => {
+    expect(home).toContain('src="/art/dash-siren-bench.webp"');
+    expect(home).toContain('<figcaption>The dash during a recorded-siren bench test in a QNX 8.0 guest.</figcaption>');
+    expect(statSync(join(art, 'dash-siren-bench.webp')).size).toBeGreaterThan(1000);
+  });
+
+  it('the phone sections show the Pixel still from the Android record, with its caption', () => {
+    for (const page of [home, app]) {
+      expect(page).toContain('src="/art/phone-siren-bench.webp"');
+      expect(page).toContain('<figcaption>The Android app on a Pixel 10 during a recorded-siren bench test, reading the QNX stream over USB.</figcaption>');
+    }
+    expect(statSync(join(art, 'phone-siren-bench.webp')).size).toBeGreaterThan(1000);
+  });
+
+  it('no placeholder picture is left to promise a final one', () => {
+    expect(readdirSync(art).filter((f) => /placeholder/i.test(f))).toEqual([]);
+    for (const page of [home, app]) expect(page).not.toMatch(/placeholder picture|final picture/i);
+  });
+});
+
 describe('what the site says about phones matches the phone record', () => {
   const pages = ['index.html', 'app/index.html', 'how/index.html'].map((p) => readFileSync(join(WEB, 'site', p), 'utf8'));
   const how = pages[2]!;
@@ -126,6 +151,22 @@ describe('what the site says about phones matches the phone record', () => {
   });
 });
 
+describe('what the site says about killing the AI check matches the logs', () => {
+  const how = readFileSync(join(WEB, 'site', 'how', 'index.html'), 'utf8');
+  const qnx = readFileSync(join(WEB, 'site', 'src', 'content', 'qnx.json'), 'utf8');
+
+  it('says the siren alone warned and a siren under music did not, on /how/ and in the QNX pieces', () => {
+    for (const text of [how, qnx]) {
+      expect(text).toContain('With the AI check killed, a recorded siren on its own still raised the warning.');
+      expect(text).toContain('A recorded siren under music did not');
+    }
+  });
+
+  it('/how/ links the film record that shows the miss under music', () => {
+    expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/film\/README\.md/);
+  });
+});
+
 describe('never-say phrases on public copy', () => {
   // From the project's never-say list: timing and load claims, live-sound
   // claims, phone claims before a phone has met the QNX car, "first" claims,
@@ -145,7 +186,10 @@ describe('never-say phrases on public copy', () => {
     [/counts? each (published )?number again|nothing on it is typed|loads the (committed )?run logs/i, 'evidence page overstated'],
     [/being fixed|two recorded siren clips|\bthe stereo crashes\b/i, 'stale or wrong run detail'],
     [/vibration for each recorded siren/i, 'phone record overstated: one buzz per SIREN span, none in CLEARING'],
+    [/still raised the warning after the AI check was killed/i, 'AI-kill result overstated: only the siren alone warned; under music it did not'],
+    [/\b(?:SLM|QNX|stereo|restart\w*)\b[^.]{0,80}\b(?:at once|immediately|instantly|quickly)\b|\b(?:at once|immediately|instantly|quickly)\b[^.]{0,80}\b(?:SLM|QNX|stereo|restart\w*)\b/i, 'speed word next to SLM, QNX, the stereo or a restart (licence 4.6(i); no timing claims)'],
     [/time in (NO SOUND|NOT SURE|LISTENING|SIREN|CLEARING|HELD)/i, 'timing shown from a recording'],
+    [/final picture/i, 'a promise of a picture that does not exist; show a real still'],
   ];
   const surfaces = [
     ...['index.html', 'judge/index.html', 'evidence/index.html', 'how/index.html', 'app/index.html'].map((p) => join(WEB, 'site', p)),
@@ -174,6 +218,9 @@ describe('never-say phrases on public copy', () => {
     expect(BANNED.some(([re]) => re.test('AI check offline, warnings still work'))).toBe(true);
     expect(BANNED.some(([re]) => re.test('Put the phone in the mount.'))).toBe(true);
     expect(BANNED.some(([re]) => re.test('Time in SIREN'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('SLM restarted the listener immediately.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('Instantly, the stereo is gone.'))).toBe(true);
+    expect(BANNED.some(([re]) => re.test('SLM started it again and the state read RESTARTING while it came back.'))).toBe(false);
     // The tagline itself is allowed.
     expect(BANNED.some(([re]) => re.test("feel it as a buzz on their phone, even if the car's stereo crashes."))).toBe(false);
   });
