@@ -30,6 +30,10 @@ To request a different side, open **Settings** during a drive and tap **Request 
 - The car address must be plain `http://` to `localhost`, a `.local` name, or an IP in one of these ranges: 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, `::1`, `fd00::/8` or `fe80::/10`. Anything else is refused with a message that says why, including an IPv4 address in a short or zero-padded form and an IPv4 address written inside an IPv6 one. The bridge has no TLS, so `https://` is refused too, with its own message. The rule is the same for a typed address and a scanned one, in every QR form.
 - CameraX and the bundled ML Kit scanner process QR codes on the phone. The manifest removes the scanner's diagnostic upload backend and job entry points. The app includes no analytics or ads. The Room log stays on the phone.
 
+## Limits
+
+- Use the car's IPv4 address or .local name; link-local IPv6 needs an interface and is not supported on Android.
+
 ## Design
 
 The app follows the shared design reference, `web/DESIGN.md` (first pushed at `b4648a8` on `lane/site`), so the site, the dash and both phones read as one product.
