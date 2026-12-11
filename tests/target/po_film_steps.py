@@ -62,7 +62,7 @@ STEPS: dict[str, list[tuple]] = {
         ("cmd", f"sudo -n {P} source none --mix", "source none --mix"),
         ("hold", 4.0),
         ("cmd", f"sudo -n {P} source wav {CLIP} --loop", "clip looped"),
-        ("hold", 22.0),  # the phone lane cuts its relay about 3 s after SIREN, for about 10 s
+        ("hold", 25.0),  # the phone lane cuts its relay about 3 s after SIREN, for about 10 s
         ("cmd", f"sudo -n {P} source none --mix", "loop stopped"),
         ("hold", 3.0),
     ],
