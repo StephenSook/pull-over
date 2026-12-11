@@ -1,14 +1,14 @@
 # Pull Over for iPhone: App Store release
 
-How the iPhone app is built and released, the answers it gives App Store Connect, and the pre-submission audit. The current release candidate is **0.1.0 (3)**. It is not uploaded or submitted. Build artifacts are kept outside the repository; builds 1 and 2 were never uploaded and are superseded.
+How the iPhone app is built and released, the answers it gives App Store Connect, and the pre-submission audit. The current release candidate is **0.1.0 (4)**. It is uploaded to App Store Connect and not submitted for review. Build 3 was uploaded earlier and is superseded by build 4, because build 4 removes the word "Prototype" from the app and matches the dash's state lines. Builds 1 and 2 were never uploaded. Build artifacts are kept outside the repository; the build 4 records are in `evidence/ios/app-store-build-4/`.
 
 ## 1. The build
 
 | Item | Value |
 |---|---|
-| Version and build | **0.1.0 (3)** |
-| Code | commit `b6f995c`. Later commits change only release notes and tests |
-| App Store IPA | 1,820,759 bytes, SHA-256 `1c4c43763f60432c2fd2f7e386acc525fe64d31a1953d0e990a3cfb3760bf644` |
+| Version and build | **0.1.0 (4)** |
+| Code | app code of commit `18a22bb`; archived at `3354319`, whose later commits add only evidence files |
+| App Store IPA | 1,820,637 bytes, SHA-256 `ee66b3ecc229091139c7bbfce353af6368f1ed22fbc8a59b2edfc21ef908fa56` |
 | Development IPA | exported from the same archive, for a physical iPhone; its executable without the signature is byte-identical to the App Store one |
 | Toolchain | Xcode 27.2 (27B52), iOS 27.2 SDK, minimum iOS 18.0, arm64, iPhone only (`UIDeviceFamily` [1] in the app and the extension) |
 | Signing | Apple Distribution certificate of the developer account named in `project.yml`, App Store provisioning profiles for the app and the Live Activity extension. Entitlements: time-sensitive notifications; `get-task-allow` false |
@@ -19,16 +19,19 @@ Rebuild the same way, with the archive and export folders outside the repository
 ```
 cd mobile/ios
 xcodebuild archive -project PullOver.xcodeproj -scheme PullOver -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath <release folder>/PullOver-0.1.0-3.xcarchive \
+  -destination 'generic/platform=iOS' -archivePath <release folder>/PullOver-0.1.0-4.xcarchive \
   -allowProvisioningUpdates
 cd <release folder>
-xcodebuild -exportArchive -archivePath PullOver-0.1.0-3.xcarchive -exportPath export-appstore \
+xcodebuild -exportArchive -archivePath PullOver-0.1.0-4.xcarchive -exportPath export-appstore \
   -exportOptionsPlist ExportOptions-appstore.plist -allowProvisioningUpdates
 ```
 
 `ExportOptions-appstore.plist` is method `app-store-connect`, destination `export`, automatic signing with the team from `project.yml`, upload symbols on. The export uses Xcode's signed-in account and an Apple Distribution certificate in the local keychain; an App Store Connect API key without access to cloud-managed distribution certificates cannot export. A new build needs a new build number (`CURRENT_PROJECT_VERSION` in `project.yml`, then `xcodegen generate`).
 
 ### What was checked in the archived binary
+
+Build 4 has committed receipts: `check_ipa_release.py` and `check_ipa_words.py` read the IPA itself (`release-build-4.log`, `words-build-4-green.log`, with `words-build-3-red.log` as the red), and `signing-build-4.log` holds the codesign checks.
+
 
 - The bundled demo drive is the recorded QNX run, SHA-256 `8c8c7ffd...` (the hash `DemoDrive.sha256` pins). No placeholder file.
 - `PrivacyInfo.xcprivacy` is in the app: UserDefaults with reason CA92.1, no tracking, no collected data.
@@ -37,9 +40,9 @@ xcodebuild -exportArchive -archivePath PullOver-0.1.0-3.xcarchive -exportPath ex
 - The only URLs in the binary are the privacy policy and the support page.
 - `codesign --verify --deep --strict` passes on the build machine.
 - `UIDeviceFamily` is [1] (iPhone) in the app and the extension. An earlier archive said [1, 2]; fixed in 2930734.
-- `CFBundleVersion` is 3 in the app and the extension.
+- `CFBundleVersion` is 4 in the app and the extension.
 - The notices read "AI check offline. The audio detector runs without it" and "Stereo reference lost. Using unfiltered input"; "warnings still work" and "raw mic" are not in the binary.
-- The words "safety system" are not in either binary; "Advisory only" is.
+- The words "safety system" and "Prototype" are not in either binary; "Advisory only. Do not handle your phone while you drive." is. "Emergency vehicle near." is gone and "No siren warning." is in. (Swift keeps strings of 15 bytes or fewer inside the code, so "Siren detected." is checked in the source and the unit tests, not in the binary.)
 
 ## 2. Uploading
 
@@ -54,13 +57,15 @@ xcrun altool --upload-app -f PullOver.ipa --api-key <key id> --api-issuer <issue
 
    Check the exit code and the "No errors uploading" line. An accepted upload is not a processed build: wait until the build shows in App Store Connect (TestFlight tab) as ready, then select it on the version page.
 
+Build 4 was validated and uploaded on 11 Dec 2026 (`evidence/ios/app-store-build-4/upload.log`, delivery UUID `81cb6f0b-d525-4092-bb07-c342cf7261ab`). App Store Connect then reported it processed: build status VALID, audience App Store eligible, non-exempt encryption false, minimum iOS 18.0.
+
 ## 3. App Store Connect metadata
 
 The listing claims only what the record supports. In particular: the iPhone app has no committed run against the QNX bridge, so the listing describes what the app does and offers the demo drive. It never says the app was tested in a car or against the car computer.
 
 | Field | Value |
 |---|---|
-| Name (30 max) | Pull Over |
+| Name (30 max) | Pull Over: Siren Alerts (the name of the App Store record; the home screen shows "Pull Over") |
 | Subtitle (30 max) | Siren warnings you can see |
 | Category | Primary: Utilities. Secondary: Navigation (optional) |
 | Price | Free |
@@ -127,45 +132,45 @@ To review the main flow without a car:
 
 Pairing requires access to the prototype QNX bridge, which is not available for review. Without it, Pair with a car shows "Pairing refused" for an address outside the local network, or "No answer" for a local address. Pairing can trigger the local network question. The camera question appears when the pairing screen opens on a device with a camera.
 
-The app needs no taps during a drive. It is a prototype for a hackathon and is labelled "Prototype, not for real-world use" in the app.
+The app needs no taps during a drive. The car computer it pairs with is a prototype built for a hackathon; the app itself is complete. The app says "Advisory only. Do not handle your phone while you drive."
 
 The review path has committed simulator UI tests (ReviewerPathUITests).
 ```
 
 ## 4. Screenshots
 
-Taken by `PullOverUITests/AppStoreScreenshots.swift`, which waits for each state of the real demo drive and then takes the screenshot. Screenshot 04 is from build 3 (commit `b6f995c`), because it shows the stereo notice whose words changed. The other six are from build 2 (commit `3a4bcff`); build 3 changes nothing they show (the recording never has the AI check offline). The image files are kept outside the repository.
+Taken by `PullOverUITests/AppStoreScreenshots.swift`, which waits for each state of the real demo drive and then takes the screenshot. All seven are from build 4 (a Debug build of the same app code, because the test opens screens with debug launch arguments; iPhone 18 Pro Max on iOS 27.2 and iPhone 14 Plus on iOS 26.5, taken 11 Dec 2026), because build 4 changes words they show (the advisory line and the SIREN and LISTENING lines). The image files are kept outside the repository.
 
 | File | 6.9-inch (1320 x 2868, iPhone 18 Pro Max) | 6.5-inch (1284 x 2778, iPhone 14 Plus) |
 |---|---|---|
-| `01-home.png`: pair or play the demo, "Prototype, not for real-world use" | yes | yes |
-| `02-demo-listening.png`: LISTENING with REPLAY and "Recorded QNX run" | yes | yes |
+| `01-home.png`: Pair with your car, then pair or play the demo (the advisory line is below the fold) | yes | yes |
+| `02-demo-listening.png`: LISTENING, "No siren warning.", with REPLAY and "Recorded QNX run" | yes | yes |
 | `03-siren.png`: SIREN, PULL OVER RIGHT | yes | yes |
-| `04-siren-stereo-gone.png` (build 3): SIREN again after the stereo reference was lost, with the notice "Stereo reference lost. Using unfiltered input". The input was a recorded clip, not a microphone | yes | yes |
+| `04-siren-stereo-gone.png`: SIREN again after the stereo reference was lost, with the notice "Stereo reference lost. Using unfiltered input". The input was a recorded clip, not a microphone | yes | yes |
 | `05-details.png`: Details with the replay source | yes | yes |
 | `06-settings.png`: Settings | yes | yes |
 | `07-drive-log.png`: the drive log after the demo, each siren labelled REPLAY and "Replayed" | yes | yes |
 
 Suggested order for the listing: 03, 04, 01, 02, 07, 05. The app is iPhone only (`UIDeviceFamily` [1]), so no iPad screenshots are needed.
 
-No screenshot shows a time reading from the recording. In a demo drive the app says "Sound: fresh" or "Sound: late", Details says "In this state: shown live only" and the log says "Replayed", matching the web dash in replay. Every warning screen says "Prototype. Advisory only."
+No screenshot shows a time reading from the recording. In a demo drive the app says "Sound: fresh" or "Sound: late", Details says "In this state: shown live only" and the log says "Replayed", matching the web dash in replay. Every warning screen says "Advisory only." No screen says "Prototype".
 
 To take them again:
 
 ```
 xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4
-xcodebuild test -project PullOver.xcodeproj -scheme PullOver -destination 'platform=iOS Simulator,id=<udid>' \
-  -only-testing:PullOverUITests/AppStoreScreenshots TEST_RUNNER_PO_SCREENSHOTS=1
+TEST_RUNNER_PO_SCREENSHOTS=1 xcodebuild test -project PullOver.xcodeproj -scheme PullOver \
+  -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PullOverUITests/AppStoreScreenshots
 xcrun xcresulttool export attachments --path <result>.xcresult --output-path <folder>
 ```
 
 ## 5. Pre-submission audit
 
-Checked against the pre-submission checklist on 11 Dec 2026, then again after a Codex claims audit of this file and PRIVACY.md, and again for builds 2 and 3. The test cases are committed, and `PullOverCore` runs in CI. The simulator, physical-device and signing checks below were run on the build machine and have no committed run receipt, and App Store Connect's responses are not recorded. 57 items: PASS 28, FAIL then FIXED 10 (items 2, 3, 7, 9, 20, 21, 54, 55, 56, 57; item 21 is fixed by item 2's change), N/A 11, ACCEPTED 1, OPEN 7 (answers due in App Store Connect or before upload).
+Checked against the pre-submission checklist on 11 Dec 2026, then again after a Codex claims audit of this file and PRIVACY.md, and again for builds 2, 3 and 4. The test cases are committed, and `PullOverCore` runs in CI. For build 4 the simulator test runs, the signing checks, the physical-device launch and the upload have committed receipts in `evidence/ios/app-store-build-4/`; for earlier builds they have none. 57 items: PASS 29, FAIL then FIXED 10 (items 2, 3, 7, 9, 20, 21, 54, 55, 56, 57; item 21 is fixed by item 2's change), N/A 11, ACCEPTED 1, OPEN 6 (answers due in App Store Connect or before submitting).
 
 | # | Item | Result | Evidence |
 |---|---|---|---|
-| 1 | Clean install, signed out, first minute | PASS | `ReviewerPathUITests.testColdLaunchOffersTheDemoDriveAndSaysPrototype` (committed test case, run on three simulators, no committed receipt) |
+| 1 | Clean install, signed out, first minute | PASS | `ReviewerPathUITests.testColdLaunchOffersTheDemoDriveAndSaysAdvisoryOnly`; build 4 receipts in `evidence/ios/app-store-build-4/tests-*.log` |
 | 2 | Main feature works with no account and no car | FIXED | was a PLACEHOLDER replay; now the recorded QNX run (aeef39a); `DemoDriveTests`, demo UI tests |
 | 3 | Demo shows its source and never LIVE | FIXED | `ReplayFile.parse` sets REPLAY on every object (`Replay.swift`); the warning screen shows "REPLAY" and "Recorded QNX run"; the drive log marks replayed warnings; the Lock Screen Live Activity shows REPLAY; the minimal Dynamic Island draws only the shape (REPLAY is in its VoiceOver label). Demo drive-log rows showed "Link live"; they now show no link status (4359b98) |
 | 4 | Backend live for the review window | N/A | no backend; the demo is bundled; pairing is local network only |
@@ -193,14 +198,14 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 | 26 | Personal data to a third-party AI | N/A | the app sends nothing to any AI service |
 | 27 | In-app purchases | N/A | free, none |
 | 28 | User-generated content | N/A | none |
-| 29 | Distribution build settings | PASS | 0.1.0 (3), Release, Xcode 27.2, iOS 27.2 SDK, `get-task-allow` false, distribution-signed, `codesign --verify` passes (no committed receipt) |
-| 30 | The exact archived build on a physical iPhone | OPEN | the development re-export of build 3 is installed on a test iPhone; its cold launch is not yet recorded (section 6) |
+| 29 | Distribution build settings | PASS | 0.1.0 (4), Release, Xcode 27.2, iOS 27.2 SDK, `get-task-allow` false, distribution-signed, `codesign --verify --deep --strict` passes (`evidence/ios/app-store-build-4/signing-build-4.log`) |
+| 30 | The exact archived build on a physical iPhone | PASS (with a stated limit) | the development export of the build 4 archive (executable byte-identical without the signature) was installed with no saved data, launched with `devicectl`, and kept the same process for 20 s with no crash log (`evidence/ios/app-store-build-4/device-cold-launch.log`). The app's screen was not observed: the phone was in use by another app (section 6) |
 | 31 | VoiceOver labels | PASS | the warning is one VoiceOver element with the state word, action, line and notices (`WarningBoard.swift`, `main`); chip rows and buttons are labelled; the UI tests reach the controls they use (Play demo drive, Details, Close, End demo drive, Pair with a car, Car address, Check and pair, Cancel, Settings, Privacy policy, Get help) by their labels |
 | 32 | Dynamic Type | PASS | brand screens use the type scale; the warning screen scales its small text up to a cap (`BoardMetrics.textScale`) |
 | 33 | Never colour alone | PASS | every state has a word, a shape and a tone (`WarningBoard.swift` header, `StateShapes.swift`) |
 | 34 | Reduce Motion | PASS | the alert frame is solid and the launch curtain is skipped |
 | 35 | No medical or safety certification claim | PASS | none in the app or the listing |
-| 36 | "Prototype, not for real-world use" visible | PASS | Live tab, Settings; short form on every warning screen; UI tests |
+| 36 | Advisory wording, and no "Prototype" (guideline 2.2) | PASS | Stephen asked on 11 Dec 2026 to remove "Prototype, not for real-world use" from the app. Live tab and Settings: "Advisory only. Do not handle your phone while you drive."; every warning screen: "Advisory only."; `theAdvisoryLineIsAdvisoryOnly` and the UI tests assert no "Prototype"; not in the build 4 binary |
 | 37 | Icon has no alpha | PASS | the default and dark 1024 px icons are RGB with no alpha channel; the tinted variant has alpha, as tinted icons do |
 | 38 | Content rights | PASS | answer Yes (third-party content, with rights): two SIL OFL 1.1 fonts with their licence files; the recording is the project's own |
 | 39 | Age rating | PASS | 4+ (no restricted content) |
@@ -225,17 +230,15 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 
 ## 6. Physical iPhone
 
-The committed record does not establish a completed physical run of build 3, a live QNX connection, or App Store Connect's response.
-
-- An earlier development build of this app cold-launched on an iPhone 17 Pro (iOS 27.2.1) and kept running.
-- The development re-export of build 3 is installed on that iPhone with no saved data; its cold launch with the demo drive is not yet recorded.
-- Not yet checked on a physical iPhone: haptics feel, camera scanning, the Lock Screen alert, the Dynamic Island, the local network prompt, and any link to the car computer. The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
+- Build 4 (`evidence/ios/app-store-build-4/device-cold-launch.log`): the development export of the archive was installed on an iPhone 17 Pro with no saved data and launched with `devicectl`. The process stayed up (same pid at 4, 10, 15 and 20 s) and the device holds no Pull Over crash log. A screenshot right after showed another app in the foreground (the phone was in use), so the app's own screen and the demo drive were not observed on the phone.
+- The live QNX bridge was read by the app in the iOS Simulator, not on the phone (`evidence/ios/live-bridge/`).
+- Not yet checked on a physical iPhone: the demo drive on screen, haptics feel, camera scanning, the Lock Screen alert, the Dynamic Island, the local network prompt, and any link to the car computer. The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
 
 ## 7. Review risks
 
-- **Guideline 2.2 (demos and betas belong in TestFlight).** The app says "Prototype, not for real-world use". The app itself is complete; the prototype is the car computer it pairs with. If App Review rejects on 2.2, the reply is one Resolution Center message with that explanation and a screen recording of the demo drive.
+- **Guideline 2.2 (demos and betas belong in TestFlight).** From build 4 the app does not say "Prototype" anywhere; it says "Advisory only." The listing description and review notes still name the car computer as a prototype. The app itself is complete; the prototype is the car computer it pairs with. If App Review rejects on 2.2, the reply is one Resolution Center message with that explanation and a screen recording of the demo drive.
 - **Guideline 1.4 (physical harm) and driving.** The app needs no taps during a drive, and the description says not to handle the phone while driving.
-- **Name.** If "Pull Over" is taken in App Store Connect, the fallback is "Pull Over: Siren Alerts".
+- **Name.** The App Store record is named "Pull Over: Siren Alerts".
 
 ## 8. Submitting
 
