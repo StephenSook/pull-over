@@ -115,6 +115,7 @@ def test_framed_sender_delivers_only_valid_pcm(tmp_path):
     assert counters == {
         "frames_ok": 5,
         "gaps": 3,
+        "reconnects": 0,
         "bad_magic": 1,
         "bad_version": 0,
         "bad_source": 0,

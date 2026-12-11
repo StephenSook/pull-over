@@ -6,38 +6,56 @@ use pogate::frame::{DropReason, Event, Parser};
 use std::env;
 use std::fmt;
 use std::io::{self, ErrorKind, Read, Write};
-use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::process::ExitCode;
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-const USAGE: &str = "usage: pogate [--listen 127.0.0.1:7071] [--forward-port 7072]";
+const USAGE: &str = "usage: pogate [--listen IP:PORT | --connect HOST:PORT] [--forward-port 7072]";
 const COUNTER_PERIOD: Duration = Duration::from_secs(5);
 const IDLE_WAIT: Duration = Duration::from_millis(2);
+const INITIAL_BACKOFF: Duration = Duration::from_millis(100);
+const MAX_BACKOFF: Duration = Duration::from_secs(2);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
+
+#[derive(Debug, PartialEq, Eq)]
+enum InputMode {
+    Listen(SocketAddr),
+    Connect(String),
+}
 
 struct Config {
-    listen: SocketAddr,
+    input: InputMode,
     forward_port: u16,
 }
 
 impl Config {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Self>, String> {
-        let mut config = Self {
-            listen: (Ipv4Addr::LOCALHOST, 7071).into(),
-            forward_port: 7072,
-        };
+        let mut input = None;
+        let mut forward_port = 7072;
         while let Some(flag) = args.next() {
             match flag.as_str() {
                 "--help" | "-h" => return Ok(None),
-                "--listen" => {
-                    config.listen = args
-                        .next()
-                        .ok_or("--listen needs an IP address and port")?
-                        .parse()
-                        .map_err(|_| "--listen needs an IP address and port")?;
+                "--listen" | "--connect" => {
+                    if input.is_some() {
+                        return Err("specify only one --listen or --connect option".into());
+                    }
+                    input = Some(if flag == "--listen" {
+                        let message = "--listen needs an IP address and port";
+                        InputMode::Listen(args.next().ok_or(message)?.parse().map_err(|_| message)?)
+                    } else {
+                        let message = "--connect needs a host and port";
+                        let address = args.next().ok_or(message)?;
+                        let (host, port) = address.rsplit_once(':').ok_or(message)?;
+                        if host.is_empty() || host.starts_with('-') || port.parse::<u16>().is_err()
+                        {
+                            return Err(message.into());
+                        }
+                        InputMode::Connect(address)
+                    });
                 }
                 "--forward-port" => {
-                    config.forward_port = args
+                    forward_port = args
                         .next()
                         .ok_or("--forward-port needs a port number")?
                         .parse()
@@ -46,7 +64,10 @@ impl Config {
                 _ => return Err(format!("unknown option {flag}")),
             }
         }
-        Ok(Some(config))
+        Ok(Some(Self {
+            input: input.unwrap_or(InputMode::Listen((Ipv4Addr::LOCALHOST, 7071).into())),
+            forward_port,
+        }))
     }
 }
 
@@ -84,6 +105,7 @@ impl OutputDrop {
 struct Counters {
     frames_ok: u64,
     gaps: u64,
+    reconnects: u64,
     input_drops: [u64; DropReason::ALL.len()],
     output_drops: [u64; OutputDrop::ALL.len()],
 }
@@ -122,8 +144,8 @@ impl Counters {
         let mut out = io::stderr().lock();
         write!(
             out,
-            "counters frames_ok={} gaps={}",
-            self.frames_ok, self.gaps
+            "counters frames_ok={} gaps={} reconnects={}",
+            self.frames_ok, self.gaps, self.reconnects
         )?;
         for (reason, count) in DropReason::ALL.into_iter().zip(self.input_drops) {
             write!(out, " {}={count}", reason.label())?;
@@ -191,7 +213,88 @@ fn refresh_consumer(listener: &TcpListener, consumer: &mut Option<TcpStream>) ->
     Ok(())
 }
 
-fn read_frames(input: &TcpListener, output: &TcpListener) -> io::Result<()> {
+enum Input {
+    Listen(TcpListener),
+    Connect(Dialer),
+}
+
+struct Dialer {
+    address: String,
+    attempt: Option<JoinHandle<io::Result<TcpStream>>>,
+    next_attempt: Instant,
+    backoff: Duration,
+}
+
+fn next_backoff(delay: Duration) -> Duration {
+    (delay * 2).min(MAX_BACKOFF)
+}
+
+fn dial(address: &str) -> io::Result<TcpStream> {
+    let mut last_error =
+        io::Error::new(ErrorKind::AddrNotAvailable, "host has no socket addresses");
+    for address in address.to_socket_addrs()? {
+        match TcpStream::connect_timeout(&address, CONNECT_TIMEOUT) {
+            Ok(stream) => {
+                stream.set_nonblocking(true)?;
+                return Ok(stream);
+            }
+            Err(error) => last_error = error,
+        }
+    }
+    Err(last_error)
+}
+
+impl Dialer {
+    fn new(address: String) -> Self {
+        Self {
+            address,
+            attempt: None,
+            next_attempt: Instant::now(),
+            backoff: INITIAL_BACKOFF,
+        }
+    }
+
+    fn retry(&mut self, counters: &mut Counters) {
+        counters.reconnects += 1;
+        self.next_attempt = Instant::now() + self.backoff;
+        self.backoff = next_backoff(self.backoff);
+    }
+
+    fn poll(&mut self, counters: &mut Counters) -> Option<TcpStream> {
+        let result = if self.attempt.as_ref().is_some_and(JoinHandle::is_finished) {
+            self.attempt
+                .take()?
+                .join()
+                .unwrap_or_else(|_| Err(io::Error::other("dial worker stopped unexpectedly")))
+        } else if self.attempt.is_none() && Instant::now() >= self.next_attempt {
+            // DNS and TCP setup can wait. Keep one attempt off the PCM loop.
+            let address = self.address.clone();
+            match thread::Builder::new().spawn(move || dial(&address)) {
+                Ok(attempt) => {
+                    self.attempt = Some(attempt);
+                    return None;
+                }
+                Err(error) => Err(error),
+            }
+        } else {
+            return None;
+        };
+
+        match result {
+            Ok(stream) => {
+                self.backoff = INITIAL_BACKOFF;
+                Some(stream)
+            }
+            Err(error) => {
+                log(format_args!("connect failed: {error}"));
+                self.retry(counters);
+                None
+            }
+        }
+    }
+}
+
+fn read_frames(mut input: Input, output: &TcpListener) -> io::Result<()> {
     let mut producer = None;
     let mut consumer = None;
     let mut parser = Parser::default();
@@ -205,7 +308,10 @@ fn read_frames(input: &TcpListener, output: &TcpListener) -> io::Result<()> {
             last_report = Instant::now();
         }
         if producer.is_none() {
-            producer = accept(input)?;
+            producer = match &mut input {
+                Input::Listen(listener) => accept(listener)?,
+                Input::Connect(dialer) => dialer.poll(&mut counters),
+            };
         }
         refresh_consumer(output, &mut consumer)?;
 
@@ -224,27 +330,40 @@ fn read_frames(input: &TcpListener, output: &TcpListener) -> io::Result<()> {
                 Err(error) => log(format_args!("producer disconnected: {error}")),
                 Ok(_) => {}
             }
+            // Account for any tail and reset sequence state before the next connection.
             if let Some(reason) = parser.finish() {
                 counters.input_drop(reason);
             }
             producer = None;
+            if let Input::Connect(dialer) = &mut input {
+                dialer.retry(&mut counters);
+            }
         }
         thread::sleep(IDLE_WAIT);
     }
 }
 
 fn run(config: Config) -> io::Result<()> {
-    let input = TcpListener::bind(config.listen)?;
+    let (input, ready) = match config.input {
+        InputMode::Listen(address) => {
+            let listener = TcpListener::bind(address)?;
+            listener.set_nonblocking(true)?;
+            let ready = format!("listen={}", listener.local_addr()?);
+            (Input::Listen(listener), ready)
+        }
+        InputMode::Connect(address) => {
+            let ready = format!("connect={address}");
+            (Input::Connect(Dialer::new(address)), ready)
+        }
+    };
     let output = TcpListener::bind((Ipv4Addr::LOCALHOST, config.forward_port))?;
-    input.set_nonblocking(true)?;
     output.set_nonblocking(true)?;
     qnx::drop_abilities()?;
     log(format_args!(
-        "ready listen={} forward={}",
-        input.local_addr()?,
+        "ready {ready} forward={}",
         output.local_addr()?
     ));
-    read_frames(&input, &output)
+    read_frames(input, &output)
 }
 
 fn main() -> ExitCode {
