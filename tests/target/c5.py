@@ -15,9 +15,10 @@ with tools/guest.py). Input is the replayed siren clip, so `source` is REPLAY.
   4. pullover is stopped: the stream shows STATE_DOWN instead of the last state.
   5. The pairing code: a settings request without it, with a wrong one, with another
      scheme or with 7 of 8 characters gets 401, and only after a 1 s hold; /state.json
-     answers at once meanwhile; there is no lockout (the right code is accepted right after
-     many wrong ones); a burst of 20 wrong codes is held up to the client cap and the rest
-     are turned away. GET never needs a code.
+     answers at once meanwhile; nothing is locked out for longer than a second (the right code
+     is accepted after many wrong ones, retrying once after a 429 as the protocol says); a
+     burst of 20 wrong codes gets at most 4 compared (401), and the rest 429 or turned away at
+     the client cap. GET never needs a code.
   6. No usable code on the car (no file, or a file that is not root-only): every settings
      request gets 403, even with the right code.
 
@@ -230,12 +231,20 @@ def main() -> int:
         th.join()
     n401 = results.count(401)
     capped = len(results) - n401
-    bad += check("20 wrong codes at once: each is 401 or turned away at the client cap, none accepted",
-                 n401 >= 1 and capped >= 1 and all(r == 401 or r == 503 or isinstance(r, str) for r in results),
-                 f"401={n401} turned_away={capped} other={[r for r in results if r not in (401, 503) and not isinstance(r, str)]}")
+    # Since 0d5dd0a at most 4 wrong codes are compared in any second, and 1 per peer; every
+    # request here comes through the QEMU forward as one peer, so the rest of the burst gets 429
+    # before its code is read (docs/SECURITY.md).
+    bad += check("20 wrong codes at once: each is 401, 429 (not compared) or turned away at the client cap, "
+                 "none accepted, at most 4 compared",
+                 1 <= n401 <= 4 and capped >= 1 and all(r in (401, 429, 503) or isinstance(r, str) for r in results),
+                 f"401={n401} turned_away={capped} other={[r for r in results if r not in (401, 429, 503) and not isinstance(r, str)]}")
     st, body = http("POST", "/settings", b'{"v":1,"side":"right"}', auth=BEARER)
-    bad += check("right after the burst the right code is accepted", st == 202 and json.loads(body).get("accepted") is True,
-                 f"status={st} {body}")
+    retried = st == 429
+    if retried:  # the protocol's rule for a client: wait a second and send again
+        time.sleep(1.1)
+        st, body = http("POST", "/settings", b'{"v":1,"side":"right"}', auth=BEARER)
+    bad += check("right after the burst the right code is accepted (one retry after a 429, as the protocol says)",
+                 st == 202 and json.loads(body).get("accepted") is True, f"status={st} retried={retried} {body}")
 
     print("== 4. pullover stopped")
     print(guest("sudo -n slay -f -Q pullover; echo slayed"))
