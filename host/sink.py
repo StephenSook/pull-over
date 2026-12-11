@@ -5,6 +5,11 @@ The guest's `tunes` process sends what it plays as 16 kHz mono PCM16 over TCP. T
 records it to a WAV, prints its level, and can also play it through ffplay:
 
   python3 -I host/sink.py --wav .private/sink.wav [--play] [--port 7071] [--seconds 30]
+  python3 -I host/sink.py --wav .private/sink.wav --play --device "MacBook Pro Speakers" --port 7073
+
+--play alone plays through the Mac's default output (ffplay). --device plays through the
+named CoreAudio output with ffmpeg's audiotoolbox device, so a headset that is the default
+output does not take the sound away from the cabin (Mac only, host/macaudio.py).
 
 Wire format: 8 bytes "POPCM001", 1 byte source, then raw s16le samples.
 """
@@ -12,12 +17,14 @@ from __future__ import annotations
 
 import argparse
 import math
+import signal
 import socket
 import subprocess
 import sys
 import time
 import wave
 from array import array
+from pathlib import Path
 
 RATE = 16000
 
@@ -28,7 +35,21 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--play", action="store_true")
     ap.add_argument("--port", type=int, default=7071)
     ap.add_argument("--seconds", type=float, default=30.0)
+    ap.add_argument("--device", help="with --play: the CoreAudio output to play through, by exact name")
     a = ap.parse_args(argv)
+    if a.device and not a.play:
+        ap.error("--device needs --play")
+    out_index = None
+    if a.device:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import macaudio
+
+        try:
+            out_index = macaudio.output_index(a.device)
+        except (LookupError, OSError, subprocess.SubprocessError) as e:
+            print(f"sink: {e}")
+            return 2
+        print(f"sink: output device={a.device!r} (audiotoolbox index {out_index})", flush=True)
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind(("127.0.0.1", a.port))
@@ -41,13 +62,19 @@ def main(argv: list[str]) -> int:
         print("sink: bad header")
         return 2
     player = None
-    if a.play:
+    if a.play and out_index is not None:
+        player = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE),
+                                   "-ch_layout", "mono", "-i", "-", "-f", "audiotoolbox",
+                                   "-audio_device_index", str(out_index), "-"], stdin=subprocess.PIPE)
+    elif a.play:
         player = subprocess.Popen(["ffplay", "-loglevel", "error", "-nodisp", "-autoexit", "-f", "s16le",
                                    "-ar", str(RATE), "-ch_layout", "mono", "-"], stdin=subprocess.PIPE)
     data = bytearray()
     end = time.monotonic() + a.seconds
     conn.settimeout(1.0)
-    while time.monotonic() < end:
+    stop = []
+    signal.signal(signal.SIGTERM, lambda *_: stop.append(1))  # still write the WAV when stopped
+    while time.monotonic() < end and not stop:
         try:
             b = conn.recv(4096)
         except socket.timeout:
