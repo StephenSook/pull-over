@@ -25,6 +25,16 @@ target_compile_options(po_core PRIVATE -fno-exceptions -fno-rtti)
 add_executable(po_replay tools/po_replay.cpp)
 target_link_libraries(po_replay PRIVATE po_core)
 
+# Host model of the listener and the classifier, for offline evaluation (ml/sim_eval.py).
+add_executable(po_sim tools/po_sim.cpp)
+target_include_directories(po_sim PRIVATE ml/export)
+target_link_libraries(po_sim PRIVATE po_core)
+
+# The int8 known-answer test on the host (the same source runs in the guest).
+add_executable(po_kat_host tests/target/po_kat.cpp)
+target_include_directories(po_kat_host PRIVATE ml/export)
+target_link_libraries(po_kat_host PRIVATE po_core)
+
 include(CTest)
 if(BUILD_TESTING)
   function(po_test name)
@@ -41,4 +51,6 @@ if(BUILD_TESTING)
   po_test(allocations)
   po_test(replay)
   po_test(lease)
+  # Every logit of the int8 known-answer test (ml/export/KAT.md), exactly, on the host.
+  add_test(NAME kat_host COMMAND po_kat_host ${CMAKE_SOURCE_DIR}/ml/export/kat.bin)
 endif()
