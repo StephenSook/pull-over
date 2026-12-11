@@ -187,6 +187,8 @@ def main() -> int:
     ap.add_argument("--out", required=True, type=Path, help="where to write ifs-po.bin")
     ap.add_argument("--gate-port", type=int, default=7071, help="Mac port the image's gate dials")
     args = ap.parse_args()
+    if not 1 <= args.gate_port <= 65535:
+        raise SystemExit(f"build_ifs_po: --gate-port {args.gate_port} is not a TCP port (1 to 65535)")
     out = args.out.resolve()
     if out.name == "ifs.bin" or (out.parent.name == "qemu-run"):
         raise SystemExit("build_ifs_po: refusing to write the shared stock image or its folder")
