@@ -81,6 +81,12 @@ if secpol_boot:
             sysmap[f[1]] = f[2]
     if "*" not in sysmap:
         sys.exit("build_ifs_po: slm-types.txt has no 'system * <type>' row")
+    # The quickstart's login sessions must be named, in login_t: a session left to "system *"
+    # would run in "default", whose attach rules give a user that is not root the pathspace
+    # ability (config/secpol/pullover.policy).
+    for c in ("console", "ssh", "qconn"):
+        if sysmap.get(c) != "login_t":
+            sys.exit(f"build_ifs_po: slm-types.txt must start the login session {c} in login_t")
 
 out, depth, files, pushes = [], 0, 0, 0
 in_script = False  # inside the boot script block, "[+script] startup-script = {"
@@ -356,15 +362,16 @@ def main() -> int:
             print(f"FAIL {what}: {items}")
             bad = True
     if args.secpol_boot:
-        script = sh(f"strings -n 3 {WORK}/y/proc/boot/startup-script").stdout.decode(errors="replace")
-        push_at, slm_at = script.find("secpolpush"), script.find("/proc/boot/slm.cfg")
+        # The script's bytes: each command is its name, then its arguments, each ending in a NUL.
+        script = sh(f"cat {WORK}/y/proc/boot/startup-script").stdout
+        push_at, slm_at = script.find(b"\0secpolpush\0"), script.find(b"\0/proc/boot/slm.cfg\0")
+        launch = f"\0on\0-T\0{system_type()}\0slm\0".encode()
         if push_at == -1 or slm_at == -1 or push_at > slm_at:
             print(f"FAIL the image's boot script does not push the policy before SLM starts "
                   f"(secpolpush at {push_at}, slm.cfg at {slm_at})")
             bad = True
-        elif (f"\n{system_type()}\n" not in script[push_at:slm_at]
+        elif (script.count(launch) != 1 or not push_at < script.find(launch) < slm_at
               or sh(f"test -f {WORK}/y/proc/boot/on", check=False).returncode != 0):
-            # strings drops "on" and "-T" (under 3 characters); the type name is what it keeps.
             print("FAIL the image's boot script does not start SLM through on -T, or on is not in it")
             bad = True
         else:
