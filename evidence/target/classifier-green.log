@@ -1,45 +1,48 @@
 # test: tests/target/classifier.sh  tag: green
-# started: 2026-12-10 21:09:07 EST
-# commit: 3556f8a (code under test clean)
+# started: 2026-12-11 01:32:22 EST
+# commit: f375823 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=1a1cc8d6dc539a688cd157d8d09a7969f1bba2798a6474e4d8307c42824b8fa0
 # guest command: sh /tmp/po/tests/classifier.sh
 # rc: 0
 
+slm: Component 'po-slm' (pid 81934) terminated unexpectedly
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
-classifier pid=66895903 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+classifier pid=2424855 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
 connected to the listener: hints on
      pid tid name                      uid prio
-66895903   1 classifier               1000  20f
+ 2424855   1 classifier               1000  20f
 == part 1: connected
-status state=NO_SOUND block_state=INCONCLUSIVE age_ms=5167 mic_seq=13028 pattern=none ref=NONE ai=ON source=NONE listener=66822178 mic=66822179 pullover=66773022 classifier=66895903 tunes=0 hints=0
-part 1 ai=ON classifier=66895903 pidin=66895903 -> rc=0
+status state=NO_SOUND block_state=INCONCLUSIVE age_ms=5260 mic_seq=93 pattern=none ref=NONE ai=ON source=NONE listener=2351139 mic=2351138 pullover=2301974 classifier=2424855 tunes=0 hints=0 blocks=0 late=0 dropped=0
+part 1 ai=ON classifier=2424855 pidin=2424855 -> rc=0
 == part 2: siren replay with the classifier
-replay /tmp/po/clips/siren.wav source=REPLAY first_seq=13029 blocks=47
-event seq=13029 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
-event seq=13036 state=SIREN pattern=wail ref=NONE source=REPLAY
-replay final state=SIREN block_state=SIREN mic_seq=13075 pattern=wail ref=NONE ai=ON source=REPLAY listener=66822178 mic=66822179 pullover=66773022 classifier=66895903 tunes=0 hints=4
+replay /tmp/po/clips/siren.wav source=REPLAY first_seq=94 blocks=47
+event seq=94 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=101 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=140 pattern=wail ref=NONE ai=ON source=REPLAY listener=2351139 mic=2351138 pullover=2301974 classifier=2424855 tunes=0 hints=4 blocks=47 late=0 dropped=0
 replay verdict expect=SIREN final=SIREN rc=0
-status state=SIREN block_state=SIREN mic_seq=13075 pattern=wail ref=NONE ai=ON source=REPLAY listener=66822178 mic=66822179 pullover=66773022 classifier=66895903 tunes=0 hints=4
-window seq=13045 logits=-64,41 margin=105 siren=1 (windows=1 sirens=1 hints=0)
+status state=SIREN block_state=SIREN mic_seq=140 pattern=wail ref=NONE ai=ON source=REPLAY listener=2351139 mic=2351138 pullover=2301974 classifier=2424855 tunes=0 hints=4 blocks=47 late=0 dropped=0
+window seq=110 logits=-64,41 margin=105 siren=1 (windows=1 sirens=1 hints=0)
 part 2 replay_rc=0 hints_accepted=4 -> rc=0
 == part 3: a second classifier
 drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/classifier_probe errno=1(Operation not permitted)
-classifier pid=67285024 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+classifier pid=2813976 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
 listener refused hello errno=16
 listener refused hello errno=16
 part 3 second classifier refused -> rc=0
-== part 4: kill -9 the classifier pid=66895903
-status state=NO_SOUND block_state=SIREN age_ms=2745 mic_seq=13075 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=66822178 mic=66822179 pullover=66773022 classifier=0 tunes=0 hints=4
-classifier pid=66895903 disconnected: AI OFFLINE, warnings continue
-replay /tmp/po/clips/siren.wav source=REPLAY first_seq=13076 blocks=47
-event seq=13076 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
-event seq=13083 state=SIREN pattern=wail ref=NONE source=REPLAY
-replay final state=SIREN block_state=SIREN mic_seq=13122 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=66822178 mic=66822179 pullover=66773022 classifier=0 tunes=0 hints=4
+== part 4: kill -9 the classifier pid=2424855
+status state=NO_SOUND block_state=SIREN age_ms=2851 mic_seq=140 pattern=wail ref=NONE ai=OFFLINE source=NONE listener=2351139 mic=2351138 pullover=2301974 classifier=0 tunes=0 hints=4 blocks=47 late=0 dropped=0
+classifier pid=2424855 disconnected: AI OFFLINE, warnings continue
+replay /tmp/po/clips/siren.wav source=REPLAY first_seq=141 blocks=47
+event seq=141 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=148 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=187 pattern=wail ref=NONE ai=OFFLINE source=REPLAY listener=2351139 mic=2351138 pullover=2301974 classifier=0 tunes=0 hints=4 blocks=94 late=0 dropped=0
 replay verdict expect=SIREN final=SIREN rc=0
-replay /tmp/po/clips/song.wav source=REPLAY first_seq=13123 blocks=47
-event seq=13123 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
-event seq=13130 state=LISTENING pattern=none ref=NONE source=REPLAY
-replay final state=LISTENING block_state=LISTENING mic_seq=13169 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=66822178 mic=66822179 pullover=66773022 classifier=0 tunes=0 hints=4
+replay /tmp/po/clips/song.wav source=REPLAY first_seq=188 blocks=47
+event seq=188 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=195 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=234 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=2351139 mic=2351138 pullover=2301974 classifier=0 tunes=0 hints=4 blocks=141 late=0 dropped=0
 replay verdict expect=NONE final=LISTENING rc=0
-status state=LISTENING block_state=LISTENING mic_seq=13169 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=66822178 mic=66822179 pullover=66773022 classifier=0 tunes=0 hints=4
+status state=LISTENING block_state=LISTENING mic_seq=234 pattern=none ref=NONE ai=OFFLINE source=REPLAY listener=2351139 mic=2351138 pullover=2301974 classifier=0 tunes=0 hints=4 blocks=141 late=0 dropped=0
 part 4 ai=OFFLINE siren_rc=0 song_rc=0 -> rc=0
 CLASSIFIER verdict connected_rc=0 hints_rc=0 second_rc=0 offline_rc=0 rc=0

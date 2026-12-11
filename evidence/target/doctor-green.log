@@ -1,8 +1,8 @@
 # test: tests/target/doctor.sh  tag: green
-# started: 2026-12-11 01:22:17 EST
-# commit: 8136c86 (code under test clean)
+# started: 2026-12-11 01:52:28 EST
+# commit: a621fcb (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=d29490b8a4f5fae0e3a08c2aad2d519f4540d986668b39e40ef59c49278cdf6f
+# boot image: ifs-po.bin sha256=1b8aae634a2b691775a660313df7ae62a000827706e4fa95fdb5a0575c58aa3c
 # guest command: sh /tmp/po/tests/doctor.sh
 # rc: 0
 
@@ -24,14 +24,14 @@ tunes
    81934 slm -v -n /dev/slm-po /proc/boot/pullover.xml 
 == the stack (pid, priority, name, uid)
      pid tid name                      uid prio
-   94225   1 pullover                 1002  68f
+   94226   1 pullover                 1002  68f
      pid tid name                      uid prio
-   94226   1 listener                 1001  69f
+   94227   1 listener                 1001  69f
      pid tid name                      uid prio
    94228   1 mic                      1001  70f
    94228   2 mic                      1001  40f
      pid tid name                      uid prio
-   94231   1 bridge                   1000  35f
+ 1454103   1 bridge                   1000  35f
      pid tid name                      uid prio
    94229   1 classifier               1000  20f
      pid tid name                      uid prio
@@ -56,10 +56,10 @@ PASS shared memory object: /dev/shmem/po_mic
 PASS shared memory object: /dev/shmem/po_ref
 PASS shared memory object: /dev/shmem/po_dir
 PASS pullover answers a bounded read
-PASS the state comes from a running listener: state=LISTENING source=MIXED
-PASS listener, mic and pullover are running: listener=94226 mic=94228 pullover=94225
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=94227 mic=94228 pullover=94226
 INFO the AI check (optional): running pid=94229
-INFO the stereo (optional): running ring_writer=94230 ref=OK
+INFO the stereo (optional): running ring_writer=94230 ref=NONE
 PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
 DOCTOR failed_checks=0
 DOCTOR verdict rc=0

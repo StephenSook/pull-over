@@ -1,19 +1,21 @@
 # test: tests/target/bridge_id.sh  tag: green
-# started: 2026-12-11 01:21:40 EST
-# commit: 8136c86 (code under test clean)
+# started: 2026-12-11 01:52:38 EST
+# commit: a621fcb (code under test clean)
 # qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
-# boot image: ifs-po.bin sha256=d29490b8a4f5fae0e3a08c2aad2d519f4540d986668b39e40ef59c49278cdf6f
+# boot image: ifs-po.bin sha256=1b8aae634a2b691775a660313df7ae62a000827706e4fa95fdb5a0575c58aa3c
 # guest command: sh /tmp/po/tests/bridge_id.sh
 # rc: 0
 
-the real bridge's entry: pid=94231
+the real bridge's entry: pid=1454103
 == 1. D named as the bridge, then gone
-bridge entry: pid=1503265 gen=2
+bridge entry: pid=2064414 gen=3
+slm: Component 'po-pullover' (pid 94226) terminated by uncaught signal 15
+pullover restarted: 94226 -> 2166802
 == 2 and 3. X in the entry with only the pid changed
-bridge entry: pid=1540129 gen=2
-po_side pid=1540129 waiting 3 s
+bridge entry: pid=2281502 gen=3
+po_side pid=2281502 waiting 3 s
 po_side uid=1000 opened for write: DCMD_PO_SIDE rc=1 (Operation not permitted) accepted=0 reason=-
 == 4. the real bridge named again
-bridge entry: pid=94231 gen=3
+bridge entry: pid=1454103 gen=4
 HTTP/1.1 202 Accepted {"accepted":true,"reason":"side updated"}
 BRIDGE_ID verdict failed=0 rc=0
