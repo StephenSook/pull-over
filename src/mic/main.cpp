@@ -41,6 +41,34 @@ using po::core::kBlockPeriodNs;
 using po::core::kBlockSamples;
 namespace proto = po::proto;
 
+// Parses "a.b.c.d:port" strictly: inet_pton must accept the host and the port must be 1 to
+// 65535 with nothing after it. Returns false for anything else.
+bool parse_addr(const char* text, sockaddr_in& sa) noexcept {
+  char host[64];
+  if (std::snprintf(host, sizeof host, "%s", text) >= static_cast<int>(sizeof host)) return false;
+  char* colon = std::strrchr(host, ':');
+  if (!colon || colon[1] == '\0') return false;
+  *colon = '\0';
+  char* end = nullptr;
+  errno = 0;
+  const long port = std::strtol(colon + 1, &end, 10);
+  if (errno != 0 || *end != '\0' || port < 1 || port > 65535) return false;
+  sa = sockaddr_in{};
+  sa.sin_family = AF_INET;
+  sa.sin_port = htons(static_cast<std::uint16_t>(port));
+  return inet_pton(AF_INET, host, &sa.sin_addr) == 1;
+}
+
+// A gate source may only read the local gate. Returns 0, EINVAL (does not parse) or EPERM.
+int check_net_source(std::uint8_t kind, const char* text) noexcept {
+  sockaddr_in sa{};
+  if (!parse_addr(text, sa)) return EINVAL;
+  if (kind != proto::kMicGate) return 0;
+  in_addr gate{};
+  inet_pton(AF_INET, proto::kGateHost, &gate);
+  return sa.sin_addr.s_addr == gate.s_addr && ntohs(sa.sin_port) == proto::kGatePort ? 0 : EPERM;
+}
+
 // The stereo is heard 128 ms (two blocks of output buffering) plus 5 ms (about 1.7 m of
 // air) after tunes wrote it. The listener reads the reference 128 ms back and lets the
 // NLMS filter find the remaining 5 ms.
@@ -237,9 +265,12 @@ void* net_main(void*) {
       }
       *colon = '\0';
       sockaddr_in sa{};
-      sa.sin_family = AF_INET;
-      sa.sin_port = htons(static_cast<std::uint16_t>(std::atoi(colon + 1)));
-      inet_pton(AF_INET, host, &sa.sin_addr);
+      if (!parse_addr(want, sa) || check_net_source(raw ? proto::kMicGate : proto::kMicTcp, want) != 0) {
+        // io_devctl refuses these already; never connect to an address that did not parse.
+        g.log.error("%s source %s: refused address", raw ? "gate" : "tcp", want);
+        usleep(500'000);
+        continue;
+      }
       fd = socket(AF_INET, SOCK_STREAM, 0);
       unsigned char hello[9] = {};
       const char* kind = raw ? "gate" : "tcp";
@@ -253,14 +284,24 @@ void* net_main(void*) {
         continue;
       }
       g_net.mu.lock();
+      bool label_ok = true;
       if (raw) {
         g_net.src = raw_src;
+      } else if (hello[8] == proto::kSrcLive || hello[8] == proto::kSrcReplay) {
+        g_net.src = hello[8];  // the streamer's header is the only source of a tcp label
       } else {
-        g_net.src = hello[8] == proto::kSrcReplay ? proto::kSrcReplay : proto::kSrcLive;
+        label_ok = false;
       }
       g_net.head = g_net.size = 0;
       g_net.primed = false;
       g_net.mu.unlock();
+      if (!label_ok) {
+        g.log.error("tcp source %s: header source byte %u is neither LIVE nor REPLAY; closed", want, hello[8]);
+        close(fd);
+        fd = -1;
+        usleep(500'000);
+        continue;
+      }
       g.log.info("%s source %s connected (%s)", kind, want, proto::source_name(g_net.src));
     }
     std::int16_t chunk[512];
@@ -302,6 +343,21 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     s.path[sizeof s.path - 1] = '\0';
     s.rc = 0;
     s.first_seq = s.blocks = 0;
+    // Refuse before changing anything, so a bad request leaves the current source running.
+    // The live flag means something only for the gate; tcp takes its label from its header.
+    if (s.live && s.kind != proto::kMicGate) {
+      s.rc = EINVAL;
+    } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
+      s.rc = check_net_source(s.kind, s.path);
+    }
+    if (s.rc != 0) {
+      g.log.error("source kind=%u path=%s live=%d refused rc=%d (%s)", s.kind, s.path, s.live, s.rc,
+                  s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag");
+      std::memcpy(data, &s, sizeof s);
+      std::memset(&msg->o, 0, sizeof msg->o);
+      msg->o.nbytes = sizeof s;
+      return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + sizeof s);
+    }
     g.mix = s.mix != 0;
     g.loop = s.loop != 0;
     g_net.mu.lock();

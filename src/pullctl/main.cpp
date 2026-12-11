@@ -166,14 +166,27 @@ int cmd_source(int argc, char** argv) {
     flags_from = 4;
   } else if (kind == "gate") {
     s.kind = proto::kMicGate;
+    char local[32];
+    std::snprintf(local, sizeof local, "%s:%u", proto::kGateHost, static_cast<unsigned>(proto::kGatePort));
     const bool addr = argc >= 4 && argv[3][0] != '-';
-    std::snprintf(s.path, sizeof s.path, "%s", addr ? argv[3] : "127.0.0.1:7072");
+    if (addr && std::strcmp(argv[3], local) != 0) {
+      // The gate source has no frame checks: only the local gate may feed it (mic refuses
+      // this too).
+      std::fprintf(stderr, "pullctl: the gate source reads only the local gate at %s; refused %s\n", local, argv[3]);
+      return 1;
+    }
+    std::snprintf(s.path, sizeof s.path, "%s", local);
     flags_from = addr ? 4 : 3;
   } else {
     return usage();
   }
   if (!parse_source_flags(argc, argv, flags_from, s)) return usage();
   const int e = set_source(s);
+  if (e == EPERM && s.kind == proto::kMicGate) {
+    std::fprintf(stderr, "pullctl: mic refused: a gate source reads only the local gate (%s)\n", std::strerror(e));
+  } else if (e != 0) {
+    std::fprintf(stderr, "pullctl: mic refused the source: %s\n", std::strerror(e));
+  }
   std::printf("source kind=%.*s mix=%d loop=%d live=%d rc=%d first_seq=%llu blocks=%llu\n",
               static_cast<int>(kind.size()), kind.data(), s.mix, s.loop, s.live, e, static_cast<unsigned long long>(s.first_seq),
               static_cast<unsigned long long>(s.blocks));

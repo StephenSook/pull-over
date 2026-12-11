@@ -208,6 +208,10 @@ struct SideRequest {  // bridge -> pullover: a request, never a command
 // the Rust gate (pogate) on loopback: the gate checks each frame and drops its label, so
 // the label comes from MicSource::live.
 enum MicKind : std::uint8_t { kMicNone = 0, kMicWav = 1, kMicTcp = 2, kMicGate = 3 };
+// The only address a gate source may read: the gate's own forward port on loopback. The
+// gate source has no frame checks of its own, so any other peer would skip the gate's.
+inline constexpr char kGateHost[] = "127.0.0.1";
+inline constexpr std::uint16_t kGatePort = 7072;
 
 struct MicSource {     // pullctl -> mic
   std::uint8_t kind;   // MicKind
