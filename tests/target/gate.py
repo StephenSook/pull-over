@@ -95,12 +95,15 @@ def sender(wav: Path, *extra: str) -> subprocess.Popen:
 def finish(proc: subprocess.Popen, timeout: float) -> int:
     """The sender's exit code, or -9 after killing it when no gate connected in time."""
     try:
-        return proc.wait(timeout=timeout)
+        rc = proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait()
         print(f"sender never got a client within {timeout:.0f} s: killed")
         return -9
+    if rc != 0 and proc.stdout is not None:
+        print(f"sender rc={rc}: {proc.stdout.read().strip()}")
+    return rc
 
 
 def expected(frames: int, corrupt_every: int, gap_at: int, garbage_at: int) -> dict[str, int]:
@@ -125,6 +128,12 @@ def expected(frames: int, corrupt_every: int, gap_at: int, garbage_at: int) -> d
             "bad_magic": 1 if 1 <= garbage_at <= frames else 0, "bad_sequence": 0, "truncated": 0}
 
 
+def state_is(line: str, state: str) -> bool:
+    """The watch line's own state field. A plain substring test would also match
+    block_state=SIREN on a NO_SOUND line."""
+    return re.search(rf"(?:^|\s)state={state}\b", line) is not None
+
+
 def watch_lines(text: str) -> list[str]:
     return [ln for ln in text.splitlines() if ln.startswith(("watch ", "watch-held "))]
 
@@ -132,9 +141,9 @@ def watch_lines(text: str) -> list[str]:
 def siren_after_no_sound(lines: list[str]) -> bool:
     seen_quiet = False
     for ln in lines:
-        if "state=NO_SOUND" in ln:
+        if state_is(ln, "NO_SOUND"):
             seen_quiet = True
-        elif seen_quiet and "state=SIREN" in ln:
+        elif seen_quiet and state_is(ln, "SIREN"):
             return True
     return False
 
@@ -247,7 +256,7 @@ def main() -> int:
     gate_log = section(out, "#gate", "#mic")
     bad += check("second sender exited cleanly", second.returncode == 0, f"rc={second.returncode}")
     bad += check("mic connected to the gate, labelled REPLAY", "gate source 127.0.0.1:7072 connected (REPLAY)" in out)
-    bad += check("SIREN raised from the first sender", any("state=SIREN" in ln and "source=REPLAY" in ln
+    bad += check("SIREN raised from the first sender", any(state_is(ln, "SIREN") and "source=REPLAY" in ln
                                                            for ln in lines))
     bad += check("NO SOUND after the sender was killed, then SIREN again from the new sender",
                  siren_after_no_sound(lines))
@@ -261,10 +270,12 @@ def main() -> int:
     every, gap_at, garbage_at = 50, 125, 175
     want = expected(frames, every, gap_at, garbage_at)
     print("expected " + " ".join(f"{k}={v}" for k, v in want.items()))
+    # Stop the old gate first: it keeps dialling, and would otherwise take the fault
+    # sender's one connection before it is killed.
+    guest("sudo -n slay -f -Q pogate; sleep 1; echo stopped")
     faulty = sender(long_wav, "--corrupt-every", str(every), "--gap-at", str(gap_at), "--garbage-at", str(garbage_at))
     time.sleep(1)  # the sender is listening before the fresh gate's first dial
-    guest("sudo -n slay -f -Q pogate; sleep 1; " + START_GATE +
-          "nohup $B/pullctl watch 22 > $L/gate-watch2.log 2>&1 & echo started")
+    guest(START_GATE + "nohup $B/pullctl watch 22 > $L/gate-watch2.log 2>&1 & echo started")
     finish(faulty, 60)
     time.sleep(7)
     out = guest("i=0; while [ $i -lt 30 ] && ! grep -q 'watch done' $L/gate-watch2.log; do sleep 1; i=$((i+1)); done; "
@@ -275,7 +286,7 @@ def main() -> int:
     bad += check("fault sender exited cleanly", faulty.returncode == 0, f"rc={faulty.returncode}")
     bad += check("gate counters equal the model", all(got.get(k) == v for k, v in want.items()))
     bad += check("SIREN still raised through the gate with faults",
-                 any("state=SIREN" in ln for ln in watch_lines(out.split("#gate", 1)[0])))
+                 any(state_is(ln, "SIREN") for ln in watch_lines(out.split("#gate", 1)[0])))
 
     print("\n== 5. under SLM: uid, priority, restart ==")
     out = guest("po_stop; po_start_supervised; i=0; while [ $i -lt 10 ] && [ -z \"$(po_pid pogate)\" ]; "
@@ -302,7 +313,7 @@ def main() -> int:
                 "cat $L/gate-watch3.log")
     print(redact(out))
     bad += check("the restarted gate carries audio to SIREN",
-                 any("state=SIREN" in ln for ln in watch_lines(out)))
+                 any(state_is(ln, "SIREN") for ln in watch_lines(out)))
 
     guest("po_stop; echo stopped")
     rc = 0 if bad == 0 else 1
