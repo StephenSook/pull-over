@@ -13,9 +13,13 @@
 //
 // Reads are open to anyone and never need or read a code. A settings request changes which
 // way the warning arrow points, so it must carry the pairing code: `Authorization: Bearer
-// <code>`, 8 characters, compared in constant time. Missing or wrong: 401. After 5 wrong
-// or missing codes, every settings request gets 429 for 30 s. No usable code configured:
-// every settings request gets 403 (fail closed). The code is read at start, while still
+// <code>`, 8 characters, compared in constant time. The right code is always accepted at
+// once. A missing or wrong code gets 401, but only after 1 s: the connection is held and
+// answered from the loop's 100 ms tick, so /state keeps flowing meanwhile. There is no
+// lockout: every client reaches the guest from 10.0.2.2 through the QEMU forward, so a
+// lockout would let anyone keep the paired phone from changing the side. With at most
+// kMaxClients connections, each wrong guess costs a slot for 1 s (docs/SECURITY.md has the
+// bound). No usable code configured: every settings request gets 403 (fail closed). The code is read at start, while still
 // root, from a file that must be a regular file owned by root with no group or other
 // access (default /tmp/po/secret/pair-code; only its first line is read). The bridge's own
 // uid 1000 is shared with tunes, the classifier and the login user, so a file "readable by
@@ -78,19 +82,23 @@ char g_origins[512] = "";  // PO_BRIDGE_ORIGINS, read once at start
 constexpr char kDefaultPairFile[] = "/tmp/po/secret/pair-code";
 constexpr char kCodeAlphabet[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no I, L, O, 0 or 1
 constexpr std::size_t kCodeLen = 8;
-constexpr int kMaxWrong = 5;
-constexpr std::int64_t kLockNs = 30'000'000'000;
+constexpr std::int64_t kWrongDelayNs = 1'000'000'000;  // a wrong or missing code waits this long for its 401
+constexpr std::int64_t kRefusedLogNs = 10'000'000'000;  // refused codes are logged at most this often
 
 struct Pairing {
   char code[kCodeLen] = {};
   bool set = false;
-  int wrong = 0;
-  std::int64_t locked_until = 0;
+  std::uint64_t refused = 0, refused_logged = 0;
+  std::int64_t last_log = 0;
 } g_pair;
 
 struct Client {
   int fd = -1;
   bool sse = false;
+  bool held = false;          // a wrong or missing code: answered with 401 at answer_at
+  std::int64_t answer_at = 0;
+  bool missing = false;
+  char acao[128] = "*";
   std::int64_t opened = 0;
   std::size_t len = 0;
   char in[kInMax];
@@ -337,17 +345,12 @@ bool code_matches(std::string_view got) {
   return g_pair.set && diff == 0;
 }
 
-// Checks a settings request's code. Returns true when it may go on; otherwise it has
-// already replied (403 no code, 429 locked, 401 missing or wrong).
+// Checks a settings request's code. Returns true when it may go on. Otherwise it has
+// replied 403 (no code set) or put the connection on hold for a 401 in 1 s.
 bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_view acao) {
   if (!g_pair.set) {
     reply(c, "403 Forbidden", "application/json",
           "{\"accepted\":false,\"reason\":\"no pairing code is set on the car; settings are off\"}", acao);
-    return false;
-  }
-  if (now < g_pair.locked_until) {
-    reply(c, "429 Too Many Requests", "application/json",
-          "{\"accepted\":false,\"reason\":\"too many wrong pairing codes; try again in 30 s\"}", acao);
     return false;
   }
   const std::string_view h = header(head, "Authorization");
@@ -356,23 +359,32 @@ bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_
     code = h.substr(7);
     while (!code.empty() && code.front() == ' ') code.remove_prefix(1);
   }
-  if (code_matches(code)) {
-    g_pair.wrong = 0;
-    return true;
+  if (code_matches(code)) return true;
+  ++g_pair.refused;
+  if (now - g_pair.last_log >= kRefusedLogNs) {
+    g.log.info("settings requests refused for a missing or wrong pairing code: %llu so far (each answered 401 after 1 s)",
+               static_cast<unsigned long long>(g_pair.refused));
+    g_pair.last_log = now;
   }
-  ++g_pair.wrong;
-  g.log.info("settings request refused: %s pairing code (%d of %d)", code.empty() ? "missing" : "wrong", g_pair.wrong,
-             kMaxWrong);
-  if (g_pair.wrong >= kMaxWrong) {
-    g_pair.wrong = 0;
-    g_pair.locked_until = now + kLockNs;
-    g.log.info("settings locked for 30 s after %d wrong pairing codes", kMaxWrong);
-  }
-  reply(c, "401 Unauthorized", "application/json",
-        code.empty() ? "{\"accepted\":false,\"reason\":\"a pairing code is required\"}"
-                     : "{\"accepted\":false,\"reason\":\"wrong pairing code\"}",
-        acao);
+  c.held = true;
+  c.missing = code.empty();
+  c.answer_at = now + kWrongDelayNs;
+  std::snprintf(c.acao, sizeof c.acao, "%.*s", static_cast<int>(acao.size()), acao.data());
   return false;
+}
+
+// Answers the held connections whose second has passed (called on every loop pass, at least
+// every 100 ms).
+void answer_held(std::int64_t now) {
+  for (auto& c : g.c) {
+    if (c.fd == -1 || !c.held || now < c.answer_at) continue;
+    char acao[sizeof c.acao];
+    std::memcpy(acao, c.acao, sizeof acao);
+    reply(c, "401 Unauthorized", "application/json",
+          c.missing ? "{\"accepted\":false,\"reason\":\"a pairing code is required\"}"
+                    : "{\"accepted\":false,\"reason\":\"wrong pairing code\"}",
+          acao);
+  }
 }
 
 // Handles one complete request in c.in. Returns false while more bytes are needed.
@@ -464,7 +476,7 @@ bool handle(Client& c, std::int64_t now) {
 }
 
 void on_readable(Client& c, std::int64_t now) {
-  if (c.sse) {  // a stream client sends nothing more; read to notice it closing
+  if (c.sse || c.held) {  // nothing more is read from these; read only to notice a close
     char tmp[256];
     const ssize_t r = recv(c.fd, tmp, sizeof tmp, 0);
     if (r == 0 || (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) drop(c, "stream closed");
@@ -577,8 +589,9 @@ int main(int argc, char** argv) {
       if (fds[0].revents & POLLIN) on_accept(now);
     }
     for (auto& c : g.c) {
-      if (c.fd != -1 && !c.sse && now - c.opened > kRequestNs) drop(c, "request too slow");
+      if (c.fd != -1 && !c.sse && !c.held && now - c.opened > kRequestNs) drop(c, "request too slow");
     }
+    answer_held(now);
     if (now >= next) {
       refresh(now);
       next += kTickNs;
