@@ -49,6 +49,7 @@ dist/
 
 # Rust
 target/
+/gate/target/
 
 # Apple / Android build output
 DerivedData/
