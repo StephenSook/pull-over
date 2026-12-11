@@ -71,15 +71,28 @@ public enum Presenter {
     /// Source NONE: no input is selected. The same words as the dash.
     public static let noInputLabel = "No input"
     public static let canNotWarn = "This screen can not warn you now."
-    public static let prototypeLine = "Prototype. Advisory, not a safety system."
-    public static let prototypeLong = "Prototype, not for real-world use. Advisory, not a safety system."
+    public static let prototypeLine = "Prototype. Advisory only."
+    public static let prototypeLong = "Prototype, not for real-world use. Advisory only."
+
+    /// A replay shows how fresh the sound was as a word, never as a time:
+    /// times on a recording were taken on QNX under QEMU, and in a public demo
+    /// they would read as QNX timing. Late means more than two 64 ms block
+    /// periods (the late-block rule in docs/PREREG.md), the same number as
+    /// web/shared/blocks.ts. Live mode keeps the readings.
+    public static let soundLateAfterMs = 128
+
+    public static func soundWord(ageMs: Int) -> String {
+        ageMs <= soundLateAfterMs ? "fresh" : "late"
+    }
 
     /// The alert frame steps once per period: one flash a second, under the
     /// protocol limit of three.
     public static let alertStepMs = 1_000
     public static let maxFlashesPerSecond = 3
 
-    public static func screen(for display: LinkDisplay, nowMs: Int, lastAccepted: AcceptedState? = nil) -> ScreenText {
+    public static func screen(
+        for display: LinkDisplay, nowMs: Int, lastAccepted: AcceptedState? = nil, replay: Bool = false
+    ) -> ScreenText {
         switch display {
         case .idle:
             return make(
@@ -120,16 +133,16 @@ public enum Presenter {
                 facts: [ScreenFact("Error", linkErrorReason(error))], reminder: watchTheDash
             )
         case .live(let info):
-            return liveScreen(info, nowMs: nowMs)
+            return liveScreen(info, nowMs: nowMs, replay: replay)
         }
     }
 
-    public static func liveScreen(_ info: LiveInfo, nowMs: Int) -> ScreenText {
+    public static func liveScreen(_ info: LiveInfo, nowMs: Int, replay: Bool = false) -> ScreenText {
         let object = info.object
         var notices: [String] = []
         if object.ai == .offline { notices.append(aiOfflineNotice) }
         if object.ref == .lost { notices.append(refLostNotice) }
-        let facts = liveFacts(object)
+        let facts = liveFacts(object, replay: replay)
 
         switch object.state {
         case .siren:
@@ -152,38 +165,41 @@ public enum Presenter {
         case .held:
             return make(
                 key: "HELD", tone: .fault, shape: .hold, word: "HELD",
-                line: "The listener is not answering. Last sound \(ago(ms: object.ageMs)).",
+                line: replay
+                    ? "The listener is not answering. Sound is \(soundWord(ageMs: object.ageMs))."
+                    : "The listener is not answering. Last sound \(ago(ms: object.ageMs)).",
                 notices: notices, facts: facts
             )
         case .restarting:
             return make(
                 key: "RESTARTING", tone: .fault, shape: .restart, word: "RESTARTING",
-                line: "The listener is coming back.", recall: lastKnownText(info.lastKnown, nowMs: nowMs),
+                line: "The listener is coming back.", recall: lastKnownText(info.lastKnown, nowMs: nowMs, replay: replay),
                 notices: notices, facts: facts
             )
         case .stateDown:
             return make(
                 key: "STATE_DOWN", tone: .fault, shape: .down, word: "STATE SERVICE DOWN",
-                line: "No warnings on this screen now.", recall: lastKnownText(info.lastKnown, nowMs: nowMs),
+                line: "No warnings on this screen now.", recall: lastKnownText(info.lastKnown, nowMs: nowMs, replay: replay),
                 notices: notices, facts: facts
             )
         }
     }
 
-    /// The small row at the bottom of the warning screen. The sound age is never hidden.
-    public static func liveFacts(_ object: CarState) -> [ScreenFact] {
+    /// The small row at the bottom of the warning screen. The sound age is
+    /// never hidden; a replay says it as fresh or late.
+    public static func liveFacts(_ object: CarState, replay: Bool = false) -> [ScreenFact] {
         [
-            ScreenFact("Sound age", duration(ms: object.ageMs)),
+            replay ? ScreenFact("Sound", soundWord(ageMs: object.ageMs)) : ScreenFact("Sound age", duration(ms: object.ageMs)),
             ScreenFact("AI check", object.ai.rawValue),
             ScreenFact("Stereo ref", object.ref.rawValue),
         ]
     }
 
     /// The raw facts from the car computer, for the Details sheet.
-    public static func details(_ object: CarState) -> [ScreenFact] {
+    public static func details(_ object: CarState, replay: Bool = false) -> [ScreenFact] {
         var out = [
             ScreenFact("State", object.state.rawValue),
-            ScreenFact("In this state", duration(ms: object.sinceMs)),
+            ScreenFact("In this state", replay ? "shown live only" : duration(ms: object.sinceMs)),
             ScreenFact("Side", object.side.rawValue),
             ScreenFact("Seq", String(object.seq)),
             ScreenFact("Boot", object.bootID),
@@ -272,9 +288,15 @@ public enum Presenter {
         }
     }
 
-    public static func lastKnownText(_ lastKnown: LastKnownState?, nowMs: Int) -> String {
+    public static func lastKnownText(_ lastKnown: LastKnownState?, nowMs: Int, replay: Bool = false) -> String {
         guard let lastKnown else { return "Last state not known." }
+        if replay { return "Last state: \(stateWord(lastKnown.object.state))." }
         return "Last state: \(stateWord(lastKnown.object.state)), \(ago(ms: nowMs - lastKnown.atMs))."
+    }
+
+    /// The sound line of the Live Activity: a word in a replay, a time live.
+    public static func activityAge(_ object: CarState, replay: Bool = false) -> String? {
+        replay ? "Sound: \(soundWord(ageMs: object.ageMs))" : "Sound age \(duration(ms: object.ageMs))"
     }
 
     public static func linkErrorReason(_ error: LinkError) -> String {

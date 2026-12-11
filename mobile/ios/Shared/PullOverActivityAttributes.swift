@@ -20,7 +20,8 @@ struct PullOverActivityAttributes: ActivityAttributes {
         var sourceLabel: String?
         /// The replay is hand-made placeholder data, not a QNX run.
         var isPlaceholder: Bool
-        /// "Sound age 64 ms" while the link is live.
+        /// "Sound age 64 ms" while the link is live; "Sound: fresh" or
+        /// "Sound: late" in a demo drive (a replay shows no time readings).
         var ageText: String?
         /// "Watch the dash" on screens where this phone can not warn.
         var reminder: String?

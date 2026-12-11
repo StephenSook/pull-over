@@ -162,7 +162,7 @@ private struct DetailsSheet: View {
                 if let object = session.latestObject {
                     PosterCard {
                         Text("From the car").cardHeading()
-                        ForEach(Presenter.details(object), id: \.self) { fact in
+                        ForEach(Presenter.details(object, replay: session.isDemo), id: \.self) { fact in
                             FactRow(name: fact.name, value: fact.value)
                         }
                     }

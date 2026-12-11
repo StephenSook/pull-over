@@ -55,7 +55,10 @@ final class ReviewerPathUITests: XCTestCase {
 
         // The warning screen names the source while the demo runs.
         XCTAssertTrue(element(labelContains: "REPLAY. Recorded QNX run. Not live data.").waitForExistence(timeout: 5))
-        XCTAssertTrue(element(labelContains: "Prototype. Advisory, not a safety system.").exists)
+        XCTAssertTrue(element(labelContains: "Prototype. Advisory only.").exists)
+        // A replay says how fresh the sound was in words, never as a time.
+        XCTAssertTrue(element(labelContains: "Sound fresh").exists || element(labelContains: "Sound late").exists)
+        XCTAssertFalse(element(labelContains: "Sound age").exists)
 
         // The recorded siren arrives about 12.5 s in: the word, then the action.
         let siren = element(labelBeginsWith: "SIREN")
@@ -78,6 +81,7 @@ final class ReviewerPathUITests: XCTestCase {
         details.tap()
         XCTAssertTrue(element(labelContains: "Replay source").waitForExistence(timeout: 5))
         XCTAssertTrue(element(labelContains: "Dec 11, 2026, 04:07 UTC").exists)
+        XCTAssertTrue(element(labelContains: "shown live only").exists)
         button("Close").tap()
 
         let end = button("End demo drive")

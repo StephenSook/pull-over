@@ -99,7 +99,10 @@ struct DemoDriveTests {
         for record in records {
             #expect(record.storageSource == "REPLAY")
             #expect(!SirenEpisodeRecord.showsLinkStatus(record.storageSource))
+            // No time reading from the recording in the log either.
+            #expect(SirenEpisodeRecord.loggedLength(storedSource: record.storageSource, durationMs: record.durationMs) == "Replayed")
         }
+        #expect(SirenEpisodeRecord.loggedLength(storedSource: "LIVE", durationMs: 8_250) == "8.3 s")
         #expect(SirenEpisodeRecord.showsLinkStatus("LIVE"))
         #expect(SirenEpisodeRecord.showsLinkStatus("MIXED"))
         #expect(!SirenEpisodeRecord.showsLinkStatus("PLACEHOLDER"))
