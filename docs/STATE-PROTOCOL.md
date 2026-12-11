@@ -101,6 +101,9 @@ Show LINK ERROR for any of these:
 - The same `boot_id` and `seq` with different values in the state table.
 - A non-200 response to a state read, a `/state` Content-Type other than `text/event-stream`, or a redirect.
 
+A client SHOULD also show LINK ERROR for a frame with a `boot_id` that the client saw replaced by another `boot_id`.
+A boot that ended does not come back, so such a frame is old or replayed data. The `should_links` vectors cover this rule.
+
 On the web dash, `redirect: 'error'` blocks redirects, but the browser reports both a blocked redirect and an unreachable bridge as a `TypeError` before headers arrive, so a fetch failure before headers counts as no data toward LINK LOST.
 
 Close the stream on LINK ERROR. Wait before reconnecting and back off after repeated failures.

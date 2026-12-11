@@ -90,6 +90,17 @@ class ContractTest {
     @Test fun followsEveryLinkCaseAsTheContractSays() {
         val links = vectors.getAsJsonObject("links")
         assertTrue(links.size() >= 4)
+        follow(links)
+    }
+
+    /** The rules the protocol marks SHOULD. This app follows every one of them. */
+    @Test fun followsEveryShouldLinkCaseOfTheContract() {
+        val links = vectors.getAsJsonObject("should_links") ?: throw AssertionError("vectors.json has no should_links")
+        assertTrue(links.keySet().toString(), "retired_boot" in links.keySet())
+        follow(links)
+    }
+
+    private fun follow(links: JsonObject) {
         for (name in links.keySet()) {
             val link = StateLink(0)
             val steps = links.getAsJsonArray(name).map(JsonElement::getAsJsonObject)
