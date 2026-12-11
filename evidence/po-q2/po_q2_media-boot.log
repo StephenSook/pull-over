@@ -1,0 +1,59 @@
+# test: tests/target/po_q2_media.sh  tag: boot
+# started: 2026-12-11 14:25:01 EST
+# commit: 8e5c7a7 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=9bb32d194e1a1d4268952adf6ba62085f81a5801efa3c68c1146854306fd7c30
+# guest command: sh /tmp/po/tests/po_q2_media.sh boot
+# rc: 0
+
+== mode=boot
+== the two disks and their drivers
+/dev/media0 on /media type qnx6 
+/dev/hd0t179 on /data type qnx6 
+/dev/hd0t177 on /boot type qnx6 
+/dev/hd0t178 on /usr type qnx6 
+   40970 devb-eide cam cam user=20:20 blk cache=64M,auto=partition,vnode=2000,ncache=2000,commit=low 
+   28687 devb-ahci cam pnp,user=20:20 disk name=media blk automount=media0:/media:qnx6 
+late-drive_take1.wav  windows-down_take1.wav
+PASS our SLM instance runs (/dev/slm-po)
+ 2945060 tunes --stream /media/tunes 
+tunes pid=2945060
+== before: what the stereo plays (32 blocks)
+seg blocks=32 duck=0 sound=1 writer=2945060 rms_db=-18.0
+refmon blocks=32 missed=0 silent=0 sound=32 duck_on=0 writers=1
+PASS the stereo plays from the media disk (sound blocks=32 of 32)
+status state=LISTENING block_state=LISTENING mic_seq=1230 pattern=none ref=OK ai=ON source=REPLAY listener=28679 mic=28681 pullover=28678 classifier=28683 tunes=2945060 hints=4 blocks=1229 late=0 dropped=0
+== kill the media disk driver (kill -9 devb-ahci)
+devb-ahci pid=28687
+slm: Component 'po-media' (pid 28687) terminated by uncaught signal 9
+PASS devb-ahci is gone
+PASS /media/tunes no longer answers
+PASS the system disk is still mounted (devb-eide untouched)
+== after: what the stereo plays (48 blocks)
+seg blocks=48 duck=0 sound=0 writer=2945060 rms_db=-999.0
+refmon blocks=48 missed=0 silent=48 sound=0 duck_on=0 writers=1
+PASS the music stopped: silent blocks=48 of 48
+PASS this stereo (pid 2945060) reported a failed media read after the kill (0 -> 1)
+status state=LISTENING block_state=LISTENING mic_seq=1316 pattern=none ref=OK ai=ON source=REPLAY listener=28679 mic=28681 pullover=28678 classifier=28683 tunes=2945060 hints=4 blocks=1315 late=0 dropped=0
+PASS /dev/pullover kept advancing: blocks 1229 -> 1315, state=LISTENING
+PASS the warning path kept its pids (listener=28679 mic=28681 pullover=28678)
+== a recorded siren, with the media driver gone
+event seq=1326 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+event seq=1333 state=SIREN pattern=wail ref=OK source=REPLAY
+replay verdict expect=SIREN final=SIREN rc=0
+PASS the siren raised SIREN (a siren pattern, replay rc=0)
+PASS the media driver was still down after the siren
+== SLM starts the media driver again (up to 60 s), and the music comes back
+Path=0 - Intel ICH9 AHCI
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+devb-ahci pid now=4333599
+PASS SLM started a new media driver (pid 28687 -> 4333599) and /media is back
+seg blocks=32 duck=0 sound=1 writer=2945060 rms_db=-18.3
+refmon blocks=32 missed=0 silent=0 sound=32 duck_on=0 writers=1
+PASS the music came back (sound blocks=32 of 32)
+== the stereo's own log (no times)
+tunes.2945060                 main      0  tunes pid=2945060 prio=12 set_fifo=0 uid=1000 songs=2 mode=stream sink=none sink_thread=0
+tunes.2945060                 main      0  playing /media/tunes/late-drive_take1.wav
+tunes.2945060                 main      0  media: a read failed (errno=9 Bad file descriptor); the stereo is silent until its songs can be read again
+tunes.2945060                 main      0  media: back after 352 silent blocks; playing /media/tunes/late-drive_take1.wav
+PO_Q2_MEDIA mode=boot failed_checks=0
