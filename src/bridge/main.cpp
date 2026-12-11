@@ -11,11 +11,21 @@
 //   POST /settings    {"v":1,"side":"right"|"left"}: passed to pullover as a request
 //                     (DCMD_PO_SIDE); 202 with pullover's answer. QNX may refuse.
 //
-// Reads are open to any web page (Access-Control-Allow-Origin: *). A settings request is
-// not: a browser request carries an Origin header, and one not listed in PO_BRIDGE_ORIGINS
-// (comma-separated, exact match) gets 403, and so does its preflight. Without this, any page
-// open in the Mac's browser could change the pull-over side through 127.0.0.1:8090. The
-// phone apps send no Origin and are not affected.
+// Reads are open to anyone and never need or read a code. A settings request changes which
+// way the warning arrow points, so it must carry the pairing code: `Authorization: Bearer
+// <code>`, 8 characters, compared in constant time. Missing or wrong: 401. After 5 wrong
+// or missing codes, every settings request gets 429 for 30 s. No usable code configured:
+// every settings request gets 403 (fail closed). The code is read at start, while still
+// root, from a file that must be a regular file owned by root with no group or other
+// access (default /tmp/po/secret/pair-code; only its first line is read). The bridge's own
+// uid 1000 is shared with tunes, the classifier and the login user, so a file "readable by
+// the bridge's uid" would be readable by all of them; root-only and read before the drop is
+// not. The code is never logged.
+//
+// On top of that, a browser request carries an Origin header, and one not listed in
+// PO_BRIDGE_ORIGINS (comma-separated, exact match) gets 403 before the code is checked, and
+// so does its preflight. That keeps a web page in the Mac's browser from even trying codes
+// (and from locking settings out). The phone apps send no Origin.
 //
 // When pullover does not answer, the bridge sends STATE_DOWN with the last known fields and
 // a growing age. It never shows the last state as if it were live.
@@ -26,7 +36,7 @@
 // Starts as root to set its priority and bind the port, then becomes uid 1000 and locks
 // its abilities.
 //
-//   bridge [port]     default 8080
+//   bridge [--pair-file <path>] [port]     default /tmp/po/secret/pair-code, port 8080
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "common/statejson.h"
@@ -46,6 +56,7 @@
 #include <string_view>
 #include <strings.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/utsname.h>
 #include <unistd.h>
 
@@ -63,6 +74,19 @@ constexpr std::int64_t kHeartbeatNs = 400'000'000;  // the protocol asks for at 
 constexpr std::int64_t kRefreshNs = 1'000'000'000;  // a state event at least this often
 constexpr std::int64_t kRequestNs = 5'000'000'000;  // a request must arrive within this
 char g_origins[512] = "";  // PO_BRIDGE_ORIGINS, read once at start
+
+constexpr char kDefaultPairFile[] = "/tmp/po/secret/pair-code";
+constexpr char kCodeAlphabet[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no I, L, O, 0 or 1
+constexpr std::size_t kCodeLen = 8;
+constexpr int kMaxWrong = 5;
+constexpr std::int64_t kLockNs = 30'000'000'000;
+
+struct Pairing {
+  char code[kCodeLen] = {};
+  bool set = false;
+  int wrong = 0;
+  std::int64_t locked_until = 0;
+} g_pair;
 
 struct Client {
   int fd = -1;
@@ -272,6 +296,85 @@ bool origin_allowed(std::string_view origin) {
   return false;
 }
 
+// Reads the pairing code while still root. Anything but a root-only regular file holding
+// exactly 8 characters from the alphabet on its first line leaves no code set, so every
+// settings request is refused. Returns a short reason for the log (never the code).
+const char* load_pair_code(const char* path) {
+  const int fd = open(path, O_RDONLY | O_NOFOLLOW);
+  if (fd == -1) return "no pairing code file";
+  struct stat st{};
+  char buf[64] = {};
+  const char* why = nullptr;
+  if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+    why = "the pairing code file is not a regular file";
+  } else if (st.st_uid != 0 || (st.st_mode & 077) != 0) {
+    why = "the pairing code file is not root-only (owner root, mode 0400 or 0600)";
+  } else {
+    const ssize_t n = read(fd, buf, sizeof buf - 1);
+    std::size_t len = 0;
+    while (n > 0 && len < static_cast<std::size_t>(n) && buf[len] != '\n' && buf[len] != '\r') ++len;
+    bool ok = len == kCodeLen;
+    for (std::size_t i = 0; ok && i < len; ++i) ok = std::strchr(kCodeAlphabet, buf[i]) != nullptr && buf[i] != '\0';
+    if (!ok) {
+      why = "the pairing code file does not hold an 8-character code";
+    } else {
+      std::memcpy(g_pair.code, buf, kCodeLen);
+      g_pair.set = true;
+    }
+  }
+  std::memset(buf, 0, sizeof buf);
+  close(fd);
+  return why;
+}
+
+// Constant time in the supplied code: every byte of the 8 is compared whatever the input.
+bool code_matches(std::string_view got) {
+  unsigned diff = got.size() == kCodeLen ? 0u : 1u;
+  for (std::size_t i = 0; i < kCodeLen; ++i) {
+    const unsigned char a = i < got.size() ? static_cast<unsigned char>(got[i]) : 0u;
+    diff |= a ^ static_cast<unsigned char>(g_pair.code[i]);
+  }
+  return g_pair.set && diff == 0;
+}
+
+// Checks a settings request's code. Returns true when it may go on; otherwise it has
+// already replied (403 no code, 429 locked, 401 missing or wrong).
+bool authorized(Client& c, std::string_view head, std::int64_t now, std::string_view acao) {
+  if (!g_pair.set) {
+    reply(c, "403 Forbidden", "application/json",
+          "{\"accepted\":false,\"reason\":\"no pairing code is set on the car; settings are off\"}", acao);
+    return false;
+  }
+  if (now < g_pair.locked_until) {
+    reply(c, "429 Too Many Requests", "application/json",
+          "{\"accepted\":false,\"reason\":\"too many wrong pairing codes; try again in 30 s\"}", acao);
+    return false;
+  }
+  const std::string_view h = header(head, "Authorization");
+  std::string_view code;
+  if (h.size() > 7 && strncasecmp(h.data(), "Bearer ", 7) == 0) {
+    code = h.substr(7);
+    while (!code.empty() && code.front() == ' ') code.remove_prefix(1);
+  }
+  if (code_matches(code)) {
+    g_pair.wrong = 0;
+    return true;
+  }
+  ++g_pair.wrong;
+  g.log.info("settings request refused: %s pairing code (%d of %d)", code.empty() ? "missing" : "wrong", g_pair.wrong,
+             kMaxWrong);
+  if (g_pair.wrong >= kMaxWrong) {
+    g_pair.wrong = 0;
+    g_pair.locked_until = now + kLockNs;
+    g.log.info("settings locked for 30 s after %d wrong pairing codes", kMaxWrong);
+  }
+  reply(c, "401 Unauthorized", "application/json",
+        code.empty() ? "{\"accepted\":false,\"reason\":\"a pairing code is required\"}"
+                     : "{\"accepted\":false,\"reason\":\"wrong pairing code\"}",
+        acao);
+  return false;
+}
+
 // Handles one complete request in c.in. Returns false while more bytes are needed.
 bool handle(Client& c, std::int64_t now) {
   const std::string_view in(c.in, c.len);
@@ -302,7 +405,7 @@ bool handle(Client& c, std::int64_t now) {
     const int n = std::snprintf(pre, sizeof pre,
                                 "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: %.*s\r\nVary: Origin\r\n"
                                 "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: "
-                                "Content-Type\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                                "Content-Type, Authorization\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
                                 static_cast<int>(origin.size()), origin.data());
     send_all(c, pre, static_cast<std::size_t>(n));
     drop(c, nullptr);
@@ -338,6 +441,8 @@ bool handle(Client& c, std::int64_t now) {
       reply(c, "403 Forbidden", "application/json", "{\"accepted\":false,\"reason\":\"origin not allowed\"}");
       return true;
     }
+    const std::string_view acao = origin.empty() ? std::string_view("*") : origin;
+    if (!authorized(c, in.substr(0, head_end), now, acao)) return true;
     std::size_t want = 0;
     // Content-Length, case-insensitive name.
     for (std::size_t i = 0; i + 15 < head_end; ++i) {
@@ -351,7 +456,7 @@ bool handle(Client& c, std::int64_t now) {
       return true;
     }
     if (c.len < head_end + 4 + want) return false;
-    settings(c, in.substr(head_end + 4, want), origin.empty() ? std::string_view("*") : origin);
+    settings(c, in.substr(head_end + 4, want), acao);
     return true;
   }
   reply(c, "404 Not Found", "text/plain", "not found\n");
@@ -406,12 +511,21 @@ void on_accept(std::int64_t now) {
 } // namespace
 
 int main(int argc, char** argv) {
-  const int port = argc > 1 ? std::atoi(argv[1]) : kDefaultPort;
+  int port = kDefaultPort;
+  const char* pair_file = kDefaultPairFile;
+  for (int i = 1; i < argc; ++i) {
+    if (std::strcmp(argv[i], "--pair-file") == 0 && i + 1 < argc) {
+      pair_file = argv[++i];
+    } else {
+      port = std::atoi(argv[i]);
+    }
+  }
   const int prio = po::prio::pick(po::prio::kBridge);
   const int pe = po::qnx::set_fifo(prio);
   g.log.init("bridge");
   std::signal(SIGPIPE, SIG_IGN);  // a client that closes mid-send is an errno, not a signal
   if (const char* o = std::getenv("PO_BRIDGE_ORIGINS")) std::snprintf(g_origins, sizeof g_origins, "%s", o);
+  const char* pair_why = load_pair_code(pair_file);  // before the drop: the file is root-only
   utsname u{};
   if (uname(&u) == 0) std::snprintf(g.qnx, sizeof g.qnx, "%.32s %.48s %.32s %.32s", u.sysname, u.nodename, u.release, u.machine);
   g.lfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -436,6 +550,11 @@ int main(int argc, char** argv) {
   refresh(g.started);
   g.log.info("bridge pid=%d prio=%d set_fifo=%d uid=%d port=%d settings_origins=%s", getpid(), prio, pe, getuid(), port,
              g_origins[0] ? g_origins : "none (apps without an Origin only)");
+  if (g_pair.set) {
+    g.log.info("pairing code set from %s: settings need it", pair_file);
+  } else {
+    g.log.info("%s (%s): every settings request is refused", pair_why ? pair_why : "no pairing code", pair_file);
+  }
   std::int64_t next = g.started + kTickNs;
   pollfd fds[1 + kMaxClients];
   for (;;) {
