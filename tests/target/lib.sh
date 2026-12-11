@@ -19,7 +19,7 @@ po_stop() {
     # Our SLM first, or it restarts what we stop.
     p=$(po_slm_pid)
     if [ -n "$p" ]; then sudo -n kill $p; sleep 1; fi
-    for n in bridge classifier tunes mic listener pullover; do
+    for n in pogate bridge classifier tunes mic listener pullover; do
         sudo -n slay -f -Q $n > /dev/null 2>&1
     done
     sleep 1

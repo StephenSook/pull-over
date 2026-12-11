@@ -12,9 +12,11 @@ CORE_SRC := $(wildcard src/core/*.cpp)
 QNX_SRC  := $(wildcard src/qnx/*.cpp)
 LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
 HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/classifier/*.hpp ml/export/*.h)
+# po_abil compiles the Rust gate's own ability flag word.
+HEADERS  += gate/src/qnx_flags.c
 
 PROCS := po_shm_init mic listener pullover pullctl classifier tunes bridge
-TESTS := po_forge po_deadline po_kat po_squat po_slot
+TESTS := po_forge po_deadline po_kat po_squat po_slot po_abil
 BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
 LDLIBS := -lslog2 -lsocket -lm
 
