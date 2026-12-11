@@ -58,6 +58,10 @@ class DriveSession(private val context: Context) {
     // True while the bundled demo plays placeholder data, which is not a real QNX run.
     private val _placeholder = MutableStateFlow(false)
     val placeholder = _placeholder.asStateFlow()
+
+    /** The car address a live drive is using. Null with no drive and in a demo. */
+    private val _carAddress = MutableStateFlow<String?>(null)
+    val carAddress = _carAddress.asStateFlow()
     // True while the replay on screen was recorded from a run with the song mixed in software.
     private val _recordedMixed = MutableStateFlow(false)
     val recordedMixed = _recordedMixed.asStateFlow()
@@ -91,6 +95,7 @@ class DriveSession(private val context: Context) {
 
     fun live(address: CarAddress, alerts: DriveAlert) {
         begin(Source.LIVE)
+        _carAddress.value = address.url
         notifications = alerts
         val connection = CarClient(address)
         client = connection
@@ -174,6 +179,7 @@ class DriveSession(private val context: Context) {
         publish(null, SystemClock.elapsedRealtime())
         notifications = null
         _mode.value = null
+        _carAddress.value = null
         _placeholder.value = false
         _recordedMixed.value = false
     }

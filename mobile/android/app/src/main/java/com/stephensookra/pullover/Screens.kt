@@ -197,9 +197,10 @@ private fun AddressField(value: String, onValue: (String) -> Unit, onDone: () ->
 
 @Composable
 fun PairingScreen(
-    address: String,
+    draft: PairingDraft,
     onAddress: (String) -> Unit,
-    qrCode: String?,
+    onUseScan: () -> Unit,
+    onIgnoreScan: () -> Unit,
     error: String?,
     replays: List<String>,
     onScan: () -> Unit,
@@ -222,6 +223,16 @@ fun PairingScreen(
         if (error != null) {
             withFrameNanos {} // the error row has no place on screen until the next frame
             errorBring.bringIntoView(Rect(0f, -clearTop, fieldSize.width.toFloat(), fieldSize.height.toFloat()))
+        }
+    }
+    // A scanned address waits for a yes or a no. Bring the question into view when it appears.
+    val scanBring = remember { BringIntoViewRequester() }
+    var scanSize by remember { mutableStateOf(IntSize.Zero) }
+    val proposed = draft.proposedAddress
+    LaunchedEffect(proposed) {
+        if (proposed != null) {
+            withFrameNanos {}
+            scanBring.bringIntoView(Rect(0f, -clearTop, scanSize.width.toFloat(), scanSize.height.toFloat()))
         }
     }
 
@@ -262,12 +273,26 @@ fun PairingScreen(
             PoCard(Modifier.entrance(4, animate)) {
                 StepHeading(2, "Find the car")
                 PoButton("Scan dash QR", onScan, Modifier.fillMaxWidth())
+                if (proposed != null) {
+                    Notice(
+                        heading = "Scanned address",
+                        body = "The QR asks for $proposed, dash code ${draft.proposedCode}. " +
+                            "It is not in use. Check both on the dash.",
+                        modifier = Modifier
+                            .bringIntoViewRequester(scanBring)
+                            .onSizeChanged { scanSize = it }
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    ) {
+                        PoButton("Use this address", onUseScan, Modifier.fillMaxWidth(), primary = true)
+                        PoButton("Ignore the scan", onIgnoreScan, Modifier.fillMaxWidth())
+                    }
+                }
                 Column(
                     Modifier.bringIntoViewRequester(errorBring).onSizeChanged { fieldSize = it },
                     verticalArrangement = Arrangement.spacedBy(Space.s12),
                 ) {
-                    AddressField(address, onAddress, onDone = { })
-                    qrCode?.let { BodyText("Dash code $it. Check that it matches the dash.") }
+                    AddressField(draft.address, onAddress, onDone = { })
+                    draft.code?.let { BodyText("Dash code $it. Check that it matches the dash.") }
                     error?.let { Message(it, isError = true) }
                 }
             }
@@ -391,6 +416,7 @@ fun SettingsScreen(drive: DriveSession, mode: Source?, view: DriveView?) {
     val reply by drive.settings.collectAsStateWithLifecycle()
     val placeholder by drive.placeholder.collectAsStateWithLifecycle()
     val recordedMixed by drive.recordedMixed.collectAsStateWithLifecycle()
+    val carAddress by drive.carAddress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val notificationManager = context.getSystemService(NotificationManager::class.java)
     Page {
@@ -421,6 +447,15 @@ fun SettingsScreen(drive: DriveSession, mode: Source?, view: DriveView?) {
                 PoButton("Request ${side.name}", { drive.requestSide(side) }, Modifier.fillMaxWidth(), enabled = canAsk)
             }
             reply?.let { SettingsReplyNotice(it) }
+        }
+
+        // The address in use is on screen for the whole of a live drive.
+        carAddress?.let {
+            PoCard(Modifier.semantics(mergeDescendants = true) {}) {
+                CardHeading("Car address")
+                BodyText("This drive reads the car at:")
+                Text(it, style = Type.BodyStrong, color = brand.text)
+            }
         }
 
         PoCard {

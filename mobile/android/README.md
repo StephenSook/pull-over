@@ -8,7 +8,7 @@ The phone shows warnings from the QNX car computer. QNX decides the warning and 
 2. Tap **Start drive**. Allow notifications to get alerts when the app is in the background. On Android 14 or later, use **Settings > Full-screen alert access** if you want Android to open the alert on a locked screen. Android may use a heads-up notification while the phone is in use or if full-screen access is off.
 3. Tap **End drive** in the app or the ongoing notification when finished. Check **Drive log** for the start, observed duration, pattern and source of each siren episode.
 
-The QR reader accepts `http://<host>:<port>?code=<short-code>` or the same address and code separated by whitespace. The app shows the code for comparison with the dash. Version 1 defines no pairing endpoint or code field, so the code stays on the phone and provides no authentication. Use a trusted local network.
+The QR reader accepts `http://<host>:<port>?code=<short-code>` or the same address and code separated by whitespace. A scan never changes the car address by itself. The scanned address and code wait under **Scanned address** until you tap **Use this address** or **Ignore the scan**. The app then shows the code for comparison with the dash. During a live drive, the address in use is in **Details** and in **Settings**. Version 1 defines no pairing endpoint or code field, so the code stays on the phone and provides no authentication. Use a trusted local network.
 
 To request a different side, open **Settings** during a drive and tap **Request left** or **Request right**. The screen shows the bridge's answer, including its reason. The alert arrow follows the side in the state stream.
 

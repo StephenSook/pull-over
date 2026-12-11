@@ -2,6 +2,7 @@ package com.stephensookra.pullover
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 AppScreen(
                     drive = drive,
                     savedAddress = prefs.getString("address", "").orEmpty(),
+                    debugScan = debugScan(),
                     startDrive = { address ->
                         DriveService.start(this, address)
                         prefs.edit().putString("address", address.url).apply()
@@ -74,6 +77,17 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         if (!isChangingConfigurations) drive.stopReplay()
         super.onStop()
+    }
+
+    /**
+     * Debug builds only: `am start ... --es debug_scan "<QR text>"` stands in for the camera, so
+     * the scanned-address screen can be checked without a dash. It goes through the same parser
+     * and makes the same proposal as a real scan. A release build ignores the extra.
+     */
+    private fun debugScan(): PairingQr? {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
+        val raw = intent?.getStringExtra("debug_scan") ?: return null
+        return runCatching { PairingQr.parse(raw) }.getOrNull()
     }
 }
 
@@ -115,6 +129,11 @@ class AlertActivity : ComponentActivity() {
 
 enum class Tab { Drive, Log, Settings }
 
+private val PairingDraftSaver = listSaver<PairingDraft, String?>(
+    save = { it.toList() },
+    restore = { PairingDraft.fromList(it) },
+)
+
 /** The words and shapes for the current view. Ages on screen tick on while the view stays the same. */
 @Composable
 private fun rememberScreen(drive: DriveSession, view: DriveView): ScreenView {
@@ -150,6 +169,7 @@ private fun AlertControls(palette: StatePalette, leaveLabel: String, onLeave: ()
 private fun AppScreen(
     drive: DriveSession,
     savedAddress: String,
+    debugScan: PairingQr?,
     startDrive: (CarAddress) -> Unit,
     endDrive: () -> Unit,
 ) {
@@ -160,8 +180,11 @@ private fun AppScreen(
     var tab by rememberSaveable { mutableStateOf(Tab.Drive) }
     var scanning by rememberSaveable { mutableStateOf(false) }
     var showDetails by rememberSaveable { mutableStateOf(false) }
-    var address by rememberSaveable { mutableStateOf(savedAddress) }
-    var qrCode by rememberSaveable { mutableStateOf<String?>(null) }
+    val carAddress by drive.carAddress.collectAsStateWithLifecycle()
+    // A scanned address waits in the draft as a proposal. Only the person's press puts it in use.
+    var draft by rememberSaveable(stateSaver = PairingDraftSaver) {
+        mutableStateOf(PairingDraft(savedAddress).let { if (debugScan != null) it.scanned(debugScan) else it })
+    }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val replays = remember {
         context.assets.list("replays").orEmpty().filter { it.endsWith(".jsonl") }.sorted()
@@ -174,7 +197,7 @@ private fun AppScreen(
     }
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        runCatching { CarAddress.parse(address) }.onSuccess(::start)
+        runCatching { CarAddress.parse(draft.address) }.onSuccess(::start)
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) scanning = true else error = "Camera access denied. Enter the car address below."
@@ -202,6 +225,9 @@ private fun AppScreen(
         KeepScreenOn()
         val screen = rememberScreen(drive, current)
         val palette = StatePalette.of(screen.tone, brand.dark)
+        // The car address in use is listed with the facts of a live drive. Settings shows it too.
+        val facts = if (screen.details.isEmpty()) screen.details
+        else screen.details + listOfNotNull(carAddress?.let { Fact("Car address", it) })
         SystemBarIcons(dark = palette.lightGround)
         WarningScreen(screen, night = brand.dark) { colors ->
             Column(
@@ -210,7 +236,7 @@ private fun AppScreen(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s12)) {
                     StateButton(leaveLabel, colors, endDrive, Modifier.weight(1f))
-                    if (screen.details.isNotEmpty()) {
+                    if (facts.isNotEmpty()) {
                         StateButton("Details", colors, { showDetails = true }, Modifier.weight(1f))
                     }
                 }
@@ -218,7 +244,7 @@ private fun AppScreen(
             }
             NavBar(tab, { tab = it }, NavColors.of(colors), Modifier.padding(top = Space.s4))
         }
-        if (showDetails && screen.details.isNotEmpty()) {
+        if (showDetails && facts.isNotEmpty()) {
             ModalBottomSheet(
                 onDismissRequest = { showDetails = false },
                 containerColor = palette.ground, contentColor = palette.text,
@@ -230,7 +256,7 @@ private fun AppScreen(
                 ) {
                     BasicText("DETAILS", Modifier.semantics { heading() }, style = Type.DisplayS.copy(color = palette.text))
                     BasicText("Raw facts from the car.", style = Type.Small.copy(color = palette.muted))
-                    for (fact in screen.details) {
+                    for (fact in facts) {
                         Row(
                             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                             horizontalArrangement = Arrangement.spacedBy(Space.s16),
@@ -254,8 +280,7 @@ private fun AppScreen(
                 scanning -> ScanScreen(
                     error = error,
                     onCode = { pairing ->
-                        address = pairing.address.url
-                        qrCode = pairing.code
+                        draft = draft.scanned(pairing)
                         error = null
                         scanning = false
                     },
@@ -265,13 +290,16 @@ private fun AppScreen(
                 tab == Tab.Log -> DriveLogScreen(drive)
                 tab == Tab.Settings -> SettingsScreen(drive, mode, current)
                 else -> PairingScreen(
-                    address = address,
+                    draft = draft,
                     onAddress = {
-                        address = it
-                        qrCode = null
+                        draft = draft.typed(it)
                         error = null
                     },
-                    qrCode = qrCode,
+                    onUseScan = {
+                        draft = draft.accepted()
+                        error = null
+                    },
+                    onIgnoreScan = { draft = draft.ignored() },
                     error = error,
                     replays = replays,
                     onScan = {
@@ -281,8 +309,8 @@ private fun AppScreen(
                         ) scanning = true else camera.launch(Manifest.permission.CAMERA)
                     },
                     onStart = {
-                        runCatching { CarAddress.parse(address) }.onSuccess { value ->
-                            address = value.url
+                        runCatching { CarAddress.parse(draft.address) }.onSuccess { value ->
+                            draft = draft.checked(value)
                             error = null
                             if (Build.VERSION.SDK_INT >= 33 &&
                                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
