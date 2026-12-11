@@ -12,6 +12,7 @@ import { isPlaceholder, PLACEHOLDER_LABEL, type ReplayEntry } from '../../../sha
 import { cueAt, indexOfSeq, stateRuns, StepPlayer } from '../../../shared/steps';
 import { viewOf, wordOf } from '../../../shared/view';
 import type { WarningState } from '../../../shared/protocol';
+import { chapterInForce, placeChapters, stepForSlot } from '../chapters';
 import { frame, stepView } from '../frames';
 import type { Chrome } from '../motion/chrome';
 import { loadReplayIndex, loadSteps } from '../replays';
@@ -77,10 +78,9 @@ export async function startHome(chrome: Chrome): Promise<void> {
 
   const steps = loaded.steps;
   const total = steps.length;
-  // Every chapter keeps its place in the list, so "the first chapter" is the
-  // same one for the buttons and for the frames. One that names no step of
-  // this file has index -1: it gets no button and no frame, never a guess.
-  const chapters = (entry.chapters ?? []).map((c) => ({ label: c.label, index: indexOfSeq(steps, c.seq) }));
+  // Every chapter keeps its place in the list (chapters.ts), so the buttons
+  // and the frames beside the bench results can not drift apart.
+  const chapters = placeChapters(entry, steps);
   const posterIndex = entry.poster === undefined ? -1 : indexOfSeq(steps, entry.poster);
 
   // The hero: the poster step on the car screen and in the tall phone layout.
@@ -99,8 +99,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
 
   // The frames beside the bench results: the chapter each one names.
   for (const el of document.querySelectorAll<HTMLElement>('[data-chapter]')) {
-    const c = chapters[Number(el.dataset.chapter)];
-    const s = c && c.index >= 0 ? steps[c.index] : undefined;
+    const s = stepForSlot(chapters, Number(el.dataset.chapter), steps);
     if (s) frame(el, s, entry);
     else el.replaceChildren(h('p', 'bezel__wait', 'This step is not in the replay file.'));
   }
@@ -172,10 +171,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
     seek.setAttribute('aria-valuetext', `${where}, ${view.word}`);
     pos.textContent = `${entry.title}: ${where.toLowerCase()}`;
     // The chapter in force is the last one at or before this step.
-    let current = -1;
-    chapters.forEach((c, i) => {
-      if (c.index >= 0 && c.index <= player.index) current = i;
-    });
+    const current = chapterInForce(chapters, player.index);
     chapterButtons.forEach((b, i) => {
       if (i === current) b?.setAttribute('aria-current', 'step');
       else b?.removeAttribute('aria-current');
