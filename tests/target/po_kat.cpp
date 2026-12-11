@@ -90,7 +90,7 @@ int run_clips(const char* dir) {
   for (const Clip& c : kClips) {
     char path[512];
     std::snprintf(path, sizeof path, "%s/%s", dir, c.file);
-    if (const char* err = po::wav::load(path, pcm)) {
+    if (const char* err = po::wav::load(path, pcm, po::wav::kClipMaxBytes)) {
       std::printf("clip %s: %s\n", c.file, err);
       ++bad;
       continue;
