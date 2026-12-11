@@ -141,6 +141,7 @@ class Log {
  private:
   slog2_buffer_t buf_[1]{};
   bool ok_ = false;
+  bool to_stderr_ = true;  // until init() looks at stderr
 };
 
 // ---- ability.cpp -----------------------------------------------------------------------
