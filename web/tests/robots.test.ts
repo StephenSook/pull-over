@@ -19,7 +19,7 @@ function noindexHeader(): boolean {
     headers?: { source: string; headers: VercelHeader[] }[];
   };
   const all = cfg.headers?.find((h) => h.source === '/(.*)');
-  return all?.headers.some((h) => h.key === 'X-Robots-Tag' && /noindex/.test(h.value)) ?? false;
+  return all?.headers.some((h) => h.key === 'X-Robots-Tag' && h.value.includes('noindex')) ?? false;
 }
 
 function robotsClosed(): boolean {
