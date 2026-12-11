@@ -2,6 +2,10 @@ package com.stephensookra.pullover
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
@@ -9,8 +13,10 @@ import okio.Source
 import okio.Timeout
 import okio.buffer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
@@ -285,6 +291,61 @@ class CarClientTest {
                 assertEquals(answer.status, 1, server.requestCount)
             }
         }
+    }
+
+    @Test fun anAnswerThatAsksForARetryIsALinkErrorAndIsNotRetriedByTheHttpLibrary() {
+        // The HTTP library would send the request again by itself after these, with no wait.
+        val answers = listOf(
+            MockResponse().setResponseCode(503).setHeader("Retry-After", "0"),
+            MockResponse().setResponseCode(503).setHeader("Retry-After", "0").setHeader("Content-Type", "text/event-stream"),
+            MockResponse().setResponseCode(408).setHeader("Connection", "close"),
+        )
+        for (answer in answers) {
+            MockWebServer().use { server ->
+                server.start(InetAddress.getByName("127.0.0.1"), 0)
+                server.enqueue(answer)
+                server.enqueue(
+                    MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: ${flat(sample)}\n\n"),
+                )
+                val tracker = StateLink(0)
+                val shown = mutableListOf<Link>()
+                runBlocking {
+                    withTimeout(5_000) { client(server).follow(tracker) { shown.add(tracker.signal(it, 1).link) } }
+                }
+                // The fault shows and holds, and the next request waits for the client's own backoff.
+                assertEquals(answer.status, listOf(Link.ERROR), shown)
+                assertTrue(answer.status, tracker.refusesStream)
+                assertEquals(answer.status, 1, server.requestCount)
+            }
+        }
+    }
+
+    @Test fun aSettingsRequestIsSentOnceEvenWhenTheAnswerAsksForARetry() {
+        MockWebServer().use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "0"))
+            server.enqueue(MockResponse().setResponseCode(202).setBody("""{"accepted":true,"reason":""}"""))
+            val error = assertThrows(ProtocolError::class.java) {
+                runBlocking { client(server).settings(Side.left) }
+            }
+            assertEquals("QNX returned HTTP 503", error.message)
+            assertEquals(1, server.requestCount)
+        }
+    }
+
+    @Test fun anAnswerThatFollowsAnEarlierAnswerIsNeverAStateStream() {
+        val request = Request.Builder().url("http://bridge.invalid:8090/state").build()
+        fun answer(code: Int, type: String? = "text/event-stream", prior: Response? = null) =
+            Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(code).message("x")
+                .body(": hb\n\n".toResponseBody(type?.toMediaType())).priorResponse(prior).build()
+        assertTrue(answer(200).isStateStream())
+        assertTrue(answer(200, "text/event-stream; charset=utf-8").isStateStream())
+        for (bad in listOf(answer(503), answer(204), answer(200, "application/json"), answer(200, null))) {
+            assertFalse(bad.code.toString(), bad.isStateStream())
+        }
+        // The library sent a second request by itself. Whatever came back, the first answer was a fault.
+        val first = Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(503).message("x").build()
+        assertFalse(answer(200, prior = first).isStateStream())
     }
 
     @Test fun linkErrorFromOneStreamClearsOnTheFirstValidFrameOfTheNextConnection() {

@@ -12,6 +12,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import okio.BufferedSource
 import okio.ByteString
 import okio.utf8Size
@@ -214,6 +215,13 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)
+        // The library sends a request again by itself after a 503 with "Retry-After: 0", whatever
+        // the setting above says. Take the header away so every answer comes back as it is: the
+        // link shows the fault and waits its own backoff, and a settings request is sent once.
+        .addNetworkInterceptor { chain ->
+            val answer = chain.proceed(chain.request())
+            if (answer.header("Retry-After") == null) answer else answer.newBuilder().removeHeader("Retry-After").build()
+        }
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
                 if (hostname != BRIDGE_DOMAIN) throw UnknownHostException(hostname)
@@ -244,8 +252,7 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
         val call = client.newCall(request("/state").header("Accept", "text/event-stream").build())
         useCall(call) {
             call.execute().use { response ->
-                val type = response.body?.contentType()
-                if (response.code != 200 || type?.type != "text" || type.subtype != "event-stream") {
+                if (!response.isStateStream()) {
                     signal(StreamSignal.Error)
                     return@use
                 }
@@ -291,6 +298,16 @@ class CarClient(private val address: CarAddress, private val code: String? = nul
             cancelCall.cancel()
         }
     }
+}
+
+/**
+ * The only answer that opens a state stream: HTTP 200 with the event stream content type, as the
+ * answer to the one request the client sent. An answer that follows an earlier answer means the
+ * library retried or followed by itself, so it is a fault whatever it holds.
+ */
+internal fun Response.isStateStream(): Boolean {
+    val type = body?.contentType()
+    return code == 200 && priorResponse == null && type?.type == "text" && type.subtype == "event-stream"
 }
 
 private class LineTooLong : IOException("An event stream line is over the limit")
