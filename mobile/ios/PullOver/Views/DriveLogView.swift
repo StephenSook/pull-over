@@ -105,7 +105,7 @@ private struct EpisodeCard: View {
             }
             FactRow(
                 name: episode.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute().second()),
-                value: Presenter.duration(ms: episode.durationMs)
+                value: SirenEpisodeRecord.loggedLength(storedSource: episode.source, durationMs: episode.durationMs)
             )
             if showsLink {
                 StatusPill(text: episode.linkStayedLive ? "Link live" : linkProblem, isOn: episode.linkStayedLive)
@@ -147,7 +147,7 @@ private struct EpisodeCard: View {
             parts.append("\(label), not live data")
         }
         parts.append(episode.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
-        parts.append("lasted \(Presenter.duration(ms: episode.durationMs))")
+        if showsLink { parts.append("lasted \(Presenter.duration(ms: episode.durationMs))") }
         if showsLink { parts.append(episode.linkStayedLive ? "Link live" : linkProblem) }
         parts.append(endText)
         return parts.joined(separator: ". ")

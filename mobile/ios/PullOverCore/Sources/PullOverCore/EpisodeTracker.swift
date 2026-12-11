@@ -48,6 +48,12 @@ public struct SirenEpisodeRecord: Sendable, Equatable {
         storedSource != StateSource.replay.rawValue && storedSource != "PLACEHOLDER"
     }
 
+    /// The log row's value beside the start time: how long the siren lasted,
+    /// or "Replayed" for a replay, which shows no time readings.
+    public static func loggedLength(storedSource: String, durationMs: Int) -> String {
+        showsLinkStatus(storedSource) ? Presenter.duration(ms: durationMs) : "Replayed"
+    }
+
     public static func storedSourceLabel(_ value: String) -> String? {
         if value == "PLACEHOLDER" { return Presenter.placeholderLabel }
         return Presenter.sourceLabel(StateSource(rawValue: value))
