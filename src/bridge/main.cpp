@@ -561,10 +561,15 @@ void on_readable(Client& c, std::int64_t now) {
   handle(c, now);
 }
 
+// Takes at most kAcceptsPerPass new connections per loop pass, so a stream of new connections
+// cannot keep the loop here while state reads, heartbeats and held replies wait.
+constexpr int kAcceptsPerPass = 4;
+
 void on_accept(std::int64_t now) {
-  for (;;) {
+  for (int n = 0; n < kAcceptsPerPass; ++n) {
     const int fd = accept(g.lfd, nullptr, nullptr);
     if (fd == -1) return;
+    set_nonblock(fd);  // before anything is sent on it, the 503 below included
     Client* slot = nullptr;
     for (auto& c : g.c) {
       if (c.fd == -1) {
@@ -578,7 +583,6 @@ void on_accept(std::int64_t now) {
       close(fd);
       continue;
     }
-    set_nonblock(fd);
     const int one = 1;
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
     slot->fd = fd;
