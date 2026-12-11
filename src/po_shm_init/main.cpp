@@ -58,6 +58,14 @@ int main() {
     if (d) d->duck.store(0);  // no warning is up before the listener starts
     po::qnx::close_dir(d);
   }
+  {
+    int e = 0;
+    po::qnx::ShmInfo in{};
+    proto::BridgeKey* k = po::qnx::open_key(true, true, proto::kStateUid, e, &in);
+    report(proto::kBridgeKey, k != nullptr, e, in);
+    if (k) std::memset(k->key, 0, sizeof k->key);  // no bridge has started yet
+    po::qnx::close_key(k);
+  }
   log.info("po_shm_init %s rc=%d", rc == 0 ? "ok" : "REFUSED", rc);
   return rc;
 }

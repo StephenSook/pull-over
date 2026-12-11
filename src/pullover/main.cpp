@@ -61,7 +61,7 @@ struct Pullover {
   std::int64_t last_audio_ns = 0;  // stamp of the newest block any listener has judged
   // The writer binding (see the header comment).
   int bound_pid = 0;
-  std::uint32_t dead_bridge_gen = 0;  // the generation of a named bridge that died
+  const po::proto::BridgeKey* key = nullptr;  // /po_bkey, mapped at start
   bool restarting = false;
   unsigned dir_warned_owner = ~0u;
   int dead_listener = 0;
@@ -112,21 +112,20 @@ int caller_euid(resmgr_context_t* ctp) noexcept {
   return static_cast<int>(info.cred.euid);
 }
 
-// True when the sender of a side request is the bridge /po_dir names (and runs as the bridge's
-// uid), or runs as root.
-bool side_caller_allowed(resmgr_context_t* ctp) noexcept {
+// True when the sender of a side request runs as root, or runs as the bridge's uid and sends
+// the key the running bridge wrote into /po_bkey (which only root and pullover can read).
+// The key, not the pid, is the proof: a process that later holds a dead bridge's pid number
+// does not know it, whatever pullover remembers.
+bool side_caller_allowed(resmgr_context_t* ctp, const po::proto::SideRequest& r) noexcept {
   const int euid = caller_euid(ctp);
   if (euid == 0) return true;
-  if (euid != static_cast<int>(po::proto::kUserUid)) return false;
-  int e = 0;
-  const po::proto::Dir* d = po::qnx::open_dir(false, e);
-  if (!d) return false;
-  const bool ok = d->magic == po::proto::kDirMagic;
-  const int bridge = ok ? d->bridge.pid.load(std::memory_order_acquire) : 0;
-  const std::uint32_t gen = ok ? d->bridge.gen.load(std::memory_order_acquire) : 0;
-  po::qnx::close_dir(d);
-  // An entry whose bridge died stays refused until a bridge publishes a new generation.
-  return bridge > 0 && gen != 0 && gen != g.dead_bridge_gen && ctp->info.pid == bridge;
+  if (euid != static_cast<int>(po::proto::kUserUid) || !g.key) return false;
+  unsigned char any = 0, diff = 0;
+  for (std::size_t i = 0; i < po::proto::kKeyLen; ++i) {
+    any |= g.key->key[i];
+    diff |= g.key->key[i] ^ r.key[i];
+  }
+  return any != 0 && diff == 0;
 }
 
 // True when this PO_UPDATE may change the state. Binds the listener when the writer is the
@@ -257,9 +256,10 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     if (const int e = po::qnx::check_devctl(ctp, msg, sizeof(po::proto::SideRequest), sizeof(po::proto::SideRequest)))
       return e;
     // A side request needs a writable open, from the bridge (its pid is in /po_dir) or root.
-    if (!(ocb->ioflag & _IO_FLAG_WR) || !side_caller_allowed(ctp)) return EPERM;
     po::proto::SideRequest r;
     std::memcpy(&r, data, sizeof r);
+    if (!(ocb->ioflag & _IO_FLAG_WR) || !side_caller_allowed(ctp, r)) return EPERM;
+    std::memset(r.key, 0, sizeof r.key);  // never echoed back
     refresh(now);
     const bool active = g.view.state == po::proto::kSiren || g.view.state == po::proto::kClearing;
     r.accepted = active ? 0 : 1;
@@ -283,14 +283,6 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
 // procmgr: a process died. Only the bound listener's death matters.
 int on_death(message_context_t* ctp, int, unsigned, void*) {
   const int pid = ctp->msg->pulse.value.sival_int;
-  int e = 0;
-  if (const po::proto::Dir* d = po::qnx::open_dir(false, e)) {
-    if (pid > 0 && d->magic == po::proto::kDirMagic && d->bridge.pid.load(std::memory_order_acquire) == pid) {
-      g.dead_bridge_gen = d->bridge.gen.load(std::memory_order_acquire);
-      g.log.info("bridge pid=%d died: its side requests are refused until a bridge starts again", pid);
-    }
-    po::qnx::close_dir(d);
-  }
   if (pid != 0 && pid == g.bound_pid) {
     const std::int64_t now = po::qnx::now_ns();
     g.log.info("listener pid=%d died: RESTARTING until a new listener has judged", pid);
@@ -327,6 +319,11 @@ int main() {
   utsname u{};
   if (uname(&u) == 0) std::snprintf(g.qnx, sizeof g.qnx, "%.31s %.31s %.31s %.31s", u.sysname, u.nodename, u.release, u.machine);
 
+  {
+    int e = 0;  // the bridge's key; mapped read-only now and kept after the drop (we own it)
+    g.key = po::qnx::open_key(false, false, po::proto::kStateUid, e);
+    if (!g.key) g.log.error("/po_bkey not usable (errno=%d): side requests from the bridge will be refused", e);
+  }
   dispatch_t* dpp = po::qnx::make_dispatch();
   if (!dpp) {
     g.log.error("make_dispatch errno=%d", errno);

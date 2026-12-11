@@ -130,6 +130,10 @@ void close_ring(const proto::Ring* r) noexcept;
 // pullover map it read-only.
 proto::Dir* open_dir(bool writable, int& err, ShmInfo* info = nullptr) noexcept;
 void close_dir(const proto::Dir* d) noexcept;
+// /po_bkey: created (empty, owned by `owner`, mode 0400) by po_shm_init; an existing object
+// is accepted only with that owner and mode. writable: root only (the bridge at start).
+proto::BridgeKey* open_key(bool writable, bool create, unsigned owner, int& err, ShmInfo* info = nullptr) noexcept;
+void close_key(const proto::BridgeKey* k) noexcept;
 
 // ---- slog2.cpp -------------------------------------------------------------------------
 class Log {

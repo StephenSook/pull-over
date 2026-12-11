@@ -109,6 +109,8 @@ PeerWrong* peer_of(std::uint32_t addr) noexcept {
   return oldest;  // reused for a new peer: the one that has waited longest
 }
 
+std::uint8_t g_key[proto::kKeyLen] = {};  // this bridge's key (/po_bkey), sent with side requests
+
 struct Pairing {
   char code[kCodeLen] = {};
   bool set = false;
@@ -309,6 +311,7 @@ void settings(Client& c, std::string_view body, std::string_view acao) {
   }
   proto::SideRequest r{};
   r.side = static_cast<std::uint8_t>(side);
+  std::memcpy(r.key, g_key, sizeof r.key);
   int e = EOK;
   if (g.pfd == -1) {
     g.pfd = open_pullover();
@@ -641,21 +644,6 @@ int main(int argc, char** argv) {
   std::signal(SIGPIPE, SIG_IGN);  // a client that closes mid-send is an errno, not a signal
   if (const char* o = std::getenv("PO_BRIDGE_ORIGINS")) std::snprintf(g_origins, sizeof g_origins, "%s", o);
   const char* pair_why = load_pair_code(pair_file);  // before the drop: the file is root-only
-  // Also while root: name this process in /po_dir, the one bridge pullover takes side
-  // requests from. /po_dir is unmapped again before the drop, so no write access is kept.
-  {
-    int e = 0;
-    if (port != kDefaultPort) {
-      g.log.info("not on port %d: not naming this bridge in /po_dir; its side requests will be refused", kDefaultPort);
-    } else if (proto::Dir* d = po::qnx::open_dir(true, e)) {
-      // The stack's bridge always takes the entry, with a new generation: a restarted bridge
-      // replaces a dead one, and the generation tells pullover the entry is new.
-      proto::slot_publish(d->bridge, getpid());
-      po::qnx::close_dir(d);
-    } else {
-      g.log.error("cannot name the bridge in /po_dir (errno=%d): side requests will be refused", e);
-    }
-  }
   utsname u{};
   if (uname(&u) == 0) std::snprintf(g.qnx, sizeof g.qnx, "%.32s %.48s %.32s %.32s", u.sysname, u.nodename, u.release, u.machine);
   g.lfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -670,6 +658,31 @@ int main(int argc, char** argv) {
     return 1;
   }
   set_nonblock(g.lfd);
+  // Still root, and only now that the port is ours (a second bridge that fails to bind
+  // changes nothing): the stack's bridge writes a fresh key into /po_bkey, which only root
+  // and pullover can read, and keeps a copy to send with each side request; and names
+  // itself in /po_dir (for the record; pullover goes by the key). Both are unmapped again
+  // before the drop. A bridge on another port does neither: its side requests are refused.
+  if (port == kDefaultPort) {
+    int e = 0;
+    const int rfd = open("/dev/urandom", O_RDONLY);
+    const bool got = rfd != -1 && read(rfd, g_key, sizeof g_key) == static_cast<ssize_t>(sizeof g_key);
+    if (rfd != -1) close(rfd);
+    proto::BridgeKey* k = got ? po::qnx::open_key(true, false, proto::kStateUid, e) : nullptr;
+    if (k) {
+      std::memcpy(k->key, g_key, sizeof g_key);
+      po::qnx::close_key(k);
+    } else {
+      std::memset(g_key, 0, sizeof g_key);
+      g.log.error("cannot write the bridge key (errno=%d): side requests will be refused", e);
+    }
+    if (proto::Dir* d = po::qnx::open_dir(true, e)) {
+      proto::slot_publish(d->bridge, getpid());
+      po::qnx::close_dir(d);
+    }
+  } else {
+    g.log.info("not on port %d: no bridge key; this bridge's side requests will be refused", kDefaultPort);
+  }
   const int dr = po::qnx::drop_privileges(kUserUid, nullptr, "/dev/bridge_probe", g.log);
   if (dr != 0) {
     g.log.error("privilege drop failed rc=%d", dr);

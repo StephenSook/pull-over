@@ -119,4 +119,50 @@ void close_dir(const proto::Dir* d) noexcept {
   if (d) munmap(const_cast<proto::Dir*>(d), sizeof(proto::Dir));
 }
 
+proto::BridgeKey* open_key(bool writable, bool create, unsigned owner, int& err, ShmInfo* info) noexcept {
+  ShmInfo local{};
+  ShmInfo& in = info ? *info : local;
+  int fd = -1;
+  if (create) {
+    fd = shm_open(proto::kBridgeKey, O_RDWR | O_CREAT | O_EXCL, 0400);
+    if (fd != -1) {
+      in.created = true;
+      if (ftruncate(fd, sizeof(proto::BridgeKey)) != 0 || fchown(fd, owner, owner) != 0 || fchmod(fd, 0400) != 0) {
+        err = errno;
+        close(fd);
+        return nullptr;
+      }
+    } else if (errno != EEXIST) {
+      err = errno;
+      return nullptr;
+    }
+  }
+  if (fd == -1) fd = shm_open(proto::kBridgeKey, writable ? O_RDWR : O_RDONLY, 0);
+  if (fd == -1) {
+    err = errno;
+    return nullptr;
+  }
+  struct stat st {};
+  if (fstat(fd, &st) != 0) {
+    err = errno;
+    close(fd);
+    return nullptr;
+  }
+  in.owner = static_cast<unsigned>(st.st_uid);
+  in.mode = static_cast<unsigned>(st.st_mode & 07777);
+  if (in.owner != owner || in.mode != 0400 || st.st_size < static_cast<off_t>(sizeof(proto::BridgeKey))) {
+    err = EPERM;  // planted or changed: never used
+    close(fd);
+    return nullptr;
+  }
+  void* p = mmap(nullptr, sizeof(proto::BridgeKey), writable ? (PROT_READ | PROT_WRITE) : PROT_READ, MAP_SHARED, fd, 0);
+  err = p == MAP_FAILED ? errno : 0;
+  close(fd);
+  return p == MAP_FAILED ? nullptr : static_cast<proto::BridgeKey*>(p);
+}
+
+void close_key(const proto::BridgeKey* k) noexcept {
+  if (k) munmap(const_cast<proto::BridgeKey*>(k), sizeof(proto::BridgeKey));
+}
+
 } // namespace po::qnx

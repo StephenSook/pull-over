@@ -95,6 +95,16 @@ inline constexpr char kTunesName[] = "po_tunes";        // name_attach by tunes
 // the pid and chid published here instead of name_open: ConnectAttach sends no message, so a
 // stopped receiver can never block the sender.
 inline constexpr char kDir[] = "/po_dir";
+// The bridge's key: a random 16 bytes the bridge writes at start (as root, after it has bound
+// its port) and sends in every side request; pullover accepts a side request from uid 1000
+// only with that key. Owned by pullover's uid, mode 0400: no ordinary process can read it,
+// so knowing it proves the caller is the bridge that wrote it, not a process that happens
+// to have its pid. po_shm_init creates it (empty) at boot.
+inline constexpr char kBridgeKey[] = "/po_bkey";
+inline constexpr std::size_t kKeyLen = 16;
+struct BridgeKey {
+  std::uint8_t key[kKeyLen];  // all zero: no bridge has started
+};
 inline constexpr std::uint32_t kDirMagic = 0x504f4452;  // "PODR"
 struct DirEntry {
   std::atomic<std::int32_t> pid;
@@ -206,6 +216,7 @@ struct SideRequest {  // bridge -> pullover: a request, never a command
   std::uint8_t side;  // in: 0 right, 1 left
   std::uint8_t accepted;  // out
   char reason[62];        // out
+  std::uint8_t key[16];   // in: the bridge's key (BridgeKey); root's requests need none
 };
 
 #define DCMD_PO_UPDATE __DIOT(_DCMD_MISC, 0x60, po::proto::StateUpdate)
