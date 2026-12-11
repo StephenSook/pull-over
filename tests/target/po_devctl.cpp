@@ -11,6 +11,8 @@
 //              or ENOTSUP from our handler; we serve single messages)
 //   small      a request whose reply buffer is smaller than the reply: EINVAL
 //   long       a whole request whose header claims one byte more: EINVAL (exact lengths)
+//   surplus    a whole request with the right header, and one byte more sent after it:
+//              EINVAL (what was received must be exactly the header and the command's data)
 // Exit 0 when every result is the one above; each line prints the result and the wanted one.
 #include <cerrno>
 #include <cstdio>
@@ -121,6 +123,20 @@ int main() {
   } longer{header(DCMD_PO_SIDE, sizeof(po::proto::SideRequest) + 1), {}, 0};
   want("/dev/pullover SIDE long: header claims one byte more",
        send(po, &longer, sizeof longer, &side_reply, sizeof side_reply), EINVAL);
+  // A whole SideRequest with the right header, and one extra byte sent after it (Codex round
+  // 3, LOW): the received length must equal the header plus the command's data.
+  {
+    Request<po::proto::SideRequest> right{header(DCMD_PO_SIDE, sizeof(po::proto::SideRequest)), {}};
+    unsigned char extra = 0;
+    iov_t si[3];
+    iov_t ri[1];
+    SETIOV(&si[0], &right.h, sizeof right.h);
+    SETIOV(&si[1], &right.body, sizeof right.body);
+    SETIOV(&si[2], &extra, 1);
+    SETIOV(&ri[0], &side_reply, sizeof side_reply);
+    want("/dev/pullover SIDE surplus: one byte after a whole request", MsgSendv(po, si, 3, ri, 1) == -1 ? errno : EOK,
+         EINVAL);
+  }
   // MIC_SOURCE short: a header claiming a whole MicSource, no data. Never sent whole here, so
   // the probe never changes mic's source itself.
   const Hdr src = header(DCMD_MIC_SOURCE, sizeof(po::proto::MicSource));

@@ -9,6 +9,10 @@ sudo -n sh -c "cp $B/po_drop $B/po_drop_suid && chown 0:0 $B/po_drop_suid && chm
 $B/po_drop_suid --saved
 rs=$?
 sudo -n python3 -c "import os; os.remove('$B/po_drop_suid')"
-[ $rc -eq 0 ] && [ $rs -eq 0 ] || rc=1
+echo "== an ordinary user (uid 1000 in every id) with supplementary groups"
+id
+$B/po_drop --unpriv
+ru=$?
+[ $rc -eq 0 ] && [ $rs -eq 0 ] && [ $ru -eq 0 ] || rc=1
 echo "DROP verdict rc=$rc"
 exit $rc

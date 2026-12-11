@@ -16,7 +16,7 @@ HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/classifie
 HEADERS  += gate/src/qnx_flags.c
 
 PROCS := po_shm_init mic listener pullover pullctl classifier tunes bridge
-TESTS := po_forge po_deadline po_kat po_squat po_slot po_abil po_micsrc po_dial po_devctl po_busy po_drop po_side po_bridgeslot po_floodgen po_pimutex
+TESTS := po_forge po_deadline po_kat po_squat po_slot po_abil po_micsrc po_dial po_devctl po_busy po_drop po_side po_bridgeslot po_floodgen po_pimutex po_ring po_pulse
 BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
 LDLIBS := -lslog2 -lsocket -lm
 

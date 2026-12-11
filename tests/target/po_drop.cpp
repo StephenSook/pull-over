@@ -3,6 +3,7 @@
 //
 //   po_drop          (run as root)
 //   po_drop --saved  (run by an ordinary user from a setuid-root copy)
+//   po_drop --unpriv (run by an ordinary user, uid 1000, who has supplementary groups)
 //
 // Starts as root, sets the real uid to 1000 and keeps the effective uid at 0 (setreuid),
 // then calls drop_privileges(1000). The old function skipped setuid() because the real uid
@@ -12,12 +13,17 @@
 // and saved 0; it sets its effective uid to 1000, so real and effective are already 1000
 // while the saved uid is still 0. The old function then skipped the change, and the
 // process could later take uid 0 back from its saved uid.
+// --unpriv (Codex round 3): already uid 1000 in every id, so nothing needs root back, but the
+// supplementary groups (qnxuser is in sudo, abuild, screen and sensor) give file access the
+// stack must not keep. Pass when drop_privileges either clears them or refuses (nonzero).
 // Pass (exit 0) when drop_privileges returns 0, the real and effective uid and gid are all
-// 1000 afterwards, and seteuid(0) is refused afterwards (no root left in any id).
+// 1000 afterwards, no supplementary group is left, and seteuid(0) is refused afterwards (no
+// root left in any id).
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <unistd.h>
+#include <grp.h>
 
 #include "qnx/qnx.hpp"
 
@@ -25,7 +31,13 @@ int main(int argc, char** argv) {
   po::qnx::Log log;
   log.init("po_drop");
   const bool saved = argc == 2 && std::strcmp(argv[1], "--saved") == 0;
-  if (saved) {
+  const bool unpriv = argc == 2 && std::strcmp(argv[1], "--unpriv") == 0;
+  if (unpriv) {
+    if (getuid() != 1000 || geteuid() != 1000) {
+      std::printf("po_drop --unpriv: run as uid 1000 (uid=%d euid=%d)\n", getuid(), geteuid());
+      return 2;
+    }
+  } else if (saved) {
     if (getuid() != 1000 || geteuid() != 0) {
       std::printf("po_drop --saved: run by uid 1000 from a setuid-root copy (uid=%d euid=%d)\n", getuid(), geteuid());
       return 2;
@@ -44,14 +56,22 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
-  std::printf("before: uid=%d euid=%d gid=%d egid=%d\n", getuid(), geteuid(), getgid(), getegid());
+  std::printf("before: uid=%d euid=%d gid=%d egid=%d groups=%d\n", getuid(), geteuid(), getgid(), getegid(),
+              getgroups(0, nullptr));
   const int rc = po::qnx::drop_privileges(1000, nullptr, "/dev/po_drop_probe", log);
   std::printf("drop_privileges rc=%d\n", rc);
-  std::printf("after: uid=%d euid=%d gid=%d egid=%d\n", getuid(), geteuid(), getgid(), getegid());
+  const int groups = getgroups(0, nullptr);
+  std::printf("after: uid=%d euid=%d gid=%d egid=%d groups=%d\n", getuid(), geteuid(), getgid(), getegid(), groups);
+  if (unpriv) {
+    const bool pass = rc != 0 || (groups == 0 && getuid() == 1000 && geteuid() == 1000);
+    std::printf("po_drop --unpriv: %s\n", rc != 0 ? "refused" : groups == 0 ? "groups cleared" : "groups kept");
+    std::printf("po_drop verdict %s\n", pass ? "PASS" : "FAIL");
+    return pass ? 0 : 1;
+  }
   const int back = seteuid(0) == 0 ? 0 : errno;
   std::printf("seteuid(0) afterwards: %s\n", back == 0 ? "allowed (root left in a saved id)" : std::strerror(back));
   const bool pass = rc == 0 && getuid() == 1000 && geteuid() == 1000 && getgid() == 1000 && getegid() == 1000 &&
-                    back != 0;
+                    groups == 0 && back != 0;
   std::printf("po_drop verdict %s\n", pass ? "PASS" : "FAIL");
   return pass ? 0 : 1;
 }
