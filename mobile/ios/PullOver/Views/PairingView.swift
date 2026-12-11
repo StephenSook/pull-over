@@ -205,6 +205,8 @@ struct PairingView: View {
             result = .noAnswer("The car computer answered HTTP \(status).")
         case .failure(.problem(.malformedReply)):
             result = .noAnswer("The car computer's answer was not understood.")
+        case .failure(.problem(.replyTooLarge)):
+            result = .noAnswer("The answer from \(info.displayAddress) was too large, so it was not read.")
         }
     }
 }

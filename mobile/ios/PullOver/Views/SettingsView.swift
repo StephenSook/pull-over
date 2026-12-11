@@ -235,7 +235,7 @@ private struct AnswerNotice: View {
         switch answer {
         case .accepted: "Accepted"
         case .refused: "Refused"
-        case .unexpectedStatus, .malformedReply: "No clear answer"
+        case .unexpectedStatus, .malformedReply, .replyTooLarge: "No clear answer"
         case .unreachable: "Car not reached"
         }
     }
@@ -246,6 +246,7 @@ private struct AnswerNotice: View {
         case .refused(let reason): reason ?? "The car gave no reason."
         case .unexpectedStatus(let code): "The car computer answered HTTP \(code)."
         case .malformedReply: "The reply was not understood."
+        case .replyTooLarge: "The reply was too large, so it was not read."
         case .unreachable: "Could not reach the car computer."
         }
     }

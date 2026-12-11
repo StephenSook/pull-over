@@ -15,6 +15,8 @@ public enum SettingsAnswer: Sendable, Equatable {
     case refused(reason: String?)
     case unexpectedStatus(Int)
     case malformedReply
+    /// The reply body was larger than the cap, so it was not read.
+    case replyTooLarge
     case unreachable(String)
 }
 
@@ -60,6 +62,8 @@ public struct HealthInfo: Sendable, Equatable, Decodable {
 public enum HealthProblem: Error, Sendable, Equatable {
     case unexpectedStatus(Int)
     case malformedReply
+    /// The reply body was larger than the cap, so it was not read.
+    case replyTooLarge
     case unsupportedVersion(Int)
 }
 

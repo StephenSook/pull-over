@@ -91,18 +91,33 @@ public struct StateStreamClient: Sendable {
 }
 
 /// One-shot requests: /health and POST /settings.
+///
+/// Both replies are a few dozen bytes of JSON. The body is read through a
+/// cap, as the state stream is, so a host that answers without end can not
+/// exhaust memory: a larger body is refused and the rest is never read.
 public struct BridgeRequests: Sendable {
+    /// Far above any real reply (about 60 bytes) and far below any harm.
+    public static let defaultMaxReplyBytes = 4 * 1024
+
     public let pairing: PairingInfo
     public let session: URLSession
+    public let maxReplyBytes: Int
 
-    public init(pairing: PairingInfo, session: URLSession = BridgeRequests.makeSession()) {
+    public init(
+        pairing: PairingInfo,
+        session: URLSession = BridgeRequests.makeSession(),
+        maxReplyBytes: Int = BridgeRequests.defaultMaxReplyBytes
+    ) {
         self.pairing = pairing
         self.session = session
+        self.maxReplyBytes = max(0, maxReplyBytes)
     }
 
     public static func makeSession() -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 4
+        // A whole one-shot request ends within 10 s, however slowly it drips.
+        config.timeoutIntervalForResource = 10
         config.waitsForConnectivity = false
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: config)
@@ -110,8 +125,16 @@ public struct BridgeRequests: Sendable {
 
     public func health() async -> Result<HealthInfo, HealthCheckFailure> {
         do {
-            let (data, response) = try await session.data(from: pairing.healthURL)
+            let (bytes, response) = try await session.bytes(from: pairing.healthURL)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200 else {
+                // The status is the answer. The body is not read.
+                bytes.task.cancel()
+                return HealthReplyParser.parse(status: status, body: Data()).mapError { .problem($0) }
+            }
+            guard let data = try await Self.body(bytes, response: response, limit: maxReplyBytes) else {
+                return .failure(.problem(.replyTooLarge))
+            }
             return HealthReplyParser.parse(status: status, body: data).mapError { .problem($0) }
         } catch {
             return .failure(.unreachable(error.localizedDescription))
@@ -124,12 +147,40 @@ public struct BridgeRequests: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = SettingsRequest.body(side: side)
         do {
-            let (data, response) = try await session.data(for: request)
+            let (bytes, response) = try await session.bytes(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 202 else {
+                // The status is the answer. The body is not read.
+                bytes.task.cancel()
+                return SettingsReplyParser.parse(status: status, body: Data())
+            }
+            guard let data = try await Self.body(bytes, response: response, limit: maxReplyBytes) else {
+                return .replyTooLarge
+            }
             return SettingsReplyParser.parse(status: status, body: data)
         } catch {
             return .unreachable(error.localizedDescription)
         }
+    }
+
+    /// Reads a reply body of at most `limit` bytes. Nil when the body is
+    /// larger: a declared length over the limit is refused before any byte is
+    /// read, and an undeclared one as soon as the limit is passed. Either
+    /// way the transfer is cancelled, so the rest never arrives.
+    static func body(_ bytes: URLSession.AsyncBytes, response: URLResponse, limit: Int) async throws -> Data? {
+        if response.expectedContentLength > Int64(limit) {
+            bytes.task.cancel()
+            return nil
+        }
+        var data = Data()
+        for try await byte in bytes {
+            if data.count >= limit {
+                bytes.task.cancel()
+                return nil
+            }
+            data.append(byte)
+        }
+        return data
     }
 }
 
