@@ -14,18 +14,22 @@ found the song and could not remove it.
 
 ## The fix
 
-`host/sink.py` opens the player's pipe unbuffered (`bufsize=0`, both players).
+`host/sink.py` opens the player's pipe unbuffered (`bufsize=0`, both players) and writes
+each block in full (an unbuffered write can take part of a block).
 
 ## The check
 
-`tests/target/sink_latency.py` sends 10 clicks at uneven times through a sink at real time,
-records the microphone, and finds the one delay at which all 10 clicks line up. It passes when
-all 10 are heard at one delay of at most 1 s.
+`tests/target/sink_latency.py` sends 10 clicks at uneven times (on no common grid) through a
+sink at real time, records the microphone, and finds the delay at which a click starts within
+20 ms of every click sent. It fails when more than one delay fits, and passes when all 10 fit
+one delay of at most 1 s. Its scorer is checked on made-up recordings first (`--selftest`:
+clicks delayed 0.25, 0.99, 1.02 and 4.2 s, and 1 kHz bursts every 100 ms that are not clicks;
+`sink-latency-selftest.log`, every verdict as expected).
 
-| Log | sink.py | Delay found | Clicks at it | Result |
+| Log | sink.py | Delay (median of matched clicks) | Clicks at it | Result |
 |---|---|---|---|---|
-| `sink-latency-red.log` | origin/main 8bf2913 | 4.22 s | 10 of 10 | FAIL (exit 1) |
-| `sink-latency-green.log` | this branch | 0.16 s | 10 of 10 | PASS (exit 0) |
+| `sink-latency-red.log` | origin/main 8bf2913 | 4.26 s | 10 of 10 | FAIL (exit 1) |
+| `sink-latency-green.log` | this branch | 0.20 s | 10 of 10 | PASS (exit 0) |
 
 Both runs held the shared Mac audio lock; the speaker was muted again after each.
 

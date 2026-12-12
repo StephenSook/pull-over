@@ -1,7 +1,9 @@
-# 2026-12-11 20:30 EST
+# 2026-12-11 20:41 EST
 # sink.py from origin/main 8bf2913 (sha256 13f04d387c089950e0b974ba74d04eb6a78ddcab4292146303d299921389905d)
-speaker mute put back: mute=1
-sink /private/tmp/claude-501/s/001392708996/scratchpad/ml2/red/sink.py: clicks sent 10, loud onsets in the recording 15
-clicks heard at the best delay: 10 of 10; that delay: 4.22 s after sending
+speaker mute put back: mute=0
+sink /private/tmp/claude-501/s/001392708996/scratchpad/ml2/red/sink.py:
+clicks sent 10, click starts in the recording 10
+most clicks matched at one delay: 10 of 10; delays that fit 4.24 to 4.28 s (one)
+delay (median of the matched clicks): 4.26 s after sending
 FAIL: all clicks heard at one delay of at most 1.00 s
 exit 1

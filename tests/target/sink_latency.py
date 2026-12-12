@@ -2,12 +2,14 @@
 """How late does the Mac speaker play what the guest's stereo sends? (rig check, Mac only)
 
   python3 -I tests/target/sink_latency.py [--sink host/sink.py] [--max-delay 1.0]
+  python3 -I tests/target/sink_latency.py --selftest     the scorer on made-up recordings only
 
 Plays 10 short 1 kHz clicks at uneven times (CLICKS) through `--sink` (default host/sink.py,
 the stereo stand-in that tests/target/live.py uses) from a stand-in for tunes that sends 64 ms
 blocks at real time, records the room with host/mic16k.swift, and finds the one delay (0 to
-8 s, in 10 ms steps) at which the clicks heard line up with the clicks sent. The uneven spacing
-makes that delay unique, and a stray sound in the room cannot move it. The delay includes the
+8 s, in 10 ms steps) at which a click starts within 20 ms of every click sent. The uneven
+spacing (on no common grid) makes that delay unique; when more than one delay fits, the run
+fails. The delay printed is the median of the matched clicks' own delays, and includes the
 microphone's own. Only the Mac is involved (no guest, no QNX part). The speaker is unmuted for
 the run and its mute is put back after. The caller holds the shared Mac audio lock.
 
@@ -39,7 +41,7 @@ MIC = "MacBook Pro Microphone"
 PORT = 7099
 
 
-CLICKS = (0.0, 1.0, 2.3, 3.1, 4.7, 5.6, 7.0, 7.9, 9.4, 10.2)  # seconds into the stream
+CLICKS = (0.0, 1.037, 2.311, 3.173, 4.709, 5.663, 7.051, 7.929, 9.417, 10.273)  # seconds into the stream
 LENGTH = 11  # seconds of stream
 
 
@@ -58,7 +60,10 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sink", default=str(ROOT / "host" / "sink.py"))
     ap.add_argument("--max-delay", type=float, default=1.0)
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
+    if a.selftest:
+        return selftest()
     pcm = click_stream()
     spk = macaudio.coreaudio_device(SPEAKER)
     was_muted = macaudio.output_mute(spk)
@@ -101,37 +106,72 @@ def main(argv: list[str]) -> int:
     t_first = min(starts)
     n = len(got) // 2
     x = struct.unpack(f"<{n}h", bytes(got[: n * 2]))
+    # Frame (10 ms) of the recording at which click c was sent (the stream's sample s is due at
+    # t0 + s / RATE: it is sent paced to that).
+    sent = [round((t0 + t - t_first) * 100) for t in CLICKS]
+    print(f"sink {a.sink}:")
+    return report(score(x, sent), a.max_delay)
+
+
+def score(x: "list[int] | tuple[int, ...]", sent: list[int]) -> dict:
+    """The clicks in a 16 kHz recording. `sent`: the frame (10 ms) at which each was sent."""
     # The click's 1 kHz power in 10 ms frames (Goertzel). A frame is loud when it is 30 times
-    # the recording's median 1 kHz power.
+    # the recording's median 1 kHz power; a click starts where a loud run starts.
     frame = RATE // 100
     coeff = 2 * math.cos(2 * math.pi * 1000 / RATE)
     power = []
-    for f in range(n // frame):
+    for f in range(len(x) // frame):
         s1 = s2 = 0.0
         for v in x[f * frame:(f + 1) * frame]:
             s1, s2 = v + coeff * s1 - s2, s1
         power.append(s1 * s1 + s2 * s2 - coeff * s1 * s2)
     floor = sorted(power)[len(power) // 2] if power else 0.0
     loud = [p > 30 * floor and p > 1e6 for p in power]
-    # Frame of the recording at which click c was sent (the stream's sample s is due at
-    # t0 + s / RATE: it is sent paced to that).
-    sent = [round((t0 + t - t_first) * 100) for t in CLICKS]
+    starts = [f for f in range(len(loud)) if loud[f] and (f == 0 or not loud[f - 1])]
 
-    def heard(c: int, lag: int) -> bool:
-        return any(0 <= f < len(loud) and loud[f] for f in range(sent[c] + lag - 2, sent[c] + lag + 3))
+    def match(c: int, lag: int) -> int | None:
+        near = [f for f in starts if abs(f - (sent[c] + lag)) <= 2]
+        return near[0] if near else None
 
-    best_lag, best = 0, -1
-    for lag in range(0, 801):
-        score = sum(heard(c, lag) for c in range(len(CLICKS)))
-        if score > best:
-            best_lag, best = lag, score
-    onsets = sum(1 for f in range(1, len(loud)) if loud[f] and not loud[f - 1])
-    print(f"sink {a.sink}: clicks sent {len(CLICKS)}, loud onsets in the recording {onsets}")
-    print(f"clicks heard at the best delay: {best} of {len(CLICKS)}; that delay: {best_lag / 100:.2f} s after sending")
-    ok = best == len(CLICKS) and best_lag / 100 <= a.max_delay
-    print(f"{'PASS' if ok else 'FAIL'}: all clicks heard at one delay of at most {a.max_delay:.2f} s")
+    counts = [sum(match(c, lag) is not None for c in range(len(sent))) for lag in range(0, 801)]
+    best = max(counts)
+    fits = [lag for lag, k in enumerate(counts) if k == best]
+    delays = sorted(f - sent[c] for c in range(len(sent)) if (f := match(c, fits[0])) is not None)
+    return {"clicks": len(sent), "starts": len(starts), "best": best,
+            "unique": fits[-1] - fits[0] <= 4, "fits": (fits[0], fits[-1]),
+            "delay": delays[len(delays) // 2] / 100 if delays else None}
+
+
+def report(r: dict, max_delay: float) -> int:
+    print(f"clicks sent {r['clicks']}, click starts in the recording {r['starts']}")
+    print(f"most clicks matched at one delay: {r['best']} of {r['clicks']}; delays that fit "
+          f"{r['fits'][0] / 100:.2f} to {r['fits'][1] / 100:.2f} s ({'one' if r['unique'] else 'MORE THAN ONE'})")
+    if r["delay"] is not None:
+        print(f"delay (median of the matched clicks): {r['delay']:.2f} s after sending")
+    ok = r["best"] == r["clicks"] and r["unique"] and r["delay"] is not None and r["delay"] <= max_delay
+    print(f"{'PASS' if ok else 'FAIL'}: all clicks heard at one delay of at most {max_delay:.2f} s")
     return 0 if ok else 1
 
+
+def selftest() -> int:
+    """The scorer on made-up recordings: clean clicks delayed by known amounts, and a sound that
+    is not the clicks (1 kHz bursts every 100 ms). Exit 0 when every verdict is the expected one."""
+    pcm = struct.unpack(f"<{LENGTH * RATE}h", click_stream())
+    lead = RATE  # 1 s of room before the first click is sent
+    sent = [round((lead / RATE + t) * 100) for t in CLICKS]
+    bad = 0
+    for delay, want_pass in ((0.25, True), (0.99, True), (1.02, False), (4.2, False)):
+        d = lead + round(delay * RATE)
+        x = [0] * d + list(pcm) + [0] * (8 * RATE)
+        print(f"-- clicks delayed {delay:.2f} s (expect {'PASS' if want_pass else 'FAIL'})")
+        r = score(x, sent)
+        bad += (report(r, 1.0) == 0) != want_pass or abs((r["delay"] or -9) - delay) > 0.011
+    burst = [round(8192 * math.sin(2 * math.pi * 1000 * i / RATE)) for i in range(RATE // 100)]
+    x = ([0] * (RATE // 10 - len(burst)) + burst) * 130
+    print("-- 1 kHz bursts every 100 ms, no clicks (expect FAIL)")
+    bad += report(score(x, sent), 1.0) == 0
+    print(f"selftest: {'ok' if bad == 0 else f'{bad} wrong'}")
+    return 0 if bad == 0 else 1
 
 
 if __name__ == "__main__":

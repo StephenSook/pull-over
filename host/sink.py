@@ -89,7 +89,13 @@ def main(argv: list[str]) -> int:
         data += b
         if player and player.poll() is None:
             try:
-                player.stdin.write(b)
+                # An unbuffered pipe can take part of a write (a signal mid-write): send the rest.
+                view = memoryview(b)
+                while view:
+                    n = player.stdin.write(view)
+                    if not n:
+                        raise BrokenPipeError("the player took no bytes")
+                    view = view[n:]
             except BrokenPipeError:
                 pass  # the player has died; its exit status is reported below
     conn.close()
