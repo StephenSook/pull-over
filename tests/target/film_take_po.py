@@ -23,7 +23,7 @@ console.txt (the decoded recording), console.sha256 (the raw recording's hash) a
 dash, stream.jsonl (the state objects as received, with t_ms from the first).
 
 Needs Python Playwright and Pillow (run with a venv that has them) and ffmpeg.
-Usage: <venv>/bin/python -I tests/target/film_take_po.py po-t1|po-t3|po-t4 <dash-dist> <out> [--hold S]
+Usage: <venv>/bin/python -I tests/target/film_take_po.py po-t1|po-t3|po-t4|po-t4b|po-t5|po-link <dash-dist> <out> [--hold S]
 """
 from __future__ import annotations
 
@@ -45,7 +45,11 @@ import run as harness  # noqa: E402
 WEB_PORT = 4192
 BRIDGE = "http://127.0.0.1:8090"
 LABEL = "Serial console of the QNX guest, through the guest wrapper"
-DASH_TAKES = {"po-t1", "po-t4", "po-t4b", "po-link"}
+DASH_TAKES = {"po-t1", "po-t4", "po-t4b", "po-t5", "po-link"}
+# The clip each take plays: (path on the guest, file on the Mac). PO-T5 plays counted case r2's
+# long siren (pinned in tests/target/prereg2_clips.sha256); the others the clip under music.
+TAKE_CLIPS = {"po-t5": ("/tmp/po/prereg2/siren-long.wav", ROOT / ".private" / "prereg2" / "siren-long.wav")}
+DEFAULT_CLIP = ("/tmp/po/clips/under-music.wav", None)
 
 # Replaces every time figure in the page's text with "timing hidden", now and on every change.
 MASK = r"""
@@ -104,7 +108,7 @@ def write_concat(frames_dir: Path, times: list[float], end: float, path: Path) -
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("take", choices=["po-t1", "po-t3", "po-t4", "po-t4b", "po-link"])
+    ap.add_argument("take", choices=["po-t1", "po-t3", "po-t4", "po-t4b", "po-t5", "po-link"])
     ap.add_argument("dist", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--hold", type=float, default=4.0)
@@ -198,11 +202,12 @@ def main(argv: list[str]) -> int:
         with (ev / "stream.jsonl").open("w") as f:
             for o in stream:
                 f.write(json.dumps(o) + "\n")
-    clip = harness.CLIPS["under-music.wav"]
+    clip_guest, clip = TAKE_CLIPS.get(a.take, DEFAULT_CLIP)
+    clip = clip or harness.CLIPS["under-music.wav"]
     steps = [m["name"] for m in sorted(marks, key=lambda m: m["t"]) if m["name"] not in ("frame",)]
     (ev / "take.json").write_text(json.dumps({
         "take": a.take, "take_id": take_id, "commit": head, "code_under_test": dirty,
-        "qemu": qemu.strip().splitlines(), "clip": {"guest": "/tmp/po/clips/under-music.wav", "source": clip.name,
+        "qemu": qemu.strip().splitlines(), "clip": {"guest": clip_guest, "source": clip.name,
                                                    "sha256": hashlib.sha256(clip.read_bytes()).hexdigest()},
         "console": {"command": line, "label": LABEL, "steps_rc": rc_steps, "render_rc": rr.returncode},
         "dash": {"url": f"http://127.0.0.1:{WEB_PORT}/?theme=night", "bridge": BRIDGE, "scale": 2,
