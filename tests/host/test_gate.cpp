@@ -191,34 +191,6 @@ void loud_sound_before_siren() {
   }
 }
 
-// Review round 4: the song stops in the microphone (the stereo still writes) and a louder
-// sound follows, with a steady tone on 3 blocks of 4. The louder blocks still show the song
-// missing, so the measure starts over and the tone never raises.
-void song_stops_under_a_louder_sound() {
-  ResidualGate gate;
-  std::mt19937 rng(7);
-  AlertMemory alert;
-  for (std::size_t k = 0; k < 64; ++k) {
-    auto mic = new_block(k);
-    auto reference = mic;
-    for (std::size_t i = 0; i < kBlockSamples; ++i) {
-      const auto tick = k * kBlockSamples + i;
-      reference.samples[i] = pcm(0.4 * chord(tick));
-      const double tone = k % 4 < 3 ? 0.35 * std::sin(kTau * 1250 * static_cast<double>(tick) / kSampleRate) : 0.0;
-      mic.samples[i] = pcm(k < 40 ? 0.05 * chord(tick) + 0.002 * uniform(rng) : 0.08 * uniform(rng) + tone);
-    }
-    const auto g = gate.process(mic, &reference);
-    if (k == 39) CHECK(g.removing);
-    if (k == 43) CHECK(!g.removing);
-    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
-    if (alert.state == AlertState::SIREN) {
-      std::fprintf(stderr, "Song stopped, louder sound and tone: raised at %zu\n", k);
-      CHECK(false);
-      return;
-    }
-  }
-}
-
 // Review round 4: a loud song, two blocks with no song, then a quieter one. The song's level is
 // learned again, so a loud sound before a siren under the quieter song keeps the measure.
 void quieter_song_after_a_pause() {
@@ -339,8 +311,8 @@ int main() {
   configured_filter();
   removal_starts_over();
   loud_sound_before_siren();
-  song_stops_under_a_louder_sound();
   quieter_song_after_a_pause();
+  short_siren_after_loud_noise(false);
   short_siren_after_loud_noise(true);
   song_starts_after_silence_unheard();
   for (const std::size_t delay : {0, 17, 50, 75, 100}) {

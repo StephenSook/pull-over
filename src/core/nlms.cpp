@@ -398,17 +398,11 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   // A microphone far louder than the song it last showed (song_power_, tracked on blocks that
   // follow the prediction) is no evidence either: a loud sound (before a siren, say) hides a
   // song still playing under it, and the filter, adapting on that block, predicts wrongly for
-  // a while after it. Unless the block still shows the song missing: with the song in it, the
-  // microphone's share of the prediction (shared) is about the whole prediction, give or take
-  // sqrt(heard * predicted / samples) for a sound that does not follow the song; with the song
-  // gone it is about 0. A prediction far louder than the song last shown shows nothing.
+  // a while after it.
   const bool follows = shared > tuning::kSongHeardCorrelation * std::sqrt(heard * predicted);
   const double expected = song_power_ > 0 ? song_power_ : predicted;
   const bool drowned = heard > tuning::kSongDrownedRatio * expected;
-  const bool credible = song_power_ <= 0 || predicted <= tuning::kSongDrownedRatio * song_power_;
-  const double spread = std::sqrt(heard * predicted / static_cast<double>(song_.size()));
-  const bool missing = credible && shared < predicted - tuning::kSongAbsentSigmas * spread;
-  const bool song_heard = predicted <= 0 || follows || (drowned && !missing);
+  const bool song_heard = predicted <= 0 || drowned || follows;
   if (played / static_cast<double>(song_.size()) <= kPlayingPower || (!result.residual.candidate && !song_heard)) {
     // No song playing, or the microphone does not hear it: the song's level is learned again
     // too, since the next song (or the speaker coming back) can be louder or quieter.

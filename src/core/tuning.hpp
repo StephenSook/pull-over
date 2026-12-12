@@ -88,12 +88,6 @@ inline constexpr double kSongHeardCorrelation = 0.1;
 // no evidence either way. It still counts in the measure, which then falls, but it does not
 // start over.
 inline constexpr double kSongDrownedRatio = 3.981;
-// ...and unless that louder block still shows the song missing: the filter's prediction is
-// no louder than kSongDrownedRatio times the song last shown (a prediction that grew far past
-// it, after adapting on a loud block, shows nothing), and the microphone's share of it falls
-// this many standard deviations short of the whole prediction (the louder the microphone, the
-// wider that spread). Then the song stopped under the louder sound, and the measure starts over.
-inline constexpr double kSongAbsentSigmas = 3;
 
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
