@@ -36,6 +36,7 @@
 #include "qnx/qnx.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -72,6 +73,16 @@ struct Pullover {
   unsigned published = po::proto::kInconclusive;
   char qnx[128] = "QNX";
   char json[1024] = {};
+  // Which JSON text each reader started on (io_read): a reader that goes on reading after
+  // the text was rebuilt for another reader gets end of file, never the start of one view
+  // and the end of another. A fixed table keyed by the open; the oldest entry is reused.
+  std::uint64_t json_gen = 0;
+  struct Reader {
+    const void* ocb = nullptr;
+    std::uint64_t gen = 0;
+  };
+  std::array<Reader, 16> readers{};
+  std::size_t reader_next = 0;
 };
 Pullover g;
 
@@ -211,11 +222,24 @@ int io_read(resmgr_context_t* ctp, io_read_t* msg, RESMGR_OCB_T* ocb) {
   int status = iofunc_read_verify(ctp, msg, ocb, nullptr);
   if (status != EOK) return status;
   if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+  Pullover::Reader* mine = nullptr;
+  for (auto& r : g.readers) {
+    if (r.ocb == ocb) mine = &r;
+  }
   if (ocb->offset == 0) {
     refresh(po::qnx::now_ns());
     const int len = po::statejson::format(g.json, sizeof g.json - 1, g.view, g.view.seq, g.qnx);
     g.json[len] = '\n';
     g.json[len + 1] = '\0';
+    ++g.json_gen;
+    if (mine == nullptr) {
+      mine = &g.readers[g.reader_next];
+      g.reader_next = (g.reader_next + 1) % g.readers.size();
+    }
+    *mine = {ocb, g.json_gen};
+  } else if (mine == nullptr || mine->gen != g.json_gen) {
+    _IO_SET_READ_NBYTES(ctp, 0);  // the text this reader started on is gone
+    return _RESMGR_NPARTS(0);
   }
   const off_t len = static_cast<off_t>(std::strlen(g.json));
   const std::size_t n = std::min<std::size_t>(len > ocb->offset ? len - ocb->offset : 0, msg->i.nbytes);
