@@ -232,10 +232,10 @@ export function startChrome(): Chrome {
 
   const curtain = startCurtain(reduced, () => {
     if (chars.length > 0) {
-      gsap.to(chars, { yPercent: 0, rotate: 0, duration: 0.75, ease: 'back.out(1.6)', stagger: 0.028 });
+      gsap.to(chars, { yPercent: 0, rotate: 0, duration: 0.5, ease: 'back.out(1.6)', stagger: 0.02 });
     }
     if (followers.length > 0) {
-      gsap.to(followers, { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', stagger: 0.09, delay: 0.25 });
+      gsap.to(followers, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: 0.05 });
     }
   });
 
