@@ -248,8 +248,24 @@ Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, changed before the counted 
 `docs/PREREG-AMENDMENT-2026-12-11-snd-2.md` (the fixes above, stricter checks, one operator
 override for a muted Chrome tab) and after `music-1` by `docs/PREREG-AMENDMENT-2026-12-11-snd-3.md`
 (a liveness check that could not pass). After a second review the set was run again on the fixed
-code under `docs/PREREG-AMENDMENT-2026-12-11-snd-4.md`. Results and the per-run tables of both sets:
+code under `docs/PREREG-AMENDMENT-2026-12-11-snd-4.md`, and after a third review again under
+`docs/PREREG-AMENDMENT-2026-12-12-snd-5.md`. Results and the per-run tables of all three sets:
 `evidence/io-snd-live/`. The sets are never pooled.
+
+Third set, on `4ce1a14` (image `5f7021ea...`), 11 of 11 runs valid, no replacements:
+
+- Siren, 5 runs: SIREN raised with source LIVE during the plays in 5 of 5. False alarms in the 20 s
+  quiet windows: 4 (2, 2, 0, 0, 0). Runs that pass: 3 of 5 (`set3-siren-3`, `-4`, `-5`).
+- Quiet, 3 runs: 8 false alarms (3, 5, 0). Runs that pass: 1 of 3 (`set3-quiet-3`).
+- Music, 3 runs: 0 false alarms.
+- Input loss: 11 of 11 showed NO_SOUND when io-snd was killed and came back LIVE, with new stream
+  objects across the 10 s hold, after SLM restarted it. Blocks late and dropped: 0 and 0 in every run.
+
+Room sound with no siren still raised SIREN in two of three quiet runs and two of five siren quiet
+windows. Fewer false alarms than in the earlier sets is not a measured effect of the round 4 fixes:
+the sets differ in code, image, time of day and room (Chrome was not playing audio at any third-set
+start), and the fixes act at an overrun, a stall or a source change, which the live logs do not
+count.
 
 Second set, on `cbb37a5` (image `665a2ad6...`), 11 of 11 runs valid, no replacements:
 
