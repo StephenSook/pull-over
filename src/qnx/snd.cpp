@@ -1,13 +1,23 @@
 #include "qnx/snd.hpp"
 
-#include <alsa/asoundlib.h>
-
 #include <cerrno>
 #include <cstring>
+
+// The ALSA header comes with the SDP's sound packages (qnx-env/install-sound.sh). A build
+// without them still compiles: every open() then returns ENOENT, as in a boot image without
+// libasound, and no other program changes.
+#if __has_include(<alsa/asoundlib.h>)
+#include <alsa/asoundlib.h>
 #include <dlfcn.h>
 #include <mutex>
+#define PO_HAVE_ALSA 1
+#else
+#define PO_HAVE_ALSA 0
+#endif
 
 namespace po::qnx {
+
+#if PO_HAVE_ALSA
 namespace {
 
 // The libasound calls we use, found by name in the library at run time.
@@ -53,13 +63,20 @@ int load() noexcept {
 // libasound returns negative errno values; ours are positive.
 int err_of(long r) noexcept { return r < 0 ? static_cast<int>(-r) : EIO; }
 
+// An overrun or underrun (EPIPE) or a suspended stream (ESTRPIPE): snd_pcm_recover restarts
+// the stream. Only these are counted as overruns; any other error is returned as it is.
+bool is_xrun(long r) noexcept { return r == -EPIPE || r == -ESTRPIPE; }
+
 } // namespace
 
 int SndPcm::open(const char* device, bool capture, unsigned channels, unsigned rate, unsigned latency_us) noexcept {
   close();
   if (const int e = load()) return e;
   snd_pcm_t* pcm = nullptr;
-  int r = g_api.open(&pcm, device, capture ? SND_PCM_STREAM_CAPTURE : SND_PCM_STREAM_PLAYBACK, 0);
+  // Capture opens non-blocking: read() waits only in snd_pcm_wait (bounded by its wait_ms),
+  // never inside snd_pcm_readi, so a stalled device cannot hold mic's network thread.
+  int r = g_api.open(&pcm, device, capture ? SND_PCM_STREAM_CAPTURE : SND_PCM_STREAM_PLAYBACK,
+                     capture ? SND_PCM_NONBLOCK : 0);
   if (r < 0) return err_of(r);
   r = g_api.set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, channels, rate, 1, latency_us);
   if (r < 0) {
@@ -68,6 +85,7 @@ int SndPcm::open(const char* device, bool capture, unsigned channels, unsigned r
   }
   pcm_ = pcm;
   capture_ = capture;
+  channels_ = channels;
   xruns_ = 0;
   return 0;
 }
@@ -77,9 +95,10 @@ long SndPcm::read(std::int16_t* buf, std::size_t frames, int wait_ms) noexcept {
   auto* pcm = static_cast<snd_pcm_t*>(pcm_);
   const int w = g_api.wait(pcm, wait_ms);
   if (w == 0) return 0;  // nothing came in time
-  snd_pcm_sframes_t n = w < 0 ? w : g_api.readi(pcm, buf, frames);
+  const snd_pcm_sframes_t n = w < 0 ? w : g_api.readi(pcm, buf, frames);
   if (n == -EAGAIN) return 0;
   if (n < 0) {
+    if (!is_xrun(n)) return -err_of(n);
     ++xruns_;
     const int r = g_api.recover(pcm, static_cast<int>(n), 1);
     return r < 0 ? -err_of(r) : 0;
@@ -90,15 +109,27 @@ long SndPcm::read(std::int16_t* buf, std::size_t frames, int wait_ms) noexcept {
 long SndPcm::write(const std::int16_t* buf, std::size_t frames) noexcept {
   if (!pcm_ || capture_) return -EBADF;
   auto* pcm = static_cast<snd_pcm_t*>(pcm_);
-  snd_pcm_sframes_t n = g_api.writei(pcm, buf, frames);
-  if (n < 0) {
+  // A positive short write leaves the rest of the block: write it too, so no samples are lost
+  // while the reference ring holds the whole block. At most 3 recoveries per call.
+  std::size_t done = 0;
+  int recoveries = 0, idle = 0;
+  while (done < frames) {
+    const snd_pcm_sframes_t n = g_api.writei(pcm, buf + done * channels_, frames - done);
+    if (n > 0) {
+      done += static_cast<std::size_t>(n);
+      idle = 0;
+      continue;
+    }
+    if (n == 0 || n == -EAGAIN || n == -EINTR) {
+      if (++idle > 3) return -EIO;  // a blocking stream that takes nothing: give up, do not spin
+      continue;
+    }
+    if (!is_xrun(n) || ++recoveries > 3) return -err_of(n);
     ++xruns_;
     const int r = g_api.recover(pcm, static_cast<int>(n), 1);
     if (r < 0) return -err_of(r);
-    n = g_api.writei(pcm, buf, frames);
-    if (n < 0) return -err_of(n);
   }
-  return static_cast<long>(n);
+  return static_cast<long>(done);
 }
 
 void SndPcm::close() noexcept {
@@ -111,5 +142,17 @@ const char* SndPcm::error_text(int err) noexcept {
   if (g_load == 0 && g_api.strerror) return g_api.strerror(-err);
   return std::strerror(err);
 }
+
+#else  // no ALSA header at build time
+
+int SndPcm::open(const char*, bool, unsigned, unsigned, unsigned) noexcept { return ENOENT; }
+long SndPcm::read(std::int16_t*, std::size_t, int) noexcept { return -EBADF; }
+long SndPcm::write(const std::int16_t*, std::size_t) noexcept { return -EBADF; }
+void SndPcm::close() noexcept { pcm_ = nullptr; }
+const char* SndPcm::error_text(int err) noexcept {
+  return err == ENOENT ? "built without the sound headers (no sound stack)" : std::strerror(err);
+}
+
+#endif
 
 } // namespace po::qnx

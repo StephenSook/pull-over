@@ -22,12 +22,15 @@ class SndPcm {
   // playback) for 16-bit interleaved samples. Returns 0, or an errno value: ENOENT when
   // libasound is not in this image, otherwise the libasound error (see error_text()).
   int open(const char* device, bool capture, unsigned channels, unsigned rate, unsigned latency_us) noexcept;
-  // Reads up to `frames` frames, waiting at most `wait_ms` for the first. Returns the frames
-  // read, 0 when none came in time, or a negative errno value. An overrun is recovered here
-  // (the stream restarts) and counted in overruns().
+  // Reads up to `frames` frames, waiting at most `wait_ms` for the first (capture is opened
+  // non-blocking, so the read itself never waits). Returns the frames read, 0 when none came
+  // in time, or a negative errno value. An overrun (EPIPE, ESTRPIPE) is recovered here (the
+  // stream restarts, 0 is returned) and counted in overruns(); any other error is returned
+  // uncounted.
   long read(std::int16_t* buf, std::size_t frames, int wait_ms) noexcept;
-  // Writes `frames` frames, blocking while the device's buffer is full. Returns the frames
-  // written or a negative errno value. An underrun is recovered here and counted.
+  // Writes all `frames` frames (a short write is continued), blocking while the device's
+  // buffer is full. Returns the frames written or a negative errno value. An underrun
+  // (EPIPE, ESTRPIPE) is recovered here and counted; any other error is returned uncounted.
   long write(const std::int16_t* buf, std::size_t frames) noexcept;
   void close() noexcept;
   bool is_open() const noexcept { return pcm_ != nullptr; }
@@ -38,6 +41,7 @@ class SndPcm {
  private:
   void* pcm_ = nullptr;
   bool capture_ = false;
+  unsigned channels_ = 1;
   std::uint64_t xruns_ = 0;
 };
 
