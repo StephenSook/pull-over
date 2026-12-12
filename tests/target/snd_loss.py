@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Loss and refusal checks for mic's io-snd source, in the sound guest. No speaker, no microphone.
 
-  python3 -I tests/target/snd_loss.py peer-loss  --tag T
+  python3 -I tests/target/snd_loss.py peer-loss  --tag T [--live]
   python3 -I tests/target/snd_loss.py iosnd-loss --tag T
   python3 -I tests/target/snd_loss.py refuse     --tag T [--device hw:0,N]
+  python3 -I tests/target/snd_loss.py handoff    --tag T
 
 The guest is the one .private/guest.env names (see tests/target/snd_check.py). Writes
 evidence/io-snd/loss-<mode>-<T>.log as a new file. Exit 0 only when every check passes. The
@@ -13,9 +14,14 @@ speaker and no microphone are used, so the Mac audio lock is not needed.
 
 peer-loss   The Mac side dies (SIGKILL) while mic captures from the card. QEMU v11.1.4
             audio/dbusaudio.c dbus_read then hands the guest its last input buffer again and
-            again. Wanted: the stream shows NO_SOUND within 8 s of the kill and nothing else
-            for the next 12 s, and no SIREN is raised after the first NO_SOUND. Red: a mic
-            without the repeat check keeps judging the looped buffer.
+            again. The kill comes while the stream says SIREN (the looped buffer is then siren
+            audio). Wanted: NO_SOUND within 8 s of the kill, then nothing but NO_SOUND for the
+            next 12 s, with at least 8 objects and no stream gap over 3 s in that window, and no
+            SIREN raised at any point after the kill. Red: a mic without the repeat check keeps
+            judging the looped buffer.
+            --live: the same with the Mac's microphone as the card's input (room sound, no
+            speaker, labelled LIVE: `source snd --live`); it takes the Mac audio lock (the
+            microphone is opened) and the kill comes while the stream judges the room.
 iosnd-loss  With the stereo (SLM's po-tunes) running, `pullctl source snd --mix` must be
             refused and leave the current source as it was. Then `source snd`, and io-snd is
             killed (slay): the stream must show NO_SOUND within 15 s, then come back (SLM
@@ -27,6 +33,17 @@ refuse      A working source first (`source wav <song> --loop`), then `source sn
             that does not exist (--device hw:0,7: ENOENT), mic must refuse (pullctl exit 1,
             the error named) and keep the WAV source. Red: a mic that answers before opening the device says rc=0
             and drops the working source.
+handoff     The device mic checks is the device it captures from. A WAV source first, then
+            `source snd`: mic's log must show the network thread taking the device the loader
+            opened and checked, and no open of its own. `source snd` again (the same device):
+            it must stay open (no close, no open), and the stream keeps judging the card. Then
+            the device goes away during the check: io-snd stopped (SIGSTOP) so the open waits,
+            `source snd` sent, io-snd killed: the request must be refused and the WAV source
+            must keep running. Then trials that kill io-snd at several points after `source
+            snd` is sent: each request is either refused with the WAV source kept, or accepted
+            with the network thread taking the checked device (never accepted and then failing
+            to open). SLM restarts io-snd after each kill. Red: a mic that closes the checked
+            device and opens it again on the network thread.
 
 Counts and states only (QNX licence 4.6(i)); the saved log holds no stream arrival times.
 """
@@ -106,17 +123,59 @@ def live_input(stream: live.Stream, after: int, sources: tuple[str, ...]) -> dic
     return stream.wait_for(lambda s: s["source"] in sources and s["state"] in ("LISTENING", "SIREN"), after, 30)
 
 
-def peer_loss(stream: live.Stream, clip: Path) -> None:
-    peer = snd_check.Peer(["--in-wav", str(clip)])
+MIC_LOG = ("sudo -n slog2info 2>/dev/null | grep -E 'mic\\.[0-9]+ .*(snd source|source kind=4|refused)'")
+TIME = re.compile(r"^[A-Z][a-z]{2} [0-9]+ [0-9:.]+ +")
+
+
+def mic_log() -> list[str]:
+    """mic's sound-source lines in slog2 (raw, with their times, only to tell new lines from old;
+    the times are never written)."""
+    rc, out = snd_check.guest(MIC_LOG)
+    return [line for line in out.splitlines() if TIME.match(line)]
+
+
+def new_lines(before: list[str]) -> list[str]:
+    seen = set(before)
+    return [line for line in mic_log() if line not in seen]
+
+
+def show(lines: list[str]) -> None:
+    for line in lines:
+        say(re.sub(r"^mic\.[0-9]+ +[a-z]+ +[0-9]+ +", "mic: ", TIME.sub("", line)))
+
+
+TOOK = "took the device the loader checked"
+OWN_OPEN = re.compile(r"snd source \S+ (connected|opened again)")  # the network thread opened the device itself
+SAME = "the same device chosen again"
+OPEN_FAILED = "open failed"
+
+
+def peer_loss(stream: live.Stream, clip: Path, live_mic: bool) -> None:
+    from live_snd import GapWatch  # noqa: PLC0415  (the same gap check as the counted runs)
+
+    locked = False
+    if live_mic:
+        snd_check.take_lock("tests/target/snd_loss.py peer-loss --live")
+        locked = True
+        say("Mac audio lock taken (the microphone is opened; no speaker is used)")
+    peer = snd_check.Peer(["--mic", snd_check.MIC] if live_mic else ["--in-wav", str(clip)])
+    label = "LIVE" if live_mic else "REPLAY"
     try:
         check("the Mac side connected to QEMU's sound card", peer.ready.wait(30) and peer.proc.poll() is None)
         s0 = stream.last_seq()
-        rc, out = source("snd")
-        check("pullctl source snd is accepted", rc == 0 and " rc=0 " in out, f"rc={rc}")
-        first = live_input(stream, s0, ("REPLAY",))
-        check("the stream judges the card's input (source REPLAY, LISTENING or SIREN)", first is not None,
+        rc, out = source("snd --live" if live_mic else "snd")
+        check(f"pullctl source snd{' --live' if live_mic else ''} is accepted", rc == 0 and " rc=0 " in out, f"rc={rc}")
+        first = live_input(stream, s0, (label,))
+        check(f"the stream judges the card's input (source {label}, LISTENING or SIREN)", first is not None,
               f"seq={first['seq']} state={first['state']}" if first else "none within 30 s")
-        time.sleep(6)
+        time.sleep(4)
+        if live_mic:
+            want = stream.wait_for(lambda s: s["source"] == "LIVE" and s["state"] in ("LISTENING", "SIREN"),
+                                   stream.last_seq() - 1, 10)
+            check("the kill comes while the stream judges the room (source LIVE)", want is not None)
+        else:
+            want = stream.wait_for(lambda s: s["state"] == "SIREN", stream.last_seq() - 1, 30)
+            check("the kill comes while the stream says SIREN (the looped buffer will be siren audio)", want is not None)
         k0 = stream.last_seq()
         before = stream.between(k0 - 1, k0)
         say(f"\n== the Mac side is killed (SIGKILL) at stream seq {k0}; state then "
@@ -126,7 +185,11 @@ def peer_loss(stream: live.Stream, clip: Path) -> None:
         nos = stream.wait_for(lambda s: s["state"] == "NO_SOUND", k0, 8)
         check("the stream shows NO_SOUND within 8 s of the kill", nos is not None,
               f"seq={nos['seq']} source={nos['source']}" if nos else "none")
+        gapw = GapWatch(stream)
+        gapw.start()
         time.sleep(12)
+        gapw.halt.set()
+        gapw.join(2)
         k1 = stream.last_seq()
         after = stream.between(nos["seq"] if nos else k0, k1)
         other = [s for s in after if s["state"] != "NO_SOUND"]
@@ -134,15 +197,18 @@ def peer_loss(stream: live.Stream, clip: Path) -> None:
             f"{sorted({s['state'] for s in after})}; sources {sorted({s['source'] for s in after})}")
         check("it stays NO_SOUND for the next 12 s (no judgment of the looped buffer)", nos is not None and not other,
               f"{len(other)} other objects" + (f", first seq {other[0]['seq']} {other[0]['state']}" if other else ""))
-        all_after = stream.between(k0, k1)
-        r = live.raises(all_after, before[-1] if before else None)
-        late = [s for s in r if nos is None or s["seq"] > nos["seq"]]
-        check("no SIREN raised after the input was lost", not late,
-              f"{len(late)} raised" + (f" at seq {[s['seq'] for s in late]}" if late else ""))
+        check("the stream kept coming in that window (at least 8 objects, no gap over 3 s)",
+              len(after) >= 8 and gapw.longest <= 3.0 and not stream.error, f"{len(after)} objects")
+        r = live.raises(stream.between(k0, k1), before[-1] if before else None)
+        check("no SIREN raised at any point after the kill", not r,
+              f"{len(r)} raised" + (f" at seq {[s['seq'] for s in r]}" if r else ""))
         mic_lines()
     finally:
         peer.stop()
         peer.report()
+        if locked:
+            snd_check.drop_lock()
+            say("Mac audio lock released")
 
 
 def iosnd_loss(stream: live.Stream, clip: Path) -> None:
@@ -192,8 +258,9 @@ def iosnd_loss(stream: live.Stream, clip: Path) -> None:
         check("SLM lists po-io-snd ACTIVE after the restart", re.search(r"po-io-snd\s+\S+\s+ACTIVE", out) is not None)
         mic_lines()
     finally:
-        peer.stop()
+        prc = peer.stop()
         peer.report()
+        check("the Mac side exited cleanly when stopped (exit 0)", prc == 0, f"exit {prc}")
 
 
 def refuse(stream: live.Stream, device: str | None) -> None:
@@ -221,17 +288,148 @@ def refuse(stream: live.Stream, device: str | None) -> None:
     mic_lines()
 
 
+def iosnd_back(timeout: float = 90) -> bool:
+    """True once a process named io-snd runs again (SLM's restart), plus 3 s for it to set up."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        rc, out = snd_check.guest("sudo -n pidin -f an | grep -cE 'io-snd$'")
+        if rc == 0 and out.strip().splitlines()[-1:] == ["1"]:
+            time.sleep(3)
+            return True
+        time.sleep(1)
+    return False
+
+
+def wav_first(stream: live.Stream) -> bool:
+    rc, out = source(f"wav {SONG} --loop")
+    s = stream.wait_for(lambda st: st["source"] == "REPLAY", stream.last_seq() - 1, 20)
+    rc2, st = snd_check.guest(f"{P} status")
+    return rc == 0 and s is not None and "input=wav" in st
+
+
+# One trial in the guest: pullctl source snd, then io-snd killed after argv[1] seconds.
+TRIAL = ("import subprocess,sys,time;"
+         "p=subprocess.Popen(['sudo','-n','/proc/boot/pullctl','source','snd'],stdout=subprocess.PIPE,"
+         "stderr=subprocess.STDOUT,text=True);"
+         "time.sleep(float(sys.argv[1]));"
+         "k=subprocess.run(['sudo','-n','slay','-f','io-snd']).returncode;"
+         "o=p.communicate()[0];"
+         "print(o.strip());print('pullctl_rc=%d slayed=%d'%(p.returncode,k))")
+DELAYS = (0.0, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.8)
+
+
+def handoff(stream: live.Stream, clip: Path) -> None:
+    peer = snd_check.Peer(["--in-wav", str(clip)])
+    try:
+        check("the Mac side connected to QEMU's sound card", peer.ready.wait(30) and peer.proc.poll() is None)
+        check("a working source first: source wav (the song, looped), stream REPLAY, input=wav", wav_first(stream))
+
+        say("\n== 1. source snd: the network thread takes the device the loader checked")
+        b = mic_log()
+        rc, out = source("snd")
+        check("pullctl source snd is accepted", rc == 0 and " rc=0 " in out, f"rc={rc}")
+        time.sleep(3)
+        new = new_lines(b)
+        show(new)
+        took = [line for line in new if TOOK in line]
+        own = [line for line in new if OWN_OPEN.search(line)]
+        check("mic's network thread took the checked device (one line)", len(took) == 1, f"{len(took)} lines")
+        check("and did not open the device itself (no second open)", not own, f"{len(own)} lines")
+        first = live_input(stream, stream.last_seq() - 1, ("REPLAY",))
+        check("the stream judges the card's input", first is not None)
+
+        say("\n== 2. source snd again (the same device): it stays open")
+        b = mic_log()
+        s0 = stream.last_seq()
+        rc, out = source("snd")
+        check("pullctl source snd (again) is accepted", rc == 0 and " rc=0 " in out, f"rc={rc}")
+        time.sleep(3)
+        new = new_lines(b)
+        show(new)
+        reopen = [line for line in new if TOOK in line or OWN_OPEN.search(line) or OPEN_FAILED in line]
+        check("the device stayed open: no close and no open on the network thread", not reopen,
+              f"{len(reopen)} lines")
+        check("mic said the same device was chosen again", any(SAME in line for line in new))
+        again = live_input(stream, s0, ("REPLAY",))
+        check("the stream keeps judging the card's input", again is not None)
+
+        say("\n== 3. the device goes away during the check: io-snd stopped, source snd sent, io-snd killed")
+        check("a working source first: source wav, input=wav", wav_first(stream))
+        b = mic_log()
+        script = ("import subprocess,time;"
+                  "subprocess.run(['sudo','-n','slay','-f','-s','SIGSTOP','io-snd']);"
+                  "p=subprocess.Popen(['sudo','-n','/proc/boot/pullctl','source','snd'],stdout=subprocess.PIPE,"
+                  "stderr=subprocess.STDOUT,text=True);"
+                  "time.sleep(2);"
+                  "k=subprocess.run(['sudo','-n','slay','-f','-s','SIGKILL','io-snd']).returncode;"
+                  "o=p.communicate()[0];"
+                  "print(o.strip());print('pullctl_rc=%d slayed=%d'%(p.returncode,k))")
+        rc, out = snd_check.guest(f'python3 -c "{script}"', timeout=120)
+        say(out)
+        m = re.search(r"pullctl_rc=(\d+) slayed=(\d+)", out)
+        check("io-snd was stopped and then killed (slay killed one process)", m is not None and m.group(2) == "1")
+        check("the request was refused (pullctl exit 1)", m is not None and m.group(1) == "1",
+              f"pullctl_rc={m.group(1) if m else '?'}")
+        rc, st = snd_check.guest(f"{P} status")
+        say(st)
+        check("the WAV source kept running (input=wav)", "input=wav" in st)
+        later = stream.wait_for(lambda s: s["source"] == "REPLAY", stream.last_seq() - 1, 10)
+        check("the stream still shows REPLAY", later is not None)
+        show(new_lines(b))
+        check("SLM restarted io-snd", iosnd_back())
+
+        say(f"\n== 4. io-snd killed at {len(DELAYS)} points after source snd is sent")
+        outcomes = {"refused, WAV kept": 0, "accepted, checked device taken": 0, "bad": 0}
+        for d in DELAYS:
+            if not wav_first(stream):
+                check(f"delay {d}: a working WAV source first", False)
+                outcomes["bad"] += 1
+                continue
+            b = mic_log()
+            rc, out = snd_check.guest(f'python3 -c "{TRIAL}" {d}', timeout=120)
+            m = re.search(r"pullctl_rc=(\d+) slayed=(\d+)", out)
+            time.sleep(2)
+            new = new_lines(b)
+            rc_p = int(m.group(1)) if m else -1
+            rc_st, st = snd_check.guest(f"{P} status")
+            worker = [line for line in new if TOOK in line or OWN_OPEN.search(line) or OPEN_FAILED in line]
+            if rc_p == 1 and "input=wav" in st:
+                kind = "refused, WAV kept"
+            elif rc_p == 0 and worker and TOOK in worker[0]:
+                kind = "accepted, checked device taken"
+            else:
+                kind = "bad"
+            outcomes[kind] += 1
+            say(f"delay {d:.2f} s: pullctl rc={rc_p}, slay killed {m.group(2) if m else '?'}; "
+                f"{'input=wav' if 'input=wav' in st else 'input not wav'}; {kind}")
+            show(new)
+            if not iosnd_back():
+                check(f"delay {d}: SLM restarted io-snd", False)
+                break
+        say(f"outcomes: {outcomes}")
+        check("no request was accepted without the checked device (never accepted and then an open of its own "
+              "or an open failure first)", outcomes["bad"] == 0, f"{outcomes['bad']} bad")
+        check("every trial ran", sum(outcomes.values()) == len(DELAYS))
+    finally:
+        prc = peer.stop()
+        peer.report()
+        check("the Mac side exited cleanly when stopped (exit 0)", prc == 0, f"exit {prc}")
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=("peer-loss", "iosnd-loss", "refuse"))
+    ap.add_argument("mode", choices=("peer-loss", "iosnd-loss", "refuse", "handoff"))
     ap.add_argument("--tag", required=True)
     ap.add_argument("--device", help="refuse: a valid name of a device that does not exist (hw:0,7)")
+    ap.add_argument("--live", action="store_true", help="peer-loss: the Mac's microphone as the input (takes the lock)")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[a-z0-9-]+", a.tag):
         ap.error("bad --tag")
     if a.device and not re.fullmatch(r"(plug)?hw:0,[0-9]", a.device):
         ap.error("bad --device")
-    log = OUT / f"loss-{a.mode}-{a.tag}.log"
+    if a.live and a.mode != "peer-loss":
+        ap.error("--live goes with peer-loss")
+    log = OUT / f"loss-{a.mode}{'-live' if a.live else ''}-{a.tag}.log"
     if os.path.lexists(log):
         print(f"snd_loss: {log.relative_to(ROOT)} exists; evidence is never overwritten (use a new --tag)")
         return 2
@@ -249,7 +447,9 @@ def main(argv: list[str]) -> int:
     rc, out = snd_check.guest("python3 -c 'import hashlib;print(hashlib.sha256(open(\"/proc/boot/mic\",\"rb\").read())"
                               ".hexdigest())'")
     say(f"# guest /proc/boot/mic sha256 {out.strip().splitlines()[-1] if rc == 0 and out.strip() else 'unknown'}")
-    if a.mode != "refuse":
+    if a.mode == "peer-loss" and a.live:
+        say(f"# Mac side: host/qemu_dbus_audio.py --mic {snd_check.MIC!r} (room sound, LIVE); no speaker")
+    elif a.mode != "refuse":
         say(f"# Mac side: host/qemu_dbus_audio.py --in-wav (the siren clip {live.SIREN.name} x60, sha256 "
             f"{snd_check.sha(clip)}); no speaker, no microphone")
     for f in ("src/mic/main.cpp", "src/common/repeat.h", "src/qnx/snd.cpp", "host/qemu_dbus_audio.py"):
@@ -265,8 +465,8 @@ def main(argv: list[str]) -> int:
         time.sleep(2)
         check("the state stream answers", not stream.error and stream.last_seq() >= 0, stream.error or "")
         source("none")
-        {"peer-loss": lambda: peer_loss(stream, clip), "iosnd-loss": lambda: iosnd_loss(stream, clip),
-         "refuse": lambda: refuse(stream, a.device)}[a.mode]()
+        {"peer-loss": lambda: peer_loss(stream, clip, a.live), "iosnd-loss": lambda: iosnd_loss(stream, clip),
+         "refuse": lambda: refuse(stream, a.device), "handoff": lambda: handoff(stream, clip)}[a.mode]()
         completed = True
     except BaseException as e:  # noqa: BLE001 - recorded as a failure
         check("the run completed", False, f"{type(e).__name__}: {e}")
