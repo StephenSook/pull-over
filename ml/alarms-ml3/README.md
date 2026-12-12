@@ -46,6 +46,8 @@ Credit: each clip's author is in `manifest.csv`. CC0 asks for no credit; we give
 ## Other files
 
 - `host_eval.py`: the host scoring of these clips on both builds (po_sim), part of the protocol.
+- `trace_case.py`: prints po_sim's per-block trace around each raise of one host alarm case. It
+  reads; it scores nothing.
 - `dev/`: the development scripts, run on seen data only (`evidence/prereg-2026-12-12-ml3/dev/`).
 - `snd_quiet.py`: a summary of lane PO-SND's committed third-set logs
   (`evidence/prereg-2026-12-12-ml3/snd-quiet/`).
