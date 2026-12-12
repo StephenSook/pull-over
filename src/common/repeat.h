@@ -9,16 +9,32 @@
 // What this checks, on the sample stream (reads of any size give the same answer):
 //  - Every 32-sample window is compared with every window of the last 4096 samples (by a
 //    64-bit hash, kept in a table). A window that occurred earlier is a repeat.
-//  - When at least 384 of the last 512 samples end a repeated window, the input is stale. That
-//    holds for QEMU's loop at any read size, and for a loop with skips in it (the reads of a
-//    loop that overruns).
+//  - When at least 384 of the last 512 samples end a repeated window, the input is stale.
 //  - Samples are released only after 640 newer samples have been checked, so no sample of a
-//    loop is released before the loop is found (it is found at most 415 samples after the
-//    loop's first repetition starts; a skipping loop a little later, still inside 640).
+//    contiguous loop is released before the loop is found (it is found at most 415 samples
+//    after the loop's first repetition starts).
 //  - Once stale, input is fresh again only after 2048 samples in a row whose windows occur
-//    neither in the last 4096 samples nor anywhere in the stale stretch (all the windows in
-//    the history when it went stale, and every repeated window since). A loop that comes back,
-//    skips, or is entered at another point matches and starts the count again.
+//    neither in the last 4096 samples nor in the stale stretch (all the windows in the history
+//    when it went stale, and the repeated windows seen since, as long as the table has room: it
+//    stops taking new ones at 6,144 keys and keeps the ones it has). A loop that comes back, or
+//    is entered at another point, matches and starts the count again.
+//  - Samples lost between two reads (a capture overrun, which mic's read recovers and counts)
+//    are a gap: mic calls discontinuity(). What is held is dropped, the next window starts
+//    after the gap (none spans it), and a stale input starts its 2048-sample count again. So a
+//    released sample always has 640 checked samples after it with no gap among them.
+//
+// Known limit: a loop that skips samples is not detected unless each skip is reported as a gap.
+// Two such streams are in the host test as known limits: 64-sample reads that each skip one
+// sample, after fresh audio, are never found stale; 16-sample reads that each skip one sample,
+// after a stale stretch, are judged fresh again. The guest's path does not skip without an
+// overrun: QEMU v11.1.4 replays its last buffer as an exact loop (audio/dbusaudio.c dbus_read
+// leaves the buffer as it was; audio/audio-mixeng-be.c audio_generic_run_buffer_in reads into
+// a ring of exactly that size and hands it on in order, never over samples not yet taken; with
+// the card's input set to 16 kHz, the rate the guest asks for, audio/rate_template.h copies
+// samples unchanged), and a capture through io-snd with the Mac side killed matched that loop
+// sample for sample with no overrun (evidence/io-snd/loss-replay-capture-*.log).
+// Each released sample keeps the arrival time it was fed with (feed() with times), however long
+// it was held.
 //
 // So the guest's own idea of "fresh" is: no 32-sample window repeats. A capture that is
 // working can still be judged stale: exact digital silence, a constant or clipped signal, a
@@ -77,6 +93,19 @@ class KeyCount {
         e_[i].pos = pos;
         return true;
       }
+    }
+    if (used_ >= Cap / 4 * 3) return false;
+    e_[i] = {key, pos, 1};
+    ++used_;
+    return true;
+  }
+
+  // insert() for a set: a key already there keeps its count (and its position), so a count
+  // never grows without bound on a table that is only cleared, never erased from.
+  bool add(std::uint64_t key, std::uint32_t pos) noexcept {
+    std::size_t i = home(key);
+    for (; e_[i].count != 0; i = (i + 1) & (Cap - 1)) {
+      if (e_[i].key == key) return true;
     }
     if (used_ >= Cap / 4 * 3) return false;
     e_[i] = {key, pos, 1};
@@ -145,8 +174,30 @@ class Detector {
   // samples that are now released, oldest first, to `out` (room for n samples is enough).
   Step feed(const std::int16_t* x, std::size_t n, std::int16_t* out) noexcept {
     Step r;
-    for (std::size_t i = 0; i < n; ++i) step(x[i], r, out);
+    for (std::size_t i = 0; i < n; ++i) step(x[i], 0, r, out, nullptr);
     return r;
+  }
+  // The same, with each sample's arrival time (`when`, one per sample): a released sample comes
+  // out with its own arrival time in `out_when`, however long it was held (mic: a capture that
+  // stalled must not make held samples look new).
+  Step feed(const std::int16_t* x, const std::int64_t* when, std::size_t n, std::int16_t* out,
+            std::int64_t* out_when) noexcept {
+    Step r;
+    for (std::size_t i = 0; i < n; ++i) step(x[i], when[i], r, out, out_when);
+    return r;
+  }
+
+  // Samples were lost between the samples fed so far and the next ones (mic: a capture overrun
+  // that the read recovered). Drops what is held (a held sample must have kHold checked
+  // samples after it with no gap among them) and returns how many; the next window starts
+  // after the gap; a stale input needs kFreshAgain samples in a row after it to be fresh again.
+  std::size_t discontinuity() noexcept {
+    const std::size_t n = hold_size_;
+    hold_head_ = hold_size_ = 0;
+    run_ = 0;
+    h_ = 0;
+    fresh_run_ = 0;
+    return n;
   }
 
   bool stale() const noexcept { return stale_; }
@@ -168,8 +219,10 @@ class Detector {
     loop_.clear();
     std::memset(win_, 0, sizeof win_);
     std::memset(hashes_, 0, sizeof hashes_);
+    std::memset(valid_, 0, sizeof valid_);
     std::memset(bits_, 0, sizeof bits_);
     total_ = 0;
+    run_ = 0;
     h_ = 0;
     matches_ = fresh_run_ = lag_ = 0;
     hold_head_ = hold_size_ = 0;
@@ -177,16 +230,21 @@ class Detector {
   }
 
  private:
-  void step(std::int16_t v, Step& r, std::int16_t* out) noexcept {
+  void step(std::int16_t v, std::int64_t when, Step& r, std::int16_t* out, std::int64_t* out_when) noexcept {
     const std::uint64_t t = total_++;
     const auto u = static_cast<std::uint16_t>(v);
-    const std::uint16_t old = win_[t % kWindow];
-    win_[t % kWindow] = u;
+    // The rolling window covers the samples since the last gap only.
+    const std::uint16_t old = win_[run_ % kWindow];
+    win_[run_ % kWindow] = u;
     h_ = h_ * detail::kBase + u;
-    if (t >= kWindow) h_ -= old * kBaseW;
+    if (run_ >= kWindow) h_ -= old * kBaseW;
+    ++run_;
+    const bool windowed = run_ >= kWindow;
     bool matched = false;
-    if (t + 1 >= kWindow) {
-      const std::uint64_t key = detail::mix(h_);
+    const std::size_t slot = t % kHistory;
+    std::uint64_t key = 0;
+    if (windowed) {
+      key = detail::mix(h_);
       std::uint32_t pos = 0;
       if (hist_.find(key, &pos)) {
         matched = true;
@@ -194,11 +252,13 @@ class Detector {
       } else if (stale_ && loop_.find(key, nullptr)) {
         matched = true;
       }
-      const std::size_t slot = t % kHistory;
-      if (t >= kHistory + kWindow - 1) hist_.erase(hashes_[slot]);  // the window ending kHistory back
+    }
+    if (valid_[slot]) hist_.erase(hashes_[slot]);  // the window that ended kHistory samples back
+    valid_[slot] = windowed;
+    if (windowed) {
       hashes_[slot] = key;
       hist_.insert(key, static_cast<std::uint32_t>(t));
-      if (stale_ && matched) loop_.insert(key, static_cast<std::uint32_t>(t));  // full: the snapshot stays
+      if (stale_ && matched) loop_.add(key, static_cast<std::uint32_t>(t));  // full: the snapshot stays
     }
     const std::size_t b = t % kSpan;
     if (bits_[b]) --matches_;
@@ -213,20 +273,26 @@ class Detector {
         hold_head_ = hold_size_ = 0;
         fresh_run_ = 0;
         loop_.clear();  // the stale stretch: every window in the history now
-        const std::uint64_t first = t + 1 >= kHistory + kWindow - 1 ? t + 1 - kHistory : kWindow - 1;
-        for (std::uint64_t p = first; p <= t; ++p) loop_.insert(hashes_[p % kHistory], static_cast<std::uint32_t>(p));
+        const std::uint64_t first = t + 1 >= kHistory ? t + 1 - kHistory : 0;
+        for (std::uint64_t p = first; p <= t; ++p) {
+          if (valid_[p % kHistory]) loop_.add(hashes_[p % kHistory], static_cast<std::uint32_t>(p));
+        }
         return;
       }
       if (hold_size_ == kHold) {
+        if (out_when) out_when[r.released] = hold_when_[hold_head_];
         out[r.released++] = hold_[hold_head_];
         hold_head_ = (hold_head_ + 1) % kHold;
         --hold_size_;
       }
-      hold_[(hold_head_ + hold_size_) % kHold] = v;
+      const std::size_t at = (hold_head_ + hold_size_) % kHold;
+      hold_[at] = v;
+      hold_when_[at] = when;
       ++hold_size_;
       return;
     }
     ++r.dropped;
+    if (!windowed) return;  // just after a gap: no window yet, so no evidence either way
     fresh_run_ = matched ? 0 : fresh_run_ + 1;
     if (fresh_run_ >= kFreshAgain) {
       stale_ = false;
@@ -239,12 +305,15 @@ class Detector {
   static constexpr std::uint64_t kBaseW = detail::pow_base(kWindow);
 
   detail::KeyCount<8192> hist_;  // windows of the last kHistory samples
-  detail::KeyCount<8192> loop_;  // windows of the stale stretch
+  detail::KeyCount<8192> loop_;  // windows of the stale stretch (a set)
   std::uint16_t win_[kWindow] = {};
   std::uint64_t hashes_[kHistory] = {};
+  bool valid_[kHistory] = {};  // hashes_[slot] is in hist_ (no window ends where a gap was)
   bool bits_[kSpan] = {};
   std::int16_t hold_[kHold] = {};
+  std::int64_t hold_when_[kHold] = {};
   std::uint64_t total_ = 0;
+  std::uint64_t run_ = 0;  // samples since the last gap (or reset)
   std::uint64_t h_ = 0;
   std::size_t matches_ = 0;
   std::size_t fresh_run_ = 0;

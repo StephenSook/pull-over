@@ -30,7 +30,8 @@
 //          again (to change the LIVE or REPLAY label) keeps that device open: only the label
 //          changes. Captured input that repeats itself (QEMU loops its last buffer once the
 //          Mac side is gone; src/common/repeat.h) is dropped as no fresh audio, together
-//          with everything still queued, so the listener sees the gap and says NO SOUND.
+//          with everything still queued, so the listener sees the gap and says NO SOUND. A
+//          capture overrun (samples lost) is a gap for that check: what it held is dropped.
 //          --mix is refused for snd (EINVAL): a real card hears the stereo through the air,
 //          and mixing the reference in would keep blocks coming after the capture stops.
 //   --mix  adds what the stereo (tunes) played, read back from /po_ref with a fixed
@@ -555,13 +556,11 @@ void nap(useconds_t us, std::uint32_t gen) noexcept {
 }
 
 // Queues `count` samples (`bytes` is what they took on the wire or from the device, for the
-// status count). Sample i arrived (count - 1 - i + after) * per_ns before now (per_ns 0: all of
-// them now). Samples read for an older source request (gen) or under an older label
-// (label_gen) are counted as stale and dropped, and so are `dropped` more that the caller
-// already threw away.
+// status count). Sample i arrived at when[i] (no `when`: all of them now). Samples read for an
+// older source request (gen) or under an older label (label_gen) are counted as stale and
+// dropped, and so are `dropped` more that the caller already threw away.
 void push_samples(const std::int16_t* chunk, std::size_t count, std::uint64_t bytes, std::uint32_t gen,
-                  std::uint32_t label_gen, std::size_t dropped = 0, std::int64_t per_ns = 0,
-                  std::size_t after = 0) noexcept {
+                  std::uint32_t label_gen, std::size_t dropped = 0, const std::int64_t* when = nullptr) noexcept {
   const std::int64_t now = po::qnx::now_ns();
   g_net.mu.lock();
   g_net.bytes += bytes;
@@ -578,7 +577,7 @@ void push_samples(const std::int16_t* chunk, std::size_t count, std::uint64_t by
       ++g_net.stale;
     }
     g_net.buf[(g_net.head + g_net.size) % kJitterCap] = chunk[i];
-    g_net.when[(g_net.head + g_net.size) % kJitterCap] = now - static_cast<std::int64_t>(count - 1 - i + after) * per_ns;
+    g_net.when[(g_net.head + g_net.size) % kJitterCap] = when ? when[i] : now;
     ++g_net.size;
   }
   if (count > 0) g_net.last_rx_ns = now;
@@ -595,7 +594,10 @@ const char* snd_label(std::uint32_t src) noexcept {
 // the reason is logged once per request. Every sample goes through po::repeat::Detector, which
 // lets a sample out only once 640 newer ones were checked and holds back input that repeats
 // itself (src/common/repeat.h). When the input goes stale, everything still queued is
-// dropped as well, so no block is made from the audio around the change.
+// dropped as well, so no block is made from the audio around the change. A capture overrun
+// is a gap for the check (what it holds is dropped). Each sample keeps the time it was read
+// through the check, so samples held across a stall carry their real age into the queue,
+// where the 256 ms age limit drops them.
 constexpr std::int64_t kSampleNs = 62'500;  // one sample at 16 kHz
 po::qnx::SndPcm g_pcm;
 std::uint64_t g_pcm_xruns = 0;
@@ -643,13 +645,23 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label_gen, std::
   }
   if (g_pcm.overruns() != g_pcm_xruns) {  // read() recovered it (a failed recovery returns < 0 above)
     g_pcm_xruns = g_pcm.overruns();
-    g.log.info("snd source %s: capture overrun, recovered (%llu so far)", dev, static_cast<unsigned long long>(g_pcm_xruns));
+    // Samples were lost: a gap. What the check held came before it and goes (src/common/repeat.h).
+    const std::size_t held = g_repeat.discontinuity();
+    push_samples(nullptr, 0, 0, gen, label_gen, held);
+    g.log.info("snd source %s: capture overrun, recovered (%llu so far); %zu held samples dropped, the repeat "
+               "check starts again after the gap", dev, static_cast<unsigned long long>(g_pcm_xruns), held);
   }
   if (n == 0) return;
+  const std::int64_t now = po::qnx::now_ns();
   std::int16_t mono[256];
-  for (long i = 0; i < n; ++i) mono[i] = static_cast<std::int16_t>((st[2 * i] + st[2 * i + 1]) / 2);
+  std::int64_t when[256];
+  for (long i = 0; i < n; ++i) {
+    mono[i] = static_cast<std::int16_t>((st[2 * i] + st[2 * i + 1]) / 2);
+    when[i] = now - static_cast<std::int64_t>(n - 1 - i) * kSampleNs;  // the newest sample arrived now
+  }
   std::int16_t fresh[256];
-  const po::repeat::Step r = g_repeat.feed(mono, static_cast<std::size_t>(n), fresh);
+  std::int64_t fresh_when[256];
+  const po::repeat::Step r = g_repeat.feed(mono, when, static_cast<std::size_t>(n), fresh, fresh_when);
   if (r.to_stale) {
     std::size_t queued = 0;
     g_net.mu.lock();
@@ -671,7 +683,7 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label_gen, std::
   // In the read where the input goes stale, what the check released goes too.
   const std::size_t out = r.to_stale ? 0 : r.released;
   push_samples(fresh, out, static_cast<std::uint64_t>(n) * 4, gen, label_gen, r.dropped + (r.released - out),
-               kSampleNs, g_repeat.held());
+               fresh_when);
 }
 
 void* net_main(void*) {

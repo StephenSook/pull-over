@@ -1,14 +1,16 @@
 // po::repeat::Detector (src/common/repeat.h): mic's check that the sound card's input is fresh,
-// and the samples it lets through to mic's jitter buffer.
+// and the samples it lets through to mic's jitter buffer, with their arrival times.
 //
 // QEMU's D-Bus audio input loops its last 480-frame buffer once the Mac side is gone. No sample
-// of that loop may be released (so no block is ever made from it), at any read size, with or
-// without skips in the loop, and the input may count as fresh again only on audio that is not
-// the loop. Microphone-like noise and a long recorded clip played in a loop must pass through.
+// of that loop may be released (so no block is ever made from it), at any read size, and the
+// input may count as fresh again only on audio that is not the loop. Samples lost between reads
+// (a capture overrun) are reported to the detector as a gap. Microphone-like noise and a long
+// recorded clip played in a loop must pass through, each sample with its own arrival time.
 //
-// Built with -DPO_REPEAT_OLD and the repeat.h of commit fc2a4f1 first on the include path, the
-// same checks run against mic's sound path before this fix (its detector, plus snd_step's
-// 2048-sample wait, as in fc2a4f1 src/mic/main.cpp): the red run.
+// Built with -DPO_REPEAT_OLD and the repeat.h of commit 1ff8158 first on the include path, the
+// same checks run against mic's sound path at 1ff8158 (its detector, the overrun only logged as
+// in 1ff8158 src/mic/main.cpp:644-647, and released samples stamped as in main.cpp:581 and
+// 673-674): the red run. Cases 11 and 12 are known limits and pass on both.
 #include "check.hpp"
 #include "common/repeat.h"
 
@@ -20,56 +22,41 @@
 
 namespace {
 
+constexpr std::int64_t kSampleNs = 62'500;  // one sample at 16 kHz
+using Step = po::repeat::Step;
+
 #if defined(PO_REPEAT_OLD)
-struct Step {
-  std::size_t released = 0, dropped = 0;
-  bool to_stale = false, to_fresh = false;
-};
-// fc2a4f1 src/mic/main.cpp snd_step around the old detector (reads of at most 1024 samples).
+// 1ff8158 src/mic/main.cpp snd_step around its detector.
 struct Pipe {
   po::repeat::Detector d;
-  bool repeating = false;
-  std::size_t fresh_run = 0;
-  Step feed(const std::int16_t* x, std::size_t n, std::int16_t* out) {
-    Step r;
-    const bool rep = d.feed(x, n);
-    fresh_run = rep ? 0 : fresh_run + n;
-    const bool drop = rep || (repeating && fresh_run < 2048);
-    if (rep && !repeating) {
-      repeating = true;
-      r.to_stale = true;
-    } else if (!drop && repeating) {
-      repeating = false;
-      r.to_fresh = true;
-    }
-    if (drop) {
-      r.dropped = n;
-    } else {
-      std::memcpy(out, x, n * sizeof *x);
-      r.released = n;
+  Step feed(const std::int16_t* x, const std::int64_t* when, std::size_t n, std::int16_t* out, std::int64_t* out_when) {
+    const Step r = d.feed(x, n, out);
+    // push_samples(fresh, out, ..., kSampleNs, g_repeat.held()): sample i of the `out` released
+    // ones was stamped now - (out - 1 - i + held) * kSampleNs, now being the time of the read.
+    const std::int64_t now = when[n - 1];
+    for (std::size_t i = 0; i < r.released; ++i) {
+      out_when[i] = now - static_cast<std::int64_t>(r.released - 1 - i + d.held()) * kSampleNs;
     }
     return r;
   }
-  bool stale() const { return repeating; }
-  void reset() {
-    d.reset();
-    repeating = false;
-    fresh_run = 0;
-  }
-  std::size_t lag() const { return d.lag(); }
-};
-constexpr std::size_t kHeld = 0;  // the old path let a sample through at once
-#else
-using Step = po::repeat::Step;
-struct Pipe {
-  po::repeat::Detector d;
-  Step feed(const std::int16_t* x, std::size_t n, std::int16_t* out) { return d.feed(x, n, out); }
+  std::size_t gap() { return 0; }  // an overrun was logged, nothing else
   bool stale() const { return d.stale(); }
   void reset() { d.reset(); }
   std::size_t lag() const { return d.lag(); }
 };
-constexpr std::size_t kHeld = po::repeat::kHold;
+#else
+struct Pipe {
+  po::repeat::Detector d;
+  Step feed(const std::int16_t* x, const std::int64_t* when, std::size_t n, std::int16_t* out, std::int64_t* out_when) {
+    return d.feed(x, when, n, out, out_when);
+  }
+  std::size_t gap() { return d.discontinuity(); }
+  bool stale() const { return d.stale(); }
+  void reset() { d.reset(); }
+  std::size_t lag() const { return d.lag(); }
+};
 #endif
+constexpr std::size_t kHeld = po::repeat::kHold;
 
 // The detector holds about 400 KB of tables: on the heap, not the stack.
 std::unique_ptr<Pipe> pipe() { return std::make_unique<Pipe>(); }
@@ -84,16 +71,27 @@ std::vector<std::int16_t> noise(std::size_t n, int amp, std::uint32_t seed) {
   return v;
 }
 
-// Everything a pipe let through, and how it judged the stream.
+// Everything a pipe let through, with the arrival times it gave each sample, and how it judged
+// the stream. `clock` is the arrival time of the newest sample fed (one sample every 62.5 us).
 struct Run {
   std::vector<std::int16_t> out;
+  std::vector<std::int64_t> out_when;
+  std::vector<std::int64_t> in_when;  // every fed sample's arrival time, in order
   std::size_t to_stale = 0, to_fresh = 0;
+  std::int64_t clock = 1'000'000'000;
 };
 
 void feed(Pipe& p, const std::int16_t* x, std::size_t n, Run& run) {
   std::vector<std::int16_t> out(n);
-  const Step r = p.feed(x, n, out.data());
+  std::vector<std::int64_t> when(n), out_when(n);
+  for (std::size_t i = 0; i < n; ++i) {
+    run.clock += kSampleNs;
+    when[i] = run.clock;
+    run.in_when.push_back(run.clock);
+  }
+  const Step r = p.feed(x, when.data(), n, out.data(), out_when.data());
   run.out.insert(run.out.end(), out.begin(), out.begin() + static_cast<std::ptrdiff_t>(r.released));
+  run.out_when.insert(run.out_when.end(), out_when.begin(), out_when.begin() + static_cast<std::ptrdiff_t>(r.released));
   run.to_stale += r.to_stale;
   run.to_fresh += r.to_fresh;
 }
@@ -118,8 +116,8 @@ bool prefix_of(const std::vector<std::int16_t>& out, const std::vector<std::int1
 } // namespace
 
 int main() {
-  // 1. Quiet and loud noise in reads of several sizes: never stale, and (new detector) every
-  //    sample comes out, in order, once 640 newer ones were checked.
+  // 1. Quiet and loud noise in reads of several sizes: never stale, and every sample comes out,
+  //    in order, once 640 newer ones were checked, with its arrival time.
   for (const int amp : {3, 8, 2000}) {
     for (const std::size_t chunk : {256u, 100u, 17u, 1000u}) {
       auto p = pipe();
@@ -128,6 +126,8 @@ int main() {
       feed_all(*p, v, chunk, run);
       CHECK(run.to_stale == 0);
       CHECK(prefix_of(run.out, v) && run.out.size() + kHeld >= v.size());
+      // Each released sample keeps its own arrival time.
+      CHECK(std::equal(run.out_when.begin(), run.out_when.end(), run.in_when.begin()));
     }
   }
 
@@ -194,13 +194,12 @@ int main() {
     CHECK(!p->stale());
     CHECK(run.to_fresh == 1);
     const std::vector<std::int16_t> after(run.out.begin() + static_cast<std::ptrdiff_t>(before), run.out.end());
-    // What came out is one run of the new audio, starting after the 2048-sample wait (the old
-    // path counted whole reads, so it may start one 16-sample read early), and ending where
-    // the newest kHeld (640) samples are still held.
+    // What came out is one run of the new audio, starting after the 2048-sample wait, and
+    // ending where the newest kHeld (640) samples are still held.
     const auto at = std::search(back.begin(), back.end(), after.begin(), after.end());
     const auto k = static_cast<std::size_t>(at - back.begin());
     CHECK(!after.empty() && at != back.end());
-    CHECK(k + 16 >= 2048 && k + after.size() + kHeld == back.size());
+    CHECK(k >= 2048 && k + after.size() + kHeld == back.size());
   }
 
   // 6. Fresh audio broken by the loop again (at another point in it): the count starts over.
@@ -244,15 +243,12 @@ int main() {
     for (std::size_t i = 0; i < stream.size(); i += chunk) {
       const std::size_t n = std::min(chunk, stream.size() - i);
       std::vector<std::int16_t> out(n);
-      const Step r = p->feed(stream.data() + i, n, out.data());
-      bool stale_now = false;
-#if !defined(PO_REPEAT_OLD)
+      std::vector<std::int64_t> when(n, 0), out_when(n);
+      const Step r = p->feed(stream.data() + i, when.data(), n, out.data(), out_when.data());
       // src/mic/main.cpp snd_step: when the input goes stale, the queue is emptied, and what the
       // check released in that same read is dropped too.
-      stale_now = r.to_stale;
-      if (stale_now) queue.clear();
-#endif
-      if (!stale_now) queue.insert(queue.end(), out.begin(), out.begin() + static_cast<std::ptrdiff_t>(r.released));
+      if (r.to_stale) queue.clear();
+      if (!r.to_stale) queue.insert(queue.end(), out.begin(), out.begin() + static_cast<std::ptrdiff_t>(r.released));
       since_tick += n;
       if (since_tick >= 1024) {
         since_tick -= 1024;
@@ -312,5 +308,136 @@ int main() {
     CHECK(!p->stale());
     CHECK(p->lag() == 0);
   }
+  // 11. KNOWN LIMIT (Codex review 3): a loop that skips samples with no gap reported. After fresh
+  //     audio, QEMU's loop read in 64-sample pieces, each starting 65 samples after the last,
+  //     is never found stale, and samples of the loop are released. mic's capture does not skip
+  //     without an overrun (src/common/repeat.h; evidence/io-snd/loss-replay-capture-*.log), and an
+  //     overrun is reported (case 13). This case pins the limit as stated.
+  {
+    auto p = pipe();
+    Run run;
+    const auto fresh = noise(16000, 300, 31u);
+    feed_all(*p, fresh, 256, run);
+    for (std::size_t k = 0; k < 128; ++k) {
+      const auto r = qemu_loop(fresh, 64, (65 * k) % 480);
+      feed(*p, r.data(), r.size(), run);
+    }
+    CHECK(!p->stale());
+    CHECK(run.out.size() > fresh.size());  // loop samples came out
+  }
+
+  // 12. KNOWN LIMIT (Codex review 3): from a stale stretch, the loop read in 16-sample pieces,
+  //     each starting 17 samples after the last, with no gap reported: every window spans a
+  //     skip, the pattern repeats only every 7,680 samples (past the 4096-sample history), and
+  //     the input is judged fresh again on replayed audio.
+  {
+    auto p = pipe();
+    Run run;
+    const auto fresh = noise(16000, 300, 32u);
+    feed_all(*p, fresh, 256, run);
+    feed_all(*p, qemu_loop(fresh, 8192), 256, run);
+    REQUIRE(p->stale());
+    const std::size_t before = run.out.size();
+    for (std::size_t k = 0; k < 512; ++k) {
+      const auto r = qemu_loop(fresh, 16, (8192 + 17 * k) % 480);
+      feed(*p, r.data(), r.size(), run);
+    }
+    CHECK(run.to_fresh == 1);
+    CHECK(run.out.size() > before);  // replayed samples came out
+  }
+
+  // 13. Case 11 with each skip reported as a gap (mic: every capture overrun): nothing of the
+  //     loop is released.
+  {
+    auto p = pipe();
+    Run run;
+    const auto fresh = noise(16000, 300, 31u);
+    feed_all(*p, fresh, 256, run);
+    for (std::size_t k = 0; k < 128; ++k) {
+      const auto r = qemu_loop(fresh, 64, (65 * k) % 480);
+      p->gap();
+      feed(*p, r.data(), r.size(), run);
+    }
+    CHECK(prefix_of(run.out, fresh));
+    CHECK(run.out.size() + kHeld == fresh.size());  // only what was held at the first gap is gone
+  }
+
+  // 14. Case 12 with each skip reported as a gap: it stays stale and nothing comes out.
+  {
+    auto p = pipe();
+    Run run;
+    const auto fresh = noise(16000, 300, 32u);
+    feed_all(*p, fresh, 256, run);
+    feed_all(*p, qemu_loop(fresh, 8192), 256, run);
+    REQUIRE(p->stale());
+    const std::size_t before = run.out.size();
+    for (std::size_t k = 0; k < 512; ++k) {
+      const auto r = qemu_loop(fresh, 16, (8192 + 17 * k) % 480);
+      p->gap();
+      feed(*p, r.data(), r.size(), run);
+    }
+    CHECK(p->stale());
+    CHECK(run.to_fresh == 0);
+    CHECK(run.out.size() == before);
+  }
+
+  // 15. Fresh audio with an overrun every 2000 samples: never stale; each gap costs exactly the
+  //     samples held before it; everything else comes out in order, with its arrival time.
+  {
+    auto p = pipe();
+    Run run;
+    const auto v = noise(20000, 300, 33u);
+    std::vector<std::int16_t> want;
+    std::vector<std::int64_t> want_when;
+    for (std::size_t i = 0; i < v.size(); i += 250) {
+      if (i > 0 && i % 2000 == 0) CHECK(p->gap() == kHeld);
+      feed(*p, v.data() + i, 250, run);
+    }
+    CHECK(run.to_stale == 0);
+    // Expected: for each 2000-sample segment, all but its last kHeld samples.
+    for (std::size_t seg = 0; seg < v.size(); seg += 2000) {
+      for (std::size_t j = seg; j + kHeld < seg + 2000; ++j) {
+        want.push_back(v[j]);
+        want_when.push_back(run.in_when[j]);
+      }
+    }
+    CHECK(run.out == want);
+    CHECK(run.out_when == want_when);
+  }
+
+  // 16. A capture stall (Codex review 3, M1): samples held when the device stopped giving audio
+  //     come out after it resumes with the time they arrived, not a new one, so mic's 256 ms age
+  //     limit (src/mic/main.cpp take_net) drops them.
+  {
+    auto p = pipe();
+    Run run;
+    const auto v = noise(1256, 300, 34u);
+    feed_all(*p, std::vector<std::int16_t>(v.begin(), v.begin() + 1000), 100, run);
+    REQUIRE(run.out.size() == 1000 - kHeld);
+    const std::int64_t last_before = run.clock;
+    run.clock += 1'000'000'000;  // nothing for 1 s, the device stays open
+    feed(*p, v.data() + 1000, 256, run);
+    REQUIRE(run.out.size() == 1000 - kHeld + 256);
+    bool all_old = true;
+    for (std::size_t i = 1000 - kHeld; i < run.out.size(); ++i) {
+      all_old = all_old && run.out_when[i] == run.in_when[i] && run.out_when[i] <= last_before &&
+                run.clock - run.out_when[i] > 256'000'000;
+    }
+    CHECK(all_old);
+  }
+
+  // 17. One gap, then QEMU's loop read contiguously: still found, nothing of it released (the
+  //     window starts again after the gap).
+  {
+    auto p = pipe();
+    Run run;
+    const auto fresh = noise(16000, 300, 35u);
+    feed_all(*p, fresh, 256, run);
+    p->gap();
+    feed_all(*p, qemu_loop(fresh, 8192, 77), 256, run);
+    CHECK(p->stale());
+    CHECK(prefix_of(run.out, fresh));
+  }
   return po::test::result();
 }
+
