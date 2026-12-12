@@ -191,6 +191,62 @@ void loud_sound_before_siren() {
   }
 }
 
+// Review round 4: the song stops in the microphone (the stereo still writes) and a louder
+// sound follows, with a steady tone on 3 blocks of 4. The louder blocks still show the song
+// missing, so the measure starts over and the tone never raises.
+void song_stops_under_a_louder_sound() {
+  ResidualGate gate;
+  std::mt19937 rng(7);
+  AlertMemory alert;
+  for (std::size_t k = 0; k < 64; ++k) {
+    auto mic = new_block(k);
+    auto reference = mic;
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      const auto tick = k * kBlockSamples + i;
+      reference.samples[i] = pcm(0.4 * chord(tick));
+      const double tone = k % 4 < 3 ? 0.35 * std::sin(kTau * 1250 * static_cast<double>(tick) / kSampleRate) : 0.0;
+      mic.samples[i] = pcm(k < 40 ? 0.05 * chord(tick) + 0.002 * uniform(rng) : 0.08 * uniform(rng) + tone);
+    }
+    const auto g = gate.process(mic, &reference);
+    if (k == 39) CHECK(g.removing);
+    if (k == 43) CHECK(!g.removing);
+    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
+    if (alert.state == AlertState::SIREN) {
+      std::fprintf(stderr, "Song stopped, louder sound and tone: raised at %zu\n", k);
+      CHECK(false);
+      return;
+    }
+  }
+}
+
+// Review round 4: a loud song, two blocks with no song, then a quieter one. The song's level is
+// learned again, so a loud sound before a siren under the quieter song keeps the measure.
+void quieter_song_after_a_pause() {
+  ResidualGate gate;
+  std::mt19937 rng(11);
+  Siren siren{Shape::Sweep, 4.0, 925, 1500, 0.3};
+  AlertMemory alert;
+  std::size_t first = 0;
+  for (std::size_t k = 0; k < 60; ++k) {
+    auto mic = new_block(k);
+    auto reference = mic;
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      const auto tick = k * kBlockSamples + i;
+      reference.samples[i] = pcm((k < 26 ? 0.8 : (k < 28 ? 0.0 : 0.4)) * chord(tick));
+      const double loud = k >= 42 ? siren.next() : (k >= 40 ? 0.3 * uniform(rng) : 0.0);
+      mic.samples[i] = pcm((k < 26 ? 0.8 : (k < 28 ? 0.0 : 0.05)) * chord(tick) + 0.002 * uniform(rng) + loud);
+    }
+    const auto g = gate.process(mic, &reference);
+    if (k == 39) CHECK(g.removing);
+    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
+    if (alert.state == AlertState::SIREN && first == 0) first = k;
+  }
+  if (first < 40 || first > 48) {
+    std::fprintf(stderr, "Quieter song after a pause, loud sound, siren: first=%zu\n", first);
+    CHECK(false);
+  }
+}
+
 void configured_filter() {
   Nlms filter({17, 0.35});
   std::mt19937 rng(55);
@@ -220,6 +276,8 @@ int main() {
   configured_filter();
   removal_starts_over();
   loud_sound_before_siren();
+  song_stops_under_a_louder_sound();
+  quieter_song_after_a_pause();
   for (const std::size_t delay : {0, 17, 50, 75, 100}) {
     for (const double gain : {0.5, 0.75, 1.0}) {
       song_case(delay, gain, false);

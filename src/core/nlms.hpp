@@ -134,7 +134,8 @@ class ResidualGate {
   std::size_t hold_ = 0;  // blocks left in which the taps are held
   double removed_db_ = 0;  // GateResult::removed_db
   // The song's power in the microphone (mean square per block, summed), tracked over blocks
-  // where the microphone visibly follows the predicted song; 0 until the first one.
+  // where the microphone visibly follows the predicted song; 0 until the first one, and again
+  // after a block with no song playing or one the microphone does not hear.
   double song_power_ = 0;
   // Working space for process(), kept here and not on the caller's stack.
   Block aligned_{};
