@@ -20,6 +20,7 @@ TUNES case=c1 songs1=1 pid=601
 replay /tmp/po/prereg2/siren-lead.wav source=REPLAY first_seq=1000 blocks=79
 event seq=1000 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
 event seq=1034 state=SIREN pattern=yelp ref=OK source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=0 pattern=none ref=OK ai=ON source=REPLAY
 replay verdict expect=- final=SIREN rc=0
 replay_rc=0
 TUNES case=c2 songs1=1 pid=602
@@ -33,6 +34,7 @@ TUNES case=c3 songs1=1 pid=603
 replay /tmp/po/prereg2/siren-lead.wav source=REPLAY+MIXED first_seq=1800 blocks=79
 event seq=1800 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
 event seq=1837 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=0 pattern=none ref=OK ai=ON source=MIXED
 replay verdict expect=- final=SIREN rc=0
 replay_rc=0
 TUNES case=r1 songs1=1 pid=604
@@ -40,6 +42,7 @@ TUNES case=r1 songs1=1 pid=604
 replay /tmp/po/prereg2/baked.wav source=REPLAY first_seq=1900 blocks=79
 event seq=1900 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
 event seq=1945 state=SIREN pattern=wail ref=LOST source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=0 pattern=none ref=OK ai=ON source=REPLAY
 replay verdict expect=- final=SIREN rc=0
 replay_rc=0
 S seq=1910 state=LISTENING ref=OK source=REPLAY tunes=604
@@ -53,6 +56,7 @@ TUNES case=r2 songs1=1 pid=605
 replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=2000 blocks=173
 event seq=2000 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
 event seq=2038 state=SIREN pattern=yelp ref=OK source=MIXED
+replay final state=SIREN block_state=SIREN mic_seq=0 pattern=none ref=OK ai=ON source=REPLAY
 replay verdict expect=- final=SIREN rc=0
 replay_rc=0
 S seq=2040 state=SIREN ref=OK source=MIXED tunes=605
@@ -65,11 +69,13 @@ TUNES case=ca songs1=1 pid=606
 == case ca base=2199 ai=ON
 replay /tmp/po/prereg2/car-alarm-a.wav source=REPLAY first_seq=2200 blocks=92
 event seq=2200 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=0 pattern=none ref=OK ai=ON source=REPLAY
 replay verdict expect=- final=LISTENING rc=0
 replay_rc=0
 == case cb base=2299 ai=ON
 replay /tmp/po/prereg2/car-alarm-b.wav source=REPLAY first_seq=2300 blocks=719
 event seq=2300 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND mic_seq=0 pattern=none ref=OK ai=ON source=REPLAY
 replay verdict expect=- final=NO_SOUND rc=3
 replay_rc=3
 LOAD_END 1
@@ -201,3 +207,21 @@ def test_a_replay_of_another_length_or_with_another_source_inside_is_no_result()
     raw = GOOD.replace("seq=1837 LISTENING -> SIREN score=0.9 pattern=YELP ref=OK hint=0 source=MIXED",
                        "seq=1837 LISTENING -> SIREN score=0.9 pattern=YELP ref=OK hint=0 source=REPLAY")
     assert prereg2.score(raw, "normal")["c3_hit"] == "err"
+
+
+def test_the_replay_must_end_on_its_source_and_show_listener_lines():
+    assert prereg2.score(GOOD, "normal")["c3_hit"] == "1"
+    # The replay's last line shows another source: no result.
+    raw = GOOD.replace("replay final state=SIREN block_state=SIREN mic_seq=0 pattern=none ref=OK ai=ON source=MIXED",
+                       "replay final state=SIREN block_state=SIREN mic_seq=0 pattern=none ref=OK ai=ON source=REPLAY", 1)
+    assert prereg2.score(raw, "normal")["c3_hit"] == "err"
+    # No listener line inside the replay is no evidence, never a miss.
+    raw = "\n".join(line for line in GOOD.splitlines()
+                    if not (line.startswith("seq=18") and "source=MIXED" in line))
+    assert prereg2.score(raw, "normal")["c3_hit"] == "err"
+
+
+def test_a_batch_without_clip_lengths_is_rescored_only_as_legacy(tmp_path):
+    (tmp_path / "raw.log").write_text("===== normal run 1 rc=0\n" + GOOD)
+    assert prereg2.rescore(tmp_path) == 2
+    assert prereg2.rescore(tmp_path, legacy=True) in (0, 1)

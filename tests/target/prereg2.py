@@ -5,7 +5,10 @@
   python3 -I tests/target/prereg2.py pin             write tests/target/prereg2_clips.sha256 (once, then commit)
   python3 -I tests/target/prereg2.py run [--out D] [--amendment docs/PREREG-AMENDMENT-....md]
                                                      the counted runs: 4 conditions x 5 runs, fixed order
-  python3 -I tests/target/prereg2.py rescore D       score D/raw.log again (same scorer, no guest)
+  python3 -I tests/target/prereg2.py rescore D [--legacy]
+                                                    score D/raw.log again (same scorer, no guest);
+                                                    a batch whose harness.log records no clip
+                                                    lengths (made before lane PO-ML2) needs --legacy
   python3 -I tests/target/prereg2.py audit D         check the evidence behind each case (prints, counts nothing)
 
 `run` refuses unless the amendment and the pins are committed and unchanged, the code under
@@ -293,7 +296,11 @@ def score(raw: str, cond: str, blocks: dict[str, int] | None = None) -> dict[str
             r"^event seq=(\d+) state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M)]
         if not any(seq <= last for seq, _ in events) or any(src != want for seq, src in events if seq <= last):
             return None
-        if any(src != want for seq, src in tr_src if win[0] <= seq <= last):
+        inside = [src for seq, src in tr_src if win[0] <= seq <= last]
+        if not inside or any(src != want for src in inside):
+            return None  # no listener line inside the replay is no evidence, not a miss
+        # The replay's own last line, unless the stereo was stopped in it (then the source moves on).
+        if until is None and field(text, r"^replay final .*?\bsource=(\S+)") != want:
             return None
         return win
 
@@ -539,12 +546,16 @@ def verdict(rows: list[dict[str, str]]) -> tuple[int, str]:
     return (0 if whole and len(valid) == len(planned) and errs == 0 else 1), line
 
 
-def rescore(out_dir: Path) -> int:
-    """Score a batch's raw.log again, with the clip lengths its harness.log recorded (batches
-    from before lane PO-ML2 recorded none and are scored without that check)."""
+def rescore(out_dir: Path, legacy: bool = False) -> int:
+    """Score a batch's raw.log again, with the clip lengths its harness.log recorded. A batch
+    from before lane PO-ML2 recorded none: it is scored without that check only when asked
+    (`legacy`), never because its harness.log is missing."""
     raw = (out_dir / "raw.log").read_text()
     head = (out_dir / "harness.log").read_text() if (out_dir / "harness.log").exists() else ""
     blocks = {n: int(b) for n, b in re.findall(r"^# clip-blocks (\S+) (\d+)$", head, re.M)} or None
+    if blocks is None and not legacy:
+        print("prereg2: refused: harness.log records no clip lengths (a batch from before lane PO-ML2: rescore --legacy)")
+        return 2
     rows = []
     for m in re.finditer(r"^===== (\S+) run (\d+) rc=(\d+)\n(.*?)(?=^===== |\Z)", raw, re.M | re.S):
         rows.append(score_block(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4), blocks))
@@ -609,8 +620,8 @@ def main(argv: list[str]) -> int:
             else:
                 set_amendment(v)
         return run(out)
-    if argv[:1] == ["rescore"] and len(argv) == 2:
-        return rescore(ROOT / argv[1])
+    if argv[:1] == ["rescore"] and len(argv) in (2, 3) and argv[2:] in ([], ["--legacy"]):
+        return rescore(ROOT / argv[1], legacy=argv[2:] == ["--legacy"])
     if argv[:1] == ["audit"] and len(argv) == 2:
         return audit(ROOT / argv[1])
     print(__doc__)
