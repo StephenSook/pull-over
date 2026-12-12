@@ -244,7 +244,12 @@ def cut_info(text: str) -> dict:
     return info
 
 
-def score(raw: str, cond: str) -> dict[str, str]:
+TR_SOURCE = re.compile(r"^seq=(\d+) .*\bsource=(\S+)", re.M)
+
+
+def score(raw: str, cond: str, blocks: dict[str, int] | None = None) -> dict[str, str]:
+    """`blocks`: each clip's length in blocks (from the pinned clips); when given, a replay of
+    another length is no result. Earlier batches recorded none and are read without it."""
     sec = sections(raw)
     row: dict[str, str] = {}
     why = []
@@ -267,17 +272,28 @@ def score(raw: str, cond: str) -> dict[str, str]:
         why.append("no listener transitions")
     gate_on = want_gate == "1"
 
-    def replay_case(name: str, mixed: bool) -> tuple[int, int] | None:
+    tr_src = [(int(a), b) for a, b in TR_SOURCE.findall(sec.get("trans", ""))]
+
+    def replay_case(name: str, mixed: bool, until: int | None = None) -> tuple[int, int] | None:
+        """The case's replay window, or None when its input did not happen as specified: its own
+        clip, of that clip's length, played to its last block, every replay event and every
+        listener change inside it of the expected source (MIXED with the song mixed in). For a
+        case that stops the stereo (`until`: the block it is stopped at) only those up to it."""
         text = sec.get(name, "")
         win = replay_window(text)
         if win is None or "replay verdict" not in text or not tunes_ok(raw, {"cb": "ca"}.get(name, name)):
             return None
         if field(text, r"^replay (\S+) source=") != f"/tmp/po/prereg2/{CASE_CLIP[name]}":
             return None
-        sources = set(re.findall(r"^event seq=\d+ state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M))
-        if mixed and "MIXED" not in sources:
+        if blocks is not None and win[1] - win[0] + 1 != blocks.get(CASE_CLIP[name]):
             return None
-        if not mixed and "MIXED" in sources:
+        want = "MIXED" if mixed else "REPLAY"
+        last = win[1] if until is None else min(win[1], until)
+        events = [(int(a), b) for a, b in re.findall(
+            r"^event seq=(\d+) state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M)]
+        if not any(seq <= last for seq, _ in events) or any(src != want for seq, src in events if seq <= last):
+            return None
+        if any(src != want for seq, src in tr_src if win[0] <= seq <= last):
             return None
         return win
 
@@ -299,8 +315,8 @@ def score(raw: str, cond: str) -> dict[str, str]:
 
     for name, mixed in (("r1", False), ("r2", True)):
         text = sec.get(name, "")
-        win = replay_case(name, mixed)
         cut = cut_info(text)
+        win = replay_case(name, mixed, int(cut["trigger"]) if cut["trigger"] else None)
         if win is None or cut["kill_rc"] not in (None, "0"):
             row.update({f: "err" for f in CASES[name]})
             continue
@@ -449,6 +465,8 @@ def run(out_dir: Path) -> int:
     hdr += [f"# script {n} sha256 {hashlib.sha256((ROOT / 'tests' / 'target' / n).read_bytes()).hexdigest()}"
             for n in SCRIPTS]
     hdr += [f"# clip {n} sha256 {d}" for n, d in sorted(made.items())]
+    blocks = {n: clip_blocks(CLIPDIR / n) for n in sorted(made)}
+    hdr += [f"# clip-blocks {n} {b}" for n, b in blocks.items()]
     print("\n".join(hdr))
     rc, out = harness.guest("run", "mkdir -p /tmp/po/bin /tmp/po/tests /tmp/po/prereg2 /tmp/po/log; echo ok")
     items = [(bins / b, f"/tmp/po/bin/{b}", True) for b in BINS]
@@ -468,12 +486,18 @@ def run(out_dir: Path) -> int:
             out = harness.redact(out)
             with raw_path.open("a") as f:  # each run is kept as soon as it ends
                 f.write(f"===== {cond} run {k} rc={rc}\n{out}\n")
-            rows.append(score_block(cond, k, rc, out))
+            rows.append(score_block(cond, k, rc, out, blocks))
             print(" ".join(f"{key}={rows[-1].get(key, '')}" for key in FIELDS), flush=True)
     return finish(out_dir, rows, hdr, load())
 
 
-def score_block(cond: str, k: int, rc: int, out: str) -> dict[str, str]:
+def clip_blocks(path: Path) -> int:
+    """Blocks the replay of a clip takes (src/mic/main.cpp: its samples, rounded up to blocks)."""
+    with wave.open(str(path), "rb") as w:
+        return (w.getnframes() + BLOCK - 1) // BLOCK
+
+
+def score_block(cond: str, k: int, rc: int, out: str, blocks: dict[str, int] | None = None) -> dict[str, str]:
     if not re.search(rf"^RUN cond={re.escape(cond)} run={k}\s*$", out, re.M) or "== end" not in out:
         row = {f: "err" for fs in CASES.values() for f in fs}
         row.update(run_valid="0", invalid_why="incomplete run", blocks="err", late="err", dropped="err")
@@ -481,7 +505,7 @@ def score_block(cond: str, k: int, rc: int, out: str) -> dict[str, str]:
         row = {f: "err" for fs in CASES.values() for f in fs}
         row.update(run_valid="0", invalid_why=f"guest rc {rc}", blocks="err", late="err", dropped="err")
     else:
-        row = score(out, cond)
+        row = score(out, cond, blocks)
     row.update(cond=cond, run=str(k), guest_rc=str(rc))
     return row
 
@@ -516,10 +540,14 @@ def verdict(rows: list[dict[str, str]]) -> tuple[int, str]:
 
 
 def rescore(out_dir: Path) -> int:
+    """Score a batch's raw.log again, with the clip lengths its harness.log recorded (batches
+    from before lane PO-ML2 recorded none and are scored without that check)."""
     raw = (out_dir / "raw.log").read_text()
+    head = (out_dir / "harness.log").read_text() if (out_dir / "harness.log").exists() else ""
+    blocks = {n: int(b) for n, b in re.findall(r"^# clip-blocks (\S+) (\d+)$", head, re.M)} or None
     rows = []
     for m in re.finditer(r"^===== (\S+) run (\d+) rc=(\d+)\n(.*?)(?=^===== |\Z)", raw, re.M | re.S):
-        rows.append(score_block(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4)))
+        rows.append(score_block(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4), blocks))
     for r in rows:
         print(" ".join(f"{key}={r.get(key, '')}" for key in FIELDS))
     code, line = verdict(rows)

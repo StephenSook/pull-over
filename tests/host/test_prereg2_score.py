@@ -189,3 +189,15 @@ def test_the_verdict_needs_every_planned_run_once_with_every_case():
     assert prereg2.verdict(rows + rows[-1:])[0] == 1
     assert prereg2.verdict([dict(rows[0], c1_hit="err")] + rows[1:])[0] == 1
     assert prereg2.verdict([dict(rows[0], run_valid="0")] + rows[1:])[0] == 1
+
+
+def test_a_replay_of_another_length_or_with_another_source_inside_is_no_result():
+    blocks = {"siren-lead.wav": 79, "baked.wav": 79, "siren-long.wav": 173, "car-alarm-a.wav": 92,
+              "car-alarm-b.wav": 719}
+    assert prereg2.score(GOOD, "normal", blocks)["run_valid"] == "1"
+    row = prereg2.score(GOOD, "normal", dict(blocks, **{"siren-lead.wav": 80}))
+    assert row["c1_hit"] == "err" and row["c3_hit"] == "err" and row["ca_false_alarms"] == "0"
+    # A mixed case whose listener changes inside it are not all MIXED has no result.
+    raw = GOOD.replace("seq=1837 LISTENING -> SIREN score=0.9 pattern=YELP ref=OK hint=0 source=MIXED",
+                       "seq=1837 LISTENING -> SIREN score=0.9 pattern=YELP ref=OK hint=0 source=REPLAY")
+    assert prereg2.score(raw, "normal")["c3_hit"] == "err"
