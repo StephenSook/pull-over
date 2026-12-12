@@ -49,28 +49,59 @@ def test_a_room_run_does_not_need_the_stereo_line():
     assert live_counted.parse(log, "room")["valid"] == "1"
 
 
-L = "a" * 64
-C = "b" * 64
-BINARIES = f"""\
-running listener /tmp/po/bin/listener
-running classifier /tmp/po/bin/classifier
-/proc/boot/listener {'c' * 64}
-/tmp/po/bin/listener {L}
-/tmp/po/bin/classifier {C}
-"""
+SHA = {n: f"{i:x}" * 64 for i, n in enumerate(live_counted.STACK, start=1)}
+BOOT_TUNES, SONG = "e" * 64, "f" * 64
+OUT = "evidence/x/live"
+WANT = {"bins": dict(SHA), "files": {live_counted.BOOT_TUNES: BOOT_TUNES, live_counted.GUEST_SONG: SONG},
+        "commit": "abc1234"}
 
 
-def test_under_a_later_amendment_the_run_must_show_the_built_binaries_running():
-    want = {"listener": L, "classifier": C}
-    assert live_counted.parse(LOG + BINARIES, "music", want)["valid"] == "1"
-    for old, new, why in ((f"/tmp/po/bin/listener {L}", f"/tmp/po/bin/listener {'d' * 64}", "listener-binary"),
-                          ("running classifier /tmp/po/bin/classifier", "running classifier /proc/boot/classifier",
-                           "classifier-binary"),
-                          ("running listener /tmp/po/bin/listener\n", "", "listener-binary")):
-        row = live_counted.parse(LOG + BINARIES.replace(old, new), "music", want)
+def amended(tag: str = "music-2", music: str = "late-drive_take1.wav") -> str:
+    lines = [f"# commit: abc1234 (code under test clean)",
+             f"# run: python3 -I tests/target/live.py --tag {tag} --music {music} --siren-plays 3 "
+             f"--listen-seconds 20 --outdir {OUT}"]
+    lines += [f"running {n} /tmp/po/bin/{n}" for n in live_counted.STACK]
+    lines += [f"/tmp/po/bin/{n} {d}" for n, d in SHA.items()]
+    lines += [f"{live_counted.BOOT_TUNES} {BOOT_TUNES}", f"{live_counted.GUEST_SONG} {SONG}",
+              "PASS tunes loaded the song (songs=1)",
+              "PASS the sink received the song (seconds of sound above -50 dBFS at least the listening time): 41 of 41 s"]
+    return LOG + "\n".join(lines) + "\n"
+
+
+def test_under_a_later_amendment_the_run_must_show_its_own_build_commit_and_arguments():
+    assert live_counted.parse(amended(), "music", WANT, "music-2", OUT)["valid"] == "1"
+    log = amended()
+    for old, new, why in (
+            (f"/tmp/po/bin/listener {SHA['listener']}", f"/tmp/po/bin/listener {'0' * 64}", "listener-binary"),
+            ("running pogate /tmp/po/bin/pogate", "running pogate /proc/boot/pogate", "pogate-binary"),
+            ("running bridge /tmp/po/bin/bridge\n", "", "bridge-binary"),
+            ("# commit: abc1234", "# commit: 9999999", "commit"),
+            ("--tag music-2", "--tag music-1", "run-arguments"),
+            ("--siren-plays 3 --listen-seconds 20", "--siren-plays 1 --listen-seconds 2", "run-arguments"),
+            (f"{live_counted.GUEST_SONG} {SONG}", f"{live_counted.GUEST_SONG} {'0' * 64}", "file"),
+            (f"{live_counted.BOOT_TUNES} {BOOT_TUNES}", f"{live_counted.BOOT_TUNES} {'0' * 64}", "file"),
+            ("PASS tunes loaded the song", "FAIL tunes loaded the song", "song-loaded"),
+            ("PASS the sink received the song", "FAIL the sink received the song", "sink-sound"),
+            ("PASS tunes plays the song", "FAIL tunes plays the song", "song-start")):
+        row = live_counted.parse(log.replace(old, new), "music", WANT, "music-2", OUT)
         assert row["valid"] == "0" and why in row["invalid_why"], (old, row["invalid_why"])
     # A second listener from elsewhere is refused too.
-    row = live_counted.parse(LOG + BINARIES + "running listener /proc/boot/listener\n", "music", want)
+    row = live_counted.parse(log + "running listener /proc/boot/listener\n", "music", WANT, "music-2", OUT)
     assert row["valid"] == "0" and "listener-binary" in row["invalid_why"]
-    # Without an amendment header nothing about binaries is required.
+    # A header naming only some programs, or no commit, makes every run invalid.
+    for partial in ({**WANT, "bins": {"listener": SHA["listener"]}}, {**WANT, "commit": ""}):
+        assert "header" in live_counted.parse(log, "music", partial, "music-2", OUT)["invalid_why"]
+    # A room run needs neither the song nor the stereo lines.
+    room = amended("room-3", "none").replace("PASS the stereo reached the speaker (sink player exit status 0)\n", "")
+    room = "\n".join(line for line in room.splitlines() if "song" not in line and live_counted.GUEST_SONG not in line)
+    assert live_counted.parse(room + "\n", "room", WANT, "room-3", OUT)["valid"] == "1"
+    # An earlier batch (no header) is read as before.
     assert live_counted.parse(LOG, "music")["valid"] == "1"
+
+
+def test_a_rescore_needs_the_header_and_every_log(tmp_path):
+    assert live_counted.rescore(str(tmp_path)) == 2
+    (tmp_path / "live-header.txt").write_text(
+        "# commit: abc1234; built\n" + "".join(f"# running {n} /tmp/po/bin/{n} sha256 {d}\n" for n, d in SHA.items()))
+    assert live_counted.rescore(str(tmp_path)) == 1
+    assert live_counted.wanted(tmp_path)["commit"] == "abc1234"
