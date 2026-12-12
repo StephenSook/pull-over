@@ -1,0 +1,63 @@
+# 2026-12-12T18:47:41Z summarize.py on frames.jsonl (want exit 0)
+agent: PullOver/4 CFNetwork/3896.200.61 Darwin/27.2.0
+conn 6 2026-12-12T18:17:26Z GET /health HTTP/1.1
+conn 7 2026-12-12T18:17:40Z GET /state HTTP/1.1
+conn 8 2026-12-12T18:25:56Z GET /state HTTP/1.1
+conn 9 2026-12-12T18:41:00Z GET /state HTTP/1.1
+conn 7: 135 state frames, 108 heartbeats, seq up to 1877; HELD 1, INCONCLUSIVE 2, LISTENING 6, NO_SOUND 59, SIREN 67
+conn 8: 211 state frames, 230 heartbeats, seq up to 2492; HELD 1, INCONCLUSIVE 2, LISTENING 8, NO_SOUND 125, SIREN 75
+conn 9: 30 state frames, 56 heartbeats, seq up to 3237; NO_SOUND 30
+  conn 7 2026-12-12T18:17:40Z seq 1743: NO_SOUND NONE NONE
+  conn 7 2026-12-12T18:18:00Z seq 1762: INCONCLUSIVE REPLAY OK
+  conn 7 2026-12-12T18:18:00Z seq 1763: LISTENING REPLAY OK
+  conn 7 2026-12-12T18:18:01Z seq 1764: NO_SOUND REPLAY OK
+  conn 7 2026-12-12T18:18:02Z seq 1765: LISTENING REPLAY OK
+  conn 7 2026-12-12T18:18:02Z seq 1767: SIREN REPLAY OK
+  conn 7 2026-12-12T18:18:11Z seq 1806: HELD REPLAY OK
+  conn 7 2026-12-12T18:18:11Z seq 1807: NO_SOUND NONE OK
+  conn 7 2026-12-12T18:18:49Z seq 1844: INCONCLUSIVE REPLAY OK
+  conn 7 2026-12-12T18:18:50Z seq 1845: LISTENING REPLAY OK
+  conn 7 2026-12-12T18:18:50Z seq 1846: NO_SOUND REPLAY OK
+  conn 7 2026-12-12T18:18:52Z seq 1848: LISTENING REPLAY OK
+  conn 7 2026-12-12T18:18:52Z seq 1850: SIREN REPLAY OK
+  conn 8 2026-12-12T18:25:56Z seq 2282: NO_SOUND NONE OK
+  conn 8 2026-12-12T18:27:31Z seq 2373: INCONCLUSIVE REPLAY OK
+  conn 8 2026-12-12T18:27:31Z seq 2374: LISTENING REPLAY OK
+  conn 8 2026-12-12T18:27:32Z seq 2375: NO_SOUND REPLAY OK
+  conn 8 2026-12-12T18:27:33Z seq 2377: LISTENING REPLAY OK
+  conn 8 2026-12-12T18:27:33Z seq 2381: SIREN REPLAY OK
+  conn 8 2026-12-12T18:27:42Z seq 2416: NO_SOUND NONE OK
+  conn 8 2026-12-12T18:28:02Z seq 2436: INCONCLUSIVE REPLAY OK
+  conn 8 2026-12-12T18:28:03Z seq 2437: LISTENING REPLAY OK
+  conn 8 2026-12-12T18:28:03Z seq 2438: NO_SOUND REPLAY OK
+  conn 8 2026-12-12T18:28:04Z seq 2440: LISTENING REPLAY OK
+  conn 8 2026-12-12T18:28:05Z seq 2442: SIREN REPLAY OK
+  conn 8 2026-12-12T18:28:13Z seq 2482: HELD REPLAY OK
+  conn 8 2026-12-12T18:28:13Z seq 2483: NO_SOUND NONE OK
+  conn 9 2026-12-12T18:41:00Z seq 3208: NO_SOUND NONE OK
+boot_id ['fa8f67a8']; system ['QNX localhost 8.0.0 x86pc']; SIREN frames 142
+exit 0
+
+# planted: reordered.jsonl (want exit 1)
+FAIL: conn 7: seq 1748 after 1749
+FAIL: conn 7: state seq 1748 after state seq 1749
+exit 1
+
+# planted: timing-field.jsonl (want exit 1)
+FAIL: timing field age_ms present
+exit 1
+
+# planted: subsecond-utc.jsonl (want exit 1)
+FAIL: a UTC time finer than whole seconds
+exit 1
+
+# planted: no-siren.jsonl (want exit 1)
+FAIL: no SIREN frame
+exit 1
+
+# planted: empty.jsonl (want exit 1)
+FAIL: requests not all from the app: []
+FAIL: 0 /state connections, want 2 or more
+FAIL: no state frame
+FAIL: no SIREN frame
+exit 1

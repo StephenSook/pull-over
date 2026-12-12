@@ -78,3 +78,9 @@ gh release edit android-v0.1 --repo StephenSook/pull-over --draft=false   # publ
 - iPhone app screen on the physical phone (demo drive, haptics, Lock Screen, Dynamic Island): NOT DONE, FORCED. The phone was in use by another app during the launch check; nothing more was done on it.
 - A live SIREN on the iPhone app from the QNX bridge, and a run of the tightened live UI test: NOT DONE, FORCED. No SIREN frame arrived in the run; the bridge then stopped answering from 13:26 EST while its guest was worked on.
 - Oldest iOS: the app's minimum is iOS 18.0; the lowest tested is 26.5 (audit item 43, still OPEN).
+
+## Update 2026-12-12: a physical iPhone read the live QNX bridge
+
+- New evidence: `evidence/ios/physical-iphone/` (README, `frames.jsonl`, `summarize.py` and `summarize.log` with five planted refusals, one masked SIREN frame, `extract.py`, `relay_lan.py`). iPhone 17 Pro, iOS 27.2.1, build 4 (`PullOver/4`), over the Mac's Wi-Fi. Guest boot `fa8f67a8`, image from `8eb8864` (image sources identical to `6619e4c`).
+- This closes two items above in part: "a physical iPhone has still not read the bridge" (line 23) and "A live SIREN on the iPhone app from the QNX bridge" (line 79). The bridge sent 142 SIREN frames in four playbacks of the pinned clip `siren-long.wav` (source REPLAY, not a microphone). With the app open, the phone showed the SIREN screen each time. In take 1, the locked phone showed SIREN in the Lock Screen Live Activity and got a notification.
+- Still open: in take 2 the locked phone's Lock Screen showed NO SOUND during the second SIREN (cause not known). A locked phone loses the stream within about a minute, and in take 1 its Lock Screen kept showing SIREN for minutes after the stream closed, although the app asks for a 4 s stale time. The tightened live UI test, haptics and the Dynamic Island are still not run on the physical phone.
