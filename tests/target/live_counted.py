@@ -168,6 +168,13 @@ def wanted(out_dir: Path) -> dict | None:
             "commit": m.group(1) if m else ""}
 
 
+def pin_lines(bins: dict[str, str], boot_tunes: str, song: str) -> list[str]:
+    """The header lines wanted() reads: each stack program, the music runs' stereo and the song."""
+    lines = [f"# running {name} /tmp/po/bin/{name} sha256 {bins[name]}" for name in STACK]
+    return lines + ["# the stereo live.py starts for music runs is the boot image's (as in every earlier batch):",
+                    f"# file {BOOT_TUNES} sha256 {boot_tunes}", f"# file {GUEST_SONG} sha256 {song}"]
+
+
 def stack_from_build(out_dir: Path) -> list[str] | str:
     """Build from this commit, push, restart the stack from /tmp/po/bin and check what runs.
     Returns the header lines, or why the batch may not start."""
@@ -218,14 +225,12 @@ def stack_from_build(out_dir: Path) -> list[str] | str:
         if rc != 0 or paths != [f"/tmp/po/bin/{name}"] or not re.search(rf"^/tmp/po/bin/{name} {digest}$", out, re.M):
             print(out)
             return f"the running {name} is not the pushed /tmp/po/bin/{name}"
-        hdr.append(f"# running {name} /tmp/po/bin/{name} sha256 {digest}")
     song = hashlib.sha256(SONG.read_bytes()).hexdigest()
     boot = re.search(rf"^{BOOT_TUNES} ([0-9a-f]{{64}})$", out, re.M)
     if not boot or not re.search(rf"^{GUEST_SONG} {song}$", out, re.M):
         print(out)
         return "the music runs' stereo or song could not be hashed on the guest"
-    hdr += [f"# file {BOOT_TUNES} sha256 {boot.group(1)} (the stereo live.py starts for music runs: the boot image's)",
-            f"# file {GUEST_SONG} sha256 {song}"]
+    hdr += pin_lines(want_sha, boot.group(1), song)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "live-header.txt").write_text("\n".join(hdr) + "\n")
     return hdr
@@ -260,9 +265,10 @@ def rescore(out: str, legacy: bool = False) -> int:
     for row in rows:
         print(" ".join(f"{k}={row.get(k, 'err')}" for k in FIELDS))
     print("\n".join(write(out_dir, rows)))
-    if missing:
-        print(f"live_counted: {missing} of {RUNS * len(SETS)} runs have no log")
-    return 1 if missing else 0
+    invalid = sum(1 for row in rows if row.get("valid") != "1")
+    if missing or invalid:
+        print(f"live_counted: {missing} of {RUNS * len(SETS)} runs have no log; {invalid} are not valid")
+    return 1 if missing or invalid else 0
 
 
 LOCK_OWNER = "PO-ML2 tests/target/live_counted.py"
@@ -350,9 +356,10 @@ def main(argv: list[str]) -> int:
     for row in rows:
         print(" ".join(f"{k}={row.get(k, 'err')}" for k in FIELDS))
     print("\n".join(write(out_dir, rows)))
-    if missing:
-        print(f"live_counted: {missing} of {RUNS * len(SETS)} runs have no log")
-    return 1 if missing else 0
+    invalid = sum(1 for row in rows if row.get("valid") != "1")
+    if missing or invalid:
+        print(f"live_counted: {missing} of {RUNS * len(SETS)} runs have no log; {invalid} are not valid")
+    return 1 if missing or invalid else 0
 
 
 if __name__ == "__main__":

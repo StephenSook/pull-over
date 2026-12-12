@@ -105,3 +105,22 @@ def test_a_rescore_needs_the_header_and_every_log(tmp_path):
         "# commit: abc1234; built\n" + "".join(f"# running {n} /tmp/po/bin/{n} sha256 {d}\n" for n, d in SHA.items()))
     assert live_counted.rescore(str(tmp_path)) == 1
     assert live_counted.wanted(tmp_path)["commit"] == "abc1234"
+
+
+def test_the_header_the_harness_writes_is_the_one_it_reads(tmp_path):
+    (tmp_path / "live-header.txt").write_text("\n".join(
+        ["# live counted runs under x (committed y)", "# commit: abc1234; built"]
+        + live_counted.pin_lines(SHA, BOOT_TUNES, SONG)) + "\n")
+    assert live_counted.wanted(tmp_path) == WANT
+    # Every run present and valid exits 0; an empty log, like a missing one, exits 1.
+    for cabin, music in live_counted.SETS:
+        for k in range(1, live_counted.RUNS + 1):
+            text = amended(f"{cabin}-{k}", music).replace(f"--outdir {OUT}", f"--outdir {tmp_path}")
+            if cabin == "room":
+                text = text.replace("PASS the stereo reached the speaker (sink player exit status 0)\n", "")
+                text = "\n".join(line for line in text.splitlines()
+                                  if "song" not in line and live_counted.GUEST_SONG not in line) + "\n"
+            (tmp_path / f"live-{cabin}-{k}.log").write_text(text)
+    assert live_counted.rescore(str(tmp_path)) == 0
+    (tmp_path / "live-music-3.log").write_text("")
+    assert live_counted.rescore(str(tmp_path)) == 1
