@@ -42,10 +42,13 @@ stack) and `evidence/io-snd-live/` (the live room runs).
   64-bit hash); the input is stale when 384 of the last 512 samples end a repeated window. A sample
   is released only after 640 newer ones were checked (40 ms of audio), so no sample of QEMU's loop
   gets out before the loop is found. Fresh again needs 2048 samples in a row whose windows match
-  nothing of the stale stretch, at any alignment. Host test `tests/host/test_repeat.cpp` (reads of
-  16 samples, a loop read with skips, recovery, and mic's queue part filled when the loss starts).
+  nothing of the stale stretch, at any alignment. A capture overrun is a gap: mic drops the held
+  samples and the check starts again after it, so samples on either side are never joined into one
+  window (round 4). Each released sample keeps the time it arrived. Host test
+  `tests/host/test_repeat.cpp` (reads of 16 samples, a loop read with skips, recovery, mic's queue
+  part filled when the loss starts, overruns as gaps, a capture stall, and three known limits).
 - `src/mic/main.cpp` `check_snd`, `install_net_source`, `snd_relabel`, `snd_started`, `snd_step`,
-  `push_samples`, `net_main`, `io_devctl`: a new source, `kMicSnd` (`src/common/proto.h`), that reads
+  `push_samples`, `net_main`, `io_devctl` (and `src/mic/snd_shared.h`): a new source, `kMicSnd` (`src/common/proto.h`), that reads
   card 0's capture (default `hw:0,1`), 16 kHz stereo, mixed to mono. Like the gate source it is
   REPLAY unless `--live` is given. The request is answered only after mic's loader thread has loaded
   libasound, opened the device and read audio from it (up to 1 s); until then the current source
@@ -55,6 +58,8 @@ stack) and `evidence/io-snd-live/` (the live room runs).
   so the network thread never opens it a second time (mic logs `snd source hw:0,1 took the device
   the loader checked (no second open)`). A device lost after that is a lost input, like any other.
   Choosing the device mic already captures from again keeps it open and changes only the label.
+  Whether the source is open and the label its blocks carry are set together under `g_net.mu`, and
+  only by the newest request (round 4).
   Input the repeat check finds stale is dropped with everything still queued, so the listener says
   NO SOUND when the Mac side is gone. `--mix` with snd is refused (EINVAL).
 - `src/pullctl/main.cpp` `input_name`, `mic_input`, `print_view`: `pullctl source snd [device]
@@ -64,9 +69,10 @@ stack) and `evidence/io-snd-live/` (the live room runs).
 - `src/tunes/main.cpp` `snd_main`, `queue_block`: with `PO_SND=<device>` (`plughw:0,0`, the card's
   playback) a thread at the stereo's priority also plays each block through io-snd; it retries every
   2 s while the device is missing. A playback thread that fails to start is logged as an error.
-- `tests/target/po_snd.cpp`: `po_snd play <dev> <Hz> <s>` and `po_snd capture <dev> <s> [wav]`
-  (counts 64 ms blocks against the capture's own window and prints `count=PASS` or `FAIL`; it writes
-  the capture as a new 0600 file, never through a symlink).
+- `tests/target/po_snd.cpp`: `po_snd play <dev> <Hz> <s>` and `po_snd capture <dev> <s> [wav
+  [mixed]]` (counts 64 ms blocks against the capture's own window and prints `count=PASS` or `FAIL`,
+  and how many reads returned audio in how many sizes; it writes the capture as a new 0600 file,
+  never through a symlink; `mixed` reads 256, 17, 64, 1, 200, 16, 100 and 255 frames in turn).
 - `host/qemu_dbus_audio.py`: the Mac side of QEMU's sound card (below). `host/tone_check.py --fixed`.
 - `tests/target/snd_check.py` (devices, digital, acoustic), `tests/target/snd_loss.py` (loss and
   refusal, no speaker or microphone) and `tests/target/live_snd.py` (live room runs).
@@ -98,6 +104,18 @@ Two things about QEMU's D-Bus input (`audio/dbusaudio.c` `dbus_read`, v11.1.4) s
    (`src/common/repeat.h`), so the listener says NO SOUND (`loss-peer-loss-*.log` below). The live
    harness still stops capture in QNX (`pullctl source none`) before the Mac side stops, and tests
    input loss by killing io-snd.
+3. What the guest records of that loop (round 4, `tests/target/snd_loss.py replay-capture`): QEMU
+   keeps its last 480-frame buffer (`dbus_read`) and hands it on in order from a ring of exactly that
+   size, never over samples not yet taken (`audio/audio-mixeng-be.c` `audio_generic_run_buffer_in`).
+   A capture through io-snd with the Mac side killed, read in pieces of 1 to 256 frames, kept the
+   480-sample period in all 475 blocks to the end with no overrun
+   (`evidence/io-snd/loss-replay-capture-r4b.log`). It is not bit-exact: one sample in about 2,000
+   differs by 1 from the one 480 before, and the capture before the loss is a filtered copy of the
+   clip (it rings at the start and peaks at 9360 for a clip that peaks at 8000), so something in the
+   guest's path filters the audio. Which stage does is not verified (likely a rate conversion; the
+   first run, `loss-replay-capture-r4.log`, asked for a bit-exact loop and failed on exactly this).
+   The repeat check still finds that loop: each changed sample breaks at most 32 windows (host test
+   case 18).
 
 `--out-wav` and `--in-copy` hold room audio, so they are new files, mode 0600, opened with
 `O_CREAT|O_EXCL|O_NOFOLLOW`; an existing path or a symlink is refused (a security review of the
@@ -185,6 +203,45 @@ source never started. That is why the images above carry `cbb37a5`: in a sound i
 disk's driver used IRQ 10 beside the sound driver, and every boot that evening had media reads time
 out; with MSI for the media driver both work (fourth amendment).
 
+### Round 4 (after the third review)
+
+The third review (Codex, round 3, on `1ff8158`) found three faults: H1, the repeat check missed a
+loop that skips samples; M1, held samples were stamped when released, not when they arrived; M2,
+the network thread marked the source open outside the lock and then wrote an older label, with no
+check that its request was still the newest. Fixes: `6a4d45e` (an overrun is a gap; arrival times
+kept; the stale table's duplicate counter saturates), `4c904f5` (`src/mic/snd_shared.h`: open state
+and label published together under `g_net.mu`, newest request only). Images and code:
+`evidence/io-snd/round4-build.md` (green image `5f7021ea...`, no-sound image `fefd2483...`, code
+`4ce1a14`).
+
+Red and green are on the host, because no guest test separates `1ff8158` from the fix: H1 needs a
+skip without an overrun at almost every read, M1 has no guest-visible count, M2 is a race.
+`evidence/io-snd/host-r4.log` builds `tests/host/test_repeat.cpp` and `tests/host/test_snd_shared.cpp`
+against `1ff8158` (its `repeat.h`, and transcriptions of its overrun handling, time stamps and
+publish order): both exit 1 (repeat cases 13 to 15 for overruns and 16 for the stall fail, and
+snd_shared cases 1, the publish order, and 2, a stale request writing shared state); at HEAD both
+exit 0. Cases 11, 12 and 19 are the known limits and pass on both.
+
+| Check | Log | Result |
+|---|---|---|
+| The guest's capture of QEMU's replay with the Mac side killed, reads of 8 sizes: no overrun, the 480-sample period in every block to the end, samples differing from the one 480 before by 1 at most and under 1%; negative control on the noise before the loss | `loss-replay-capture-r4b.log`, capture `replay-capture-r4b.wav` | pass: 475 of 475 blocks keep lag 480; 115 of 228,084 samples differ, by 1 |
+| The same capture, first form (bit-exact loop, the clip itself before the loss), image `c1413e8e...` (`a2b9e13`) | `loss-replay-capture-r4.log`, capture `replay-capture-r4.wav` | fail, 3 checks: 109 samples differ by 1; the capture is a filtered copy of the clip; one read size (that run read only 256 frames) |
+| The Mac side killed while mic captures (REPLAY, siren clip): NO_SOUND within 8 s, no SIREN after the kill | `loss-peer-loss-r4green.log` | pass |
+| io-snd killed: NO_SOUND, back after SLM restarts it, objects across the 10 s hold | `loss-iosnd-loss-r4green.log` | pass |
+| Handover of the checked device, reselect, device lost during the check, io-snd killed at 8 points | `loss-handoff-r4green.log`, `loss-handoff-r4green-2.log` | first run: 1 check failed (below); rerun after a fresh boot: pass |
+| `source snd hw:0,7` refused with ENOENT; on the no-sound image refused with ENODEV; the WAV source keeps running | `loss-refuse-r4green-hw07.log`, `loss-refuse-r4green-nosound.log` | pass |
+| Regression: devices listed; 1000 Hz played and 700 Hz recorded, 156 of 156 blocks | `snd-devices-r4.log`, `snd-digital-r4.log` | pass |
+
+The first handoff run came after four other tests on the same boot (io-snd killed and restarted
+twice). In its step 1 the network thread took the checked device, and its first read then returned
+Input/output error, so mic opened the device again: the "no second open" check counted that line.
+The round 2 green run had the same error twice, but only in step 4, after io-snd was killed. mic's
+read code (`SndPcm::read`, the read in `snd_step`) is the same as at `1ff8158`. The rerun on a
+fresh boot passed every check, with that error only in step 4. What made io-snd fail that one read
+is not known.
+
+The `--live` peer-loss test (Mac microphone) was not run in round 4.
+
 ## Live room runs through io-snd
 
 Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, changed before the counted runs by
@@ -265,7 +322,15 @@ times), and their recordings are private, so the trials do not show what caused 
 - **QEMU's input with no listener.** Not fixable from our side: `dbus_read` returns old buffer
   contents when the Mac side is gone. mic now drops it (above); that is tested with the Mac side
   killed (SIGKILL), not with every way the Mac side could fail. No freshness signal from the Mac
-  side is used: the guest judges only the samples it gets.
+  side is used: the guest judges only the samples it gets. Any such signal would come over the
+  network from the Mac, and the warning path must not depend on the network, so none was added.
+- **Known limits of the repeat check (round 4).** A loop that skips samples is not detected unless
+  each skip comes with an overrun, and a loop whose samples change in every 32-sample window is not
+  detected at all. Host test cases 11, 12 and 19 pin these (64-sample reads that each skip one
+  sample after fresh audio: never stale; 16-sample reads that each skip one sample after a stale
+  stretch: fresh again; a change every 20 samples: fresh again). The guest's capture of QEMU's
+  replay showed neither (above), and io-snd reports lost periods as overruns, but io-snd is closed
+  source, so that the capture path has no other skip rests on that one capture, not on its code.
 - **A device lost after mic took it over.** The loader's check and the handover close the window
   between checking a device and using it; a device that dies after the network thread took it is a
   loss of a running source (NO_SOUND, as when io-snd is killed later), not a refused request. In the
