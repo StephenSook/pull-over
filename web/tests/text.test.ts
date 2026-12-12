@@ -187,8 +187,9 @@ describe('what the site says about killing the AI check matches the logs', () =>
   });
 });
 
-describe('what the site says about live sound and the stereo cut matches the counted runs', () => {
-  // evidence/prereg-2026-12-11*/live: a siren through the air raised SIREN, our song through the
+describe('what the site says about live sound and the stereo cut keeps the wording checked by hand against the counted runs', () => {
+  // These tests check the pages' words and link shapes only. The numbers were checked by hand
+  // against these folders. evidence/prereg-2026-12-11*/live: a siren through the air raised SIREN, our song through the
   // air raised 24 false alarms in 5 runs on each detector. evidence/prereg-2026-12-11*/software:
   // with a song mixed into the clip itself, so music stayed in the mic after the cut, every gate-on
   // run was late (r1). The first runs' cut
