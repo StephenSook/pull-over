@@ -106,7 +106,7 @@ describe('the pictures are live screens or real stills from bench tests, not pro
     expect(home).toContain('id="hero-dash"');
     expect(home).toContain('id="hero-phone"');
     expect(home).toContain(
-      '<figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. Prototype, not for real-world use.</figcaption>',
+      '<figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. The arrow points to the side the driver set, not to the siren. Prototype, not for real-world use.</figcaption>',
     );
     expect(home).toMatch(/<noscript><img src="\/art\/dash-siren-bench\.webp"[^>]*><\/noscript>/);
     expect(statSync(join(art, 'dash-siren-bench.webp')).size).toBeGreaterThan(1000);
