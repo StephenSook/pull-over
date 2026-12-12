@@ -31,6 +31,7 @@ only confirm.
 | `final.txt` | The round-2 build (this branch's `src/` at 30a2f1a) against main's build 8bf2913: train and dev alarms, dev tune and dev check. |
 | `choice-drowned.txt` | Review round 3: the song-power check at 6, 10, 14 and 20 dB against the round-2 build, on synthetic sound, train alarms and dev tune; then the chosen 6 dB on dev alarms and dev check. |
 | `final-r3.txt` | The final build (`src/` at 5615531 and later) against main's build 8bf2913. |
+| `alone-detail.txt` | The dev `alone` group in detail: when each build's first warning came, with the stereo writing a song the microphone does not hear and with the stereo off (`ml/alarms-ml2/eval/alone_detail.py`). |
 | `loud-before-siren-red.log`, `-green.log` | `tests/host/test_gate.cpp` `loud_sound_before_siren()`: fails on the round-2 detector, passes on the final one. |
 
 ## What was chosen, and why
@@ -85,6 +86,12 @@ stereo writes a song the microphone does not hear) drops from 61 to 32 hits of 9
 (47 to 23 of 75 on check). With no song heard, the window and the hint no longer apply, so
 such a siren is judged as with no stereo at all (6 siren blocks in a row), as main's build
 already judged a siren with the stereo off. The counted case `c1` is this situation.
+`alone-detail.txt` splits it: with the unheard song, this build has no warning at all on 14
+of 90 (tune) and 29 of 75 (check) where main had 3 and 6. With the stereo off, both builds
+give the same on these clips (no warning on 12 of 90 and 26 of 75). So this build with an
+unheard song is close to both builds with the stereo off (a little worse: 32 against 36 hits
+on tune, 14 against 12 with none); main did better here only because its window counted the
+residual with nothing removed, the same path that raised the car-alarm warnings.
 
 The reviewer's other product finding stays open, on both builds: with the speaker quiet and a
 tone at one of the song's own pitches between siren-like blocks, the measure is not reset, and
