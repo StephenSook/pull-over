@@ -197,8 +197,7 @@ int main(int argc, char** argv) {
     judged_seq = rec.seq;
     const bool hint = ai && hint_until > now;
     const AlertState before = alert.state;
-    alert = step(alert, &b, now, {g.features.candidate, g.candidate_from_cabin, hint, g.judged, g.removing,
-                                  g.features.steady_tone});
+    alert = step(alert, &b, now, {g.features.candidate, g.candidate_from_cabin, hint, g.judged, g.removing});
     const bool raised = alert.state == AlertState::SIREN && !active(before);
     warnings += raised;
     ++blocks;

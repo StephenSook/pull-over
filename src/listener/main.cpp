@@ -251,7 +251,7 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   const auto prior = g.alert.state;
   g.alert = po::core::step(g.alert, &b, now,
                            {g.last.features.candidate, g.last.candidate_from_cabin, hint, g.last.judged,
-                            g.last.removing, g.last.features.steady_tone});
+                            g.last.removing});
   if (g.alert.state != prior) {
     char ev[48];
     std::snprintf(ev, sizeof ev, "listener %s", po::core::name(g.alert.state));

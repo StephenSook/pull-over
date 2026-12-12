@@ -37,17 +37,6 @@ inline constexpr std::size_t kHiLoMinDwell = 7;   // About 0.5 s, allowing a mix
 inline constexpr std::size_t kHiLoMaxDwell = 17;  // About 1 s, with block tolerance.
 inline constexpr std::size_t kHiLoConfirm = 3;    // Establish the new tone after a jump.
 
-// A steady plain tone (a reversing beeper): one clean line with no second harmonic, nearly all
-// the block's energy, at one pitch, block after block. It still holds a warning, but it cannot
-// start one. A siren sweeps or steps to its next tone; the raise then comes on the first block
-// off the line (SirenDetector::steady_tone(), core::step()).
-inline constexpr double kPlainPeakFraction = 0.97; // The line holds nearly all the band energy.
-inline constexpr double kPlainMaxBins = 2.6;       // One stationary Hann line, no spread.
-inline constexpr double kPlainBandFraction = 0.85; // And the band holds nearly all the energy.
-inline constexpr double kPlainToleranceHz = 10;    // One pitch: well under a 15.6 Hz FFT bin.
-inline constexpr double kPlainEdgeHz = 31.25;      // A smeared block's peak: within two bins.
-inline constexpr std::size_t kPlainRunBlocks = 5;  // Plain blocks at that pitch in the window.
-
 inline constexpr std::size_t kDefaultTaps = 256; // 16 ms of reference history covers short delay.
 inline constexpr std::size_t kMaxTaps = 1024;     // Bound work and storage to one block of taps.
 inline constexpr double kDefaultStep = 0.60;     // Adapt quickly to a new stereo signal.

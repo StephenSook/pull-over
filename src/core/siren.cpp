@@ -90,7 +90,6 @@ SirenFeatures SirenDetector::process(const Samples& input) noexcept {
   count_ = std::min(count_ + 1, history_.size());
   if (features.candidate) {
     features.pattern = pattern();
-    features.steady_tone = steady_tone();
   }
   return features;
 }
@@ -113,7 +112,6 @@ SirenFeatures SirenDetector::examine(const Samples& input, Observation& seen) no
   bool tonal = false;
   bool split = false;
   bool fast = false;
-  bool plain = false;
   if (features.level_dbfs >= kMinLevelDbfs) {
     RealFft::Spectrum spectrum;
     fft_.transform(input, spectrum);
@@ -124,8 +122,6 @@ SirenFeatures SirenDetector::examine(const Samples& input, Observation& seen) no
     const bool in_band = band.band_fraction >= kMinBandFraction &&
                          band.peak_hz >= kBandLowHz && band.peak_hz <= kBandHighHz;
     tonal = in_band && band.peak_fraction >= kMinPeakFraction;
-    plain = tonal && !band.harmonic && band.peak_fraction >= kPlainPeakFraction &&
-            band.effective_bins <= kPlainMaxBins && band.band_fraction >= kPlainBandFraction;
     double sweep_confidence = 0;
     if (in_band && band.effective_bins >= kYelpBroadBins) {
       constexpr auto size = RealFft::kSliceSamples;
@@ -162,7 +158,7 @@ SirenFeatures SirenDetector::examine(const Samples& input, Observation& seen) no
     }
   }
 
-  seen = {features.peak_hz, tonal, fast, plain, features.candidate};
+  seen = {features.peak_hz, tonal, fast};
   return features;
 }
 
@@ -246,50 +242,6 @@ bool SirenDetector::wail() const noexcept {
     }
   }
   return true;
-}
-
-// The blocks a raise counts (the newest tuning::kRaiseWindowBlocks) hold one steady plain
-// line, as from a reversing beeper: at least kPlainRunBlocks plain blocks within
-// kPlainToleranceHz of the newest plain block's pitch, and every other siren-like block among
-// them (a beep's first or last block, cut by the block edge, or one under a burst of song) a
-// tone within kPlainEdgeHz of that pitch. A siren that steps to its next tone, or sweeps,
-// puts a block off the line and ends this at once.
-bool SirenDetector::steady_tone() const noexcept {
-  if (!recent(0).tonal) {
-    return false;
-  }
-  const std::size_t window = std::min(count_, kRaiseWindowBlocks);
-  double line = 0;
-  bool have_line = false;
-  std::size_t plain = 0;
-  for (std::size_t age = 0; age < window; ++age) {
-    const Observation& seen = recent(age);
-    if (!seen.candidate) {
-      continue;  // a gap or a dropout: no evidence either way
-    }
-    if (!seen.tonal || seen.fast) {
-      return false;
-    }
-    if (seen.plain && !have_line) {
-      line = seen.peak_hz;
-      have_line = true;
-    }
-  }
-  if (!have_line) {
-    return false;
-  }
-  for (std::size_t age = 0; age < window; ++age) {
-    const Observation& seen = recent(age);
-    if (!seen.candidate) {
-      continue;
-    }
-    const double off = std::abs(seen.peak_hz - line);
-    if (off > (seen.plain ? kPlainToleranceHz : kPlainEdgeHz)) {
-      return false;
-    }
-    plain += seen.plain;
-  }
-  return plain >= kPlainRunBlocks;
 }
 
 } // namespace po::core

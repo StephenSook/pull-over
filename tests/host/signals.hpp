@@ -34,7 +34,6 @@ struct Siren {
   double high_hz;
   double amplitude;
   double start_cycles = 0;
-  double harmonic = 0.22;  // the second harmonic's amplitude, relative to the fundamental
   double phase = 0;
   std::size_t tick = 0;
 
@@ -44,7 +43,7 @@ struct Siren {
                                                   : (position - std::floor(position) >= 0.5);
     const double hz = low_hz + (high_hz - low_hz) * fraction;
     phase += kTau * hz / kSampleRate;
-    return amplitude * (std::sin(phase) + harmonic * std::sin(2 * phase));
+    return amplitude * (std::sin(phase) + 0.22 * std::sin(2 * phase));
   }
 };
 

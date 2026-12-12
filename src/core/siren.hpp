@@ -15,9 +15,6 @@ struct SirenFeatures {
   double level_dbfs = tuning::kLevelFloorDbfs;
   double peak_to_band = 0;
   bool harmonic = false;
-  // The blocks a raise counts hold one steady plain line, as from a reversing beeper
-  // (SirenDetector::steady_tone(); set by process() only).
-  bool steady_tone = false;
 };
 
 class SirenDetector {
@@ -33,8 +30,6 @@ class SirenDetector {
     double peak_hz = 0;
     bool tonal = false;
     bool fast = false;
-    bool plain = false;
-    bool candidate = false;
   };
 
   SirenFeatures examine(const Samples& input, Observation& seen) noexcept;
@@ -43,7 +38,6 @@ class SirenDetector {
   Pattern pattern() const noexcept;
   bool hi_lo() const noexcept;
   bool wail() const noexcept;
-  bool steady_tone() const noexcept;
 
   RealFft fft_;
   std::array<Observation, tuning::kHistoryBlocks> history_{};
