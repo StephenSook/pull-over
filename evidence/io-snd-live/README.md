@@ -74,7 +74,8 @@ checks every 2 s during a run, while another app plays audio.
 - `aca52a5`, before any counted run: the Mac side writes its two recordings (`--out-wav`,
   `--in-copy`) as new private files (mode 0600, no symlinks).
 - The second amendment's changes, before any counted run (listed there).
-- `a9f6633`, after `music-1`: the music liveness check runs `pidin` as root (third amendment).
+- `21b584c`, after `music-1`: the music liveness check runs `pidin` as root (third amendment,
+  `a9f6633`; the later runs' logs name `a9f6633` as their commit).
 
 ## Private files
 
