@@ -236,12 +236,20 @@
     {
       "id": "sound-in",
       "name": "Sound in over io-sock",
-      "sentence": "Recorded sound from the Mac reaches /dev/mic through the gate, which checks every frame first.",
+      "sentence": "Recorded sound from the Mac reaches /dev/mic through the gate, which checks every frame first. The Mac's own microphone goes the same way, labelled LIVE: a recorded siren played from the Mac's speaker and heard through the air raised SIREN. Over the air, a song we generated, played from the same speaker, still raises false alarms, so music over the air does not work yet.",
       "status": "WIRED",
       "evidence": [
         {
           "commit": "b0d26f2bff572fcb12130f18eaab5ff95319e46a",
           "log": "evidence/target/gate-green.log"
+        },
+        {
+          "commit": "f5dadebb69107359f4f372f56d87ed41a46cd064",
+          "log": "evidence/live/live-room-green.log"
+        },
+        {
+          "commit": "f5dadebb69107359f4f372f56d87ed41a46cd064",
+          "log": "evidence/live/live-music-red.log"
         }
       ]
     },
@@ -260,12 +268,24 @@
     {
       "id": "secpol",
       "name": "Security policy",
-      "sentence": "A QNX security policy on our image, pushed after boot by a test: the AI check's type may connect to the listener, the stereo's type is refused, and the kernel logs the refusal. It is not in force at boot.",
+      "sentence": "A QNX security policy on our image, pushed after boot by a test: the AI check's type may connect to the listener, the stereo's type is refused, and the kernel logs the refusal. On the default image it is not in force at boot. The next piece loads it at boot, on an opt-in image.",
       "status": "WIRED",
       "evidence": [
         {
           "commit": "8db8ea2e7d5a7a45152f45f970766a05becab4e9",
           "log": "evidence/po-q2/po_q2_secpol.log"
+        }
+      ]
+    },
+    {
+      "id": "secpol-boot",
+      "name": "Security policy from boot (opt-in image)",
+      "sentence": "On an opt-in image the policy loads before the system's SLM starts, and every program it starts gets a type. After a cold boot, the AI check's type reached the listener and a recorded siren raised SIREN, while the stereo's type and a login user's path attach were refused. The system's own services keep what they had with no policy, and the default image does not load it at boot.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "d0c5ce0c5b4ea9690748db8397dd91d741164161",
+          "log": "evidence/po-secboot/po_q2_secboot.log"
         }
       ]
     },
@@ -284,7 +304,7 @@
     {
       "id": "io-snd",
       "name": "QNX sound stack (io-snd)",
-      "sentence": "Not used. A spike did not finish an audio-driver capture, so sound reaches the guest as recorded clips and over io-sock.",
+      "sentence": "Not used. A spike did not finish an audio-driver capture, and the sound packages still need a myQNX login, so sound reaches the guest as recorded clips and over io-sock.",
       "status": "CUT",
       "evidence": []
     }
