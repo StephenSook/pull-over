@@ -232,7 +232,50 @@ void unjudged_blocks() {
   CHECK(mixed.state == AlertState::SIREN);
 }
 
+// A steady plain tone (SirenFeatures::steady_tone, a reversing beeper) starts no warning, in a
+// row or in the window, with or without the hint: the raise waits for a siren block that is not
+// one, and then raises on it. Once a warning is up, steady blocks hold it like any siren block.
+void steady_tone_starts_no_warning() {
+  AlertInput steady{true, true};
+  steady.steady_tone = true;
+  AlertMemory alert;
+  for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
+  std::size_t seq = 8;
+  for (int i = 0; i < 20; ++i) {
+    alert = frame(alert, seq++, steady);
+    CHECK(alert.state == AlertState::LISTENING);
+  }
+  CHECK(alert.candidates >= tuning::kRaiseBlocks);  // the blocks still count as siren blocks
+  alert = frame(alert, seq++, {true, true});  // a block off the line: the siren's next tone
+  CHECK(alert.state == AlertState::SIREN);
+  for (int i = 0; i < 40; ++i) {
+    alert = frame(alert, seq++, steady);
+    CHECK(alert.state == AlertState::SIREN);  // steady blocks hold the warning: no miss
+  }
+  CHECK(alert.negatives == 0);
+
+  // The hint cannot raise on a steady block; on the next block that is not one it raises at
+  // the lower bar, as before.
+  const AlertConfig config{6, 2, 2};
+  AlertInput hinted_steady{true, true, true};
+  hinted_steady.steady_tone = true;
+  AlertMemory hinted;
+  for (std::size_t s = 0; s < 8; ++s) hinted = frame(hinted, s);
+  hinted = frame(hinted, 8, hinted_steady, false, config);
+  hinted = frame(hinted, 9, hinted_steady, false, config);
+  CHECK(hinted.state == AlertState::LISTENING);
+  hinted = frame(hinted, 10, {true, true, true}, false, config);
+  CHECK(hinted.state == AlertState::SIREN);
+
+  // The same blocks without the flag raise as before (6 in a row): the flag is what holds it.
+  AlertMemory before;
+  for (std::size_t s = 0; s < 8; ++s) before = frame(before, s);
+  for (std::size_t s = 8; s < 14; ++s) before = frame(before, s, {true, true});
+  CHECK(before.state == AlertState::SIREN);
+}
+
 int main() {
+  steady_tone_starts_no_warning();
   window_on_the_cabin_residual();
   window_needs_the_song_removed();
   unjudged_blocks();

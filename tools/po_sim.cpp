@@ -70,6 +70,9 @@ I input_of(const G& g, bool hint) {
   if constexpr (requires(I x, G y) { x.removing_song = y.removing; }) {
     in.removing_song = g.removing;
   }
+  if constexpr (requires(I x, G y) { x.steady_tone = y.features.steady_tone; }) {
+    in.steady_tone = g.features.steady_tone;
+  }
   return in;
 }
 

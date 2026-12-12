@@ -30,6 +30,9 @@ struct AlertInput {
   // False while the gate is not removing a song from the microphone (GateResult::removing):
   // then cabin blocks count only in a row, as without a stereo, and the hint does not apply.
   bool removing_song = true;
+  // True for a block that ends a steady plain tone (SirenFeatures::steady_tone): it counts as a
+  // siren block, so it holds a warning, but no warning starts on it, with or without the hint.
+  bool steady_tone = false;
 };
 
 struct AlertMemory {

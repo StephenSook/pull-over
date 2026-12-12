@@ -122,7 +122,10 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
       // Back to SIREN from CLEARING only once CLEARING has shown for `hold` blocks.
       current.state = before == AlertState::SIREN || current.shown >= hold ? AlertState::SIREN : AlertState::CLEARING;
     } else {
-      current.state = current.candidates >= raise || hinted ? AlertState::SIREN : AlertState::LISTENING;
+      // A steady plain tone (a reversing beeper) starts no warning: the raise waits for a block
+      // that is not one, so a siren that steps to its next tone raises on that block.
+      const bool may_raise = !input.steady_tone;
+      current.state = may_raise && (current.candidates >= raise || hinted) ? AlertState::SIREN : AlertState::LISTENING;
     }
   } else if (!input.judged) {
     // Not a miss: the state and the clear count stay.
