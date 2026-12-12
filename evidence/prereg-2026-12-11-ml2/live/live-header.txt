@@ -1,0 +1,13 @@
+# live counted runs under docs/PREREG-AMENDMENT-2026-12-11-ml2.md (committed 93d69a9)
+# commit: 1102581; QNX binaries built from it, pushed to /tmp/po/bin, stack restarted from them
+# pogate: the boot image's /proc/boot/pogate, copied to /tmp/po/bin (the audio gate is not built here)
+# running listener /tmp/po/bin/listener sha256 ec15889e759179ac0b11f4c25c0e721724319accfc9d5d815f38caf57db80b9a
+# running classifier /tmp/po/bin/classifier sha256 d82d7307e0ad244da75cb4ab1c575cef087a463bf35488aac1d87b4e619530e4
+# running mic /tmp/po/bin/mic sha256 f322da6e75e500d20e51385ebded4522b1e3c1a581dabf90ae2e1a89259c7983
+# running pullover /tmp/po/bin/pullover sha256 1fbce399d91871c611a856207c78658437dcae47aec0a2a77d47de75940441cb
+# running bridge /tmp/po/bin/bridge sha256 1fbbc5e7d54f371e835a882447ad8c2591b358f84261dd072ea663dd35f9a652
+# running pogate /tmp/po/bin/pogate sha256 a58462a77ff54da204f7fa7a19e3d5bbf3fbb49755ef6a2314685c4700c7f4a6
+# running tunes /tmp/po/bin/tunes sha256 df2fd748bbfb148fbd8cb7c55811fe42d1de2affcee328bcdde4ba0f39204397
+# the stereo live.py starts for music runs is the boot image's (as in every earlier batch):
+# file /proc/boot/tunes sha256 9083013c621bc72677796716cd6e581b527c88de1a37bfc2f75b0bb961a20b73
+# file /tmp/po/tunes/late-drive_take1.wav sha256 91b177d34a6dc40f6cbcca7ff0f3057bfe274800ca9c3b43bc7545216706efbb
