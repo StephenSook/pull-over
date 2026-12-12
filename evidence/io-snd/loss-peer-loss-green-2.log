@@ -1,0 +1,53 @@
+# test: tests/target/snd_loss.py on the host (Mac)  mode: peer-loss  tag: green-2
+# started: 2026-12-11 21:23:21 EST
+# commit: e7ea8ff (code under test dirty)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=0e3372192ac342d9c061057b650af6d9293efef85f42347e7da4f3c987996f87
+# run: python3 -I tests/target/snd_loss.py peer-loss --tag green-2
+# rc: 0
+# guest /proc/boot/mic sha256 77ee06a46a830f739a185b1bf42b421de23044e438f49cda21a8222b817c7265
+# Mac side: host/qemu_dbus_audio.py --in-wav (the siren clip siren_alone__sound_668.wav x60, sha256 92425e81a1bb61038f28f62168fb2e3fca6f927dd9cfbfc037d45471916a97e2); no speaker, no microphone
+# src/mic/main.cpp sha256 386e1782caf7966cad919e4e4874f81202a8d983f7caa8dc85af171d84e0ab2e
+# src/common/repeat.h sha256 a30a8a92c83a3520c274ace809e61a6cd3c11c0a209e48965dcbc77a3ab5adcb
+# src/qnx/snd.cpp sha256 74ff4a2409bed1c27df1f0a2610541dcf8adfd741dd10fac34cacf7f33d2f1a6
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+
+== the stack
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=24582
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=28683 ref=NONE
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0: rc=0
+PASS the state stream answers
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+PASS the Mac side connected to QEMU's sound card
+source kind=snd mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0 label="REPLAY (io-snd)"
+pullctl_rc=0
+PASS pullctl source snd is accepted: rc=0
+PASS the stream judges the card's input (source REPLAY, LISTENING or SIREN): seq=1212 state=SIREN
+
+== the Mac side is killed (SIGKILL) at stream seq 1238; state then SIREN source REPLAY
+PASS the stream shows NO_SOUND within 8 s of the kill: seq=1241 source=NONE
+stream objects after the first NO_SOUND: 11; states ['NO_SOUND']; sources ['NONE']
+PASS it stays NO_SOUND for the next 12 s (no judgment of the looped buffer): 0 other objects
+PASS no SIREN raised after the input was lost: 0 raised
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened)
+mic: snd source hw:0,1 connected (REPLAY (io-snd))
+mic: snd source hw:0,1: the input repeats itself exactly (lag 960 samples): no fresh audio (QEMU loops its last buffer when the Mac side is gone); dropped until it changes
+
+== put back
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+
+VERDICT PASS (0 failed checks)
