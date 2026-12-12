@@ -21,6 +21,7 @@
 // Prints one JSON line: blocks, onset, the first SIREN block, warnings raised, hints.
 // Exit 0, or 2 on a usage or file error.
 #include "classifier/sirennet.hpp"
+#include "sim_classifier.hpp"
 #include "common/wav.h"
 #include "core/nlms.hpp"
 #include "core/state.hpp"
@@ -38,59 +39,9 @@ using namespace po::core;
 namespace pc = po::classifier;
 namespace nm = pullover::model;
 
-constexpr std::size_t kFrames = static_cast<std::size_t>(nm::kFrames);
-constexpr std::size_t kHalf = kBlockSamples / 2;
+using po::sim::Classifier;
 constexpr std::int64_t kHintHoldNs = 1'100'000'000;  // listener: kHintHoldNs
 constexpr std::int64_t kHintMinGapNs = 250'000'000;  // classifier and listener: kHintMinGapNs
-
-// The classifier process, block by block (src/classifier/main.cpp on_block() and judge()).
-class Classifier {
- public:
-  explicit Classifier(std::size_t hop) : hop_(hop) {}
-
-  // Returns true when this block completed a window the network calls siren.
-  bool on_block(const std::int16_t* samples) {
-    bool siren = false;
-    if (have_tail_) {
-      std::memcpy(joined_, tail_, sizeof tail_);
-      std::memcpy(joined_ + kHalf, samples, kHalf * sizeof(std::int16_t));
-      push(joined_);
-    }
-    push(samples);
-    std::memcpy(tail_, samples + kHalf, sizeof tail_);
-    have_tail_ = true;
-    if (seen_ >= kFrames && since_ >= hop_) {
-      since_ = 0;
-      for (std::size_t k = 0; k < kFrames; ++k) order_[k] = &frames_[(seen_ - kFrames + k) % kFrames];
-      pc::quantize(order_, input_);
-      net_.forward(input_, logits_);
-      siren = pc::Net::siren(logits_);
-      ++windows_;
-    }
-    return siren;
-  }
-  std::size_t windows() const { return windows_; }
-
- private:
-  void push(const std::int16_t* pcm) {
-    fe_.frame(pcm, frames_[seen_ % kFrames]);
-    ++seen_;
-    ++since_;
-  }
-  std::size_t hop_;
-  pc::FrontEnd fe_;
-  pc::Net net_;
-  std::array<pc::LogMelFrame, kFrames> frames_{};
-  const pc::LogMelFrame* order_[kFrames]{};
-  pc::Input input_{};
-  pc::Logits logits_{};
-  std::int16_t tail_[kHalf]{};
-  std::int16_t joined_[kBlockSamples]{};
-  bool have_tail_ = false;
-  std::size_t seen_ = 0;
-  std::size_t since_ = 0;
-  std::size_t windows_ = 0;
-};
 
 bool active(AlertState s) { return s == AlertState::SIREN || s == AlertState::CLEARING; }
 
