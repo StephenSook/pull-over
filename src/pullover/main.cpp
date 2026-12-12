@@ -195,9 +195,12 @@ void refresh(std::int64_t now) noexcept {
     v.dropped = g.last.dropped;
     v.hints = g.last.hints;
   }
+  // The trend is shown only with a warning up; under any other published state it is unknown.
+  const bool up = v.state == po::proto::kSiren || v.state == po::proto::kClearing;
+  v.trend = g.have_update && up ? g.last.trend : static_cast<std::uint8_t>(po::proto::kTrendUnknown);
   v.pid_listener = g.bound_pid;
-  if (v.state != before.state || v.pattern != before.pattern || v.ref != before.ref || v.ai != before.ai ||
-      v.source != before.source || v.side != before.side || v.pid_mic != before.pid_mic ||
+  if (v.state != before.state || v.trend != before.trend || v.pattern != before.pattern || v.ref != before.ref ||
+      v.ai != before.ai || v.source != before.source || v.side != before.side || v.pid_mic != before.pid_mic ||
       v.pid_listener != before.pid_listener || v.pid_classifier != before.pid_classifier ||
       v.pid_tunes != before.pid_tunes || v.block_state != before.block_state) {
     ++v.seq;
@@ -239,6 +242,8 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     StateUpdate u;
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
+    // An unknown trend code reads as unknown; the trend never decides whether an update counts.
+    if (u.trend > po::proto::kTrendSteady) u.trend = po::proto::kTrendUnknown;
     if (!accept_writer(ctp->info.pid, now)) return EPERM;
     static_assert(po::lease::kJudgedListening == po::proto::kListening && po::lease::kJudgedSiren == po::proto::kSiren &&
                   po::lease::kJudgedClearing == po::proto::kClearing);

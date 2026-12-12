@@ -15,6 +15,7 @@ const STATES = [
   ['no-input', 'LISTENING', 'No input'],
   ['siren-right', 'SIREN:right', 'REPLAY'],
   ['siren-left', 'SIREN:left', 'REPLAY'],
+  ['siren-passing', 'SIREN:right', 'REPLAY'],
   ['siren-faults', 'SIREN:right', 'REPLAY'],
   ['clearing', 'CLEARING', 'REPLAY'],
   ['inconclusive', 'INCONCLUSIVE', 'REPLAY'],
@@ -97,6 +98,29 @@ for (const theme of ['night', 'day'] as const) {
       expect(errors.filter((e) => e.startsWith('pageerror')), 'page errors').toEqual([]);
     });
   }
+}
+
+// The trend word sits in the line under the arrow, only while SIREN is up and only when the
+// bridge sends a measured trend; "unknown" adds no word.
+for (const [scenario, line] of [
+  ['siren-left', 'Yelp. Getting closer.'],
+  ['siren-passing', 'Wail. Passing.'],
+  ['siren-right', 'Wail.'],
+  ['clearing', null],
+] as const) {
+  test(`dash ${scenario}: the trend word under the arrow`, async ({ page }) => {
+    await openLive(page, scenario, 'night');
+    await onScreen(page, scenario === 'clearing' ? 'CLEARING' : scenario === 'siren-left' ? 'SIREN:left' : 'SIREN:right');
+    const lineEl = page.locator('.po-dash__main .po-dash__line');
+    const text = (await lineEl.innerText()).trim();
+    if (line !== null) {
+      expect(text).toBe(line);
+      await expect(lineEl).toBeVisible();
+    } else {
+      expect(text).not.toMatch(/Getting closer|Passing|Steady/);
+    }
+    if (scenario === 'siren-right') expect(text).not.toMatch(/Getting closer|Passing|Steady/);
+  });
 }
 
 test('during a warning nothing moves but the alert frame, at 1 step per second', async ({ page }) => {

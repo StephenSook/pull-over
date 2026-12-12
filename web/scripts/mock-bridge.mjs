@@ -36,6 +36,7 @@ const SCENARIOS = {
   'no-input': [[0, { source: 'NONE' }]],
   'siren-right': [[0, { state: 'SIREN', pattern: 'wail', side: 'right' }]],
   'siren-left': [[0, { state: 'SIREN', pattern: 'yelp', trend: 'closer', side: 'left' }]],
+  'siren-passing': [[0, { state: 'SIREN', pattern: 'wail', trend: 'passing', side: 'right' }]],
   'siren-faults': [[0, { state: 'SIREN', pattern: 'hilo', ref: 'LOST', ai: 'OFFLINE' }]],
   clearing: [[0, { state: 'CLEARING' }]],
   inconclusive: [[0, { state: 'INCONCLUSIVE' }]],

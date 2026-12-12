@@ -203,6 +203,12 @@ inline const char* pattern_name(unsigned p) noexcept {
   return p < 4 ? k[p] : "none";
 }
 inline const char* ref_name(unsigned r) noexcept { return r == 0 ? "OK" : r == 1 ? "LOST" : "NONE"; }
+// The trend (core::Trend, same order). Shown only under SIREN and CLEARING; it never changes a state.
+enum TrendCode : std::uint8_t { kTrendUnknown = 0, kTrendCloser, kTrendPassing, kTrendSteady };
+inline const char* trend_name(unsigned t) noexcept {
+  static const char* const k[] = {"unknown", "closer", "passing", "steady"};
+  return t < 4 ? k[t] : "unknown";
+}
 
 // listener -> pullover, once per judged block and once per timeout tick.
 struct StateUpdate {
@@ -215,7 +221,7 @@ struct StateUpdate {
   std::uint8_t source;   // Source
   std::uint8_t refgate;  // 1 when the residual gate is on
   std::uint8_t from_block;  // 1: judged a new block; 0: a timer check with no new block
-  std::uint8_t pad;
+  std::uint8_t trend;       // TrendCode: an observer of the state, never an input to it
   std::uint64_t mic_seq;        // newest block judged
   std::int64_t last_block_ns;   // its stamp (CLOCK_MONOTONIC)
   std::uint64_t age_ms;         // core's age at that judgment
@@ -241,12 +247,19 @@ struct StateView {
   std::uint8_t pattern, ref, ai, source, side;  // side: 0 right, 1 left
   std::uint8_t block_state;  // the state judged on block mic_seq (pullctl replay verdicts use this)
   std::uint8_t refgate;
+  std::uint8_t trend;        // TrendCode; kTrendUnknown unless the state is SIREN or CLEARING
   std::uint64_t since_ms;
   std::uint64_t age_ms;
   std::uint64_t mic_seq;
   std::int32_t pid_mic, pid_listener, pid_pullover, pid_classifier, pid_tunes, pad2;
   std::uint64_t blocks, late, dropped, hints;
 };
+
+// The trend a client may show: unknown unless the published state is SIREN or CLEARING (a
+// STATE_DOWN or HELD view built from the last good one must not carry its trend).
+inline unsigned shown_trend(const StateView& v) noexcept {
+  return v.state == kSiren || v.state == kClearing ? v.trend : static_cast<unsigned>(kTrendUnknown);
+}
 
 struct SideRequest {  // bridge -> pullover: a request, never a command
   std::uint8_t side;  // in: 0 right, 1 left
