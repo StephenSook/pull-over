@@ -43,3 +43,21 @@ describe('the Android README', () => {
     expect(readme).toContain('full-screen access turned off');
   });
 });
+
+describe('the web README on app downloads', () => {
+  const readme = read('README.md');
+  const app = JSON.parse(read('site', 'src', 'content', 'app.json')) as {
+    android: { apk: { url: string; file: string } };
+    ios: { store: { url: string } };
+  };
+
+  it('names the APK and its GitHub release as app.json does, and says whether the App Store address is empty', () => {
+    const tag = /\/releases\/download\/([^/]+)\//.exec(app.android.apk.url)?.[1] ?? '';
+    expect(tag).not.toBe('');
+    expect(readme).not.toContain('downloads are empty');
+    expect(readme).toContain(`\`${tag}\` GitHub Release`);
+    expect(readme).toContain(app.android.apk.file);
+    // Still true today: the iPhone app has no App Store page. Fill both when it does.
+    expect(readme.includes('the App Store address, which is still empty')).toBe(app.ios.store.url === '');
+  });
+});
