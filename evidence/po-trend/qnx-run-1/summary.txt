@@ -1,0 +1,41 @@
+# scored 2026-12-12 15:43 EST from qnx-run-1; counts only
+
+## Safety: the trend on and off (same clips, same order)
+clips=21 identical=19 different=0
+red run (planted mutant against off): clips that differ=7 (must be at least 1)
+invalid clip runs: 6 [('on', 'pass-607782.wav', 'replay rc 3 (no audio reached the listener)'), ('on', 'car-alarm-b.wav', 'replay rc 3 (no audio reached the listener)'), ('off', 'pass-607782.wav', 'replay rc 3 (no audio reached the listener)'), ('off', 'car-alarm-b.wav', 'replay rc 3 (no audio reached the listener)'), ('leak', 'pass-607782.wav', 'replay rc 3 (no audio reached the listener)'), ('leak', 'car-alarm-b.wav', 'replay rc 3 (no audio reached the listener)')]
+missing clip runs: []
+
+## Counted (held-out pass-bys and controls, the on pass)
+held-out pass-bys: ['pass-71712.wav']; controls: ['ctl-m01.wav', 'ctl-m16.wav', 'ctl-s01.wav', 'ctl-s02.wav', 'ctl-s03.wav', 'ctl-s04.wav', 'ctl-s05.wav', 'ctl-s12.wav', 'siren-long.wav', 'song40.wav']
+pass-71712.wav: approach_blocks=0 approach_closer=0 approach_passing=0 approach_steady=0 recede_blocks=0 recede_passing=0 recede_closer=0 recede_steady=0
+ctl-m01.wav: siren_blocks=41 closer=0 passing=19 steady=0
+ctl-m16.wav: siren_blocks=0 closer=0 passing=0 steady=0
+ctl-s01.wav: siren_blocks=181 closer=28 passing=0 steady=67
+ctl-s02.wav: siren_blocks=236 closer=52 passing=0 steady=167
+ctl-s03.wav: siren_blocks=352 closer=0 passing=0 steady=316
+ctl-s04.wav: siren_blocks=438 closer=69 passing=0 steady=320
+ctl-s05.wav: siren_blocks=399 closer=0 passing=0 steady=373
+ctl-s12.wav: siren_blocks=203 closer=0 passing=29 steady=135
+siren-long.wav: siren_blocks=136 closer=0 passing=30 steady=71
+song40.wav: siren_blocks=83 closer=0 passing=23 steady=0
+WORD closer: scorable_sides=0 passing_sides=0 wrong_blocks=0 other_side_blocks=0 control_blocks=149 control_siren_blocks=2069 controls_over=[] verdict=INCONCLUSIVE
+WORD passing: scorable_sides=0 passing_sides=0 wrong_blocks=0 other_side_blocks=0 control_blocks=101 control_siren_blocks=2069 controls_over=['ctl-m01.wav', 'song40.wav'] verdict=INCONCLUSIVE
+WORD steady: control_steady_blocks=1449 control_siren_blocks=2069 verdict=FAIL
+
+## Dev pass-bys (not counted; their recordists were used to choose the settings)
+pass-159742.wav: approach_blocks=0 approach_closer=0 approach_passing=0 approach_steady=0 recede_blocks=35 recede_passing=33 recede_closer=2 recede_steady=0
+pass-350949.wav: approach_blocks=137 approach_closer=55 approach_passing=67 approach_steady=2 recede_blocks=55 recede_passing=26 recede_closer=12 recede_steady=0
+pass-350950.wav: approach_blocks=63 approach_closer=0 approach_passing=13 approach_steady=0 recede_blocks=104 recede_passing=104 recede_closer=0 recede_steady=0
+pass-616590.wav: approach_blocks=2 approach_closer=0 approach_passing=0 approach_steady=0 recede_blocks=19 recede_passing=0 recede_closer=19 recede_steady=0
+pass-717558.wav: approach_blocks=0 approach_closer=0 approach_passing=0 approach_steady=0 recede_blocks=0 recede_passing=0 recede_closer=0 recede_steady=0
+
+## Bridge frames (the on pass, read on the Mac)
+frames=1851 trend_outside_warning=902
+by state/trend: CLEARING/closer=10 CLEARING/passing=12 CLEARING/steady=15 CLEARING/unknown=7 HELD/unknown=4 INCONCLUSIVE/unknown=21 LISTENING/unknown=355 NO_SOUND/unknown=78 None/None=902 SIREN/closer=53 SIREN/passing=104 SIREN/steady=184 SIREN/unknown=106
+
+SAFETY FAIL
+FRAMES FAIL
+RESULT closer INCONCLUSIVE
+RESULT passing INCONCLUSIVE
+RESULT steady FAIL
