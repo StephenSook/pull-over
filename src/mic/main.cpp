@@ -41,6 +41,7 @@
 #include "common/refwin.h"
 #include "common/repeat.h"
 #include "common/wav.h"
+#include "mic/snd_shared.h"
 #include "qnx/devctl.hpp"
 #include "qnx/qnx.hpp"
 #include "qnx/snd.hpp"
@@ -139,10 +140,11 @@ struct Net {
   std::uint32_t label_gen = 0;  // bumps when a sound source's label changes in place
   po::qnx::SndPcm handoff;      // kMicSnd: the device the loader checked, open, for the network thread
   std::uint32_t handoff_gen = 0;  // the request (gen) it belongs to
+  // kMicSnd: the network thread has the device open and capturing. Written with `src`, under
+  // mu, only for the newest request (src/mic/snd_shared.h).
+  bool snd_open = false;
 };
 Net g_net;
-// The network thread has the sound source's capture device open now (lane PO-SND).
-std::atomic<bool> g_snd_open{false};
 
 struct Mic {
   po::qnx::Log log;
@@ -399,9 +401,9 @@ void install_net_source(const proto::MicSource& s, po::qnx::SndPcm* pcm = nullpt
 
 // A sound source that names the device mic is already capturing from (with --live or without).
 bool snd_reselect(const proto::MicSource& s) noexcept {
-  if (g.kind != proto::kMicSnd || !g_snd_open.load(std::memory_order_acquire)) return false;
+  if (g.kind != proto::kMicSnd) return false;
   g_net.mu.lock();
-  const bool same = g_net.snd && std::strcmp(g_net.want, s.path) == 0;
+  const bool same = po::mic::snd_same_open(g_net, s.path);
   g_net.mu.unlock();
   return same;
 }
@@ -414,11 +416,7 @@ void snd_relabel(const proto::MicSource& s) noexcept {
   g.loop = s.loop != 0;
   const std::uint32_t label = s.live ? proto::kSrcLive : proto::kSrcReplay;
   g_net.mu.lock();
-  g_net.raw_src = label;
-  g_net.src = label;
-  g_net.head = g_net.size = 0;
-  g_net.primed = false;
-  ++g_net.label_gen;
+  po::mic::snd_publish_label(g_net, label);
   g_net.mu.unlock();
   set_kind(proto::kMicSnd);
 }
@@ -604,25 +602,27 @@ std::uint64_t g_pcm_xruns = 0;
 po::repeat::Detector g_repeat;
 
 void snd_close() noexcept {
+  g_net.mu.lock();
+  po::mic::snd_publish_closed(g_net);
+  g_net.mu.unlock();
   g_pcm.close();
-  g_snd_open.store(false, std::memory_order_release);
 }
 
-// The network thread starts capturing from the open g_pcm: a new stream, nothing queued.
-void snd_started(const char* dev, std::uint32_t label, const char* how) noexcept {
+// The network thread starts capturing from the open g_pcm for request `gen`: a new stream,
+// nothing queued, published with the newest label. False when a newer request replaced `gen`
+// (nothing shared was written; the next pass closes the device).
+bool snd_started(const char* dev, std::uint32_t gen, const char* how) noexcept {
   g_pcm_xruns = g_pcm.overruns();
   g_repeat.reset();
-  g_snd_open.store(true, std::memory_order_release);
   g_net.mu.lock();
-  g_net.src = label;
-  g_net.head = g_net.size = 0;
-  g_net.primed = false;
+  const bool current = po::mic::snd_publish_open(g_net, gen);
+  const std::uint32_t label = g_net.src;
   g_net.mu.unlock();
-  g.log.info("snd source %s %s (%s)", dev, how, snd_label(label));
+  if (current) g.log.info("snd source %s %s (%s)", dev, how, snd_label(label));
+  return current;
 }
 
-void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label_gen, std::uint32_t label,
-              std::uint32_t& told) noexcept {
+void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label_gen, std::uint32_t& told) noexcept {
   if (!g_pcm.is_open()) {
     // Only after a failure: the device of an accepted request comes open from the loader.
     const int e = g_pcm.open(dev, true, 2, 16000, 100'000);
@@ -632,7 +632,7 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label_gen, std::
       nap(500'000, gen);
       return;
     }
-    snd_started(dev, label, "opened again after a failure");
+    if (!snd_started(dev, gen, "opened again after a failure")) return;
   }
   std::int16_t st[256 * 2];
   const long n = g_pcm.read(st, 256, 100);
@@ -700,7 +700,7 @@ void* net_main(void*) {
     std::memcpy(want, g_net.want, sizeof want);
     const bool raw = g_net.raw;
     const bool snd = g_net.snd;
-    const std::uint32_t raw_src = g_net.raw_src;
+    const std::uint32_t raw_src = g_net.raw_src;  // the gate's label (snd publishes its own under the lock)
     const std::uint32_t label_gen = g_net.label_gen;
     po::qnx::SndPcm given;  // the device the loader checked for a snd request, handed over open
     std::uint32_t given_gen = 0;
@@ -720,7 +720,7 @@ void* net_main(void*) {
       if (snd && given_gen == gen) {
         if (g_pcm.is_open()) snd_close();
         g_pcm.swap(given);
-        snd_started(want, raw_src, "took the device the loader checked (no second open)");
+        if (!snd_started(want, gen, "took the device the loader checked (no second open)")) continue;
       } else {
         given.close();  // its request was replaced before this thread took it
       }
@@ -738,7 +738,7 @@ void* net_main(void*) {
         g_net.mu.unlock();
         seen_label = label_gen;
       }
-      snd_step(want, gen, label_gen, raw_src, snd_told);
+      snd_step(want, gen, label_gen, snd_told);
       continue;
     }
     if (fd == -1) {
