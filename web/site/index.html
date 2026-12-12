@@ -31,7 +31,7 @@
               <div class="phonecase__screen" id="hero-phone"></div>
             </div>
           </div>
-          <figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. Prototype, not for real-world use.</figcaption>
+          <figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. The arrow points to the side the driver set, not to the siren. Prototype, not for real-world use.</figcaption>
         </figure>
       </section>
 
@@ -44,24 +44,26 @@
               <li class="chip" id="drive-origin">QNX 8.0 in QEMU. Recorded sound, not a live mic</li>
             </ul>
           </div>
-          <p class="lede">One recorded QNX run on the real dash screen. Jump to a moment, or play it step by step.</p>
-          <ol class="chapters" id="drive-chapters" aria-label="Jump to a moment in the run" hidden></ol>
+          <p class="lede">One recorded QNX run on the real dash screen.</p>
+          <div class="drive__controls">
+            <button type="button" class="btn btn--signal" id="drive-play" hidden>Play from the start</button>
+            <ol class="chapters" id="drive-chapters" aria-label="Jump to a moment in the run" hidden></ol>
+          </div>
           <div class="drive__stage">
             <div class="bezel">
               <div class="bezel__screen" id="drive-screen">
                 <p class="bezel__wait">The replay needs JavaScript.</p>
               </div>
             </div>
-            <p class="drive__note" id="drive-note" aria-live="polite"></p>
           </div>
           <div class="player" id="drive-player" hidden>
-            <button type="button" class="btn btn--signal" id="drive-play">Play from the start</button>
             <div class="timeline">
               <div class="timeline__track" id="drive-track" aria-hidden="true"></div>
               <input class="timeline__seek" id="drive-seek" type="range" min="0" max="0" step="100" value="0" aria-label="Position in the replay" />
             </div>
             <p class="player__pos" id="drive-pos"></p>
           </div>
+          <p class="drive__note" id="drive-note" aria-live="polite"></p>
           <dl class="key" id="drive-key" hidden>
             <div><dt>Sound</dt><dd>Fresh, or late when the newest block of sound is old, as when nothing is playing.</dd></div>
             <div><dt>Stereo ref</dt><dd>The stereo's own signal, used by the filter: OK, LOST, or NONE when none has been reported yet.</dd></div>
@@ -131,7 +133,7 @@
           <div>
             <h2 id="phone-h" class="display display--l">On the phone too</h2>
             <p class="lede">The phone app shows the same warning and vibrates. On the bench, a Pixel 10 read the QNX stream over USB and logged a buzz at each SIREN, with none during CLEARING.</p>
-            <p class="phone__small">With the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. The iPhone app has read the QNX stream only in the iOS Simulator, not on a physical iPhone yet. <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/android/pixel-release/README.md" rel="noopener">The Pixel record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/ios/live-bridge/README.md" rel="noopener">The iPhone record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/0c74a2242b267b8ca71d72e6e20666956f8e6ded/evidence/film/phone/README.md" rel="noopener">The first phone record</a></p>
+            <p class="phone__small">With the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest. <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/android/pixel-release/README.md" rel="noopener">The Pixel record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/4a255ee427b2f1d3326dae501edd1e9d513e91ac/evidence/ios/physical-iphone/README.md" rel="noopener">The iPhone record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/0c74a2242b267b8ca71d72e6e20666956f8e6ded/evidence/film/phone/README.md" rel="noopener">The first phone record</a></p>
             <a class="btn btn--signal btn--big" href="/app/">Get the phone app</a>
           </div>
         </div>

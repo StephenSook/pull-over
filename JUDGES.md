@@ -1,6 +1,10 @@
 # Pull Over in three minutes
 
-Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype.
+![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
+
+Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. After the test killed the stereo, the siren still raised the warning in 15 of 15 counted runs with the stereo gate on, though the stereo's song stopped too.
+
+![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
 Prototype, not for real-world use. You need only Python 3.12 (the version CI uses) and a copy of this repo.
 
@@ -68,4 +72,4 @@ In QEMU on a Mac, the stereo plays and the microphone records through QNX's own 
 | Late blocks | 0 | 0 | 0 |
 | Dropped blocks | 0 | 0 | 0 |
 
-On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. The iPhone app has read the QNX stream only in the iOS Simulator. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/live-bridge/README.md)
+On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest. The iPhone app is waiting for App Store review, not on the App Store yet. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/physical-iphone/README.md)

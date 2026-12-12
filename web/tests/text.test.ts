@@ -106,7 +106,7 @@ describe('the pictures are live screens or real stills from bench tests, not pro
     expect(home).toContain('id="hero-dash"');
     expect(home).toContain('id="hero-phone"');
     expect(home).toContain(
-      '<figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. Prototype, not for real-world use.</figcaption>',
+      '<figcaption>One step of a recorded QNX run, drawn by the dash code in your browser: the car screen, and the tall layout the phone apps follow. The arrow points to the side the driver set, not to the siren. Prototype, not for real-world use.</figcaption>',
     );
     expect(home).toMatch(/<noscript><img src="\/art\/dash-siren-bench\.webp"[^>]*><\/noscript>/);
     expect(statSync(join(art, 'dash-siren-bench.webp')).size).toBeGreaterThan(1000);
@@ -134,10 +134,13 @@ describe('what the site says about phones matches the phone record', () => {
     for (const page of pages) expect(page).not.toMatch(/not yet tested with the QNX car/i);
   });
 
-  it('/how/ names the Android bench test as it was (one clip, twice, over USB), and links the record', () => {
-    expect(how).toContain('a Pixel 10 read the QNX stream over USB');
-    expect(how).toContain('the same recorded clip played twice');
-    expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/README\.md/);
+  // /how/ keeps two short lines per step: it names the phones that showed the warning and
+  // links each record. Home and /app/ carry the full phone sentences checked below.
+  it('/how/ says which phones showed the warning on recorded sirens, and links each record', () => {
+    expect(how).toContain('A Pixel 10 and a real iPhone 17 Pro showed the warning too, on recorded sirens.');
+    for (const rec of ['android/README', 'android/pixel-release/README', 'ios/physical-iphone/README']) {
+      expect(how).toMatch(new RegExp(`github\\.com/StephenSook/pull-over/blob/[0-9a-f]{40}/evidence/${rec}\\.md`));
+    }
   });
 
   it('home and /app/ say a buzz at each SIREN and none in CLEARING, and cite the film phone record', () => {
@@ -149,23 +152,25 @@ describe('what the site says about phones matches the phone record', () => {
 
   // evidence/android/pixel-release: the published APK on a locked Pixel 10, woken by the
   // app's full-screen alert while the QNX stream carried SIREN from a recorded siren (REPLAY).
-  it('every page names the locked-phone alert as a recorded siren, and links the Pixel release record', () => {
-    for (const page of pages) {
+  it('home and /app/ name the locked-phone alert as a recorded siren, and link the Pixel release record', () => {
+    for (const page of [pages[0]!, pages[1]!]) {
       expect(page).toContain('a locked Pixel 10 woke and showed the full-screen siren alert');
       expect(page).toContain('when QNX raised SIREN on a recorded siren');
       expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/pixel-release\/README\.md/);
     }
   });
 
-  // evidence/ios/live-bridge: the iPhone app read the QNX bridge in the iOS Simulator only.
-  // "iPhone not yet tested with QNX" stopped being true with that record; no physical iPhone
-  // has met the bridge, and no SIREN reached the iPhone app from it.
-  it('every page that names the Pixel test says the iPhone met QNX only in the Simulator, and links that record', () => {
-    const withPixel = pages.filter((p) => p.includes('Pixel 10'));
-    expect(withPixel.length).toBe(3);
-    for (const page of withPixel) {
-      expect(page).toContain('The iPhone app has read the QNX stream only in the iOS Simulator, not on a physical iPhone yet.');
-      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/live-bridge\/README\.md/);
+  // evidence/ios/physical-iphone: a real iPhone 17 Pro read the QNX bridge over Wi-Fi and,
+  // with the app open, showed the SIREN screen each time a recorded siren played in the guest.
+  // The Simulator-only sentence stopped being true with that record.
+  it('home and /app/ say a real iPhone showed SIREN with the app open, and no page says Simulator only', () => {
+    for (const page of [pages[0]!, pages[1]!]) {
+      expect(page).toContain('With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest.');
+      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/physical-iphone\/README\.md/);
+    }
+    for (const page of pages) {
+      expect(page).toContain('Pixel 10');
+      expect(page).not.toContain('only in the iOS Simulator');
       expect(page).not.toContain('iPhone not yet tested with QNX');
     }
   });
@@ -175,15 +180,14 @@ describe('what the site says about killing the AI check matches the logs', () =>
   const how = readFileSync(join(WEB, 'site', 'how', 'index.html'), 'utf8');
   const qnx = readFileSync(join(WEB, 'site', 'src', 'content', 'qnx.json'), 'utf8');
 
-  it('says the siren alone warned and a siren under music did not, on /how/ and in the QNX pieces', () => {
-    for (const text of [how, qnx]) {
-      expect(text).toContain('With the AI check killed, a recorded siren on its own still raised the warning.');
-      expect(text).toContain('A recorded siren under music did not');
-    }
+  // The QNX pieces (qnx.json) are drawn on /how/ under the steps, with their logs.
+  it('says the siren alone warned and a siren under music did not, in the QNX pieces', () => {
+    expect(qnx).toContain('With the AI check killed, a recorded siren on its own still raised the warning.');
+    expect(qnx).toContain('A recorded siren under music did not');
   });
 
-  it('/how/ links the film record that shows the miss under music', () => {
-    expect(how).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/film\/README\.md/);
+  it('the /how/ steps never name the AI-check kill without the miss under music', () => {
+    if (/AI check killed/i.test(how)) expect(how).toContain('A recorded siren under music did not');
   });
 });
 
@@ -203,8 +207,9 @@ describe('what the site says about live sound and the stereo cut keeps the wordi
   it('/how/ and its picture name the LIVE path with its music limit, and no longer say there is no live path', () => {
     expect(how).not.toContain('recorded clips played inside QNX, not a live mic');
     expect(how).toContain('labelled LIVE');
-    expect(how).toContain('our song over the air raised 24 false alarms in 5 music runs each');
-    expect(how).toContain('These runs cannot tell us which change helped.');
+    expect(how).toContain('Over the air, our song still raises false alarms.');
+    // The counts and the caveat on them live on /evidence/.
+    expect(evidence).toContain('These runs cannot tell us which change helped.');
     const sound = arch.nodes.find((n) => n.id === 'clips');
     expect(sound?.text).toContain('(LIVE)');
     expect(sound?.text).toContain('false-alarms');
@@ -212,7 +217,7 @@ describe('what the site says about live sound and the stereo cut keeps the wordi
   });
 
   it('/how/ says the song was gone in the stereo-kill runs, and late when it stayed', () => {
-    expect(how).toContain("In those runs the stereo's song stopped with it.");
+    expect(how).toContain('After a test killed the stereo, the warning came back, and the song stopped with it.');
     expect(how).toContain('the warning came late, outside the test window, in every counted run with the stereo gate on');
   });
 

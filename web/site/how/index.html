@@ -25,29 +25,28 @@
               <div class="how__pic how__pic--mic" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">The mic listens</h3>
-                <p>QNX in QEMU on a Mac takes recorded clips or sound from the Mac's microphone. The microphone input goes through the Rust gate, labelled LIVE. On build 3, the current one, the recorded siren raised the warning in 5 of 5 music runs. There were 3 false alarms, one in each of 3 runs. The siren also raised the warning in 5 of 5 room runs without music. The drop to 0 room false alarms is unexplained.</p>
-                <p>On builds 1 and 2, our song over the air raised 24 false alarms in 5 music runs each. We fixed the song playback delay on the Mac and changed the build at the same time. These runs cannot tell us which change helped. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8bf291355573035fc8ecf7f8777a9bee680761a7/evidence/prereg-2026-12-11/live/README.md" rel="noopener">Earlier live runs</a> <a class="link" href="/evidence/#live-runs">Compare live runs</a></p>
+                <p>QNX in QEMU takes recorded clips, or sound from the Mac's microphone labelled LIVE. Over the air, our song still raises false alarms. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8bf291355573035fc8ecf7f8777a9bee680761a7/evidence/prereg-2026-12-11/live/README.md" rel="noopener">Earlier live runs</a> <a class="link" href="/evidence/#live-runs">Compare live runs</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">The filter tries to remove the song</h3>
-                <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off. In the normal counted runs, a recorded siren under a song warned inside the test window in 3 of 5 runs. In later counted runs with the filter on and the song mixed in software, it did in 10 of 10 on each detector, and in 32 of 52 fresh clips on build 2 with the AI check on. <a class="link" href="/evidence/">The counted runs</a></p>
+                <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. It cuts false alarms, and it still misses some sirens under a song. <a class="link" href="/evidence/">The counted runs</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--arrow" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">A siren is left: warn</h3>
-                <p>The dash shows SIREN and the side to pull over to. On the bench, a Pixel 10 read the QNX stream over USB: the same recorded clip played twice, and Android logged a vibration for each warning. With the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. The iPhone app has read the QNX stream only in the iOS Simulator, not on a physical iPhone yet. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/android/pixel-release/README.md" rel="noopener">The Pixel record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/ios/live-bridge/README.md" rel="noopener">The iPhone record</a></p>
+                <p>The dash shows SIREN and the side the driver set. A Pixel 10 and a real iPhone 17 Pro showed the warning too, on recorded sirens. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/android/pixel-release/README.md" rel="noopener">The Pixel record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/4a255ee427b2f1d3326dae501edd1e9d513e91ac/evidence/ios/physical-iphone/README.md" rel="noopener">The iPhone record</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--split" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">Fault tests</h3>
-                <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. In those runs the stereo's song stopped with it. When a song was mixed into the clip itself, so music stayed in the mic after the kill, the warning came late, outside the test window, in every counted run with the stereo gate on. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md" rel="noopener">the film record</a>). When the listener was killed, SLM started it again. When the stereo's own disk driver was killed, the music stopped and a recorded siren still raised the warning (<a href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/po-q2/README.md" rel="noopener">the QNX depth record</a>).</p>
+                <p>The stereo and the AI check are separate programs. After a test killed the stereo, the warning came back, and the song stopped with it. With music left in the mic, the warning came late, outside the test window, in every counted run with the stereo gate on. <a class="link" href="/evidence/#live-runs">Later tests</a></p>
               </div>
             </li>
           </ol>
