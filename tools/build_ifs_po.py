@@ -35,8 +35,10 @@ the SDP's io-snd, libasound, the software mixer, aplay and arecord
 (config/ifs/po-snd-sdp-files.txt), the virtio sound driver that tools/build_vsnd.py builds
 with its LICENSE and NOTICE, our io-snd config and SLM wrapper (config/ifs/po-snd-files.txt),
 a /proc/boot/libpci.so link (io-snd loads that name), and the po-io-snd component
-(config/snd/io-snd-slm.xml) in the image's pullover.xml, before po-mic. Boot such an image
-with -device virtio-sound-pci (tools/qemu/run-po.sh QEMU_EXTRA).
+(config/snd/io-snd-slm.xml) in the image's pullover.xml, before po-mic. It also gives po-media
+PCI_CAP_MODULE_DIR=/proc/boot, so the media disk's driver uses MSI instead of sharing IRQ 10
+with the sound card (media_msi()). Boot such an image with -device virtio-sound-pci
+(tools/qemu/run-po.sh QEMU_EXTRA).
 
 The output path must not be the shared stock image (qnx-env/qemu-run/ifs.bin): another
 guest boots from it. Exit 0 when the image was built and the comparison passed.
@@ -325,8 +327,32 @@ def add_io_snd(xml_text: str) -> str:
         raise SystemExit(f"build_ifs_po: config/slm/pullover.xml needs {MIC_COMPONENT} once, after a one-line comment")
     snippet = IO_SND_SLM.read_text().rstrip("\n").split("\n") + [""]
     out = "\n".join(lines[:at[0] - 1] + snippet + lines[at[0] - 1:])
+    out = media_msi(out)
     xml.parsers.expat.ParserCreate().Parse(out, True)
     print("sound: po-io-snd added to the image's pullover.xml, before po-mic")
+    return out
+
+
+MEDIA_COMPONENT = '<SLM:component name="po-media">'
+MEDIA_MSI = "    <SLM:envvar>PCI_CAP_MODULE_DIR=/proc/boot</SLM:envvar>"
+
+
+def media_msi(xml_text: str) -> str:
+    """Our SLM config with PCI_CAP_MODULE_DIR=/proc/boot in po-media's environment, so the media
+    disk's driver (devb-ahci) can load the PCI server's MSI module from the boot image and use
+    MSI. Without it devb-ahci uses the AHCI controller's shared line interrupt, IRQ 10, and the
+    virtio sound driver is on IRQ 10 too (its library takes the line interrupt even when MSI-X
+    is there); the guest programs IRQ 10 edge-triggered, and a sound interrupt and a disk
+    interrupt that overlap can leave the line high with no new edge, after which every media
+    read times out (seen 2026-12-11: eide_timer timeouts, /media reads hung). Sound images
+    only: without the sound card nothing shares the line."""
+    lines = xml_text.split("\n")
+    at = [i for i, line in enumerate(lines) if line.strip() == MEDIA_COMPONENT]
+    if len(at) != 1 or "<SLM:command>/proc/boot/devb-ahci</SLM:command>" not in lines[at[0] + 1]:
+        raise SystemExit(f"build_ifs_po: config/slm/pullover.xml needs {MEDIA_COMPONENT} once, "
+                         "with devb-ahci as its command on the next line")
+    out = "\n".join(lines[:at[0] + 2] + [MEDIA_MSI] + lines[at[0] + 2:])
+    print("sound: po-media's devb-ahci gets PCI_CAP_MODULE_DIR=/proc/boot (MSI, off the sound card's IRQ)")
     return out
 
 
