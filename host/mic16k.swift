@@ -30,6 +30,12 @@ let input = engine.inputNode
 var d = dev
 let st = AudioUnitSetProperty(input.audioUnit!, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &d, UInt32(MemoryLayout<AudioDeviceID>.size))
 if st != 0 { FileHandle.standardError.write("cannot select device (\(st))\n".data(using: .utf8)!); exit(1) }
+// The raw microphone, never Apple's voice processing (echo cancellation, noise suppression and
+// gain control would change the song and the siren before the gate sees them). AVAudioEngine
+// leaves it off unless asked; this refuses to run if it is on.
+if input.isVoiceProcessingEnabled {
+    FileHandle.standardError.write("mic16k: voice processing is on; refusing (the raw microphone is needed)\n".data(using: .utf8)!); exit(1)
+}
 let inFmt = input.inputFormat(forBus: 0)
 let outFmt = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
 let conv = AVAudioConverter(from: inFmt, to: outFmt)!
@@ -49,6 +55,6 @@ input.installTap(onBus: 0, bufferSize: 4800, format: inFmt) { buf, _ in
         do { try out.write(contentsOf: data) } catch { exit(0) }
     }
 }
-FileHandle.standardError.write("mic16k: \(CommandLine.arguments[1]) at \(inFmt.sampleRate) Hz -> 16000 Hz mono s16le\n".data(using: .utf8)!)
+FileHandle.standardError.write("mic16k: \(CommandLine.arguments[1]) at \(inFmt.sampleRate) Hz -> 16000 Hz mono s16le; voice processing off (isVoiceProcessingEnabled=\(input.isVoiceProcessingEnabled))\n".data(using: .utf8)!)
 try engine.start()
 RunLoop.main.run()

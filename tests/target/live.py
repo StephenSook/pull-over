@@ -379,7 +379,7 @@ def main(argv: list[str]) -> int:
             refused = sum(1 for line in texts[name] if "refused a connection" in line)
             for line in texts[name]:
                 if line.startswith(("framed_send: LIVE", "framed_send: connection", "framed_send: gate",
-                                    "framed_send: sent", "framed_send: the microphone", "sink:")):
+                                    "framed_send: sent", "framed_send: the microphone", "sink:", "mic16k:")):
                     say(f"host: {line}")
             if refused:
                 say(f"host: framed_send closed {refused} connections from other guests' gates (same host port)")

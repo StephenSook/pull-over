@@ -33,6 +33,15 @@ Both runs held the shared Mac audio lock; the speaker was muted again after each
 
 Every earlier over-the-air run with music (`evidence/live/`,
 `evidence/prereg-2026-12-11/live/`, `evidence/prereg-2026-12-11-ml/live/`) used the buffered
-sink, so the song reached the microphone about 4 s after its reference. The false SIRENs in
-those music runs were raised on a song the listener could not remove. Those results stand as
-published; the new counted runs (lane PO-ML2) use the fixed sink.
+sink on this Mac, so the song should have reached the microphone about 4 s after its
+reference, outside the listener's delay search. That is an inference from this measurement:
+those runs did not log the delay. Their results stand as published; the new counted runs
+(lane PO-ML2) use the fixed sink.
+
+## The microphone path
+
+`host/mic16k.swift` takes the raw microphone through AVAudioEngine's input node. Apple's voice
+processing (echo cancellation, noise suppression, gain control) is off unless asked for; mic16k
+now refuses to run if it is on and prints its state at start. A trial run on this branch
+printed: `mic16k: MacBook Pro Microphone at 48000.0 Hz -> 16000 Hz mono s16le; voice processing
+off (isVoiceProcessingEnabled=false)`.
