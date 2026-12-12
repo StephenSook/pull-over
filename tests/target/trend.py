@@ -50,7 +50,8 @@ sys.path.insert(0, str(ROOT / "ml" / "trend"))
 import run as harness  # noqa: E402
 import score as scorer  # noqa: E402
 
-AMENDMENTS = ["docs/PREREG-AMENDMENT-2026-12-12-trend.md", "docs/PREREG-AMENDMENT-2026-12-12-trend-2.md"]
+AMENDMENTS = ["docs/PREREG-AMENDMENT-2026-12-12-trend.md", "docs/PREREG-AMENDMENT-2026-12-12-trend-2.md",
+              "docs/PREREG-AMENDMENT-2026-12-12-trend-3.md"]
 TREND_PINS = ROOT / "tests" / "target" / "trend_clips.sha256"
 TREND_DIR = ROOT / "ml" / "data" / "trend" / "clips"
 P2_PINS = ROOT / "tests" / "target" / "prereg2_clips.sha256"
