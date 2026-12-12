@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /Users/stephensookra/dev/wt/po-p5w/web
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  09:41:48
+   Duration  58ms (import 47%, tests 19%, transform 18%, worker 16%)
+

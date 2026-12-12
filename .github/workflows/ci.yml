@@ -81,6 +81,18 @@ jobs:
         run: npm run test
       - name: Build site and dash
         run: npm run build
+      - name: Install Chromium and WebKit for the browser checks
+        run: npm run e2e:install
+      - name: Browser checks (axe, dash states, Chromium and WebKit, 1440 and 390 px)
+        run: npm run e2e
+      - name: Keep the browser stills
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-stills
+          path: web/test-results/
+          retention-days: 30
+          if-no-files-found: ignore
   gate:
     name: Gate (Rust)
     runs-on: ubuntu-24.04
@@ -122,6 +134,7 @@ jobs:
           tests/host/test_qemu_dbus_audio.py
           tests/host/test_live_snd_guard.py
           tests/host/test_own_music_pins.py
+          tests/host/test_judging_probe.py
   ios-core:
     name: iOS core (swift test)
     # Pinned image and Xcode, never -latest: the package needs Swift 6.

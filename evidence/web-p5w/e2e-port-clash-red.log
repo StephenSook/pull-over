@@ -1,0 +1,2559 @@
+# RED, kept as found: npm run e2e on origin/main (8eb8864, PR #60 merged) merged with lane/po-p5w, in a throwaway worktree, Dec 12. Another lane's QEMU guest started forwarding 127.0.0.1:8091 to its QNX bridge during the run (qemu-system-x86_64 ... hostfwd=tcp:127.0.0.1:8091-:8080), so the dash tests read that guest instead of the stand-in bridge. 119 failed, 49 passed.
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./og" without a file extension (site/vite.config.ts:4:24). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+Running 168 tests using 7 workers
+
+  ✓    3 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key (760ms)
+  ✓    4 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (724ms)
+  ✓    2 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key (766ms)
+  ✓    1 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key (757ms)
+  ✓    6 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key (737ms)
+  ✓    7 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key (761ms)
+  ✓    5 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key (809ms)
+  ✘    8 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key (10.1s)
+  ✘   10 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key (10.1s)
+  ✘    9 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key (10.1s)
+  ✘   11 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key (10.1s)
+  ✘   12 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key (10.1s)
+  ✘   14 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   13 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key (10.1s)
+  ✓   17 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key (879ms)
+  ✘   15 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost (night): reaches LINK_LOST, passes axe, shows the key (10.1s)
+  ✘   16 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (night): reaches LINK_LOST, passes axe, shows the key (10.1s)
+  ✘   18 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   19 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   20 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   21 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   22 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key (10.1s)
+  ✘   23 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key (10.1s)
+  ✘   24 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key (10.1s)
+  ✘   25 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key (10.1s)
+  ✘   27 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key (10.1s)
+  ✘   28 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key (10.1s)
+  ✘   26 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key (10.1s)
+  ✘   29 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key (10.1s)
+  ✓   35 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key (601ms)
+  ✓   37 [chromium-1440] › e2e/site.e2e.ts:14:3 › home page passes axe and fits the screen (5.0s)
+  ✓   36 [chromium-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (7.7s)
+  ✓   38 [chromium-1440] › e2e/site.e2e.ts:14:3 › judge page passes axe and fits the screen (3.1s)
+  ✘   30 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   31 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key (10.1s)
+  ✘   32 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost (day): reaches LINK_LOST, passes axe, shows the key (10.1s)
+  ✘   33 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (day): reaches LINK_LOST, passes axe, shows the key (10.1s)
+  ✘   34 [chromium-1440] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second (10.1s)
+  ✓   39 [chromium-1440] › e2e/site.e2e.ts:14:3 › evidence page passes axe and fits the screen (3.5s)
+  ✓   40 [chromium-1440] › e2e/site.e2e.ts:14:3 › how page passes axe and fits the screen (3.3s)
+  ✓   41 [chromium-1440] › e2e/site.e2e.ts:27:1 › the /how/ legend explains only the status words its pieces show (3.0s)
+  ✓   42 [chromium-1440] › e2e/site.e2e.ts:14:3 › app page passes axe and fits the screen (3.2s)
+  ✘   45 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✘   44 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✘   43 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key (10.5s)
+  ✘   46 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘   47 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (10.2s)
+  ✘   48 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key (10.2s)
+  ✘   49 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key (10.2s)
+  ✘   51 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key (10.3s)
+  ✘   50 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key (10.3s)
+  ✘   52 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key (10.3s)
+  ✘   53 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key (10.2s)
+  ✘   54 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key (10.2s)
+  ✘   55 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key (10.2s)
+  ✘   56 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✓   57 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash lost (night): reaches LINK_LOST, passes axe, shows the key (2.7s)
+  ✓   58 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (night): reaches LINK_LOST, passes axe, shows the key (2.7s)
+  ✘   59 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key (10.3s)
+  ✘   60 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘   61 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘   62 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key (10.2s)
+  ✘   63 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key (10.2s)
+  ✘   64 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘   65 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘   66 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key (10.2s)
+  ✘   67 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key (10.2s)
+  ✘   68 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key (10.2s)
+  ✘   69 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key (10.3s)
+  ✘   70 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key (10.3s)
+  ✘   71 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key (10.2s)
+  ✘   72 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key (10.2s)
+  ✓   74 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash lost (day): reaches LINK_LOST, passes axe, shows the key (2.7s)
+  ✓   75 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (day): reaches LINK_LOST, passes axe, shows the key (2.7s)
+  ✓   80 [webkit-1440] › e2e/site.e2e.ts:14:3 › judge page passes axe and fits the screen (3.5s)
+  ✓   81 [webkit-1440] › e2e/site.e2e.ts:14:3 › evidence page passes axe and fits the screen (3.9s)
+  ✓   79 [webkit-1440] › e2e/site.e2e.ts:14:3 › home page passes axe and fits the screen (5.4s)
+  ✘   73 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✓   82 [webkit-1440] › e2e/site.e2e.ts:14:3 › how page passes axe and fits the screen (3.7s)
+  ✓   78 [webkit-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (8.5s)
+  ✓   83 [webkit-1440] › e2e/site.e2e.ts:14:3 › app page passes axe and fits the screen (3.5s)
+  ✓   84 [webkit-1440] › e2e/site.e2e.ts:27:1 › the /how/ legend explains only the status words its pieces show (3.2s)
+  ✘   76 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key (10.3s)
+  ✘   77 [webkit-1440] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second (10.3s)
+  ✘   85 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘   86 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   87 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   88 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘   89 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (10.1s)
+  ✘   91 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key (10.1s)
+  ✘   90 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key (10.1s)
+  ✘   92 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key (10.1s)
+  ✘   93 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key (10.1s)
+  ✘   94 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key (10.1s)
+  ✘   95 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key (10.1s)
+  ✘   96 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key (10.1s)
+  ✘   98 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key (10.1s)
+  ✘   97 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✓   99 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash lost (night): reaches LINK_LOST, passes axe, shows the key (2.4s)
+  ✓  100 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash lost-siren (night): reaches LINK_LOST, passes axe, shows the key (2.4s)
+  ✘  101 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key (10.1s)
+  ✘  102 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘  103 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘  104 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key (10.1s)
+  ✘  105 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘  106 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✘  107 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key (10.1s)
+  ✘  108 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key (10.1s)
+  ✘  109 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key (10.1s)
+  ✘  110 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key (10.1s)
+  ✘  111 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key (10.1s)
+  ✘  113 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key (10.1s)
+  ✘  112 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key (10.1s)
+  ✘  114 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key (10.1s)
+  ✓  116 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash lost (day): reaches LINK_LOST, passes axe, shows the key (2.4s)
+  ✓  117 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash lost-siren (day): reaches LINK_LOST, passes axe, shows the key (2.4s)
+  ✓  122 [chromium-390] › e2e/site.e2e.ts:14:3 › judge page passes axe and fits the screen (3.3s)
+  ✓  123 [chromium-390] › e2e/site.e2e.ts:14:3 › evidence page passes axe and fits the screen (3.7s)
+  ✓  121 [chromium-390] › e2e/site.e2e.ts:14:3 › home page passes axe and fits the screen (5.2s)
+  ✓  120 [chromium-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (7.9s)
+  ✓  124 [chromium-390] › e2e/site.e2e.ts:14:3 › how page passes axe and fits the screen (3.6s)
+  ✓  125 [chromium-390] › e2e/site.e2e.ts:14:3 › app page passes axe and fits the screen (3.4s)
+  ✘  115 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key (10.1s)
+  ✓  126 [chromium-390] › e2e/site.e2e.ts:27:1 › the /how/ legend explains only the status words its pieces show (3.2s)
+  ✘  118 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key (10.1s)
+  ✘  119 [chromium-390] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second (10.1s)
+  ✘  127 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✘  128 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘  129 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✘  130 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✘  131 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (10.2s)
+  ✘  132 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key (10.2s)
+  ✘  133 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key (10.2s)
+  ✘  134 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key (10.3s)
+  ✘  135 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key (10.3s)
+  ✘  136 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key (10.3s)
+  ✘  137 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key (10.3s)
+  ✘  138 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key (10.2s)
+  ✘  139 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key (10.2s)
+  ✘  140 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✓  141 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash lost (night): reaches LINK_LOST, passes axe, shows the key (2.6s)
+  ✓  142 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash lost-siren (night): reaches LINK_LOST, passes axe, shows the key (2.6s)
+  ✘  143 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key (10.3s)
+  ✘  144 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✘  145 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✘  146 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘  147 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key (10.2s)
+  ✘  148 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key (10.2s)
+  ✘  149 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key (10.2s)
+  ✘  150 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key (10.3s)
+  ✘  151 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key (10.3s)
+  ✘  152 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key (10.2s)
+  ✘  153 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key (10.2s)
+  ✘  154 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key (10.3s)
+  ✘  155 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key (10.3s)
+  ✘  156 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key (10.2s)
+  ✓  158 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash lost (day): reaches LINK_LOST, passes axe, shows the key (2.7s)
+  ✓  159 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash lost-siren (day): reaches LINK_LOST, passes axe, shows the key (2.7s)
+  ✓  164 [webkit-390] › e2e/site.e2e.ts:14:3 › judge page passes axe and fits the screen (3.4s)
+  ✓  165 [webkit-390] › e2e/site.e2e.ts:14:3 › evidence page passes axe and fits the screen (3.7s)
+  ✓  163 [webkit-390] › e2e/site.e2e.ts:14:3 › home page passes axe and fits the screen (5.3s)
+  ✓  166 [webkit-390] › e2e/site.e2e.ts:14:3 › how page passes axe and fits the screen (3.6s)
+  ✓  167 [webkit-390] › e2e/site.e2e.ts:14:3 › app page passes axe and fits the screen (3.4s)
+  ✓  162 [webkit-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (8.4s)
+  ✘  157 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key (10.3s)
+  ✓  168 [webkit-390] › e2e/site.e2e.ts:27:1 › the /how/ legend explains only the status words its pieces show (3.2s)
+  ✘  160 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key (10.2s)
+  ✘  161 [webkit-390] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second (10.3s)
+
+
+  1) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--353bb-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  2) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-34bfd-VE-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  3) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--36ea7-ND-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  4) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-nigh-deaa8-LD-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  5) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-6a838-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  6) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-63b03-WN-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  7) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-db313-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  8) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost (night): reaches LINK_LOST, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_LOST"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-lost-nigh-6f7f3-ST-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  9) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (night): reaches LINK_LOST, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_LOST"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-lost-sire-f11ff-ST-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  10) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-listening-4a236-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  11) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-live-day--d3403-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  12) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-mixed-day-91534-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  13) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-input--1acd2-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  14) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-b19fb-ht-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  15) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:left"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-lef-c6484-ft-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  16) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-fau-ed031-ht-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  17) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--7dd31-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  18) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-988a9-VE-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  19) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--30288-ND-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  20) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-day--50359-LD-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  21) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-56e00-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  22) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-179e6-WN-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  23) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-91ce4-NG-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  24) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost (day): reaches LINK_LOST, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_LOST"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-lost-day--286eb-ST-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  25) [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (day): reaches LINK_LOST, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_LOST"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-lost-sire-00798-ST-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  26) [chromium-1440] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:95:9
+
+    Error Context: test-results/dash.e2e.ts-during-a-warni-d46cf--frame-at-1-step-per-second-chromium-1440/error-context.md
+
+  27) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-listening-61d64-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  28) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-live-nigh-be2fa-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  29) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-mixed-nig-ff8b6-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  30) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-input--51858-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  31) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-c6697-ht-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  32) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:left"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-lef-b52e4-ft-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  33) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-fau-b7ccf-ht-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  34) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--353bb-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  35) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-34bfd-VE-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  36) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--36ea7-ND-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  37) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-nigh-deaa8-LD-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  38) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-6a838-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  39) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-63b03-WN-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  40) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-db313-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  41) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_ERROR"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-error-nig-695aa-OR-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  42) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-listening-4a236-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  43) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-live-day--d3403-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  44) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-mixed-day-91534-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  45) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-input--1acd2-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  46) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-b19fb-ht-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  47) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:left"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-lef-c6484-ft-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  48) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-fau-ed031-ht-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  49) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--7dd31-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  50) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-988a9-VE-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  51) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--30288-ND-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  52) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-day--50359-LD-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  53) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-56e00-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  54) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-179e6-WN-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  55) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-91ce4-NG-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  56) [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_ERROR"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-error-day-f9c18-OR-passes-axe-shows-the-key-webkit-1440/error-context.md
+
+  57) [webkit-1440] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:95:9
+
+    Error Context: test-results/dash.e2e.ts-during-a-warni-d46cf--frame-at-1-step-per-second-webkit-1440/error-context.md
+
+  58) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-listening-61d64-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  59) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-live-nigh-be2fa-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  60) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-mixed-nig-ff8b6-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  61) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-input--51858-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  62) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-c6697-ht-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  63) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:left"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-lef-b52e4-ft-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  64) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-fau-b7ccf-ht-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  65) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--353bb-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  66) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-34bfd-VE-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  67) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--36ea7-ND-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  68) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-nigh-deaa8-LD-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  69) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-6a838-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  70) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-63b03-WN-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  71) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-db313-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  72) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_ERROR"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-error-nig-695aa-OR-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  73) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-listening-4a236-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  74) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-live-day--d3403-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  75) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-mixed-day-91534-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  76) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-input--1acd2-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  77) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-b19fb-ht-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  78) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:left"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-lef-c6484-ft-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  79) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-fau-ed031-ht-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  80) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--7dd31-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  81) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-988a9-VE-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  82) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--30288-ND-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  83) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-day--50359-LD-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  84) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-56e00-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  85) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-179e6-WN-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  86) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-91ce4-NG-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  87) [chromium-390] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_ERROR"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-error-day-f9c18-OR-passes-axe-shows-the-key-chromium-390/error-context.md
+
+  88) [chromium-390] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:95:9
+
+    Error Context: test-results/dash.e2e.ts-during-a-warni-d46cf--frame-at-1-step-per-second-chromium-390/error-context.md
+
+  89) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-listening-61d64-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  90) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-live-nigh-be2fa-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  91) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-mixed-nig-ff8b6-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  92) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-input--51858-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  93) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-c6697-ht-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  94) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:left"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-lef-b52e4-ft-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  95) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-fau-b7ccf-ht-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  96) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--353bb-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  97) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-34bfd-VE-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  98) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--36ea7-ND-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  99) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-nigh-deaa8-LD-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  100) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-6a838-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  101) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-63b03-WN-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  102) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-db313-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  103) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_ERROR"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-error-nig-695aa-OR-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  104) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-listening-4a236-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  105) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-live-day--d3403-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  106) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-mixed-day-91534-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  107) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-input--1acd2-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  108) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-b19fb-ht-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  109) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:left"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-lef-c6484-ft-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  110) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-fau-ed031-ht-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  111) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="CLEARING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-clearing--7dd31-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  112) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="INCONCLUSIVE"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-inconclus-988a9-VE-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  113) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="NO_SOUND"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-no-sound--30288-ND-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  114) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="HELD"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-held-day--50359-LD-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  115) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="RESTARTING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-restartin-56e00-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  116) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="STATE_DOWN"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-state-dow-179e6-WN-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  117) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LISTENING"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-ai-offlin-91ce4-NG-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  118) [webkit-390] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="LINK_ERROR"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:77:13
+
+    Error Context: test-results/dash.e2e.ts-dash-error-day-f9c18-OR-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  119) [webkit-390] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+
+    TimeoutError: locator.waitFor: Timeout 10000ms exceeded.
+    Call log:
+      - waiting for locator('.po-dash[data-screen="SIREN:right"]') to be visible
+
+
+      42 |
+      43 | async function onScreen(page: Page, key: string): Promise<void> {
+    > 44 |   await page.locator(`.po-dash[data-screen="${key}"]`).waitFor({ timeout: 10_000 });
+         |                                                        ^
+      45 | }
+      46 |
+      47 | /** The key is plain text in the page, whole, on screen, and never moves. */
+        at onScreen (/private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:44:56)
+        at /private/tmp/claude-501/s/001392708996/scratchpad/p5w-merge/web/e2e/dash.e2e.ts:95:9
+
+    Error Context: test-results/dash.e2e.ts-during-a-warni-d46cf--frame-at-1-step-per-second-webkit-390/error-context.md
+
+  119 failed
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost (night): reaches LINK_LOST, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (night): reaches LINK_LOST, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost (day): reaches LINK_LOST, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash lost-siren (day): reaches LINK_LOST, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key 
+    [webkit-1440] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key 
+    [chromium-390] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash listening (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash live (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash mixed (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-input (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (night): reaches SIREN:left, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (night): reaches SIREN:right, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash clearing (night): reaches CLEARING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (night): reaches INCONCLUSIVE, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (night): reaches NO_SOUND, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash held (night): reaches HELD, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash restarting (night): reaches RESTARTING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash state-down (night): reaches STATE_DOWN, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (night): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash error (night): reaches LINK_ERROR, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash listening (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash live (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash mixed (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-input (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (day): reaches SIREN:right, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-left (day): reaches SIREN:left, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-faults (day): reaches SIREN:right, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash clearing (day): reaches CLEARING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash inconclusive (day): reaches INCONCLUSIVE, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash no-sound (day): reaches NO_SOUND, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash held (day): reaches HELD, passes axe, shows the key ─
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash restarting (day): reaches RESTARTING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash state-down (day): reaches STATE_DOWN, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash ai-offline (day): reaches LISTENING, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:74:5 › dash error (day): reaches LINK_ERROR, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:93:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+  49 passed (4.4m)

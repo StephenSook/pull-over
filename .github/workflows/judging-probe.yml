@@ -2,6 +2,11 @@ name: judging-probe
 # Daily check that the judged site answers during the QNX Global Hackathon judging window
 # (Jan 15 to 29, 2027). It retires itself after 2027-01-30. Run it by hand with a wrong
 # base_url to prove it fails.
+#
+# Each route must answer 200 with its own page: tools/judging_probe.json holds one string
+# per route (the page's <title>, on no other page; web/tests/probe.test.ts checks that).
+# The share image must be a real PNG of a plausible size. tests/host/test_judging_probe.py
+# proves a wrong page, a missing page and a small stub each fail.
 on:
   schedule:
     - cron: "17 13 * * *"
@@ -18,23 +23,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/judging_probe.py
+            tools/judging_probe.json
+          sparse-checkout-cone-mode: false
       - name: Check the site
         env:
           BASE: ${{ inputs.base_url || 'https://pull-over-web.vercel.app' }}
-          MARK: "Pull Over"
-          PAGES: "/ /evidence/ /how/ /app/ /judge/ /dash/"
         run: |
           set -u
           if [ "$(date -u +%Y%m%d)" -gt 20270130 ]; then echo "Retired after 2027-01-30."; exit 0; fi
-          fail=0
-          for p in $PAGES; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$BASE$p")
-            echo "$code $BASE$p"
-            [ "$code" = "200" ] || fail=1
-          done
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$BASE/art/og.png")
-          echo "$code $BASE/art/og.png"
-          [ "$code" = "200" ] || fail=1
-          body=$(curl -s --max-time 30 "$BASE/")
-          if printf '%s' "$body" | grep -q "$MARK"; then echo "home page names the project"; else echo "home page is missing: $MARK"; fail=1; fi
-          exit $fail
+          python3 tools/judging_probe.py --base "$BASE"

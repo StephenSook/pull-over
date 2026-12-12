@@ -37,8 +37,33 @@ body {
 }
 .app {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   height: 100dvh;
+}
+/* The key to the warning screen's bottom row. Plain text that never moves.
+   Fixed rows: the address line is hidden at the default address and in a replay,
+   and an auto-placed part would move up into its empty row. */
+.key {
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.5rem;
+  margin: 0;
+  padding: 0.45rem max(0.75rem, env(safe-area-inset-left));
+  border-top: 1px solid var(--bar-line);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.key > div {
+  display: flex;
+  gap: 0.35em;
+}
+.key dt {
+  font-weight: 800;
+}
+.key dd {
+  margin: 0;
+  font-weight: 600;
 }
 .app__screen {
   grid-row: 2;
@@ -97,7 +122,11 @@ body {
   border-top: 1px solid var(--bar-line);
 }
 .replaybar {
+  grid-row: 4;
   padding-bottom: 0.5rem;
+}
+.bar {
+  grid-row: 5;
 }
 .bar__note {
   flex: 1 1 12rem;

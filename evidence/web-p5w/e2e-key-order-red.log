@@ -1,0 +1,107 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./og" without a file extension (site/vite.config.ts:4:24). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+Running 8 tests using 7 workers
+
+  ✓  1 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (870ms)
+  ✓  7 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (845ms)
+  ✓  2 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (1.0s)
+  ✓  4 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (976ms)
+  ✘  3 [chromium-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (7.0s)
+  ✘  5 [chromium-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (7.2s)
+  ✘  6 [webkit-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (7.2s)
+  ✘  8 [webkit-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (7.1s)
+
+
+  1) [chromium-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ────────────────
+
+    Error: key sits under the warning screen
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0.5
+    Received:    770
+
+      65 |     return { screen: box('#screen'), key: box('#facts-key'), replay: box('#replaybar'), bar: box('nav.bar') };
+      66 |   });
+    > 67 |   expect(tops.screen!.bottom, 'key sits under the warning screen').toBeLessThanOrEqual(tops.key!.top + 0.5);
+         |                                                                    ^
+      68 |   if (tops.replay) expect(tops.key!.bottom, 'replay controls sit under the key').toBeLessThanOrEqual(tops.replay.top + 0.5);
+      69 |   expect(tops.key!.bottom, 'bar sits under the key').toBeLessThanOrEqual(tops.bar!.top + 0.5);
+      70 | }
+        at expectKey (/Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:67:68)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:119:3
+
+    Error Context: test-results/dash.e2e.ts-dash-replay-and-its-dialogs-pass-axe-chromium-1440/error-context.md
+
+  2) [webkit-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ──────────────────
+
+    Error: key sits under the warning screen
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0.5
+    Received:    770
+
+      65 |     return { screen: box('#screen'), key: box('#facts-key'), replay: box('#replaybar'), bar: box('nav.bar') };
+      66 |   });
+    > 67 |   expect(tops.screen!.bottom, 'key sits under the warning screen').toBeLessThanOrEqual(tops.key!.top + 0.5);
+         |                                                                    ^
+      68 |   if (tops.replay) expect(tops.key!.bottom, 'replay controls sit under the key').toBeLessThanOrEqual(tops.replay.top + 0.5);
+      69 |   expect(tops.key!.bottom, 'bar sits under the key').toBeLessThanOrEqual(tops.bar!.top + 0.5);
+      70 | }
+        at expectKey (/Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:67:68)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:119:3
+
+    Error Context: test-results/dash.e2e.ts-dash-replay-and-its-dialogs-pass-axe-webkit-1440/error-context.md
+
+  3) [chromium-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ─────────────────
+
+    Error: key sits under the warning screen
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0.5
+    Received:    658
+
+      65 |     return { screen: box('#screen'), key: box('#facts-key'), replay: box('#replaybar'), bar: box('nav.bar') };
+      66 |   });
+    > 67 |   expect(tops.screen!.bottom, 'key sits under the warning screen').toBeLessThanOrEqual(tops.key!.top + 0.5);
+         |                                                                    ^
+      68 |   if (tops.replay) expect(tops.key!.bottom, 'replay controls sit under the key').toBeLessThanOrEqual(tops.replay.top + 0.5);
+      69 |   expect(tops.key!.bottom, 'bar sits under the key').toBeLessThanOrEqual(tops.bar!.top + 0.5);
+      70 | }
+        at expectKey (/Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:67:68)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:119:3
+
+    Error Context: test-results/dash.e2e.ts-dash-replay-and-its-dialogs-pass-axe-chromium-390/error-context.md
+
+  4) [webkit-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ───────────────────
+
+    Error: key sits under the warning screen
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 0.5
+    Received:    658
+
+      65 |     return { screen: box('#screen'), key: box('#facts-key'), replay: box('#replaybar'), bar: box('nav.bar') };
+      66 |   });
+    > 67 |   expect(tops.screen!.bottom, 'key sits under the warning screen').toBeLessThanOrEqual(tops.key!.top + 0.5);
+         |                                                                    ^
+      68 |   if (tops.replay) expect(tops.key!.bottom, 'replay controls sit under the key').toBeLessThanOrEqual(tops.replay.top + 0.5);
+      69 |   expect(tops.key!.bottom, 'bar sits under the key').toBeLessThanOrEqual(tops.bar!.top + 0.5);
+      70 | }
+        at expectKey (/Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:67:68)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:119:3
+
+    Error Context: test-results/dash.e2e.ts-dash-replay-and-its-dialogs-pass-axe-webkit-390/error-context.md
+
+  4 failed
+    [chromium-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ─────────────────
+    [webkit-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ───────────────────
+    [chromium-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ──────────────────
+    [webkit-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe ────────────────────
+  4 passed (10.0s)
+exit=1

@@ -1,0 +1,47 @@
+
+ RUN  v5.1.2 /Users/stephensookra/dev/wt/po-p5w/web
+
+ ❯ dash/src/key.test.ts (3 tests | 2 failed) 4ms
+   ❯ the key for the bottom row on the dash (3)
+     × is in the page HTML, between the warning screen and the control bar 1ms
+     × explains every label in the bottom row, live and in a replay, and nothing else 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  dash/src/key.test.ts > the key for the bottom row on the dash > is in the page HTML, between the warning screen and the control bar
+AssertionError: expected -1 to be greater than 601
+ ❯ dash/src/key.test.ts:29:16
+     27|     const bar = html.indexOf('<nav class="bar"');
+     28|     expect(screen).toBeGreaterThan(0);
+     29|     expect(at).toBeGreaterThan(screen);
+       |                ^
+     30|     expect(at).toBeLessThan(bar);
+     31|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  dash/src/key.test.ts > the key for the bottom row on the dash > explains every label in the bottom row, live and in a replay, and nothing else
+AssertionError: Sound age: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ dash/src/key.test.ts:36:84
+     34|     expect(new Set(labels)).toEqual(new Set(['Sound age', 'Sound', 'AI…
+     35|     expect(terms.length).toBe(meanings.length);
+     36|     for (const label of labels) expect(terms.some((t) => covers(t, lab…
+       |                                                                                    ^
+     37|     for (const term of terms) expect(labels.some((l) => covers(term, l…
+     38|     for (const m of meanings) expect(m.trim(), m).not.toBe('');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  09:42:19
+   Duration  78ms (transform 53%, import 26%, tests 14%, worker 7%)
+

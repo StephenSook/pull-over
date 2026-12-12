@@ -1,0 +1,10 @@
+# tools/judging_probe.py --saved, pages saved from the local build (web/site/dist), all six routes and og.png as built
+ok   / (home)
+ok   /evidence/ (evidence)
+ok   /how/ (how)
+ok   /app/ (app)
+ok   /judge/ (judge)
+ok   /dash/ (dash)
+ok   /art/og.png (og)
+judging_probe: 6 pages and 1 image checked, 0 problem(s)
+exit=0
