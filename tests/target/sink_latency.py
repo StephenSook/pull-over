@@ -129,17 +129,22 @@ def score(x: "list[int] | tuple[int, ...]", sent: list[int]) -> dict:
     loud = [p > 30 * floor and p > 1e6 for p in power]
     starts = [f for f in range(len(loud)) if loud[f] and (f == 0 or not loud[f - 1])]
 
-    def match(c: int, lag: int) -> int | None:
-        near = [f for f in starts if abs(f - (sent[c] + lag)) <= 2]
-        return near[0] if near else None
+    def near(c: int, lag: int) -> list[int]:
+        return [f for f in starts if abs(f - (sent[c] + lag)) <= 2]
 
-    counts = [sum(match(c, lag) is not None for c in range(len(sent))) for lag in range(0, 801)]
+    counts = [sum(bool(near(c, lag)) for c in range(len(sent))) for lag in range(0, 801)]
     best = max(counts)
     fits = [lag for lag, k in enumerate(counts) if k == best]
-    delays = sorted(f - sent[c] for c in range(len(sent)) if (f := match(c, fits[0])) is not None)
+    # Each click is matched at the middle of the delays that fit, and must have exactly one
+    # click start within 20 ms there; a second one makes the match ambiguous.
+    mid = fits[len(fits) // 2]
+    found = [near(c, mid) for c in range(len(sent))]
+    one = all(len(f) == 1 for f in found)
+    delays = sorted(f[0] - sent[c] for c, f in enumerate(found) if len(f) == 1)
+    n = len(delays)
+    delay = None if n == 0 else (delays[(n - 1) // 2] + delays[n // 2]) / 200
     return {"clicks": len(sent), "starts": len(starts), "best": best,
-            "unique": fits[-1] - fits[0] <= 4, "fits": (fits[0], fits[-1]),
-            "delay": delays[len(delays) // 2] / 100 if delays else None}
+            "unique": fits[-1] - fits[0] <= 4 and one, "fits": (fits[0], fits[-1]), "delay": delay}
 
 
 def report(r: dict, max_delay: float) -> int:
@@ -147,7 +152,7 @@ def report(r: dict, max_delay: float) -> int:
     print(f"most clicks matched at one delay: {r['best']} of {r['clicks']}; delays that fit "
           f"{r['fits'][0] / 100:.2f} to {r['fits'][1] / 100:.2f} s ({'one' if r['unique'] else 'MORE THAN ONE'})")
     if r["delay"] is not None:
-        print(f"delay (median of the matched clicks): {r['delay']:.2f} s after sending")
+        print(f"delay (median of the matched clicks): {r['delay']:.3f} s after sending")
     ok = r["best"] == r["clicks"] and r["unique"] and r["delay"] is not None and r["delay"] <= max_delay
     print(f"{'PASS' if ok else 'FAIL'}: all clicks heard at one delay of at most {max_delay:.2f} s")
     return 0 if ok else 1
@@ -166,7 +171,22 @@ def selftest() -> int:
         print(f"-- clicks delayed {delay:.2f} s (expect {'PASS' if want_pass else 'FAIL'})")
         r = score(x, sent)
         bad += (report(r, 1.0) == 0) != want_pass or abs((r["delay"] or -9) - delay) > 0.011
+    # The same 1.02 s clicks with a second, earlier start 40 ms before six of them: ambiguous.
     burst = [round(8192 * math.sin(2 * math.pi * 1000 * i / RATE)) for i in range(RATE // 100)]
+    x = [0] * (lead + round(1.02 * RATE)) + list(pcm) + [0] * (8 * RATE)
+    for t in CLICKS[:6]:
+        at = lead + round((0.98 + t) * RATE)
+        x[at:at + len(burst)] = burst
+    print("-- clicks delayed 1.02 s plus earlier starts at 0.98 s for six of them (expect FAIL)")
+    bad += report(score(x, sent), 1.0) == 0
+    # Five clicks 0.99 s late and five 1.01 s late: the median is 1.00 s.
+    x = [0] * (lead + 12 * RATE)
+    for i, t in enumerate(CLICKS):
+        at = lead + round(((0.99 if i % 2 else 1.01) + t) * RATE)
+        x[at:at + RATE // 50] = list(pcm[round(CLICKS[0] * RATE):round(CLICKS[0] * RATE) + RATE // 50])
+    print("-- five clicks 0.99 s and five 1.01 s late (expect PASS, delay 1.00 s)")
+    r = score(x, sent)
+    bad += report(r, 1.0) != 0 or abs((r["delay"] or -9) - 1.0) > 0.006
     x = ([0] * (RATE // 10 - len(burst)) + burst) * 130
     print("-- 1 kHz bursts every 100 ms, no clicks (expect FAIL)")
     bad += report(score(x, sent), 1.0) == 0

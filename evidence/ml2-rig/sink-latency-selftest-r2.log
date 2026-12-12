@@ -1,0 +1,36 @@
+-- clicks delayed 0.25 s (expect PASS)
+clicks sent 10, click starts in the recording 10
+most clicks matched at one delay: 10 of 10; delays that fit 0.23 to 0.26 s (one)
+delay (median of the matched clicks): 0.250 s after sending
+PASS: all clicks heard at one delay of at most 1.00 s
+-- clicks delayed 0.99 s (expect PASS)
+clicks sent 10, click starts in the recording 10
+most clicks matched at one delay: 10 of 10; delays that fit 0.97 to 1.00 s (one)
+delay (median of the matched clicks): 0.990 s after sending
+PASS: all clicks heard at one delay of at most 1.00 s
+-- clicks delayed 1.02 s (expect FAIL)
+clicks sent 10, click starts in the recording 10
+most clicks matched at one delay: 10 of 10; delays that fit 1.00 to 1.03 s (one)
+delay (median of the matched clicks): 1.020 s after sending
+FAIL: all clicks heard at one delay of at most 1.00 s
+-- clicks delayed 4.20 s (expect FAIL)
+clicks sent 10, click starts in the recording 10
+most clicks matched at one delay: 10 of 10; delays that fit 4.18 to 4.21 s (one)
+delay (median of the matched clicks): 4.200 s after sending
+FAIL: all clicks heard at one delay of at most 1.00 s
+-- clicks delayed 1.02 s plus earlier starts at 0.98 s for six of them (expect FAIL)
+clicks sent 10, click starts in the recording 16
+most clicks matched at one delay: 10 of 10; delays that fit 1.00 to 1.03 s (one)
+delay (median of the matched clicks): 1.020 s after sending
+FAIL: all clicks heard at one delay of at most 1.00 s
+-- five clicks 0.99 s and five 1.01 s late (expect PASS, delay 1.00 s)
+clicks sent 10, click starts in the recording 10
+most clicks matched at one delay: 10 of 10; delays that fit 0.99 to 1.00 s (one)
+delay (median of the matched clicks): 0.995 s after sending
+PASS: all clicks heard at one delay of at most 1.00 s
+-- 1 kHz bursts every 100 ms, no clicks (expect FAIL)
+clicks sent 10, click starts in the recording 130
+most clicks matched at one delay: 6 of 10; delays that fit 0.04 to 2.57 s (MORE THAN ONE)
+delay (median of the matched clicks): 1.175 s after sending
+FAIL: all clicks heard at one delay of at most 1.00 s
+selftest: ok
