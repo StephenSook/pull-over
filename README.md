@@ -55,7 +55,7 @@ Two amendments to the pass rules added cases and conditions. Each was committed 
 - The room alone also raised false SIRENs: 12 (in 5 of 5 runs) on the earlier detector, then 5 (in 3 of 5) on the changed one. What made them was not found, and the room's sound was not controlled, so the drop is not put down to the detector. On the changed detector one room run missed the siren.
 - The first, single live runs (`evidence/live/README.md`) are where this started: the siren raised SIREN, our song raised false SIRENs in both music runs, and the room alone raised none in their 65 s of room sound.
 
-**A harness fix found on the way:** `pullctl replay` now keeps one connection to `/dev/pullover` for the whole clip (`src/pullctl/main.cpp` `cmd_replay()`). A 46 s replay under the counted runs' load lost `/dev/pullover` ("Resource busy") in 1 of 4 runs before the fix and in 0 of 4 after (`evidence/replay-long/`). Why the open failed was not traced.
+**A harness fix found on the way:** `pullctl replay` now keeps one connection to `/dev/pullover` for the whole clip (`src/pullctl/main.cpp` `cmd_replay()`). A 46 s replay under the counted runs' load stopped with `cannot read /dev/pullover (Resource busy)` before the clip ended in 1 of 4 runs before the fix, and in 0 of 4 after (`evidence/replay-long/`). Which call failed was not traced.
 
 ## Where QNX lives
 
