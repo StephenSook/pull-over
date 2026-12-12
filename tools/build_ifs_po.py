@@ -30,6 +30,14 @@ The recipe, so the image can be rebuilt (nothing from QNX is in this repo; licen
 --gate-port N points the image's audio gate at Mac port N instead of 7071 (the image's copy
 of pullover.xml only), so a second guest on the same Mac never takes another guest's sender.
 
+--sound adds QNX's sound stack for the virtio sound card (lane PO-SND, docs/lanes/po-snd.md):
+the SDP's io-snd, libasound, the software mixer, aplay and arecord
+(config/ifs/po-snd-sdp-files.txt), the virtio sound driver that tools/build_vsnd.py builds
+with its LICENSE and NOTICE, our io-snd config and SLM wrapper (config/ifs/po-snd-files.txt),
+a /proc/boot/libpci.so link (io-snd loads that name), and the po-io-snd component
+(config/snd/io-snd-slm.xml) in the image's pullover.xml, before po-mic. Boot such an image
+with -device virtio-sound-pci (tools/qemu/run-po.sh QEMU_EXTRA).
+
 The output path must not be the shared stock image (qnx-env/qemu-run/ifs.bin): another
 guest boots from it. Exit 0 when the image was built and the comparison passed.
 """
@@ -60,7 +68,8 @@ MAY_DIFFER = {"proc/boot/slm.cfg", "proc/boot/procnto-smp-instr"}
 INNER = r'''
 import os, re, subprocess, sys
 work, qs = sys.argv[1], sys.argv[2]
-secpol_boot = len(sys.argv) > 3 and sys.argv[3] == "secpol-boot"
+secpol_boot = "secpol-boot" in sys.argv[3:]
+sound = "sound" in sys.argv[3:]
 x = f"{work}/x"
 src = open(f"{qs}/build/ifs.build").read().splitlines()
 target = os.environ["QNX_TARGET"]
@@ -181,6 +190,28 @@ for row in open(f"{work}/po/po-sdp-files.txt"):
         sys.exit(f"build_ifs_po: {full} is not in the SDP")
     out.append(f"[uid=0 gid=0 perms={perms}] {name}={full}")
     files += 1
+if sound:
+    out += ["", "### Sound (--sound): config/ifs/po-snd-files.txt"]
+    for row in open(f"{work}/po/po-snd-files.txt"):
+        row = row.strip()
+        if not row or row.startswith("#"):
+            continue
+        name, host, perms = row.split()
+        out.append(f"[uid=0 gid=0 perms={perms}] {name}={work}/po/{os.path.basename(host)}")
+        files += 1
+    out += ["", "### Sound (--sound) from the installed SDP: config/ifs/po-snd-sdp-files.txt"]
+    for row in open(f"{work}/po/po-snd-sdp-files.txt"):
+        row = row.strip()
+        if not row or row.startswith("#"):
+            continue
+        name, path, perms = row.split()
+        full = f"{target}/x86_64/{path}"
+        if not os.path.isfile(full):
+            sys.exit(f"build_ifs_po: {full} is not in the SDP (install sound.io_snd and sound.alsa)")
+        out.append(f"[uid=0 gid=0 perms={perms}] {name}={full}")
+        files += 1
+    # io-snd loads the driver's PCI library by the unversioned name.
+    out.append("[type=link] libpci.so=libpci.so.3.0")
 out += ["", "### Our security policy, compiled from config/secpol/pullover.policy",
         f"[uid=0 gid=0 perms=0444] secpol.bin={work}/po/secpol.bin"]
 files += 1
@@ -281,6 +312,24 @@ def slm_types(xml_text: str) -> str:
     return out
 
 
+IO_SND_SLM = ROOT / "config" / "snd" / "io-snd-slm.xml"
+MIC_COMPONENT = '<SLM:component name="po-mic">'
+
+
+def add_io_snd(xml_text: str) -> str:
+    """Our SLM config with the po-io-snd component (config/snd/io-snd-slm.xml) inserted before
+    po-mic and its one-line comment."""
+    lines = xml_text.split("\n")
+    at = [i for i, line in enumerate(lines) if line.strip() == MIC_COMPONENT]
+    if len(at) != 1 or not lines[at[0] - 1].strip().startswith("<!--") or not lines[at[0] - 1].strip().endswith("-->"):
+        raise SystemExit(f"build_ifs_po: config/slm/pullover.xml needs {MIC_COMPONENT} once, after a one-line comment")
+    snippet = IO_SND_SLM.read_text().rstrip("\n").split("\n") + [""]
+    out = "\n".join(lines[:at[0] - 1] + snippet + lines[at[0] - 1:])
+    xml.parsers.expat.ParserCreate().Parse(out, True)
+    print("sound: po-io-snd added to the image's pullover.xml, before po-mic")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, type=Path, help="where to write ifs-po.bin")
@@ -288,7 +337,12 @@ def main() -> int:
     ap.add_argument("--secpol-boot", action="store_true",
                     help="push our security policy in the boot script, before SLM starts anything, and "
                          "give every SLM component a type (config/secpol/slm-types.txt)")
+    ap.add_argument("--sound", action="store_true",
+                    help="add QNX io-snd with the virtio sound driver and start it under our SLM (lane PO-SND)")
     args = ap.parse_args()
+    if args.sound and args.secpol_boot:
+        raise SystemExit("build_ifs_po: --sound with --secpol-boot is not supported yet: our policy and "
+                         "config/secpol/slm-types.txt have no type or rules for io-snd")
     if not 1 <= args.gate_port <= 65535:
         raise SystemExit(f"build_ifs_po: --gate-port {args.gate_port} is not a TCP port (1 to 65535)")
     out = args.out.resolve()
@@ -310,10 +364,15 @@ def main() -> int:
 
     rows = rows_of("po-files.txt")
     sdp_rows = rows_of("po-sdp-files.txt")
+    snd_rows = rows_of("po-snd-files.txt") if args.sound else []
+    snd_sdp_rows = rows_of("po-snd-sdp-files.txt") if args.sound else []
+    for _name, host, _perms in snd_rows:
+        if not (ROOT / host).is_file():
+            raise SystemExit(f"build_ifs_po: {host} is missing (run tools/build_vsnd.py first)")
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for _name, host, _perms in rows:
-            if host == "config/slm/pullover.xml" and (args.gate_port != 7071 or args.secpol_boot):
+            if host == "config/slm/pullover.xml" and (args.gate_port != 7071 or args.secpol_boot or args.sound):
                 cfg_text = (ROOT / host).read_text()
                 if args.gate_port != 7071:
                     if cfg_text.count(GATE_CONNECT) != 1:
@@ -322,6 +381,8 @@ def main() -> int:
                     print(f"gate: this image's gate dials Mac port {args.gate_port}")
                 if args.secpol_boot:
                     cfg_text = slm_types(cfg_text)
+                if args.sound:
+                    cfg_text = add_io_snd(cfg_text)
                 data = cfg_text.encode()
                 info = tarfile.TarInfo(f"po/{Path(host).name}")
                 info.size = len(data)
@@ -330,12 +391,19 @@ def main() -> int:
             tar.add(ROOT / host, arcname=f"po/{Path(host).name}")
         for extra in ("slm-po.xml", "po-files.txt", "po-sdp-files.txt"):
             tar.add(ROOT / "config" / "ifs" / extra, arcname=f"po/{extra}")
+        for _name, host, _perms in snd_rows:
+            tar.add(ROOT / host, arcname=f"po/{Path(host).name}")
+        if args.sound:
+            for extra in ("po-snd-files.txt", "po-snd-sdp-files.txt"):
+                tar.add(ROOT / "config" / "ifs" / extra, arcname=f"po/{extra}")
         tar.add(SLM_TYPES, arcname="po/slm-types.txt")
         tar.add(ROOT / "config" / "secpol" / "pullover.policy", arcname="po/pullover.policy")
     sh(f"mkdir -p {WORK}/x && tar -xf - -C {WORK}", stdin=buf.getvalue())
     sh(f"secpolcompile -o {WORK}/po/secpol.bin {WORK}/po/pullover.policy")
     if args.secpol_boot:
         INNER_ARGS.append("secpol-boot")
+    if args.sound:
+        INNER_ARGS.append("sound")
     sh(f"dumpifs -x -d {WORK}/x {QUICKSTART}/ifs.bin >/dev/null 2>&1; test -f {WORK}/x/proc/boot/slm.cfg")
     r = sh(f"python3 -I - {WORK} {QUICKSTART} {' '.join(INNER_ARGS)}", stdin=INNER.encode())
     print(r.stdout.decode().strip())
@@ -346,7 +414,9 @@ def main() -> int:
 
     sh(f"rm -rf {WORK}/y && mkdir {WORK}/y && (dumpifs -x -d {WORK}/y {WORK}/ifs-po.bin >/dev/null 2>&1; true)")
     cmp = json.loads(sh(f"python3 -I - {WORK}/x {WORK}/y", stdin=COMPARE.encode()).stdout)
-    ours = {f"proc/boot/{r[0]}" for r in rows + sdp_rows} | {"proc/boot/secpol.bin"}
+    ours = {f"proc/boot/{r[0]}" for r in rows + sdp_rows + snd_rows + snd_sdp_rows} | {"proc/boot/secpol.bin"}
+    if args.sound:
+        ours.add("proc/boot/libpci.so")
     if args.secpol_boot:
         ours.add("proc/boot/secpol-boot")
     # With --secpol-boot the boot script also differs: it pushes the policy before SLM starts.

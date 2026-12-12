@@ -1,0 +1,8 @@
+# SDP sound files for a boot image built with tools/build_ifs_po.py --sound (installed SDP
+# packages sound.io_snd and sound.alsa; never committed).
+# name in /proc/boot   path under $QNX_TARGET/x86_64   perms
+io-snd                 sbin/io-snd                     0555
+libasound.so.5         lib/libasound.so.5              0555
+snd-swmix.so           lib/dll/snd-swmix.so            0555
+aplay                  usr/bin/aplay                   0555
+arecord                usr/bin/arecord                 0555
