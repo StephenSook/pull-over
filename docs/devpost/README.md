@@ -58,10 +58,8 @@ Use `--chromium PATH` for an existing Chromium executable. The build needs netwo
 
 The current folder is `evidence/prereg-2026-12-11-ml2`. The build labels depend on the folders in [results.py](../../tools/devpost/results.py). Update the readers and labels together when the evidence changes. The `--require-final` flag stops export while any board is in `PENDING`. Edit [index.md](../../tools/devpost/index.md) to change this page.
 
-## Cover and video thumbnail brief
+## Cover and video thumbnail
 
-These are separate from slide 1. Neither is part of this build.
-
-- Devpost cover, 2400x1600. Show the driver's view of a green light at a junction. Leave a quiet dark area on the left for "Pull Over" and "See the siren." Use Inter ExtraBold, navy #0a1633 and a short yellow #ffd400 rule. Keep the whole title inside the central safe area.
-- YouTube thumbnail, 1280x720. Recompose the scene for widescreen. Keep the title large and leave the lower right clear for the player badge.
-- Label the scene as an illustration. Use no real incident, identifiable person or invented product screen. If a screen appears, use the real red replay capture with its replay label. Keep "Prototype, not for real-world use" legible.
+- [thumbnail-3x2.png](thumbnail-3x2.png), 2400x1600, is the Devpost cover. [youtube-thumbnail.png](youtube-thumbnail.png), 1280x720, is the video thumbnail.
+- [cover.py](../../tools/devpost/cover.py) makes both after the gallery build. It cuts the red dash card from slide 1, a capture of the deployed dash replay that keeps its REPLAY label, and sets the title in Inter on navy. No generated art is used. Both keep "Prototype, not for real-world use".
+- Run `python3 -B tools/devpost/cover.py --inter inter.woff2`, with `--chromium PATH` for an existing Chromium.
