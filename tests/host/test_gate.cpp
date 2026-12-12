@@ -56,7 +56,7 @@ void song_case(std::size_t delay, double gain, bool cabin_siren) {
     }
     CHECK(raw.ref == RefStatus::NONE);
     alert_gated = step(alert_gated, &mic, mic.stamp_ns,
-                       {filtered.features.candidate, filtered.candidate_from_cabin, false, true, filtered.removing});
+                       {filtered.features.candidate, filtered.candidate_from_cabin, false, filtered.judged, filtered.removing});
     alert_bypassed = step(alert_bypassed, &mic, mic.stamp_ns, {raw.features.candidate});
     saw_raw_alert = saw_raw_alert || alert_bypassed.state == AlertState::SIREN;
     if (alert_gated.state == AlertState::SIREN) {
@@ -88,6 +88,48 @@ void song_case(std::size_t delay, double gain, bool cabin_siren) {
   }
 }
 
+// The measure of the song removed starts over after any break: a block with no song playing,
+// a missed microphone period, a missing reference block. Until it is measured again the
+// window and the hint do not apply.
+void removal_starts_over() {
+  ResidualGate gate;
+  std::mt19937 rng(7);
+  std::uint64_t seq = 0;
+  std::int64_t stamp = 0;
+  auto block = [&](bool playing, bool supply, std::int64_t periods = 1) {
+    stamp += periods * kBlockPeriodNs;
+    auto mic = new_block(seq++);
+    mic.stamp_ns = stamp;
+    auto reference = mic;
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      reference.samples[i] = playing ? pcm(0.4 * chord(mic.seq * kBlockSamples + i)) : 0;
+      // The song as the microphone hears it, over cabin noise about 24 dB under it: the
+      // filter can remove about that much, and one block after a break measures little.
+      mic.samples[i] = pcm(0.8 * reference.samples[i] / kPcmFullScale + 0.01 * uniform(rng));
+    }
+    return gate.process(mic, supply ? &reference : nullptr);
+  };
+  auto settle = [&] {
+    GateResult g;
+    for (int i = 0; i < 40; ++i) g = block(true, true);
+    CHECK(g.removing);
+  };
+  settle();
+  auto g = block(false, true);  // the song stops (the stereo still writes, silence)
+  CHECK(!g.removing && g.removed_db == 0);
+  settle();
+  g = block(true, true, 3);  // two microphone periods missed
+  CHECK(!g.removing);
+  g = block(true, true);
+  CHECK(!g.removing);
+  settle();
+  g = block(true, false);  // a reference block missing (within the grace)
+  CHECK(!g.removing && g.removed_db == 0);
+  g = block(true, true);
+  CHECK(!g.removing);
+  settle();
+}
+
 void configured_filter() {
   Nlms filter({17, 0.35});
   std::mt19937 rng(55);
@@ -115,6 +157,7 @@ void configured_filter() {
 
 int main() {
   configured_filter();
+  removal_starts_over();
   for (const std::size_t delay : {0, 17, 50, 75, 100}) {
     for (const double gain : {0.5, 0.75, 1.0}) {
       song_case(delay, gain, false);

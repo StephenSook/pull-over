@@ -189,7 +189,7 @@ int replay(std::FILE* mic_file, std::FILE* ref_file, std::FILE* events, std::FIL
     const auto result = gate.process(block, ref_count >= count ? &reference : nullptr);
     const auto prior = alert.state;
     alert = step(alert, &block, block.stamp_ns,
-                 {result.features.candidate, result.candidate_from_cabin, false, true, result.removing});
+                 {result.features.candidate, result.candidate_from_cabin, false, result.judged, result.removing});
     if ((seq == 0 || prior != alert.state) &&
         std::fprintf(events, "{\"seq\":%llu,\"state\":\"%s\",\"score\":%.6f,\"pattern\":\"%s\",\"ref\":\"%s\"}\n",
                      static_cast<unsigned long long>(seq), name(alert.state), result.features.score,

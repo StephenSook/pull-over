@@ -46,7 +46,7 @@ bool generated_audio(unsigned seed) {
     const bool connected = seq < 74 && seq % 19 != 18;
     const auto features = gate.process(mic, connected ? &reference : nullptr);
     compare(dsp, fused, &mic, mic.stamp_ns,
-            {features.features.candidate, features.candidate_from_cabin, true, true, features.removing});
+            {features.features.candidate, features.candidate_from_cabin, true, features.judged, features.removing});
     if (dsp.state == AlertState::SIREN && first_dsp == length) {
       first_dsp = seq;
     }

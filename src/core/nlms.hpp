@@ -95,9 +95,10 @@ struct GateResult {
   bool aligned = false;   // A song delay beyond the filter's reach was found and is applied.
   bool explained = false; // The residual's siren-like peak is where the song has one.
   // How far under the microphone the residual is, tracked over blocks with a playing song and
-  // no siren on the residual (dB; 0 until then, and again after a gap, a lost reference or a
-  // new delay). `removing`: at least tuning::kSongRemovedDb, the song is in the microphone
-  // and the filter is taking it out.
+  // no siren on the residual (dB). It starts over at 0 after any break: a gap, a missing or
+  // lost reference block, a new delay, a block with no song playing. `removing`: at least
+  // tuning::kSongRemovedDb, the song is in the microphone and the filter is taking it out.
+  // Both are false/0 on every block that is not judged on the residual.
   double removed_db = 0;
   bool removing = false;
 };

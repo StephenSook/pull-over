@@ -250,6 +250,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     // The delay search's traces restart rather than take silence for the missed time (an edge
     // that is not in the song); the delay found so far stays.
     delay_.reset();
+    removed_db_ = 0;  // what the filter removes is measured again after any break in its history
   }
   if (gap) {
     raw_.reset();
@@ -290,17 +291,13 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
       // path from the stereo to the mic) are still right, so only the history restarts.
       filter_.restart();
       residual_.reset();
+      removed_db_ = 0;
     }
     missed_ = std::min(missed_ + 1, tuning::kRefGraceBlocks + 1);
     const bool lost = missed_ > tuning::kRefGraceBlocks ||
         elapsed_ns(mic.stamp_ns, last_paired_mic_ns_) > tuning::kRefGraceBlocks * kBlockPeriodNs;
     result.ref = lost ? RefStatus::LOST : RefStatus::OK;
     result.judged = lost;  // within the grace the block waits; once LOST the raw mic decides
-    if (lost) {
-      removed_db_ = 0;
-    }
-    result.removed_db = removed_db_;  // a waiting block keeps the measure; LOST starts it over
-    result.removing = removed_db_ >= tuning::kSongRemovedDb;
     return result;
   }
 
@@ -331,6 +328,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     // residual's pattern history restart (they would join across the hole), and the hold ages.
     filter_.restart();
     residual_.reset();
+    removed_db_ = 0;
     if (hold_ > 0) {
       --hold_;
     }
@@ -376,10 +374,13 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   result.explained = result.residual.candidate && explained(result.residual);
   result.candidate_from_cabin = result.residual.candidate && !result.explained;
   // How much of the song the filter removes, on blocks where a song plays and the residual
-  // shows no siren (a siren is not in the reference, so it would only lower the measure).
+  // shows no siren (a siren is not in the reference, so it would only lower the measure). A
+  // block with no song playing starts the measure over: nothing is being removed.
   constexpr double kPlayingPower = 1e-6;  // tuning::kSongPlayingDbfs as a mean square
   static_assert(tuning::kSongPlayingDbfs == -60);
-  if (played / static_cast<double>(song_.size()) > kPlayingPower && !result.residual.candidate) {
+  if (played / static_cast<double>(song_.size()) <= kPlayingPower) {
+    removed_db_ = 0;
+  } else if (!result.residual.candidate) {
     removed_db_ += tuning::kSongRemovedAlpha *
         ((result.raw.level_dbfs - result.residual.level_dbfs) - removed_db_);
   }

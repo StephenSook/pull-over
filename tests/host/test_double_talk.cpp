@@ -93,7 +93,7 @@ long run(const std::vector<double>& song, Shape shape, double siren_db, bool sir
     }
     const auto g = gate.process(mic, &reference);
     if (siren && k >= kOnset) count_hold(g);
-    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, true, g.removing});
+    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
     if (alert.state == AlertState::SIREN) return static_cast<long>(k);
   }
   return -1;
