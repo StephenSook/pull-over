@@ -21,7 +21,11 @@ npm run dev:dash      # the dash, http://localhost:5174
 npm run build         # typecheck, then build both into site/dist (dash at site/dist/dash)
 npm run test          # Vitest
 npm run lint          # ESLint, then TypeScript strict
+npm run e2e:install   # once: Chromium and WebKit for Playwright
+npm run e2e           # browser checks on the build (run npm run build first)
 ```
+
+`npm run e2e` (`playwright.config.ts`, `e2e/`) starts the site preview and the stand-in bridge itself. It runs axe on every page and every dash state, in Chromium and WebKit, at 1440 and 390 px wide, and checks the dash key, the input word and that only the alert frame moves during a warning. CI runs it on every push and keeps the stills as the `web-e2e-stills` artifact.
 
 ## What is real and what is not
 
