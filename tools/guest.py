@@ -88,7 +88,9 @@ def run(sock_path: str, command: str, timeout: float, on_line=None) -> tuple[int
     if not os.path.exists(sock_path):
         raise HarnessError(f"serial socket not found: {sock_path}")
     tag = uuid.uuid4().hex[:10]
-    begin, end_re = f"B{tag}", re.compile(rf"^E{tag} rc=(\d+)\s*$", re.M)
+    # The marker counts only once its newline has arrived: a status's last digits
+    # can come in a later read ("rc=1" then "1" for 11).
+    begin, end_re = f"B{tag}", re.compile(rf"^E{tag} rc=(\d+)[ \t]*\n", re.M)
     with console_lock(sock_path):
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         s.connect(sock_path)
@@ -164,7 +166,9 @@ def put_secret(sock_path: str, local: Path, remote: str, timeout: float) -> int:
     folder = remote.rsplit("/", 1)[0]
     tag = uuid.uuid4().hex[:10]
     begin, ready = f"B{tag}", f"H{tag}"
-    end_re = re.compile(rf"^E{tag} rc=(\d+)\s*$", re.M)
+    # The marker counts only once its newline has arrived: a status's last digits
+    # can come in a later read ("rc=1" then "1" for 11).
+    end_re = re.compile(rf"^E{tag} rc=(\d+)[ \t]*\n", re.M)
     # In single quotes the login shell expands nothing; sh does. No single quote inside.
     script = (f"umask 077; d={folder}; "
               "if [ -L $d ]; then echo REFUSED-LINK; exit 3; fi; "
@@ -371,7 +375,8 @@ def login(sock_path: str, timeout: float = 60) -> int:
 
 def selftest(sock_path: str) -> int:
     """Prove the wrapper reports the guest's real exit code, red and green."""
-    cases = [("true", 0), ("false", 1), ("sh -c 'exit 7'", 7), ("echo hello-guest", 0)]
+    cases = [("true", 0), ("false", 1), ("sh -c 'exit 7'", 7), ("echo hello-guest", 0),
+             ("(exit 11)", 11), ("sh -c 'exit 137'", 137), ("(exit 255)", 255)]
     ok = True
     for cmd, want in cases:
         rc, out = run(sock_path, cmd, 30)
