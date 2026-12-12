@@ -236,7 +236,7 @@
     {
       "id": "sound-in",
       "name": "Sound in over io-sock",
-      "sentence": "Recorded sound from the Mac reaches /dev/mic through the gate, which checks every frame first. The Mac's own microphone goes the same way, labelled LIVE: a recorded siren played from the Mac's speaker and heard through the air raised SIREN. Over the air, a song we generated, played from the same speaker, still raises false alarms, so music over the air does not work yet.",
+      "sentence": "The gate checks each frame from the Mac before it reaches /dev/mic. The dash marks microphone input LIVE. On build 3, the current one, the recorded siren raised SIREN in 5 of 5 music runs and 5 of 5 room runs. Music runs had 3 false alarms, one in each of 3 runs. The drop to 0 room false alarms is unexplained. The rig and build changed together, so the runs cannot tell us which change helped.",
       "status": "WIRED",
       "evidence": [
         {
@@ -250,6 +250,10 @@
         {
           "commit": "f5dadebb69107359f4f372f56d87ed41a46cd064",
           "log": "evidence/live/live-music-red.log"
+        },
+        {
+          "commit": "11025815361f3a1c3385f2b6b634f6d0f2e284a8",
+          "log": "evidence/prereg-2026-12-11-ml2/live/README.md"
         }
       ]
     },

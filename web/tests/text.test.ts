@@ -203,7 +203,8 @@ describe('what the site says about live sound and the stereo cut keeps the wordi
   it('/how/ and its picture name the LIVE path with its music limit, and no longer say there is no live path', () => {
     expect(how).not.toContain('recorded clips played inside QNX, not a live mic');
     expect(how).toContain('labelled LIVE');
-    expect(how).toContain('music over the air does not work yet');
+    expect(how).toContain('our song over the air raised 24 false alarms in 5 music runs each');
+    expect(how).toContain('These runs cannot tell us which change helped.');
     const sound = arch.nodes.find((n) => n.id === 'clips');
     expect(sound?.text).toContain('(LIVE)');
     expect(sound?.text).toContain('false-alarms');
@@ -217,8 +218,9 @@ describe('what the site says about live sound and the stereo cut keeps the wordi
 
   it('the evidence page says the first stereo cut was a siren alone, gives the live limit, and pins its links', () => {
     expect(evidence).toContain('was a siren alone, because the song stopped with the stereo');
-    expect(evidence).toContain('music over the air does not work yet');
-    for (const f of ['prereg-2026-12-11/live', 'prereg-2026-12-11-ml/live', 'prereg-2026-12-11/software', 'prereg-2026-12-11-ml/software', 'prereg-2026-12-11-ml/mixed']) {
+    expect(evidence).toContain('<strong>FAIL.</strong>');
+    expect(evidence).toContain('We have not built a detector that can tell these alarms from sirens.');
+    for (const f of ['prereg-2026-12-11/live', 'prereg-2026-12-11-ml/live', 'prereg-2026-12-11/software', 'prereg-2026-12-11-ml/software', 'prereg-2026-12-11-ml/mixed', 'prereg-2026-12-11-ml2/live', 'prereg-2026-12-11-ml2/software', 'prereg-2026-12-11-ml2/heldout']) {
       expect(evidence).toMatch(new RegExp(`/blob/[0-9a-f]{40}/evidence/${f}/README\\.md`));
     }
   });

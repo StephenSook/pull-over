@@ -25,14 +25,15 @@
               <div class="how__pic how__pic--mic" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">The mic listens</h3>
-                <p>Sound comes in as small blocks. In this prototype it is recorded clips played inside QNX, or the Mac's own microphone, sent in through the audio gate and labelled LIVE. Through the air, a recorded siren from the Mac's speaker raised the warning in 10 of 10 counted runs on the earlier detector and 9 of 10 on the changed one. Our song, played the same way with no siren, raised 24 false alarms in 5 runs on each, so music over the air does not work yet. Room sound alone also raised 12 false alarms across 5 runs on the earlier detector, and 5 on the changed one. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8bf291355573035fc8ecf7f8777a9bee680761a7/evidence/prereg-2026-12-11/live/README.md" rel="noopener">The live runs</a></p>
+                <p>QNX in QEMU on a Mac takes recorded clips or sound from the Mac's microphone. The microphone input goes through the Rust gate, labelled LIVE. On build 3, the current one, the recorded siren raised the warning in 5 of 5 music runs. There were 3 false alarms, one in each of 3 runs. The siren also raised the warning in 5 of 5 room runs without music. The drop to 0 room false alarms is unexplained.</p>
+                <p>On builds 1 and 2, our song over the air raised 24 false alarms in 5 music runs each. We fixed the song playback delay on the Mac and changed the build at the same time. These runs cannot tell us which change helped. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8bf291355573035fc8ecf7f8777a9bee680761a7/evidence/prereg-2026-12-11/live/README.md" rel="noopener">Earlier live runs</a> <a class="link" href="/evidence/#live-runs">Compare live runs</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
               <div>
-                <h3 class="display display--s">The stereo's own sound is taken out</h3>
-                <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off. In the normal counted runs, a recorded siren under a song warned inside the test window in 3 of 5 runs. In later counted runs with the filter on and the song mixed in software, it did in 10 of 10 on each detector, and in 32 of 52 fresh clips on the changed one with the AI check on. Through the air, the filter does not yet take our song out. <a class="link" href="/evidence/">The counted runs</a></p>
+                <h3 class="display display--s">The filter tries to remove the song</h3>
+                <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off. In the normal counted runs, a recorded siren under a song warned inside the test window in 3 of 5 runs. In later counted runs with the filter on and the song mixed in software, it did in 10 of 10 on each detector, and in 32 of 52 fresh clips on build 2 with the AI check on. <a class="link" href="/evidence/">The counted runs</a></p>
               </div>
             </li>
             <li class="how__step">
