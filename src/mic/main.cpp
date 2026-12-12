@@ -18,16 +18,21 @@
 //          The card hears whatever reaches it, a microphone or a played file, so the label
 //          is chosen here as for the gate: REPLAY by default, LIVE only with --live. Shown
 //          as LIVE (io-snd) or REPLAY (io-snd) in our logs, as LIVE (gate) for the gate.
-//          The request is answered only after the loader thread has loaded libasound and
-//          opened the device once, and a refusal carries the real error: ENOENT when
-//          libasound is not in the image, ENODEV when io-snd is not running (the image
-//          without io-snd still has libasound), the device's own error otherwise. Either way
-//          the current source keeps running. Captured input that repeats itself (QEMU loops
-//          its last buffer once the Mac side is gone; src/common/repeat.h) is dropped as no
-//          fresh audio, together with everything still queued, so the listener sees the gap
-//          and says NO SOUND. --mix is refused
-//          for snd (EINVAL): a real card hears the stereo through the air, and mixing the
-//          reference in would keep blocks coming after the capture stops.
+//          The request is answered only after the loader thread has loaded libasound,
+//          opened the device and read audio from it. That same open device is then handed
+//          to the network thread, which captures from it (no second open): a device that
+//          goes away after the check is a lost input (NO SOUND), never an accepted source
+//          that cannot open. Until the answer the current source keeps running, and a
+//          refusal leaves it running and carries the real error: ENOENT when libasound is
+//          not in the image, ENODEV when io-snd is not running (the image without io-snd
+//          still has libasound), ETIMEDOUT when the device gives no audio within 1 s, the
+//          device's own error otherwise. Choosing the device mic already captures from
+//          again (to change the LIVE or REPLAY label) keeps that device open: only the label
+//          changes. Captured input that repeats itself (QEMU loops its last buffer once the
+//          Mac side is gone; src/common/repeat.h) is dropped as no fresh audio, together
+//          with everything still queued, so the listener sees the gap and says NO SOUND.
+//          --mix is refused for snd (EINVAL): a real card hears the stereo through the air,
+//          and mixing the reference in would keep blocks coming after the capture stops.
 //   --mix  adds what the stereo (tunes) played, read back from /po_ref with a fixed
 //          acoustic delay, labelled MIXED. Stands in for the cabin path speaker -> mic.
 #include "common/priorities.h"
@@ -130,6 +135,9 @@ struct Net {
   std::int64_t last_rx_ns = 0;  // when the newest samples arrived
   std::int64_t when[kJitterCap] = {};  // when each sample in buf arrived
   std::uint64_t stale = 0;      // samples dropped as too old
+  std::uint32_t label_gen = 0;  // bumps when a sound source's label changes in place
+  po::qnx::SndPcm handoff;      // kMicSnd: the device the loader checked, open, for the network thread
+  std::uint32_t handoff_gen = 0;  // the request (gen) it belongs to
 };
 Net g_net;
 // The network thread has the sound source's capture device open now (lane PO-SND).
@@ -168,9 +176,9 @@ Mic g;
 // stage: 0 idle, 1 asked (dispatch -> loader), 2 loaded (loader -> dispatch), 3 swapped in
 // or given up (dispatch -> loader: free the clip it holds).
 // The same thread checks a sound source before it replaces the current one (lane PO-SND):
-// it loads libasound (a file read) and opens the capture device once (a message to io-snd),
-// then closes it; the next tick installs the source and replies, or replies with the error
-// and leaves the current source running.
+// it loads libasound (a file read), opens the capture device (a message to io-snd) and reads
+// audio from it. The next tick then installs the source, hands that open device to the network
+// thread, and replies; or it replies with the error and leaves the current source running.
 constexpr char kOutOfMemory[] = "out of memory";
 
 struct Load {
@@ -183,9 +191,28 @@ struct Load {
   bool off = false;           // no loader thread: WAV sources get EAGAIN, the rest works
   std::vector<std::int16_t> clip;  // the new clip, then the old one to free
   const char* err = nullptr;
-  int snd_rc = 0;  // kMicSnd: 0 when the device opened, else its errno value
+  int snd_rc = 0;  // kMicSnd: 0 when the device opened and gave audio, else its errno value
+  po::qnx::SndPcm pcm;  // kMicSnd: the checked device, open until it is handed over (or closed)
 };
 Load g_load;
+
+// Opens the sound source's capture device and reads from it for up to 1 s (ten reads that
+// wait up to 100 ms each). Audio came: 0, and the device stays open in `pcm`. Otherwise the
+// device is closed and the errno value returned (ETIMEDOUT when no audio came).
+int check_snd(const char* dev, po::qnx::SndPcm& pcm) noexcept {
+  if (const int e = pcm.open(dev, true, 2, 16000, 100'000)) return e;
+  std::int16_t st[256 * 2];
+  for (int i = 0; i < 10; ++i) {
+    const long n = pcm.read(st, 256, 100);
+    if (n > 0) return 0;
+    if (n < 0) {
+      pcm.close();
+      return static_cast<int>(-n);
+    }
+  }
+  pcm.close();
+  return ETIMEDOUT;
+}
 
 void* load_main(void*) {
   for (;;) {
@@ -193,11 +220,10 @@ void* load_main(void*) {
     const int stage = g_load.stage.load(std::memory_order_acquire);
     if (stage == 3) {
       std::vector<std::int16_t>().swap(g_load.clip);  // free the old clip here, not on the timer thread
+      g_load.pcm.close();  // a checked device that was not installed (refused late, or given up)
       g_load.stage.store(0, std::memory_order_release);
     } else if (stage == 1 && g_load.req.kind == proto::kMicSnd) {
-      po::qnx::SndPcm probe;
-      g_load.snd_rc = probe.open(g_load.req.path, true, 2, 16000, 100'000);
-      probe.close();
+      g_load.snd_rc = check_snd(g_load.req.path, g_load.pcm);
       g_load.stage.store(2, std::memory_order_release);
     } else if (stage == 1) {
       g_load.err = nullptr;
@@ -351,7 +377,9 @@ void begin_source(const proto::MicSource& s) noexcept {
 }
 
 // Installs an accepted tcp, gate or snd source: the network thread takes it on its next pass.
-void install_net_source(const proto::MicSource& s) noexcept {
+// For snd, `pcm` is the device the loader opened and checked: it moves to the network thread
+// with the request (same lock, same gen), so the network thread never opens it a second time.
+void install_net_source(const proto::MicSource& s, po::qnx::SndPcm* pcm = nullptr) noexcept {
   begin_source(s);
   g_net.mu.lock();
   std::snprintf(g_net.want, sizeof g_net.want, "%.63s", s.path);
@@ -359,18 +387,39 @@ void install_net_source(const proto::MicSource& s) noexcept {
   g_net.snd = s.kind == proto::kMicSnd;
   g_net.raw_src = s.live ? proto::kSrcLive : proto::kSrcReplay;
   ++g_net.gen;
+  if (pcm) {
+    // A handle still waiting from an older request comes back in `pcm`; the loader closes it.
+    g_net.handoff.swap(*pcm);
+    g_net.handoff_gen = g_net.gen;
+  }
   g_net.mu.unlock();
   set_kind(s.kind);
 }
 
-// A sound source that names the device mic is already capturing from (with --live or without):
-// nothing to check, the device is open.
+// A sound source that names the device mic is already capturing from (with --live or without).
 bool snd_reselect(const proto::MicSource& s) noexcept {
   if (g.kind != proto::kMicSnd || !g_snd_open.load(std::memory_order_acquire)) return false;
   g_net.mu.lock();
   const bool same = g_net.snd && std::strcmp(g_net.want, s.path) == 0;
   g_net.mu.unlock();
   return same;
+}
+
+// That device, chosen again: it stays open and keeps capturing; only the label changes. What
+// was queued under the old label is dropped, and the network thread drops what its repeat
+// check still holds (label_gen), so no audio from before comes out under the new label.
+void snd_relabel(const proto::MicSource& s) noexcept {
+  g.mix = false;
+  g.loop = s.loop != 0;
+  const std::uint32_t label = s.live ? proto::kSrcLive : proto::kSrcReplay;
+  g_net.mu.lock();
+  g_net.raw_src = label;
+  g_net.src = label;
+  g_net.head = g_net.size = 0;
+  g_net.primed = false;
+  ++g_net.label_gen;
+  g_net.mu.unlock();
+  set_kind(proto::kMicSnd);
 }
 
 // On the dispatch thread, after a tick's blocks: a clip the loader has finished is swapped in
@@ -405,10 +454,10 @@ void apply_load() noexcept {
       g.log.error("source kind=%u path=%s live=%d refused rc=%d (%s); the current source keeps running", s.kind, s.path,
                   s.live, s.rc, po::qnx::SndPcm::error_text(s.rc));
     } else {
-      install_net_source(s);
+      install_net_source(s, &g_load.pcm);
       s.rc = 0;
-      g.log.info("source kind=%u mix=%d loop=%d live=%d path=%s rc=0 (the device opened)", s.kind, g.mix, g.loop, s.live,
-                 s.path);
+      g.log.info("source kind=%u mix=%d loop=%d live=%d path=%s rc=0 (the device opened and gave audio; that open "
+                 "device goes to the network thread)", s.kind, g.mix, g.loop, s.live, s.path);
     }
   } else if (g_load.err) {
     s.rc = g_load.err == kOutOfMemory                                 ? ENOMEM
@@ -507,12 +556,20 @@ void nap(useconds_t us, std::uint32_t gen) noexcept {
 
 // Queues `count` samples (`bytes` is what they took on the wire or from the device, for the
 // status count). Sample i arrived (count - 1 - i + after) * per_ns before now (per_ns 0: all of
-// them now). `dropped` more, that the caller threw away, are counted as stale.
-void push_samples(const std::int16_t* chunk, std::size_t count, std::uint64_t bytes, std::size_t dropped = 0,
-                  std::int64_t per_ns = 0, std::size_t after = 0) noexcept {
+// them now). Samples read for an older source request (gen) or under an older label
+// (label_gen) are counted as stale and dropped, and so are `dropped` more that the caller
+// already threw away.
+void push_samples(const std::int16_t* chunk, std::size_t count, std::uint64_t bytes, std::uint32_t gen,
+                  std::uint32_t label_gen, std::size_t dropped = 0, std::int64_t per_ns = 0,
+                  std::size_t after = 0) noexcept {
   const std::int64_t now = po::qnx::now_ns();
   g_net.mu.lock();
   g_net.bytes += bytes;
+  if (g_net.gen != gen || g_net.label_gen != label_gen) {
+    g_net.stale += count + dropped;
+    g_net.mu.unlock();
+    return;
+  }
   g_net.stale += dropped;
   for (std::size_t i = 0; i < count; ++i) {
     if (g_net.size == kJitterMax) {  // more than 256 ms waiting: drop the oldest sample
@@ -532,13 +589,13 @@ const char* snd_label(std::uint32_t src) noexcept {
   return src == proto::kSrcLive ? "LIVE (io-snd)" : "REPLAY (io-snd)";
 }
 
-// The sound source, on the network thread: opens the capture device once per request and
-// moves what it captured (16 kHz stereo, mixed to mono) into the jitter buffer. A device that
-// will not open, or fails, is tried again every 500 ms; the reason is logged once per request.
-// Every sample goes through po::repeat::Detector, which lets a sample out only once 640 newer
-// ones were checked and holds back input that repeats itself (src/common/repeat.h). When the
-// input goes stale, everything still queued is dropped as well, so no block is made from the
-// audio around the change.
+// The sound source, on the network thread: captures from the device the loader checked
+// (handed over open with the request) and moves what it captured (16 kHz stereo, mixed to
+// mono) into the jitter buffer. A device that fails is closed and opened again every 500 ms;
+// the reason is logged once per request. Every sample goes through po::repeat::Detector, which
+// lets a sample out only once 640 newer ones were checked and holds back input that repeats
+// itself (src/common/repeat.h). When the input goes stale, everything still queued is
+// dropped as well, so no block is made from the audio around the change.
 constexpr std::int64_t kSampleNs = 62'500;  // one sample at 16 kHz
 po::qnx::SndPcm g_pcm;
 std::uint64_t g_pcm_xruns = 0;
@@ -549,8 +606,23 @@ void snd_close() noexcept {
   g_snd_open.store(false, std::memory_order_release);
 }
 
-void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint32_t& told) noexcept {
+// The network thread starts capturing from the open g_pcm: a new stream, nothing queued.
+void snd_started(const char* dev, std::uint32_t label, const char* how) noexcept {
+  g_pcm_xruns = g_pcm.overruns();
+  g_repeat.reset();
+  g_snd_open.store(true, std::memory_order_release);
+  g_net.mu.lock();
+  g_net.src = label;
+  g_net.head = g_net.size = 0;
+  g_net.primed = false;
+  g_net.mu.unlock();
+  g.log.info("snd source %s %s (%s)", dev, how, snd_label(label));
+}
+
+void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label_gen, std::uint32_t label,
+              std::uint32_t& told) noexcept {
   if (!g_pcm.is_open()) {
+    // Only after a failure: the device of an accepted request comes open from the loader.
     const int e = g_pcm.open(dev, true, 2, 16000, 100'000);
     if (e != 0) {
       if (told != gen) g.log.error("snd source %s: open failed rc=%d (%s)", dev, e, po::qnx::SndPcm::error_text(e));
@@ -558,15 +630,7 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint
       nap(500'000, gen);
       return;
     }
-    g_pcm_xruns = 0;
-    g_repeat.reset();
-    g_snd_open.store(true, std::memory_order_release);
-    g_net.mu.lock();
-    g_net.src = label;
-    g_net.head = g_net.size = 0;
-    g_net.primed = false;
-    g_net.mu.unlock();
-    g.log.info("snd source %s connected (%s)", dev, snd_label(label));
+    snd_started(dev, label, "opened again after a failure");
   }
   std::int16_t st[256 * 2];
   const long n = g_pcm.read(st, 256, 100);
@@ -589,7 +653,7 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint
   if (r.to_stale) {
     std::size_t queued = 0;
     g_net.mu.lock();
-    if (g_net.gen == gen) {  // else the queue already belongs to a newer request
+    if (g_net.gen == gen && g_net.label_gen == label_gen) {  // else the queue already belongs to a newer request
       queued = g_net.size;
       g_net.stale += g_net.size;
       g_net.head = g_net.size = 0;
@@ -606,12 +670,13 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint
   }
   // In the read where the input goes stale, what the check released goes too.
   const std::size_t out = r.to_stale ? 0 : r.released;
-  push_samples(fresh, out, static_cast<std::uint64_t>(n) * 4, r.dropped + (r.released - out), kSampleNs,
-               g_repeat.held());
+  push_samples(fresh, out, static_cast<std::uint64_t>(n) * 4, gen, label_gen, r.dropped + (r.released - out),
+               kSampleNs, g_repeat.held());
 }
 
 void* net_main(void*) {
   std::uint32_t seen = ~0u;
+  std::uint32_t seen_label = 0;
   std::uint32_t snd_told = ~0u;
   int fd = -1;
   unsigned char carry = 0;  // the first byte of a sample split across two reads
@@ -624,19 +689,44 @@ void* net_main(void*) {
     const bool raw = g_net.raw;
     const bool snd = g_net.snd;
     const std::uint32_t raw_src = g_net.raw_src;
+    const std::uint32_t label_gen = g_net.label_gen;
+    po::qnx::SndPcm given;  // the device the loader checked for a snd request, handed over open
+    std::uint32_t given_gen = 0;
+    if (g_net.handoff.is_open()) {
+      given.swap(g_net.handoff);
+      given_gen = g_net.handoff_gen;
+    }
     g_net.mu.unlock();
     if (gen != seen && fd != -1) {
       close(fd);
       fd = -1;
     }
     if (gen != seen && g_pcm.is_open()) snd_close();
+    if (gen != seen) seen_label = label_gen;
     seen = gen;
+    if (given.is_open()) {
+      if (snd && given_gen == gen) {
+        if (g_pcm.is_open()) snd_close();
+        g_pcm.swap(given);
+        snd_started(want, raw_src, "took the device the loader checked (no second open)");
+      } else {
+        given.close();  // its request was replaced before this thread took it
+      }
+    }
     if (want[0] == '\0') {
       usleep(100'000);
       continue;
     }
     if (snd) {
-      snd_step(want, gen, raw_src, snd_told);
+      if (label_gen != seen_label) {
+        // The label changed in place (snd_relabel): what the check still holds is from before.
+        const std::size_t held = g_repeat.drop_held();
+        g_net.mu.lock();
+        g_net.stale += held;
+        g_net.mu.unlock();
+        seen_label = label_gen;
+      }
+      snd_step(want, gen, label_gen, raw_src, snd_told);
       continue;
     }
     if (fd == -1) {
@@ -738,7 +828,7 @@ void* net_main(void*) {
     if (has_carry) carry = bytes[total - 1];
     std::int16_t chunk[512];
     std::memcpy(chunk, bytes, count * 2);
-    push_samples(chunk, count, static_cast<std::uint64_t>(n));
+    push_samples(chunk, count, static_cast<std::uint64_t>(n), gen, label_gen);
   }
   return nullptr;
 }
@@ -775,10 +865,10 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
       // One request at a time: while the loader is reading a WAV or opening a sound device,
       // another WAV or sound request gets EBUSY.
       if (g_load.stage.load(std::memory_order_acquire) != 0) return EBUSY;
-      // The loader thread reads the file (or loads libasound and opens the device once); the
-      // reply comes from the timer tick that installs the source (apply_load). A missing,
-      // unreadable or empty file, or a device that will not open, is refused then, and the
-      // current source keeps running.
+      // The loader thread reads the file (or loads libasound, opens the device and reads audio
+      // from it); the reply comes from the timer tick that installs the source (apply_load). A
+      // missing, unreadable or empty file, or a device that will not open or gives no audio,
+      // is refused then, and the current source keeps running.
       g_load.req = s;
       g_load.rcvid = ctp->rcvid;
       g_load.ocb = ocb;
@@ -795,7 +885,11 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
       return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + sizeof s);
     }
     give_up_load(ECANCELED, "another source was chosen");
-    if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate || s.kind == proto::kMicSnd) {
+    if (s.kind == proto::kMicSnd) {
+      snd_relabel(s);  // only reached for the device mic already captures from (snd_reselect)
+      g.log.info("snd source %s: the same device chosen again: it stays open, the label is now %s", s.path,
+                 snd_label(s.live ? proto::kSrcLive : proto::kSrcReplay));
+    } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       install_net_source(s);
     } else {
       begin_source(s);

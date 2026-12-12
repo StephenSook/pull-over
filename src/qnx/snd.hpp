@@ -34,6 +34,22 @@ class SndPcm {
   // and any other error are returned uncounted.
   long write(const std::int16_t* buf, std::size_t frames) noexcept;
   void close() noexcept;
+  // Exchanges the two handles: an open device moves from one owner to another without being
+  // closed and opened again (mic hands the device its check opened to the network thread).
+  void swap(SndPcm& o) noexcept {
+    void* p = pcm_;
+    pcm_ = o.pcm_;
+    o.pcm_ = p;
+    const bool c = capture_;
+    capture_ = o.capture_;
+    o.capture_ = c;
+    const unsigned ch = channels_;
+    channels_ = o.channels_;
+    o.channels_ = ch;
+    const std::uint64_t x = xruns_;
+    xruns_ = o.xruns_;
+    o.xruns_ = x;
+  }
   bool is_open() const noexcept { return pcm_ != nullptr; }
   std::uint64_t overruns() const noexcept { return xruns_; }
   // The text for an error this class returned (libasound's own words when it has them).
