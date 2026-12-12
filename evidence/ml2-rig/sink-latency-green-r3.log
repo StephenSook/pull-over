@@ -1,0 +1,9 @@
+# 2026-12-11 21:41 EST
+# sink.py from this branch at d7fb0ee (sha256 f7a6cbcb0ca624c7f215c130f89a191b0463ef5584d652ee6dba0e90aa4152a4)
+speaker mute put back: mute=1
+recording kept: 207816 samples, sent frames 10
+sink /Users/stephensookra/dev/wt/po-ml2/host/sink.py:
+clicks sent 10, click starts in the recording 8
+most clicks matched at one delay: 8 of 10; delays that fit 0.17 to 0.20 s (MORE THAN ONE)
+FAIL: all clicks heard at one delay of at most 1.00 s
+exit 1
