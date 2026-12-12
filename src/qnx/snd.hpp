@@ -25,12 +25,13 @@ class SndPcm {
   // Reads up to `frames` frames, waiting at most `wait_ms` for the first (capture is opened
   // non-blocking, so the read itself never waits). Returns the frames read, 0 when none came
   // in time, or a negative errno value. An overrun (EPIPE, ESTRPIPE) is recovered here (the
-  // stream restarts, 0 is returned) and counted in overruns(); any other error is returned
-  // uncounted.
+  // stream restarts, 0 is returned) and counted in overruns() once the recovery worked; a
+  // failed recovery and any other error are returned uncounted.
   long read(std::int16_t* buf, std::size_t frames, int wait_ms) noexcept;
   // Writes all `frames` frames (a short write is continued), blocking while the device's
   // buffer is full. Returns the frames written or a negative errno value. An underrun
-  // (EPIPE, ESTRPIPE) is recovered here and counted; any other error is returned uncounted.
+  // (EPIPE, ESTRPIPE) is recovered here and counted once the recovery worked; a failed recovery
+  // and any other error are returned uncounted.
   long write(const std::int16_t* buf, std::size_t frames) noexcept;
   void close() noexcept;
   bool is_open() const noexcept { return pcm_ != nullptr; }

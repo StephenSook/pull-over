@@ -99,9 +99,10 @@ long SndPcm::read(std::int16_t* buf, std::size_t frames, int wait_ms) noexcept {
   if (n == -EAGAIN) return 0;
   if (n < 0) {
     if (!is_xrun(n)) return -err_of(n);
-    ++xruns_;
     const int r = g_api.recover(pcm, static_cast<int>(n), 1);
-    return r < 0 ? -err_of(r) : 0;
+    if (r < 0) return -err_of(r);
+    ++xruns_;  // counted only once the stream runs again
+    return 0;
   }
   return static_cast<long>(n);
 }
@@ -125,9 +126,9 @@ long SndPcm::write(const std::int16_t* buf, std::size_t frames) noexcept {
       continue;
     }
     if (!is_xrun(n) || ++recoveries > 3) return -err_of(n);
-    ++xruns_;
     const int r = g_api.recover(pcm, static_cast<int>(n), 1);
     if (r < 0) return -err_of(r);
+    ++xruns_;  // counted only once the stream runs again
   }
   return static_cast<long>(done);
 }
