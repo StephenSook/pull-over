@@ -158,6 +158,33 @@ showed single reads after the Mac side died that broke QEMU's loop and were let 
 test's wrong expectation of ENOENT (that image keeps libasound, so the error is ENODEV). Regression
 on the fixed sound image: `snd-devices-card-fix2.log`, `snd-digital-paced-fix2.log`.
 
+### Round 2 (after the second review)
+
+Images and the code they hold: `evidence/io-snd/round2-build.md`. Green is `cbb37a5` (image
+`665a2ad6...`, no-sound image `5f1432ce...`); red is the first counted set's code, `fc2a4f1`, in an
+image made by the same image builder (`0a0c6451...`). Each log's header names its image.
+
+| Check | Green | Red |
+|---|---|---|
+| `source snd` while the WAV source plays: the network thread takes the device the loader opened and read from (one "took the device the loader checked" line, no open of its own); `source snd` again keeps that device open and only changes the label; io-snd stopped (SIGSTOP), `source snd` sent, io-snd killed: refused, the WAV source keeps running; io-snd killed 0 to 0.8 s after `source snd` at 8 points: no request accepted and then an open of mic's own or an open failure (2 refused with the WAV kept, 6 accepted with the checked device taken) | `loss-handoff-r2green.log` | `loss-handoff-r2red.log` (5 checks fail: no handover line, a second open, the reselect closes and reopens; at the 8 points 7 requests were accepted and then the network thread's own open failed or its own open was used) |
+| The Mac side killed while mic captures, REPLAY, the Mac side playing the siren clip: SIREN raised before the kill; NO_SOUND within 8 s; every SIREN raised after the kill counted (none allowed); at least 8 stream objects after NO_SOUND, no gap over 3 s | `loss-peer-loss-r2green.log` | `loss-peer-loss-r2red.log` passes too (see below) |
+| The same with the Mac's microphone (`--live`, LIVE (io-snd)), under the Mac audio lock, no speaker | `loss-peer-loss-live-r2green.log` | none |
+| io-snd killed: NO_SOUND, back after SLM restarts it, new stream objects across the 10 s hold | `loss-iosnd-loss-r2green.log` | none |
+| `source snd hw:0,7` refused with ENOENT; `source snd` on the image without io-snd refused with ENODEV; the WAV source keeps running in both | `loss-refuse-r2green-hw07.log`, `loss-refuse-r2green-nosound.log` | the round 1 red logs above |
+| Regression: devices listed; 1000 Hz played and 700 Hz recorded through io-snd, 156 of 156 blocks | `snd-devices-card-r2.log`, `snd-digital-paced-r2.log` | none |
+
+The guest peer-loss test does not tell the two rounds apart: on the first set's code it passes as
+well, because mic always reads whole blocks and QEMU's loop is found either way. The round 2 repeat
+check is shown red and green by host tests instead: `tests/host/test_repeat.cpp` against the first
+set's detector fails its cases for QEMU's loop read in pieces of 16, 256 and 1000 samples, for a
+loop read in 256-sample pieces that skip ahead, and for samples already queued when the loop is
+found; it passes on the new detector.
+
+A first red handoff run (`.private/`, not evidence) was invalid: the media disk hung, so the WAV
+source never started. That is why the images above carry `cbb37a5`: in a sound image the media
+disk's driver used IRQ 10 beside the sound driver, and every boot that evening had media reads time
+out; with MSI for the media driver both work (fourth amendment).
+
 ## Live room runs through io-snd
 
 Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, changed before the counted runs by

@@ -1,0 +1,52 @@
+# test: tests/target/snd_check.py on the host (Mac)  mode: digital  tag: paced-r2
+# started: 2026-12-11 23:25:19 EST
+# commit: cbb37a5 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=665a2ad6dcdab03fbe35fa1a425b91c5aa327b5a11713409c90cc602b6b99d29
+# run: python3 -I tests/target/snd_check.py digital --tag paced-r2
+# rc: 0
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+# host/tone_check.py sha256 f8e31f29670725bb30fc040b0e95ed7e86dac163bab03120671804fd2ec27e42
+# src/qnx/snd.cpp sha256 acc76b58d88008a52cc8a05d7144c0f6a92454a1b789bc003727bd21d54f5ab7
+# tests/target/po_snd.cpp sha256 148a2a2561756655d64f061ee2a3dc4b66e5d32d0d0987c71e71871e4e66fd34
+# Mac side: host/qemu_dbus_audio.py --in-wav (700 Hz, 30 s, sha256 a3435ad0ead0b533f9495ceb053ed7e5f731488b0905ba2ab2e8744cb5c28134) --out-wav; no speaker, no microphone
+# QNX side: /proc/boot/po_snd from the boot image, sha256 3795235030f58001d6d2e3fd2a1ca10add093d32ba4774d84b2bfe1feb315085
+PASS the Mac side connected to QEMU's sound card
+
+== QNX plays 1000 Hz through io-snd (plughw:0,0)
+po_snd play device=plughw:0,0 freq_hz=1000 seconds=3 written=all underruns=0 rc=0
+PASS po_snd play exits 0: rc=0
+
+== QNX captures 10 s through io-snd (hw:0,1)
+po_snd capture device=hw:0,1 channels=2 mixed_to=mono blocks=156 window_blocks=156 count=PASS overruns=0 peak=9773 wav=/tmp/po-snd-hhrvaufh/cap.wav rc=0
+PASS the capture's 64 ms block count matches its 10 s window (within 3): blocks=156 window_blocks=156
+PASS the capture came back to the Mac
+host: dbus-audio: input .private/snd/in700-paced-r2.wav (480000 samples, then silence)
+host: dbus-audio: RegisterInListener ok
+host: dbus-audio: in Init bits=16 is_signed=True is_float=False freq=16000 nchannels=1 bytes_per_frame=2 bytes_per_second=32000 be=False
+host: dbus-audio: in SetEnabled False
+host: dbus-audio: RegisterOutListener ok
+host: dbus-audio: out Init bits=16 is_signed=True is_float=False freq=48000 nchannels=2 bytes_per_frame=4 bytes_per_second=192000 be=False
+host: dbus-audio: out SetEnabled False
+host: dbus-audio: out SetEnabled True
+host: dbus-audio: out SetEnabled False
+host: dbus-audio: in SetEnabled True
+host: dbus-audio: in SetEnabled False
+host: dbus-audio: in_Init=1 in_Read=1266 in_SetEnabled=3 in_SetVolume=1 in_bytes=320956 out_Init=1 out_SetEnabled=3 out_SetVolume=1 out_Write=276 out_bytes=529920
+host: qemu_dbus_audio.py exit status 0
+
+== what the card played, as the Mac side saved it
+saved playback sha256 780559139a370a2cd12526ba21dc37dfe0b5c28910e6416f832d5d00bf454572
+tone_check: .private/snd/digital-out-paced-r2.wav rate=48000 window=0.1s+1s rms=7070 peak=1000Hz (87.7 dB over the background median) want=1000+/-5Hz >= 20 dB: PASS
+PASS the playback holds the 1000 Hz tone QNX played
+tone_check: .private/snd/digital-out-paced-r2.wav rate=48000 window=0.1s+1s rms=7070 peak=800Hz (-189.0 dB over the background median) want=700+/-5Hz >= 20 dB: FAIL
+PASS the playback does not hold 700 Hz (negative control)
+
+== what QNX captured
+capture sha256 78b5c0441d424f5ecb205101e280ac5fea69ddab3f238b028ae6dd91cccc3212
+tone_check: .private/snd/digital-cap-paced-r2.wav rate=16000 window=0.5s+1s rms=6911 peak=700Hz (89.3 dB over the background median) want=700+/-5Hz >= 20 dB: PASS
+PASS the capture holds the 700 Hz clip the Mac side fed the card
+tone_check: .private/snd/digital-cap-paced-r2.wav rate=16000 window=0.5s+1s rms=6911 peak=1100Hz (-8.9 dB over the background median) want=1000+/-5Hz >= 20 dB: FAIL
+PASS the capture does not hold 1000 Hz (negative control)
+
+VERDICT PASS (0 failed checks)
