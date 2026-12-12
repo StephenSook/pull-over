@@ -117,6 +117,9 @@ SirenFeatures SirenDetector::examine(const Samples& input, Observation& seen) no
     fft_.transform(input, spectrum);
     const auto band = measure(spectrum, true);
     features.peak_hz = band.peak_hz;
+    if (band.band_fraction > 0) {
+      features.band_dbfs = std::max(kLevelFloorDbfs, features.level_dbfs + 10 * std::log10(band.band_fraction));
+    }
     features.peak_to_band = band.peak_fraction;
     features.harmonic = band.harmonic;
     const bool in_band = band.band_fraction >= kMinBandFraction &&

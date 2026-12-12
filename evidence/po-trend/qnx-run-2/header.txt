@@ -1,0 +1,43 @@
+# runs under docs/PREREG-AMENDMENT-2026-12-12-trend.md, docs/PREREG-AMENDMENT-2026-12-12-trend-2.md, docs/PREREG-AMENDMENT-2026-12-12-trend-3.md (committed 9c5fb52, e7776a5, d68f59d)
+# started: 2026-12-12 15:44 EST
+# commit: b051a6a1cf7041e77ab8ec1db37a708d6ec09273
+# guest: po-b; bridge read at http://127.0.0.1:8092/state; qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=a5dc3b4401ea87f0b8d8cb0723def285907205476304457504808605f4cb7ebe
+# label: QNX 8.0 (the 805r1 quickstart image with our processes) in QEMU under TCG, 2 vCPU, 2 GB, on a MacBook Pro shared with other work; recorded audio (REPLAY); counts only
+# primer: car-alarm-a.wav
+# binary po_shm_init sha256 417da9931bcd11dfc3b95627676beb849039978124bc34fd47a820c099e3ec86
+# binary pullover sha256 1fa6ac7ab4ed6ca757b7c33aa9a710b728149d91564ec37a074df44d4dfd4a15
+# binary listener sha256 5b4412198972ce477d15f8a9a9bc0f0eea27736ec70d38ed0a37852c82298262
+# binary listener_trendleak sha256 792d0770846b508af9a04a2b156e9940bf8a4c77c3f2cc04217a4cae79c29252
+# binary mic sha256 17d173a8ef7fcb093528047b6cb0437481e4a35c937e5c7a000231ffe0d9743d
+# binary pullctl sha256 6739b1b10642e033494589f89801918ac91d056e45768f7ac7030ab049a07998
+# binary bridge sha256 4832c610fac7dd8257a9d5dad6891e3b46659513a5127de21c8f4540279df3b0
+# script tests/target/lib.sh sha256 5b62ee3f806f0fbfb286669b3f4bd56afe241183a37d33203dae972926883029
+# script tests/target/trend_run.sh sha256 df052e0c50232d75e6b44e74ecd39e04982c1e76e7937eb84cd2151deb2b8fa6
+# script config/secpol/slm-types.txt sha256 54f51e05a2423fe7a892e7b5bfaa87a31ea4b7b59a7584a642b7610bbbae10d3
+# scored ml/trend/score.py sha256 ad2912e847e90f7262f3c32c9e46a51767883773b50c74d2092392896f12aff3
+# scored ml/trend/truth.csv sha256 6bba041cb017b023d6f227e1e7678b996fcee7a384a8d97d0ed25199bfb3d9b8
+# scored tests/target/trend.py sha256 cbf4f33a612c1ba87b8723373262c1ef2a7cde95c3ca0f49ee1e59247f424b80
+# scored tests/target/trend_clips.sha256 sha256 fb34d3aa62b205bf8a945b173472985ee00f996686fc1facd0b45fa5aba206d1
+# scored tests/target/prereg2_clips.sha256 sha256 1274e7d594518e6629fd773252f05963df43a5c3c6218d9dfab4a357060be19b
+# clip pass-607782.wav sha256 01ee2f45e03da5406fb5008777310f46546f45d9a329336869011e89f999698d blocks 367
+# clip pass-71712.wav sha256 879a9de9274aa86384c296c08cf526bc041c65673b1c4fce2c22b7c9b1ead7a5 blocks 407
+# clip ctl-m01.wav sha256 38b1145539418ead59fa2948989d9c275e7c70584db7f61818e07aaa673439aa blocks 657
+# clip ctl-m16.wav sha256 ff7f664f42421831b0812f4c0d6266732c0d1d89e7382ef05d46e18a9c538865 blocks 657
+# clip ctl-s01.wav sha256 bd9fe8ec39bed169f31a7e745992080b67b34669cf73af07b13dabd21350d2b6 blocks 401
+# clip ctl-s02.wav sha256 b82fcd4dc23de47c183e72d3bd324eabb68b9ec9f72568515942524daedde35e blocks 273
+# clip ctl-s03.wav sha256 e997470ef9ebb24a202db461619211050cda826c9f731777259297462a5f2b10 blocks 392
+# clip ctl-s04.wav sha256 70f2db99b0970ecd71be018db4e56f6cd0b36c172b368a276196c46bc5e285d4 blocks 665
+# clip ctl-s05.wav sha256 b6aec80470eaeb7473475de3806629f3de5526bdd51aa32b178cb19b01368037 blocks 468
+# clip ctl-s12.wav sha256 7138bfc404dc5aebe4b1427aa2e2fc70635dc33ea5f34500cafeb77063f4c4ff blocks 248
+# clip siren-long.wav sha256 b6321c7f7dea8f8b3134fb11c31bd4d05921bde3d5eb0b06cb399c397e5b3e49 blocks 173
+# clip song40.wav sha256 60a430f86b84a1db4a8eb4870a657866fd56424ad1ecd9aa28e46577d9afab55 blocks 625
+# clip pass-159742.wav sha256 ce0f6010cedd7dca6527180fe5103ff1adfdbea3be81ea145d15b33e142fca7d blocks 549
+# clip pass-350949.wav sha256 04561d59674da7f8c52c06f634675e8967531a559db50be2f0777223adf786bb blocks 816
+# clip pass-350950.wav sha256 df2f13f172a6754031d9ff586d6947326662508075459c9c82dfb0e5b1ad77f7 blocks 432
+# clip pass-616590.wav sha256 9f067271aed5c678f16cc0cead8c93fe1bf70fe139863efe4aa818334bd8109a blocks 442
+# clip pass-717558.wav sha256 bc0fd3d78f17535c284abe8665e606beedd6283725b0b6f515c614313d20ffe7 blocks 310
+# clip baked.wav sha256 1cb46bb8f47d1265e11724b5ffe32ba81782700e273f03b6d80e15b65d208335 blocks 79
+# clip car-alarm-a.wav sha256 d1e35b0f080ed4d830214d0a0677001e226c3953eeb5a3fd1d7609d56ad1ab71 blocks 92
+# clip car-alarm-b.wav sha256 a59a41b61950e9cba6df310378446384bc9c3e9af7fa85d4f28285455a9ba863 blocks 719
+# clip siren-lead.wav sha256 7e894614acd2120dc95e3fe107b13a6a7f2cd54358391b0682e9314ce725d406 blocks 79

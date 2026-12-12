@@ -188,3 +188,49 @@ What it is (`ml/fresh/`): 13 recordings of emergency-vehicle sirens and 25 songs
 Order of work, stated plainly: the source list was written and the downloads began before the first development run on the dev set; the pins, the regions and this text were committed after some development runs had started on the dev set. No item of this set was run through the detector or the classifier, or listened to, before the evaluation in `docs/PREREG-ML-FRESH.md`; the only look was the spectrograms used for the regions.
 
 Development used only: sireNNet train and val originals, and the train and val takes of windows-down and alarm-drop (`ml/sim_eval.py build dev`). Never the held-out clips above, never this set.
+
+## 5. Pass-by recordings for the siren trend (added 2026-12-12, lane PO-TREND)
+
+Real recordings of an emergency vehicle passing a microphone that stays still, from Freesound, used only to test the siren trend (`ml/trend/README.md`). Never used to train anything. Audio is not committed; `ml/trend/fetch.py` downloads each HQ preview and checks its pinned SHA-256. Licences are as each sound's Freesound page states them on 2026-12-12; rights beyond that are NOT VERIFIED by us. Titles are the recordists' own.
+
+| Freesound id | title | recordist | licence | split |
+|---|---|---|---|---|
+| [744776](https://freesound.org/people/Halbwachs/sounds/744776/) | ZH092-41 Auto police passage avec sirène proche.L | Halbwachs | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [616590](https://freesound.org/people/TRP/sounds/616590/) | 120616 Siren, close pass, city, street, NYC.wav | TRP | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [616595](https://freesound.org/people/TRP/sounds/616595/) | 120708 Siren, close pass by, Toronto.wav | TRP | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [717558](https://freesound.org/people/TRP/sounds/717558/) | 220330 Siren, close pass ambulence rapid, Sony M1... | TRP | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [262480](https://freesound.org/people/YleArkisto/sounds/262480/) | Poliisiauto, vanha, sireeni, hälytysajoneuvo, ohi... | YleArkisto | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | dev |
+| [262481](https://freesound.org/people/YleArkisto/sounds/262481/) | Poliisiauto, vanha, sireeni, hälytysajoneuvo, ohi... | YleArkisto | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | dev |
+| [433947](https://freesound.org/people/YleArkisto/sounds/433947/) | Two ambulances passing with sirens on  // Kaksi a... | YleArkisto | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | dev |
+| [159742](https://freesound.org/people/conleec/sounds/159742/) | AMB_Siren_Police_Pass_002.wav | conleec | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [159744](https://freesound.org/people/conleec/sounds/159744/) | AMB_Siren_Police_Pass_004.wav | conleec | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [159747](https://freesound.org/people/conleec/sounds/159747/) | AMB_Siren_Police_Pass_003.wav | conleec | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [255094](https://freesound.org/people/theblockofsound235/sounds/255094/) | Ambulance Passing Part 1 | theblockofsound235 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | dev |
+| [255095](https://freesound.org/people/theblockofsound235/sounds/255095/) | Ambulance Passing Part 3 | theblockofsound235 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | dev |
+| [255096](https://freesound.org/people/theblockofsound235/sounds/255096/) | Ambulance Passing Part 2 | theblockofsound235 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | dev |
+| [350949](https://freesound.org/people/theblockofsound235/sounds/350949/) | Ambulance Passing Wail And Yelp.MP3 | theblockofsound235 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [350950](https://freesound.org/people/theblockofsound235/sounds/350950/) | Fire Truck Passing.MP3 | theblockofsound235 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |
+| [607782](https://freesound.org/people/BennettFilmTeacher/sounds/607782/) | Emergency Ambulance Pass | BennettFilmTeacher | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [581376](https://freesound.org/people/Breviceps/sounds/581376/) | German ambulance passes by | Breviceps | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [504522](https://freesound.org/people/JPBILLINGSLEYJR/sounds/504522/) | Ambulance going by.wav | JPBILLINGSLEYJR | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [638909](https://freesound.org/people/KandiKlover/sounds/638909/) | Ambulance Pass.wav | KandiKlover | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | held-out |
+| [71712](https://freesound.org/people/Mr_Lausch/sounds/71712/) | feuerwehr-faehrt-vorbei.wav | Mr_Lausch | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [835729](https://freesound.org/people/RutgerMuller/sounds/835729/) | Firetrucks With Sirens Passing By (Quasi-Isolated... | RutgerMuller | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [660843](https://freesound.org/people/Tom_Kaszuba/sounds/660843/) | Fire Truck passing by. | Tom_Kaszuba | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [502997](https://freesound.org/people/felix.blume/sounds/502997/) | Fire truck siren passing by in Valparaiso (Chile) | felix.blume | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [200274](https://freesound.org/people/jusufa/sounds/200274/) | Krankenwagen / German Ambulances Passing by... | jusufa | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [851275](https://freesound.org/people/kindofjo/sounds/851275/) | Ambulance passing by | kindofjo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [277508](https://freesound.org/people/kwahmah_02/sounds/277508/) | UK ambulance siren pass by.wav | kwahmah_02 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | held-out |
+| [95054](https://freesound.org/people/plamdi1/sounds/95054/) | ambulance passing.aif | plamdi1 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [634988](https://freesound.org/people/tferrino/sounds/634988/) | Distant Ambulance passing, Distant city rumble (ST) | tferrino | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [829309](https://freesound.org/people/tim.kahn/sounds/829309/) | AMBSubn_some emergency vehicles pass by_Tim Kahn_... | tim.kahn | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | held-out |
+| [824558](https://freesound.org/people/TicAshfield/sounds/824558/) | Cardiff - Fire Engine Drive By | TicAshfield | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [342182](https://freesound.org/people/logancircle2/sounds/342182/) | FIRE ENGINE long approach and drive away.wav | logancircle2 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [737956](https://freesound.org/people/qubodup/sounds/737956/) | Very Loud Fire Truck Siren Drive By | qubodup | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | held-out |
+| [565592](https://freesound.org/people/PostProdDog/sounds/565592/) | Traffic Ambience and Fire Engine with Siren Passes | PostProdDog | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [15430](https://freesound.org/people/LG/sounds/15430/) | Ambulance.wav | LG | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | held-out |
+| [428392](https://freesound.org/people/SoundsExciting/sounds/428392/) | Italian Ambulance | SoundsExciting | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | held-out |
+| [87130](https://freesound.org/people/dobroide/sounds/87130/) | 20091229.ambulance.siren.wav | dobroide | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | held-out |
+| [865752](https://freesound.org/people/Filmscore/sounds/865752/) | Ambulance - Siren | Filmscore | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [581381](https://freesound.org/people/Breviceps/sounds/581381/) | German Police Car | Breviceps | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | held-out |
+| [577312](https://freesound.org/people/TRP/sounds/577312/) | Sirens, fire, police, close pass, distant, urban, CALGARY, 2011.wav | TRP | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | dev |

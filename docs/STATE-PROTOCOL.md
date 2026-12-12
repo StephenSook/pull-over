@@ -83,7 +83,7 @@ Every field in the table is required, including `procs` and `qnx`. Clients ignor
 | `since_ms` | nonnegative integer | time in the current state |
 | `age_ms` | nonnegative integer | a protocol field: time since the last real audio block. Public replay displays use freshness words instead of the number |
 | `pattern` | `wail`, `yelp`, `hilo`, `none` | siren pattern heard |
-| `trend` | `closer`, `passing`, `steady`, `unknown` | reserved. The current bridge always sends `unknown` |
+| `trend` | `closer`, `passing`, `steady`, `unknown` | whether the siren is getting louder (`closer`), quieter (`passing`) or neither (`steady`), from one microphone's siren-band level, never a distance. Only under `SIREN` and `CLEARING`; `unknown` under every other state and whenever the trend is off. It never raises, holds or clears a warning. Each word is sent only if its own part of the pre-registered test passed (`docs/PREREG-AMENDMENT-2026-12-12-trend.md`, `-trend-2.md`, `-trend-3.md`); a word that did not pass is sent as `unknown` |
 | `ref` | `OK`, `LOST`, `NONE` | the stereo reference used to remove the music's own sounds; `LOST` means detection runs on the raw microphone (fails toward the alert) and shows "Stereo reference lost. Using unfiltered input" |
 | `ai` | `ON`, `OFF`, `OFFLINE` | the classifier helper; `OFFLINE` shows "AI check offline. The audio detector runs without it" |
 | `side` | `right`, `left` | which way to pull over (country rule) |

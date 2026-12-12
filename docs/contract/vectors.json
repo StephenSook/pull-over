@@ -345,6 +345,22 @@
       "omit": "trend",
       "expect": "ERROR"
     },
+    "trend_passing": {
+      "set": {"trend": "passing"},
+      "expect": "LIVE"
+    },
+    "trend_steady": {
+      "set": {"trend": "steady"},
+      "expect": "LIVE"
+    },
+    "trend_unknown": {
+      "set": {"trend": "unknown"},
+      "expect": "LIVE"
+    },
+    "unknown_trend": {
+      "set": {"trend": "near"},
+      "expect": "ERROR"
+    },
     "missing_ref": {
       "omit": "ref",
       "expect": "ERROR"

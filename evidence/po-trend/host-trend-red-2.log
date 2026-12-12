@@ -1,0 +1,15 @@
+tests/host/test_trend.cpp:66: out.back() == Trend::CLOSER
+tests/host/test_trend.cpp:72: out.back() == Trend::PASSING
+tests/host/test_trend.cpp:78: out.back() == Trend::STEADY
+tests/host/test_trend.cpp:92: trend.current() == Trend::CLOSER
+tests/host/test_trend.cpp:102: out.back() == Trend::PASSING
+tests/host/test_trend.cpp:116: during.back() == Trend::CLOSER
+tests/host/test_trend.cpp:118: trend.update(seq++, siren_block(-30), AlertState::CLEARING) == Trend::CLOSER
+tests/host/test_trend.cpp:148: steady.current() == Trend::STEADY
+tests/host/test_trend.cpp:175: steady > 200
+tests/host/test_trend.cpp:177: rising.back() == Trend::CLOSER
+tests/host/test_trend.cpp:179: falling.back() == Trend::PASSING
+tests/host/test_trend.cpp:256: leak.states != off.states
+tests/host/test_trend.cpp:271: closer > 60
+tests/host/test_trend.cpp:272: passing > 60
+test_trend rc=1 (stub update() that returns unknown, tests at the green commit)

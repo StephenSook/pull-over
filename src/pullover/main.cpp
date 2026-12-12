@@ -36,6 +36,7 @@
 #include "qnx/qnx.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -72,6 +73,16 @@ struct Pullover {
   unsigned published = po::proto::kInconclusive;
   char qnx[128] = "QNX";
   char json[1024] = {};
+  // Which JSON text each reader started on (io_read): a reader that goes on reading after
+  // the text was rebuilt for another reader gets end of file, never the start of one view
+  // and the end of another. A fixed table keyed by the open; the oldest entry is reused.
+  std::uint64_t json_gen = 0;
+  struct Reader {
+    const void* ocb = nullptr;
+    std::uint64_t gen = 0;
+  };
+  std::array<Reader, 16> readers{};
+  std::size_t reader_next = 0;
 };
 Pullover g;
 
@@ -195,9 +206,12 @@ void refresh(std::int64_t now) noexcept {
     v.dropped = g.last.dropped;
     v.hints = g.last.hints;
   }
+  // The trend is shown only with a warning up; under any other published state it is unknown.
+  const bool up = v.state == po::proto::kSiren || v.state == po::proto::kClearing;
+  v.trend = g.have_update && up ? g.last.trend : static_cast<std::uint8_t>(po::proto::kTrendUnknown);
   v.pid_listener = g.bound_pid;
-  if (v.state != before.state || v.pattern != before.pattern || v.ref != before.ref || v.ai != before.ai ||
-      v.source != before.source || v.side != before.side || v.pid_mic != before.pid_mic ||
+  if (v.state != before.state || v.trend != before.trend || v.pattern != before.pattern || v.ref != before.ref ||
+      v.ai != before.ai || v.source != before.source || v.side != before.side || v.pid_mic != before.pid_mic ||
       v.pid_listener != before.pid_listener || v.pid_classifier != before.pid_classifier ||
       v.pid_tunes != before.pid_tunes || v.block_state != before.block_state) {
     ++v.seq;
@@ -208,11 +222,24 @@ int io_read(resmgr_context_t* ctp, io_read_t* msg, RESMGR_OCB_T* ocb) {
   int status = iofunc_read_verify(ctp, msg, ocb, nullptr);
   if (status != EOK) return status;
   if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+  Pullover::Reader* mine = nullptr;
+  for (auto& r : g.readers) {
+    if (r.ocb == ocb) mine = &r;
+  }
   if (ocb->offset == 0) {
     refresh(po::qnx::now_ns());
     const int len = po::statejson::format(g.json, sizeof g.json - 1, g.view, g.view.seq, g.qnx);
     g.json[len] = '\n';
     g.json[len + 1] = '\0';
+    ++g.json_gen;
+    if (mine == nullptr) {
+      mine = &g.readers[g.reader_next];
+      g.reader_next = (g.reader_next + 1) % g.readers.size();
+    }
+    *mine = {ocb, g.json_gen};
+  } else if (mine == nullptr || mine->gen != g.json_gen) {
+    _IO_SET_READ_NBYTES(ctp, 0);  // the text this reader started on is gone
+    return _RESMGR_NPARTS(0);
   }
   const off_t len = static_cast<off_t>(std::strlen(g.json));
   const std::size_t n = std::min<std::size_t>(len > ocb->offset ? len - ocb->offset : 0, msg->i.nbytes);
@@ -221,6 +248,14 @@ int io_read(resmgr_context_t* ctp, io_read_t* msg, RESMGR_OCB_T* ocb) {
   SETIOV(ctp->iov, g.json + ocb->offset, n);
   ocb->offset += n;
   return _RESMGR_NPARTS(1);
+}
+
+// A closed open forgets its JSON generation, so a later open at the same address starts clean.
+int io_close_ocb(resmgr_context_t* ctp, void* reserved, RESMGR_OCB_T* ocb) {
+  for (auto& r : g.readers) {
+    if (r.ocb == ocb) r = {};
+  }
+  return iofunc_close_ocb_default(ctp, reserved, ocb);
 }
 
 int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
@@ -239,6 +274,8 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     StateUpdate u;
     std::memcpy(&u, data, sizeof u);
     if (u.magic != po::proto::kStateMagic || u.version != po::proto::kStateVersion) return EINVAL;
+    // An unknown trend code reads as unknown; the trend never decides whether an update counts.
+    if (u.trend > po::proto::kTrendSteady) u.trend = po::proto::kTrendUnknown;
     if (!accept_writer(ctp->info.pid, now)) return EPERM;
     static_assert(po::lease::kJudgedListening == po::proto::kListening && po::lease::kJudgedSiren == po::proto::kSiren &&
                   po::lease::kJudgedClearing == po::proto::kClearing);
@@ -346,6 +383,7 @@ int main() {
   ra.msg_max_size = 2048;
   iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &g_connect, _RESMGR_IO_NFUNCS, &g_io);
   g_io.read = io_read;
+  g_io.close_ocb = io_close_ocb;
   g_io.devctl = io_devctl;
   // Writable by the warning-path uid (state updates, accepted only from the bound listener)
   // and by group 1000 (the bridge's side requests, accepted only from the bridge's pid).

@@ -129,14 +129,14 @@ void print_view(const proto::StateView& v, const char* tag, const char* input = 
   // not timing figures.
   std::printf("%s state=%s block_state=%s%s mic_seq=%llu pattern=%s ref=%s ai=%s source=%s "
               "listener=%d mic=%d pullover=%d classifier=%d tunes=%d hints=%llu blocks=%llu late=%llu "
-              "dropped=%llu%s%s\n",
+              "dropped=%llu trend=%s%s%s\n",
               tag, proto::pub_name(v.state), proto::pub_name(v.block_state), age,
               static_cast<unsigned long long>(v.mic_seq),
               proto::pattern_name(v.pattern), proto::ref_name(v.ref), proto::ai_name(v.ai),
               source_text(v.source), v.pid_listener, v.pid_mic, v.pid_pullover, v.pid_classifier, v.pid_tunes,
               static_cast<unsigned long long>(v.hints), static_cast<unsigned long long>(v.blocks),
               static_cast<unsigned long long>(v.late), static_cast<unsigned long long>(v.dropped),
-              input ? " input=" : "", input ? input : "");
+              proto::trend_name(proto::shown_trend(v)), input ? " input=" : "", input ? input : "");
 }
 
 int status_code(unsigned state) {
@@ -278,6 +278,7 @@ int cmd_replay(int argc, char** argv) {
   const std::int64_t deadline = po::qnx::now_ns() + static_cast<std::int64_t>(s.blocks + 80) * po::core::kBlockPeriodNs;
   proto::StateView v{};
   unsigned shown = 0xff;
+  unsigned shown_trend = proto::kTrendUnknown;
   bool done = false;
   // One connection for the whole clip. A new open every 20 ms (get_state) once stopped a 46 s
   // replay under load with "Resource busy" (tests/target/replay_long.sh).
@@ -295,6 +296,12 @@ int cmd_replay(int argc, char** argv) {
       std::printf("event seq=%llu state=%s pattern=%s ref=%s source=%s\n", static_cast<unsigned long long>(v.mic_seq),
                   proto::pub_name(v.block_state), proto::pattern_name(v.pattern), proto::ref_name(v.ref),
                   source_text(v.source));
+    }
+    // The published trend, on its own lines ("event" lines stay one per state change).
+    if (v.mic_seq >= s.first_seq && proto::shown_trend(v) != shown_trend) {
+      shown_trend = proto::shown_trend(v);
+      std::printf("trend seq=%llu trend=%s state=%s\n", static_cast<unsigned long long>(v.mic_seq),
+                  proto::trend_name(shown_trend), proto::pub_name(v.state));
     }
     if (v.mic_seq >= last) {
       done = true;

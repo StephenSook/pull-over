@@ -39,5 +39,11 @@ $(OUT)/%: src/%/main.cpp $(LIB_OBJ) $(HEADERS)
 $(OUT)/tunes_noduck: src/tunes/main.cpp $(LIB_OBJ) $(HEADERS)
 	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -DPO_TUNES_DUCK_GAIN=1.0f -o $@ $< $(LIB_OBJ) $(LDLIBS)
 
+# The trend's red-run mutant (tests/target/trend_property.sh): a listener where the trend leaks
+# into the warning (a passing siren stops counting). Not in "all": build it on purpose with
+#   make -f Makefile.qnx build-qnx/po/listener_trendleak
+$(OUT)/listener_trendleak: src/listener/main.cpp $(LIB_OBJ) $(HEADERS)
+	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -DPO_TREND_LEAK_MUTANT -o $@ $< $(LIB_OBJ) $(LDLIBS)
+
 clean:
 	$(RM) -r $(OUT)

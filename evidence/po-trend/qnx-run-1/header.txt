@@ -1,0 +1,36 @@
+# runs under docs/PREREG-AMENDMENT-2026-12-12-trend.md (committed 9c5fb52)
+# started: 2026-12-12 15:11 EST
+# commit: 9c5fb52; QNX binaries built from it (git archive) just before the runs
+# guest: po-b; qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=tcp:127.0.0.1:8092-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:02 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=a5dc3b4401ea87f0b8d8cb0723def285907205476304457504808605f4cb7ebe
+# label: QNX 8.0 (the 805r1 quickstart image with our processes) in QEMU under TCG, 2 vCPU, 2 GB, on a MacBook Pro shared with other work; recorded audio (REPLAY); counts only
+# binary po_shm_init sha256 417da9931bcd11dfc3b95627676beb849039978124bc34fd47a820c099e3ec86
+# binary pullover sha256 7af9d1135a2b5dd9cf5c756b103b4de6f6a4fce79607df7dd2251ceb95365255
+# binary listener sha256 21303d851c48f1811a0449cac01a646b2eafa724641a757187a5f11d2b9d95a6
+# binary listener_trendleak sha256 66e83a172aba75816cac986c0b0228be479dcde74960d649d39a6bf914716ac2
+# binary mic sha256 17d173a8ef7fcb093528047b6cb0437481e4a35c937e5c7a000231ffe0d9743d
+# binary pullctl sha256 33d95a41364238dd21278c96bafec26df3e90acefe81047a4da1b5ea2d9bbcb4
+# binary bridge sha256 4832c610fac7dd8257a9d5dad6891e3b46659513a5127de21c8f4540279df3b0
+# script lib.sh sha256 5b62ee3f806f0fbfb286669b3f4bd56afe241183a37d33203dae972926883029
+# script trend_run.sh sha256 dafb7d8b13512fec0b4e927b03c6bfc0cae16cb9e042451d2d000cd3df3306eb
+# clip pass-607782.wav sha256 01ee2f45e03da5406fb5008777310f46546f45d9a329336869011e89f999698d blocks 367
+# clip pass-71712.wav sha256 879a9de9274aa86384c296c08cf526bc041c65673b1c4fce2c22b7c9b1ead7a5 blocks 407
+# clip ctl-m01.wav sha256 38b1145539418ead59fa2948989d9c275e7c70584db7f61818e07aaa673439aa blocks 657
+# clip ctl-m16.wav sha256 ff7f664f42421831b0812f4c0d6266732c0d1d89e7382ef05d46e18a9c538865 blocks 657
+# clip ctl-s01.wav sha256 bd9fe8ec39bed169f31a7e745992080b67b34669cf73af07b13dabd21350d2b6 blocks 401
+# clip ctl-s02.wav sha256 b82fcd4dc23de47c183e72d3bd324eabb68b9ec9f72568515942524daedde35e blocks 273
+# clip ctl-s03.wav sha256 e997470ef9ebb24a202db461619211050cda826c9f731777259297462a5f2b10 blocks 392
+# clip ctl-s04.wav sha256 70f2db99b0970ecd71be018db4e56f6cd0b36c172b368a276196c46bc5e285d4 blocks 665
+# clip ctl-s05.wav sha256 b6aec80470eaeb7473475de3806629f3de5526bdd51aa32b178cb19b01368037 blocks 468
+# clip ctl-s12.wav sha256 7138bfc404dc5aebe4b1427aa2e2fc70635dc33ea5f34500cafeb77063f4c4ff blocks 248
+# clip siren-long.wav sha256 b6321c7f7dea8f8b3134fb11c31bd4d05921bde3d5eb0b06cb399c397e5b3e49 blocks 173
+# clip song40.wav sha256 60a430f86b84a1db4a8eb4870a657866fd56424ad1ecd9aa28e46577d9afab55 blocks 625
+# clip pass-159742.wav sha256 ce0f6010cedd7dca6527180fe5103ff1adfdbea3be81ea145d15b33e142fca7d blocks 549
+# clip pass-350949.wav sha256 04561d59674da7f8c52c06f634675e8967531a559db50be2f0777223adf786bb blocks 816
+# clip pass-350950.wav sha256 df2f13f172a6754031d9ff586d6947326662508075459c9c82dfb0e5b1ad77f7 blocks 432
+# clip pass-616590.wav sha256 9f067271aed5c678f16cc0cead8c93fe1bf70fe139863efe4aa818334bd8109a blocks 442
+# clip pass-717558.wav sha256 bc0fd3d78f17535c284abe8665e606beedd6283725b0b6f515c614313d20ffe7 blocks 310
+# clip baked.wav sha256 1cb46bb8f47d1265e11724b5ffe32ba81782700e273f03b6d80e15b65d208335 blocks 79
+# clip car-alarm-a.wav sha256 d1e35b0f080ed4d830214d0a0677001e226c3953eeb5a3fd1d7609d56ad1ab71 blocks 92
+# clip car-alarm-b.wav sha256 a59a41b61950e9cba6df310378446384bc9c3e9af7fa85d4f28285455a9ba863 blocks 719
+# clip siren-lead.wav sha256 7e894614acd2120dc95e3fe107b13a6a7f2cd54358391b0682e9314ce725d406 blocks 79

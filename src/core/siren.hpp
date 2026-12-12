@@ -13,6 +13,9 @@ struct SirenFeatures {
   Pattern pattern = Pattern::NONE;
   double peak_hz = 0;
   double level_dbfs = tuning::kLevelFloorDbfs;
+  // The level of the siren band alone (kBandLowHz to kBandHighHz). Read only by the trend;
+  // no detection decision uses it.
+  double band_dbfs = tuning::kLevelFloorDbfs;
   double peak_to_band = 0;
   bool harmonic = false;
 };

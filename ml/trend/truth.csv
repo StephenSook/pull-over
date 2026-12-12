@@ -1,0 +1,50 @@
+clip,kind,freesound_id,author,split,accepted,reason,t_lo,t_hi,direction,cut_from_s,clip_seconds,sha256
+pass-744776.wav,pass-by,744776,Halbwachs,dev,no,mono: no second channel for the bearing,,,,,,
+pass-616590.wav,pass-by,616590,TRP,dev,yes,,8.148,8.248,left-to-right,0.000,28.248,9f067271aed5c678f16cc0cead8c93fe1bf70fe139863efe4aa818334bd8109a
+pass-616595.wav,pass-by,616595,TRP,dev,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-717558.wav,pass-by,717558,TRP,dev,yes,,11.798,11.948,left-to-right,0.000,19.801,bc0fd3d78f17535c284abe8665e606beedd6283725b0b6f515c614313d20ffe7
+pass-262480.wav,pass-by,262480,YleArkisto,dev,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-262481.wav,pass-by,262481,YleArkisto,dev,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-433947.wav,pass-by,433947,YleArkisto,dev,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-159742.wav,pass-by,159742,conleec,dev,yes,,17.448,22.848,left-to-right,0.000,35.106,ce0f6010cedd7dca6527180fe5103ff1adfdbea3be81ea145d15b33e142fca7d
+pass-159744.wav,pass-by,159744,conleec,dev,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-159747.wav,pass-by,159747,conleec,dev,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-255094.wav,pass-by,255094,theblockofsound235,dev,no,mono: no second channel for the bearing,,,,,,
+pass-255095.wav,pass-by,255095,theblockofsound235,dev,no,mono: no second channel for the bearing,,,,,,
+pass-255096.wav,pass-by,255096,theblockofsound235,dev,no,mono: no second channel for the bearing,,,,,,
+pass-350949.wav,pass-by,350949,theblockofsound235,dev,yes,,32.048,32.198,left-to-right,11.450,52.198,04561d59674da7f8c52c06f634675e8967531a559db50be2f0777223adf786bb
+pass-350950.wav,pass-by,350950,theblockofsound235,dev,yes,,7.448,7.598,left-to-right,0.000,27.598,df2f13f172a6754031d9ff586d6947326662508075459c9c82dfb0e5b1ad77f7
+pass-607782.wav,pass-by,607782,BennettFilmTeacher,held-out,yes,,13.698,14.148,right-to-left,0.000,23.456,01ee2f45e03da5406fb5008777310f46546f45d9a329336869011e89f999698d
+pass-581376.wav,pass-by,581376,Breviceps,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-504522.wav,pass-by,504522,JPBILLINGSLEYJR,held-out,no,mono: no second channel for the bearing,,,,,,
+pass-638909.wav,pass-by,638909,KandiKlover,held-out,no,another crossing of at least 0.6 of the largest (two vehicles or a reflection),,,,,,
+pass-71712.wav,pass-by,71712,Mr_Lausch,held-out,yes,,5.848,5.998,left-to-right,0.000,25.998,879a9de9274aa86384c296c08cf526bc041c65673b1c4fce2c22b7c9b1ead7a5
+pass-835729.wav,pass-by,835729,RutgerMuller,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-660843.wav,pass-by,660843,Tom_Kaszuba,held-out,no,another crossing of at least 0.6 of the largest (two vehicles or a reflection),,,,,,
+pass-502997.wav,pass-by,502997,felix.blume,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-200274.wav,pass-by,200274,jusufa,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-851275.wav,pass-by,851275,kindofjo,held-out,no,mono: no second channel for the bearing,,,,,,
+pass-277508.wav,pass-by,277508,kwahmah_02,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-95054.wav,pass-by,95054,plamdi1,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-634988.wav,pass-by,634988,tferrino,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-829309.wav,pass-by,829309,tim.kahn,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-824558.wav,pass-by,824558,TicAshfield,held-out,no,mono: no second channel for the bearing,,,,,,
+pass-342182.wav,pass-by,342182,logancircle2,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-737956.wav,pass-by,737956,qubodup,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-565592.wav,pass-by,565592,PostProdDog,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-15430.wav,pass-by,15430,LG,held-out,no,mono: no second channel for the bearing,,,,,,
+pass-428392.wav,pass-by,428392,SoundsExciting,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-87130.wav,pass-by,87130,dobroide,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-865752.wav,pass-by,865752,Filmscore,held-out,no,mono: no second channel for the bearing,,,,,,
+pass-581381.wav,pass-by,581381,Breviceps,held-out,no,"no gliding crossing: no 1.5 s run on one side, a glide, then 1.5 s on the other",,,,,,
+pass-577312.wav,pass-by,577312,TRP,dev,no,another crossing of at least 0.6 of the largest (two vehicles or a reflection),,,,,,
+ctl-s01.wav,stationary,,ml/fresh s01,control,yes,,,,,1.000,25.648,bd9fe8ec39bed169f31a7e745992080b67b34669cf73af07b13dabd21350d2b6
+ctl-s02.wav,stationary,,ml/fresh s02,control,yes,,,,,0.200,17.448,b82fcd4dc23de47c183e72d3bd324eabb68b9ec9f72568515942524daedde35e
+ctl-s03.wav,stationary,,ml/fresh s03,control,yes,,,,,5.600,25.048,e997470ef9ebb24a202db461619211050cda826c9f731777259297462a5f2b10
+ctl-s04.wav,stationary,,ml/fresh s04,control,yes,,,,,1.000,42.548,70f2db99b0970ecd71be018db4e56f6cd0b36c172b368a276196c46bc5e285d4
+ctl-s05.wav,stationary,,ml/fresh s05,control,yes,,,,,213.400,29.948,b6aec80470eaeb7473475de3806629f3de5526bdd51aa32b178cb19b01368037
+ctl-s12.wav,stationary,,ml/fresh s12,control,yes,,,,,0.200,15.848,7138bfc404dc5aebe4b1427aa2e2fc70635dc33ea5f34500cafeb77063f4c4ff
+ctl-m01.wav,music,,ml/fresh m01,control,yes,,,,,0.000,42.048,38b1145539418ead59fa2948989d9c275e7c70584db7f61818e07aaa673439aa
+ctl-m16.wav,music,,ml/fresh m16,control,yes,,,,,0.000,42.048,ff7f664f42421831b0812f4c0d6266732c0d1d89e7382ef05d46e18a9c538865
+siren-long.wav,stationary,,prereg2 set,control,yes,,,,,,11.048,b6321c7f7dea8f8b3134fb11c31bd4d05921bde3d5eb0b06cb399c397e5b3e49
+song40.wav,music,,prereg2 set,control,yes,,,,,,40.000,60a430f86b84a1db4a8eb4870a657866fd56424ad1ecd9aa28e46577d9afab55

@@ -1,0 +1,521 @@
+===== mode off guest_rc=0
+RUN mode=off clips=21
+LISTENER listener pid=7847971 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=0 trend=0 all_words=0
+LISTENER_SHA256 21303d851c48f1811a0449cac01a646b2eafa724641a757187a5f11d2b9d95a6
+== clip pass-607782.wav
+replay /tmp/po/trend/pass-607782.wav source=REPLAY first_seq=9478 blocks=367
+event seq=9478 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=9485 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=9493 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=9510 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=9518 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=9745 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=9753 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=9829 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=9844 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=367 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+SIDE right
+== listener lines pid=7847971 from=9478
+seq=9485 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9493 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9510 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9518 LISTENING -> SIREN score=0.997 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9745 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9753 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9829 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip pass-607782.wav
+== clip pass-71712.wav
+replay /tmp/po/trend/pass-71712.wav source=REPLAY first_seq=9845 blocks=407
+event seq=9845 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=9852 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=9860 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=9877 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=10251 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=774 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=9845
+seq=9852 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9860 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=9877 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip pass-71712.wav
+== clip ctl-m01.wav
+replay /tmp/po/trend/ctl-m01.wav source=REPLAY first_seq=10252 blocks=657
+event seq=10252 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=10259 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=10267 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=10294 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=10326 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=10342 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=10350 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=10404 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=10421 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=10429 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=10491 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=10499 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=10507 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=10908 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=1431 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=10252
+seq=10259 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10267 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10294 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10326 LISTENING -> SIREN score=0.736 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10342 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10350 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10404 LISTENING -> SIREN score=0.885 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=10421 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10429 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10491 LISTENING -> SIREN score=0.794 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10499 SIREN -> CLEARING score=0.268 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10507 CLEARING -> LISTENING score=0.252 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip ctl-m01.wav
+== clip ctl-m16.wav
+replay /tmp/po/trend/ctl-m16.wav source=REPLAY first_seq=10909 blocks=657
+event seq=10909 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=10916 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=10924 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=10941 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=11565 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=2088 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=10909
+seq=10916 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10924 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=10941 NO_SOUND -> LISTENING score=0.929 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip ctl-m16.wav
+== clip ctl-s01.wav
+replay /tmp/po/trend/ctl-s01.wav source=REPLAY first_seq=11566 blocks=401
+event seq=11566 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=11573 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11581 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=11598 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11603 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=11634 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=11642 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11658 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=11688 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=11696 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11738 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=11770 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=11778 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11792 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=11822 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=11830 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11871 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=11901 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=11909 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11923 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=11951 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=11959 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=11966 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=2489 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=11566
+seq=11573 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11581 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11598 NO_SOUND -> LISTENING score=0.999 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11603 LISTENING -> SIREN score=0.999 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11634 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11642 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11658 LISTENING -> SIREN score=0.999 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11688 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11696 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11738 LISTENING -> SIREN score=0.998 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11770 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11778 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11792 LISTENING -> SIREN score=0.998 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11822 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11830 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11871 LISTENING -> SIREN score=0.999 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11901 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11909 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11923 LISTENING -> SIREN score=0.999 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11951 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11959 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip ctl-s01.wav
+== clip ctl-s02.wav
+replay /tmp/po/trend/ctl-s02.wav source=REPLAY first_seq=11967 blocks=273
+event seq=11967 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=11974 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=11982 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=11999 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=12004 state=SIREN pattern=none ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=12239 pattern=hilo ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=2762 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=11967
+seq=11974 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11982 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=11999 NO_SOUND -> LISTENING score=0.934 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12004 LISTENING -> SIREN score=0.882 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip ctl-s02.wav
+== clip ctl-s03.wav
+replay /tmp/po/trend/ctl-s03.wav source=REPLAY first_seq=12240 blocks=392
+event seq=12240 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=12247 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=12255 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=12272 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=12280 state=SIREN pattern=none ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=12631 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=3154 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=12240
+seq=12247 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12255 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12272 NO_SOUND -> LISTENING score=0.836 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12280 LISTENING -> SIREN score=0.804 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip ctl-s03.wav
+== clip ctl-s04.wav
+replay /tmp/po/trend/ctl-s04.wav source=REPLAY first_seq=12632 blocks=665
+event seq=12632 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=12639 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=12647 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=12664 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=12689 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=12698 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=12706 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=12732 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=12740 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=12756 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=12776 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=12835 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=12852 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=12860 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13022 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13030 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13049 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13058 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13066 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13074 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13255 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13263 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=13296 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=3819 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=12632
+seq=12639 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12647 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12664 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12689 LISTENING -> SIREN score=0.845 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12698 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12706 CLEARING -> SIREN score=0.962 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12732 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12740 CLEARING -> SIREN score=0.689 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12756 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12776 CLEARING -> LISTENING score=0.483 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12835 LISTENING -> SIREN score=0.601 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12852 SIREN -> CLEARING score=0.469 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=12860 CLEARING -> SIREN score=0.659 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13022 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13030 CLEARING -> SIREN score=0.909 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13049 SIREN -> CLEARING score=0.613 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13058 CLEARING -> SIREN score=0.984 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13066 SIREN -> CLEARING score=0.560 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13074 CLEARING -> SIREN score=0.704 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13255 SIREN -> CLEARING score=0.592 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13263 CLEARING -> LISTENING score=0.579 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip ctl-s04.wav
+== clip ctl-s05.wav
+replay /tmp/po/trend/ctl-s05.wav source=REPLAY first_seq=13297 blocks=468
+event seq=13297 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=13304 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=13312 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=13329 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=13334 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13504 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13512 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13632 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13640 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13661 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13669 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=13685 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13693 state=SIREN pattern=none ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=13764 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=4287 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=13297
+seq=13304 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13312 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13329 NO_SOUND -> LISTENING score=0.948 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13334 LISTENING -> SIREN score=1.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13504 SIREN -> CLEARING score=0.501 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13512 CLEARING -> SIREN score=0.986 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13632 SIREN -> CLEARING score=0.619 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13640 CLEARING -> SIREN score=0.951 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13661 SIREN -> CLEARING score=0.591 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13669 CLEARING -> SIREN score=0.904 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13685 SIREN -> CLEARING score=0.589 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13693 CLEARING -> SIREN score=0.955 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip ctl-s05.wav
+== clip ctl-s12.wav
+replay /tmp/po/trend/ctl-s12.wav source=REPLAY first_seq=13765 blocks=248
+event seq=13765 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=13772 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=13780 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=13797 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=13802 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=13936 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=13944 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=14012 pattern=wail ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=4535 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=13765
+seq=13772 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13780 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13797 NO_SOUND -> LISTENING score=0.743 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13802 LISTENING -> SIREN score=0.999 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=13936 SIREN -> CLEARING score=0.349 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=13944 CLEARING -> SIREN score=0.995 pattern=WAIL ref=NONE hint=0 source=REPLAY
+== end clip ctl-s12.wav
+== clip siren-long.wav
+replay /tmp/po/trend/siren-long.wav source=REPLAY first_seq=14013 blocks=173
+event seq=14013 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=14020 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=14028 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=14045 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=14050 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=14185 pattern=wail ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=4708 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=14013
+seq=14020 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14028 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14045 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14050 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+== end clip siren-long.wav
+== clip song40.wav
+replay /tmp/po/trend/song40.wav source=REPLAY first_seq=14186 blocks=625
+event seq=14186 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=14193 state=LISTENING pattern=wail ref=NONE source=REPLAY
+event seq=14194 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=14247 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=14255 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=14690 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=14720 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=14728 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=14810 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=5333 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=14186
+seq=14193 INCONCLUSIVE -> LISTENING score=0.983 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=14194 LISTENING -> SIREN score=0.964 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=14247 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14255 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14690 LISTENING -> SIREN score=0.968 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14720 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14728 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip song40.wav
+== clip pass-159742.wav
+replay /tmp/po/trend/pass-159742.wav source=REPLAY first_seq=14811 blocks=549
+event seq=14811 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=14818 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=14826 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=14843 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=15115 state=SIREN pattern=yelp ref=NONE source=REPLAY
+event seq=15143 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15151 state=SIREN pattern=yelp ref=NONE source=REPLAY
+event seq=15219 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15227 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=15359 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=5882 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=14811
+seq=14818 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14826 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=14843 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15115 LISTENING -> SIREN score=0.950 pattern=YELP ref=NONE hint=0 source=REPLAY
+seq=15143 SIREN -> CLEARING score=0.349 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15151 CLEARING -> SIREN score=0.967 pattern=YELP ref=NONE hint=0 source=REPLAY
+seq=15219 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15227 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip pass-159742.wav
+== clip pass-350949.wav
+replay /tmp/po/trend/pass-350949.wav source=REPLAY first_seq=15360 blocks=816
+event seq=15360 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=15367 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=15375 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=15392 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=15453 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=15536 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15545 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=15568 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15578 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=15624 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15632 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=15708 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=15866 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15876 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=15889 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15897 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=15966 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=15984 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=15992 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=16024 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=16032 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=16123 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=16131 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=16175 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=6698 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=15360
+seq=15367 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15375 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15392 NO_SOUND -> LISTENING score=0.279 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15453 LISTENING -> SIREN score=0.874 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=15536 SIREN -> CLEARING score=0.588 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15545 CLEARING -> SIREN score=0.617 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15568 SIREN -> CLEARING score=0.392 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15578 CLEARING -> SIREN score=0.814 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15624 SIREN -> CLEARING score=0.424 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15632 CLEARING -> LISTENING score=0.598 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15708 LISTENING -> SIREN score=0.626 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15866 SIREN -> CLEARING score=0.303 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15876 CLEARING -> SIREN score=0.825 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15889 SIREN -> CLEARING score=0.251 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15897 CLEARING -> LISTENING score=0.346 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15966 LISTENING -> SIREN score=0.862 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=15984 SIREN -> CLEARING score=0.476 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=15992 CLEARING -> SIREN score=0.827 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16024 SIREN -> CLEARING score=0.573 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16032 CLEARING -> SIREN score=0.747 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16123 SIREN -> CLEARING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16131 CLEARING -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip pass-350949.wav
+== clip pass-350950.wav
+replay /tmp/po/trend/pass-350950.wav source=REPLAY first_seq=16176 blocks=432
+event seq=16176 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=16183 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=16191 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=16208 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=16213 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=16415 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=16423 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=16607 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=7130 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=16176
+seq=16183 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16191 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16208 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16213 LISTENING -> SIREN score=0.996 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=16415 SIREN -> CLEARING score=0.480 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16423 CLEARING -> LISTENING score=0.496 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip pass-350950.wav
+== clip pass-616590.wav
+replay /tmp/po/trend/pass-616590.wav source=REPLAY first_seq=16608 blocks=442
+event seq=16608 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=16615 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=16623 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=16640 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=16717 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=16772 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=16780 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=16933 state=SIREN pattern=wail ref=NONE source=REPLAY
+event seq=16953 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=16961 state=SIREN pattern=none ref=NONE source=REPLAY
+event seq=16996 state=CLEARING pattern=none ref=NONE source=REPLAY
+event seq=17004 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=17049 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=7572 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=16608
+seq=16615 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16623 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16640 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16717 LISTENING -> SIREN score=0.777 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=16772 SIREN -> CLEARING score=0.463 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16780 CLEARING -> LISTENING score=0.257 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16933 LISTENING -> SIREN score=0.676 pattern=WAIL ref=NONE hint=0 source=REPLAY
+seq=16953 SIREN -> CLEARING score=0.461 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16961 CLEARING -> SIREN score=0.645 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=16996 SIREN -> CLEARING score=0.440 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=17004 CLEARING -> LISTENING score=0.511 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip pass-616590.wav
+== clip pass-717558.wav
+replay /tmp/po/trend/pass-717558.wav source=REPLAY first_seq=17050 blocks=310
+event seq=17050 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=17057 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=17065 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=17082 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=17359 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=7882 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=17050
+seq=17057 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=17065 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=17082 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip pass-717558.wav
+== clip baked.wav
+replay /tmp/po/trend/baked.wav source=REPLAY first_seq=17360 blocks=79
+event seq=17360 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=17367 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=17402 state=SIREN pattern=wail ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=17438 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=7961 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=17360
+seq=17367 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=17402 LISTENING -> SIREN score=0.943 pattern=WAIL ref=NONE hint=0 source=REPLAY
+== end clip baked.wav
+== clip car-alarm-a.wav
+replay /tmp/po/trend/car-alarm-a.wav source=REPLAY first_seq=17439 blocks=92
+event seq=17439 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=17446 state=LISTENING pattern=none ref=NONE source=REPLAY
+replay final state=LISTENING block_state=LISTENING mic_seq=17530 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=8053 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=17439
+seq=17446 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip car-alarm-a.wav
+== clip car-alarm-b.wav
+replay /tmp/po/trend/car-alarm-b.wav source=REPLAY first_seq=17531 blocks=719
+event seq=17531 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=17538 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=18233 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+replay final state=NO_SOUND block_state=NO_SOUND age_ms=<redacted> mic_seq=18249 pattern=none ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=8772 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=NO_SOUND rc=3
+replay_rc=3
+SIDE right
+== listener lines pid=7847971 from=17531
+seq=17538 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=18233 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+== end clip car-alarm-b.wav
+== clip siren-lead.wav
+replay /tmp/po/trend/siren-lead.wav source=REPLAY first_seq=18250 blocks=79
+event seq=18250 state=INCONCLUSIVE pattern=none ref=NONE source=REPLAY
+event seq=18257 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=18265 state=NO_SOUND pattern=none ref=NONE source=REPLAY
+event seq=18282 state=LISTENING pattern=none ref=NONE source=REPLAY
+event seq=18287 state=SIREN pattern=yelp ref=NONE source=REPLAY
+replay final state=SIREN block_state=SIREN mic_seq=18328 pattern=wail ref=NONE ai=OFF source=REPLAY listener=7847971 mic=7847948 pullover=7729161 classifier=0 tunes=0 hints=0 blocks=8851 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=SIREN rc=0
+replay_rc=0
+SIDE right
+== listener lines pid=7847971 from=18250
+seq=18257 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=18265 LISTENING -> NO_SOUND score=0.000 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=18282 NO_SOUND -> LISTENING score=0.994 pattern=NONE ref=NONE hint=0 source=REPLAY
+seq=18287 LISTENING -> SIREN score=0.986 pattern=YELP ref=NONE hint=0 source=REPLAY
+== end clip siren-lead.wav
+== end
+

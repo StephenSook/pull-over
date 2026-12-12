@@ -2,6 +2,7 @@
 #include "signals.hpp"
 #include "core/nlms.hpp"
 #include "core/state.hpp"
+#include "core/trend.hpp"
 
 #include <new>
 
@@ -44,6 +45,8 @@ int main() {
   using namespace po::test;
   ResidualGate gate;
   AlertMemory alert;
+  TrendEstimator trend;
+  Trend shown = Trend::UNKNOWN;
   Siren signal{Shape::Sweep, 0.25, 620, 1500, 0.2};
   void* (*volatile probe)(std::size_t) = ::operator new;
   void (*volatile release)(void*) noexcept = ::operator delete;
@@ -61,8 +64,10 @@ int main() {
     }
     const auto gated = gate.process(mic, seq >= 25 && seq < 30 ? nullptr : &reference);
     alert = step(alert, &mic, mic.stamp_ns, {gated.features.candidate, gated.candidate_from_cabin, true, gated.judged, gated.removing});
+    shown = trend.update(seq, gated.features, alert.state);
   }
   CHECK(calls == before);
   CHECK(alert.state == AlertState::SIREN);
+  CHECK(shown != Trend::UNKNOWN);  // the trend ran its full path (a word shown), still with no allocation
   return result();
 }

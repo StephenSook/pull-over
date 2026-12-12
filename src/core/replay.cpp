@@ -2,6 +2,7 @@
 
 #include "core/nlms.hpp"
 #include "core/state.hpp"
+#include "core/trend.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -203,6 +204,43 @@ int replay(std::FILE* mic_file, std::FILE* ref_file, std::FILE* events, std::FIL
     return 1;
   }
   return verdict(expect, alert.state, seq != 0);
+}
+
+int replay_blocks(std::FILE* mic_file, std::FILE* out, std::FILE* errors, bool trend_on) noexcept {
+  return replay_blocks(mic_file, out, errors, trend_on, TrendConfig{});
+}
+
+int replay_blocks(std::FILE* mic_file, std::FILE* out, std::FILE* errors, bool trend_on,
+                  const TrendConfig& config) noexcept {
+  WavReader mic;
+  if (const char* error = mic.open(mic_file)) {
+    std::fprintf(errors, "Microphone WAV error (%s).\n", error);
+    return 1;
+  }
+  ResidualGate gate(false);
+  AlertMemory alert;
+  TrendEstimator trend(config);
+  for (std::uint64_t seq = 0;; ++seq) {
+    Block block{seq, static_cast<std::int64_t>(seq) * kBlockPeriodNs, {}};
+    std::size_t count = 0;
+    if (!mic.read(block, count)) {
+      std::fprintf(errors, "Could not read the microphone WAV data.\n");
+      return 1;
+    }
+    if (count == 0) {
+      break;
+    }
+    const auto result = gate.process(block, nullptr);
+    alert = step(alert, &block, block.stamp_ns,
+                 {result.features.candidate, result.candidate_from_cabin, false, result.judged, result.removing});
+    const Trend t = trend_on ? trend.update(seq, result.features, alert.state) : Trend::UNKNOWN;
+    if (std::fprintf(out, "%llu %s %d %.2f %s\n", static_cast<unsigned long long>(seq), name(alert.state),
+                     result.features.candidate ? 1 : 0, result.features.band_dbfs, name(t)) < 0) {
+      std::fprintf(errors, "Could not write the block lines.\n");
+      return 1;
+    }
+  }
+  return std::fflush(out) == 0 ? 0 : 1;
 }
 
 } // namespace po::core

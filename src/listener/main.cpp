@@ -24,6 +24,10 @@
 // so a stopped pullover can never hold the warning path.
 //
 // REFGATE=0 turns the residual gate off (detection on the raw microphone only).
+// PO_TREND=1 runs the trend and publishes every word (a measurement run); PO_TREND=0 runs none
+// (every update says unknown); unset, it runs only if core::tuning lets a word be shown, and
+// publishes only those words (core::publishable). The trend reads each block's features and
+// the state step() already chose; nothing step() reads comes from it.
 //
 // Starts as root: opens the root-owned /po_dir for writing, then drops to the warning-path uid.
 #include "common/priorities.h"
@@ -31,6 +35,7 @@
 #include "common/refwin.h"
 #include "core/nlms.hpp"
 #include "core/state.hpp"
+#include "core/trend.hpp"
 #include "qnx/qnx.hpp"
 
 #include <cerrno>
@@ -68,6 +73,11 @@ constexpr std::int64_t kStaleNs = 4 * kBlockPeriodNs;
 constexpr std::int64_t kCallBoundNs = 20'000'000;       // one update to pullover
 constexpr std::int64_t kRetryAfterNs = 250'000'000;     // pause after pullover did not answer
 
+static_assert(static_cast<unsigned>(po::core::Trend::UNKNOWN) == proto::kTrendUnknown &&
+              static_cast<unsigned>(po::core::Trend::CLOSER) == proto::kTrendCloser &&
+              static_cast<unsigned>(po::core::Trend::PASSING) == proto::kTrendPassing &&
+              static_cast<unsigned>(po::core::Trend::STEADY) == proto::kTrendSteady);
+
 struct Listener {
   po::qnx::Log log;
   po::qnx::Channel ch;
@@ -83,6 +93,10 @@ struct Listener {
   std::int32_t gate_writer = 0;   // the stereo writer the gate's song measure belongs to
   std::size_t logged_offset = 0;  // the gate's reference offset last logged, in samples
   po::core::AlertMemory alert;
+  bool trend_enabled = false;
+  bool trend_all_words = false;
+  po::core::TrendEstimator trend;
+  po::core::Trend trend_now = po::core::Trend::UNKNOWN;
   std::uint64_t last_seq = 0;
   std::uint32_t epoch = 0;
   std::uint32_t source = proto::kSrcNone;
@@ -107,6 +121,9 @@ struct Listener {
   std::int64_t last_hint = 0;
   // counters (PREREG definitions: late = judged more than two block periods after its stamp)
   std::uint64_t blocks = 0, late = 0, dropped = 0, hints = 0, stale = 0;
+  // Numbers the block lines this listener logs (state changes and trend changes), so a reader
+  // of the log can prove no line was lost (tests/target/trend.py).
+  std::uint64_t block_lines = 0;
   std::int32_t ref_dead_pid = 0;  // the stereo writer procmgr reported dead (and it is gone)
   std::int32_t pending_stereo = 0;  // a death report for the stereo not yet confirmed
   int pending_stereo_ticks = 0;
@@ -144,6 +161,7 @@ void publish(bool from_block, std::int64_t now) noexcept {
   u.source = static_cast<std::uint8_t>(g.source);
   u.refgate = g.refgate;
   u.from_block = from_block;
+  u.trend = static_cast<std::uint8_t>(po::core::publishable(g.trend_now, g.trend_all_words));
   u.mic_seq = g.last_seq;
   u.last_block_ns = g.last_block_ns;
   u.age_ms = g.alert.age_ms;
@@ -249,9 +267,22 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   const std::int64_t now = po::qnx::now_ns();
   const bool hint = g.ai_enabled && g.hint_until > now;
   const auto prior = g.alert.state;
-  g.alert = po::core::step(g.alert, &b, now,
-                           {g.last.features.candidate, g.last.candidate_from_cabin, hint, g.last.judged,
-                            g.last.removing});
+  po::core::AlertInput input{g.last.features.candidate, g.last.candidate_from_cabin, hint, g.last.judged,
+                             g.last.removing};
+#ifdef PO_TREND_LEAK_MUTANT
+  // A planted defect for the trend's safety test, never in a shipped build: a passing siren
+  // stops counting, so the trend leaks into the warning. tests/target/trend.py's safety check
+  // must find it, and each suppressed candidate is logged so a difference can be traced to it.
+  if (g.trend_now == po::core::Trend::PASSING && input.candidate) {
+    input.candidate = false;
+    g.log.info("seq=%llu mutant=suppressed line=%llu", static_cast<unsigned long long>(b.seq),
+               static_cast<unsigned long long>(++g.block_lines));
+  }
+#endif
+  g.alert = po::core::step(g.alert, &b, now, input);
+  // After step(): the trend only reads the state it chose.
+  const auto prior_trend = g.trend_now;
+  if (g.trend_enabled) g.trend_now = g.trend.update(b.seq, g.last.features, g.alert.state);
   if (g.alert.state != prior) {
     char ev[48];
     std::snprintf(ev, sizeof ev, "listener %s", po::core::name(g.alert.state));
@@ -264,12 +295,17 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   ++g.blocks;
   if (now - b.stamp_ns > kLateNs) ++g.late;
   if (g.alert.state != prior) {
-    g.log.info("seq=%llu %s -> %s score=%.3f pattern=%s ref=%s hint=%d source=%s",
+    g.log.info("seq=%llu %s -> %s score=%.3f pattern=%s ref=%s hint=%d source=%s line=%llu",
                static_cast<unsigned long long>(b.seq), po::core::name(prior), po::core::name(g.alert.state),
                g.last.features.score, po::core::name(g.last.features.pattern), po::core::name(g.last.ref), hint,
-               proto::source_name(source));
+               proto::source_name(source), static_cast<unsigned long long>(++g.block_lines));
   }
   publish(true, now);
+  // The trend's log line only after the block's warning state is published.
+  if (g.trend_now != prior_trend) {
+    g.log.info("seq=%llu trend=%s line=%llu", static_cast<unsigned long long>(b.seq), po::core::name(g.trend_now),
+               static_cast<unsigned long long>(++g.block_lines));
+  }
 }
 
 void drain() noexcept {
@@ -300,6 +336,8 @@ void drain() noexcept {
       g.epoch = epoch;
       g.gate.reset();
       g.alert = po::core::AlertMemory{};
+      g.trend.reset();
+      g.trend_now = po::core::Trend::UNKNOWN;
       g.hint_until = 0;  // a hint about the old stream must not speed up a warning on the new one
     }
     g.last_seq = seq;
@@ -389,6 +427,10 @@ void on_tick() noexcept {
   // No block for so long that the state is NO SOUND: nothing is arriving, so the label is
   // NONE, not the last block's.
   if (g.alert.state == po::core::AlertState::NO_SOUND) g.source = proto::kSrcNone;
+  // A timer step that leaves the warning also ends the trend (no block, so nothing is read).
+  if (g.alert.state != po::core::AlertState::SIREN && g.alert.state != po::core::AlertState::CLEARING) {
+    g.trend_now = g.trend.update(g.last_seq, po::core::SirenFeatures{}, g.alert.state);
+  }
   set_duck();
   if (g.alert.state != prior) {
     g.log.info("no block for %llu ms: %s -> %s", static_cast<unsigned long long>(g.alert.age_ms),
@@ -455,6 +497,9 @@ int main() {
   g.refgate = !(rg && std::strcmp(rg, "0") == 0);
   const char* ai = std::getenv("PO_AI");
   g.ai_enabled = !(ai && std::strcmp(ai, "0") == 0);
+  const char* tr = std::getenv("PO_TREND");
+  g.trend_all_words = tr && std::strcmp(tr, "1") == 0;
+  g.trend_enabled = tr ? g.trend_all_words : po::core::any_trend_shown();
   const bool fixed = po::prio::fixed_channel();
   const int ce = po::qnx::make_channel(
       g.ch, (fixed ? _NTO_CHF_FIXED_PRIORITY : 0u) | _NTO_CHF_DISCONNECT, proto::kListenerName);
@@ -484,8 +529,10 @@ int main() {
     g.log.error("privilege drop failed rc=%d", dr);
     return 1;
   }
-  g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d fixed_priority=%d refgate=%d ai=%d", getpid(), prio,
-             pe, getuid(), g.ch.chid, fixed, g.refgate, g.ai_enabled);
+  g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d fixed_priority=%d refgate=%d ai=%d trend=%d "
+             "all_words=%d",
+             getpid(), prio, pe, getuid(), g.ch.chid, fixed, g.refgate, g.ai_enabled, g.trend_enabled,
+             g.trend_all_words);
   publish(false, po::qnx::now_ns());
   const int te = g.tick.arm(g.ch.self_coid, proto::kPulseTick, prio, kBlockPeriodNs);
   if (te != 0) {
