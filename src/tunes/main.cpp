@@ -440,6 +440,13 @@ int main(int argc, char** argv) {
   pthread_t snd{};
   const int se = g_snd.where[0] ? po::qnx::start_thread(snd, po::prio::pick(po::prio::kTunesNet), snd_main, nullptr)
                                 : 0;
+  if (se != 0) {
+    // Nothing would ever drain the queue: say so, and stop queueing for an output that cannot
+    // play. The stereo itself (the reference ring) goes on.
+    g.log.error("snd %s: playback thread failed to start errno=%d; the stereo does not play through io-snd",
+                g_snd.where, se);
+    g_snd.where[0] = '\0';
+  }
   const int dr = po::qnx::drop_privileges(kUserUid, nullptr, "/dev/tunes_probe", g.log);
   if (dr != 0) {
     g.log.error("privilege drop failed rc=%d", dr);
