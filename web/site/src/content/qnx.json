@@ -1,7 +1,7 @@
 {
   "note": "One sentence per row of docs/QNX-MAP.md at map.commit (main). To change a row, edit its entry here: status (WIRED, PLANNED or CUT), sentence, and evidence (a WIRED row needs at least one commit and one log; any other status needs none). Each commit and log is one the map gives for that row: the commit where the code came in, or the code a log's own header names. A test fails if the counts per status differ from the map in the repository, or if a log is not in the repository. Log links are pinned to map.commit, which must hold every log listed here. QNX behaviour findings (what a priority test or a load test showed) stay off the site.",
   "map": {
-    "commit": "8b11330dda8d405ef7b13e1859b32c6452456633",
+    "commit": "080519aaaa1ca15ff28158d9aab4f342253c7530",
     "path": "docs/QNX-MAP.md"
   },
   "pieces": [
