@@ -107,7 +107,7 @@ export interface ViewOptions {
   sound?: 'fresh' | 'late';
 }
 
-function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
+function labelsOf(source: Source, opts: ViewOptions): string[] {
   const labels: string[] = [];
   if (source === 'REPLAY') {
     labels.push(
@@ -141,7 +141,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
       ? `Last heard: ${wordOf(screen.lastAlert.state)}, ${fmtAge(screen.lastAlert.ageMs)} ago.`
       : null;
     const labels = screen.lastAlert
-      ? labelsOf(screen.lastAlert.source, opts, true)
+      ? labelsOf(screen.lastAlert.source, opts)
       : opts.placeholder ? [PLACEHOLDER_LABEL] : [];
     if (screen.link === 'CONNECTING') {
       return {
