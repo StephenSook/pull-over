@@ -1,0 +1,13 @@
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:64: out.back() == Trend::CLOSER
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:70: out.back() == Trend::PASSING
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:76: out.back() == Trend::STEADY
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:90: trend.current() == Trend::CLOSER
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:99: first_passing < tuning::kTrendWindowBlocks + tuning::kTrendDwellBlocks
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:100: out.back() == Trend::PASSING
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:114: during.back() == Trend::CLOSER
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:116: trend.update(seq++, siren_block(-30), AlertState::CLEARING) == Trend::CLOSER
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:146: steady.current() == Trend::STEADY
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:223: leak.states != off.states
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:238: closer > 60
+/Users/stephensookra/dev/wt/po-trend/tests/host/test_trend.cpp:239: passing > 60
+test_trend rc=1

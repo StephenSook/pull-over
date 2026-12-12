@@ -18,6 +18,7 @@ add_library(po_core STATIC
   src/core/replay.cpp
   src/core/siren.cpp
   src/core/state.cpp
+  src/core/trend.cpp
 )
 target_include_directories(po_core PUBLIC src)
 target_compile_options(po_core PRIVATE -fno-exceptions -fno-rtti)
@@ -61,6 +62,7 @@ if(BUILD_TESTING)
   po_test(double_talk)
   po_test(repeat)
   po_test(snd_shared)
+  po_test(trend)
   # Every logit of the int8 known-answer test (ml/export/KAT.md), exactly, on the host.
   add_test(NAME kat_host COMMAND po_kat_host ${CMAKE_SOURCE_DIR}/ml/export/kat.bin)
 endif()

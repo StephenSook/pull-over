@@ -98,4 +98,13 @@ inline constexpr std::size_t kHoldBlocks = 8;    // SIREN and CLEARING each show
 inline constexpr std::size_t kSilentBlocks = 16;  // About one second of exact digital silence.
 inline constexpr std::uint64_t kNoBlockPeriods = 3; // Treat a 192 ms gap as unavailable input.
 
+// The trend (src/core/trend.hpp): is the siren getting louder or quieter while a warning is up?
+// It reads only the siren band's level on siren blocks, and only after step() has decided.
+inline constexpr std::size_t kTrendWindowBlocks = 48; // Fit the level over the last 48 blocks.
+inline constexpr std::size_t kTrendMinSamples = 16;   // Siren blocks in the window before any word.
+inline constexpr double kTrendEnterDb = 3.0;          // Fitted change over the window to say closer
+                                                      // (rise) or passing (fall).
+inline constexpr double kTrendSteadyDb = 1.5;         // Under this change it says steady.
+inline constexpr std::size_t kTrendDwellBlocks = 8;   // A new word holds this many blocks first.
+
 } // namespace po::core::tuning
