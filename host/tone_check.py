@@ -2,9 +2,11 @@
 """Is a tone at a given frequency in a WAV? Measured, not listened for.
 
     python3 -I host/tone_check.py <file.wav> --freq 1000 [--within 5] [--min-db 20] [--start S] [--seconds N]
+                                  [--fixed]
 
 Reads the WAV (16-bit PCM, any rate; channels are averaged), takes the loudest window of
---seconds (default 1 s) at or after --start, and scans the power at --freq +/- 100 Hz in 1 Hz
+--seconds (default 1 s) at or after --start (with --fixed: the window that starts at --start,
+for a recording whose tone is known to play then), and scans the power at --freq +/- 100 Hz in 1 Hz
 steps (Goertzel), so the peak's frequency is measured. It also measures 24 frequencies spread
 over 300 Hz to 0.4 x the sample rate, away from --freq, as the background. Exit 0 (PASS) when
 the peak is within --within Hz of --freq and stands --min-db above the background median.
@@ -66,9 +68,16 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--min-db", type=float, default=20.0, help="dB the peak must stand above the background")
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--seconds", type=float, default=1.0)
+    ap.add_argument("--fixed", action="store_true", help="the window starts at --start (not the loudest after it)")
     a = ap.parse_args(argv)
     x, rate = read_mono(a.wav)
-    win, at = loudest_window(x, rate, a.start, a.seconds)
+    if a.fixed:
+        first, n = int(a.start * rate), int(a.seconds * rate)
+        if len(x) - first < n:
+            raise SystemExit(f"tone_check: fewer than {a.seconds} s after {a.start} s")
+        win, at = x[first:first + n], a.start
+    else:
+        win, at = loudest_window(x, rate, a.start, a.seconds)
     mean = sum(win) / len(win)
     win = [v - mean for v in win]
     scan = [(power(win, rate, a.freq + d), a.freq + d) for d in range(-100, 101)]
