@@ -2,10 +2,15 @@
 
 Prototype, not for real-world use. Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, changed
 before the counted runs by `docs/PREREG-AMENDMENT-2026-12-11-snd-2.md` and, after `music-1`, by
-`docs/PREREG-AMENDMENT-2026-12-11-snd-3.md`. Harness: `tests/target/live_snd.py`. Counts and
-states of our own software only.
+`docs/PREREG-AMENDMENT-2026-12-11-snd-3.md`. The second set was run again on fixed code under
+`docs/PREREG-AMENDMENT-2026-12-11-snd-4.md`, committed after the first set and before the second.
+Harness: `tests/target/live_snd.py`. Counts and states of our own software only. The two sets are
+reported side by side and never pooled.
 
-## Counted runs
+## First set (history)
+
+Its program sources are the same as at `fc2a4f1`, the commit the second review read and the red
+images of round 2 were built from (`git diff f539d03 fc2a4f1 -- src gate config` is empty).
 
 All on guest `po-snd`, boot image sha256 `0e3372192ac3...` (in each log), code at `f539d03`
 (siren, quiet, `music-1`) and `a9f6633` (the rest; only the music liveness check changed), clean
@@ -51,10 +56,52 @@ with no siren played raised SIREN in every quiet run and in every siren run's qu
 card (the private copy of the card's output is empty); the room recordings held sound from outside
 the system. What that sound was is not shown: the recordings stay private.
 
+## Second set (code at `cbb37a5`)
+
+Run after a second review found faults on the first set's live path (the repeat check judged each
+read alone, queued samples could still become blocks, the checked device was opened twice). All on
+guest `po-snd`, boot image sha256 `665a2ad6dcda...` (in each log; build record
+`evidence/io-snd/round2-build.md`), harness commit `9669ae5`, clean tree. Every run used
+`--allow-audio-pid 694 --allow-audio-app "Google Chrome"` with the same reason; at each start `ps`
+showed pid 694 running Google Chrome, playing audio, and the sampled assertion checks (at the start
+and every 2 s) reported no other app playing audio in any run. The same pass rules as the first set.
+
+| Run | Valid? | False alarms | Siren hit | Input loss (NO_SOUND, back LIVE, held 10 s, SLM ACTIVE) | Blocks late / dropped |
+|---|---|---|---|---|---|
+| `set2-siren-1` | yes | 2 | yes | pass | 0 / 0 |
+| `set2-siren-2` | yes | 4 | yes | pass | 0 / 0 |
+| `set2-siren-3` | yes | 2 | yes | pass | 0 / 0 |
+| `set2-siren-4` | yes | 0 | yes | pass | 0 / 0 |
+| `set2-siren-5` | yes | 6 | yes | pass | 0 / 0 |
+| `set2-quiet-1` | yes | 4 | | pass | 0 / 0 |
+| `set2-quiet-2` | yes | 10 | | pass | 0 / 0 |
+| `set2-quiet-3` | yes | 13 | | pass | 0 / 0 |
+| `set2-music-1` | yes | 14 | | pass | 0 / 0 |
+| `set2-music-2` | yes | 0 | | pass | 0 / 0 |
+| `set2-music-3` | yes | 0 | | pass | 0 / 0 |
+
+Totals over valid runs (11 of 11; no replacement runs):
+
+- **Siren** (5 runs): hits 5 of 5; false alarms in the 20 s windows with no siren 14; runs that
+  pass (a hit and no false alarm) 1 of 5 (`set2-siren-4`).
+- **Quiet** (3 runs): false alarms 27; runs that pass 0 of 3.
+- **Music** (3 runs): false alarms 14 (14, 0, 0).
+- **Input loss**: 11 of 11 valid runs showed NO_SOUND once io-snd was killed, came back LIVE after
+  SLM restarted it, stayed LIVE for 10 s with new stream objects, and SLM listed po-io-snd ACTIVE.
+
+Side by side (first set / second set): siren hits 4 of 5 / 5 of 5; false alarms in siren quiet
+windows 17 / 14; quiet runs 29 / 27; music runs 10 / 14; input loss 11 of 11 / 11 of 11. Room sound
+with no siren played still raised SIREN in every quiet run and in four of five siren quiet windows,
+so "no siren raises nothing" does not hold through io-snd in this room in either set. QNX played
+nothing through the card during the quiet and siren runs (the private copy of the card's output is
+an empty WAV, 44 bytes). The sets differ in code, image and time of day, so the difference between
+them is not a measured effect of the fixes.
+
 ## Planted tests for the loss paths
 
-`evidence/io-snd/loss-*.log`, from `tests/target/snd_loss.py`, no speaker and no microphone: red on
-images built before the fix, green after it. Listed in the second amendment.
+`evidence/io-snd/loss-*.log`, from `tests/target/snd_loss.py`: red on images built before the fix,
+green after it. Round 1 is listed in the second amendment, round 2 in `docs/lanes/po-snd.md`. One
+round 2 test (`loss-peer-loss-live-r2green.log`) opened the Mac's microphone; none used the speaker.
 
 ## Trial runs (not counted), `trials/`
 

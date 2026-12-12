@@ -190,10 +190,25 @@ out; with MSI for the media driver both work (fourth amendment).
 Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, changed before the counted runs by
 `docs/PREREG-AMENDMENT-2026-12-11-snd-2.md` (the fixes above, stricter checks, one operator
 override for a muted Chrome tab) and after `music-1` by `docs/PREREG-AMENDMENT-2026-12-11-snd-3.md`
-(a liveness check that could not pass). Results and the per-run table: `evidence/io-snd-live/`.
+(a liveness check that could not pass). After a second review the set was run again on the fixed
+code under `docs/PREREG-AMENDMENT-2026-12-11-snd-4.md`. Results and the per-run tables of both sets:
+`evidence/io-snd-live/`. The sets are never pooled.
 
-Counted, over valid runs (11 of 13; `music-1` and `music-3` invalid, replaced by `music-r1` and
-`music-r2`):
+Second set, on `cbb37a5` (image `665a2ad6...`), 11 of 11 runs valid, no replacements:
+
+- Siren, 5 runs: SIREN raised with source LIVE during the plays in 5 of 5. False alarms in the 20 s
+  quiet windows: 14 (2, 4, 2, 0, 6). Runs that pass: 1 of 5 (`set2-siren-4`).
+- Quiet, 3 runs: 27 false alarms (4, 10, 13). Runs that pass: 0.
+- Music, 3 runs: 14 false alarms (14, 0, 0).
+- Input loss: 11 of 11 showed NO_SOUND when io-snd was killed and came back LIVE, with new stream
+  objects across the 10 s hold, after SLM restarted it. Blocks late and dropped: 0 and 0 in every run.
+
+So in the second set too, room sound with no siren raised SIREN in every quiet run and in four of
+five siren quiet windows. The sets differ in code, image and time of day, so their difference is not
+a measured effect of the fixes.
+
+First set (history), counted over valid runs (11 of 13; `music-1` and `music-3` invalid, replaced by
+`music-r1` and `music-r2`):
 
 - Siren, 5 runs: SIREN raised with source LIVE during the plays in 4 of 5 (in `siren-4` the state was
   already SIREN from a raise at the end of its quiet window and stayed SIREN through the plays, which
@@ -206,9 +221,10 @@ Counted, over valid runs (11 of 13; `music-1` and `music-3` invalid, replaced by
 So through io-snd in this room, a played siren coincided with a SIREN raise in 4 of 5 runs, and
 room sound with no siren raised SIREN in every quiet window. During the quiet runs QNX played
 nothing through the card; what the room sound was is not shown, because the recordings are private.
-"No siren raises nothing" through io-snd is not claimed. Every counted run used the override
-`--allow-audio-pid 694` ("Chrome tab muted by the operator, Stephen, 2026-12-11"); the sampled
-assertion checks (at the start and every 2 s) reported no other app playing audio in any run.
+"No siren raises nothing" through io-snd is not claimed. Every counted run of both sets used the
+override for pid 694 ("Chrome tab muted by the operator, Stephen, 2026-12-11"; in the second set
+also bound to the app name Google Chrome before the run); the sampled assertion checks (at the start
+and every 2 s) reported no other app playing audio in any run.
 
 Three trial runs, not counted, are in `evidence/io-snd-live/trials/` and summed up in its README.
 In the two valid trials a SIREN with source LIVE coincided with the siren played from the speaker
@@ -225,17 +241,20 @@ times), and their recordings are private, so the trials do not show what caused 
 - `--sound` with `--secpol-boot` is refused until the policy has a type for io-snd.
 - The live harness refuses to start while another app is playing audio (macOS "Playing audio"
   assertions), because unmuting the speaker for a run would play that audio in the room. It fails
-  closed. `--allow-audio-pid` lets exactly one named pid through, only with a reason the log records;
-  it was used once, for a Chrome tab the operator had muted.
+  closed. `--allow-audio-pid` with `--allow-audio-app` lets exactly one pid running one named app
+  through, only with a reason the log records; it was used for the counted sets, for a Chrome tab
+  the operator had muted.
 - Input whose 32-sample windows repeat (as QEMU's looped buffer's do) is dropped rather than judged.
-  The guest's test of fresh audio is exactly that: no 32-sample window repeats within 4096 samples.
+  The guest calls input stale when 384 of the last 512 samples end a 32-sample window that also
+  occurs in the last 4096 samples, and fresh again after 2048 samples in a row whose windows match
+  nothing of the stale stretch.
   A capture that works can still fail it: exact digital silence, a constant or clipped signal, and a
   pure tone that repeats sample for sample are dropped too, and the listener then says NO SOUND, as
   it does for a lost input.
 
 ## Not done
 
-- **Quiet-room false alarms through io-snd.** Every quiet window raised SIREN (above). Not studied:
+- **Quiet-room false alarms through io-snd.** Every quiet run of both sets raised SIREN (above). Not studied:
   the recordings that would show the room sound stay private, and no setting was changed after the
   runs.
 - **io-snd under the boot-time security policy.** CHOSEN: `--sound` with `--secpol-boot` is refused;
@@ -247,3 +266,11 @@ times), and their recordings are private, so the trials do not show what caused 
   contents when the Mac side is gone. mic now drops it (above); that is tested with the Mac side
   killed (SIGKILL), not with every way the Mac side could fail. No freshness signal from the Mac
   side is used: the guest judges only the samples it gets.
+- **A device lost after mic took it over.** The loader's check and the handover close the window
+  between checking a device and using it; a device that dies after the network thread took it is a
+  loss of a running source (NO_SOUND, as when io-snd is killed later), not a refused request. In the
+  handoff test that is 6 of 8 kill points.
+- **Why the media disk hung on every sound boot on 2026-12-11 evening.** The first set ran with the
+  media driver and the sound driver both on IRQ 10 and its media reads worked. The fix (MSI for the
+  media driver in sound images) is tested; the mechanism (edge-triggered IRQ 10 shared by two
+  devices) is likely, not proven.
