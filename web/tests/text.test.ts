@@ -157,15 +157,16 @@ describe('what the site says about phones matches the phone record', () => {
     }
   });
 
-  // evidence/ios/live-bridge: the iPhone app read the QNX bridge in the iOS Simulator only.
-  // "iPhone not yet tested with QNX" stopped being true with that record; no physical iPhone
-  // has met the bridge, and no SIREN reached the iPhone app from it.
-  it('every page that names the Pixel test says the iPhone met QNX only in the Simulator, and links that record', () => {
+  // evidence/ios/physical-iphone: a real iPhone 17 Pro read the QNX bridge over Wi-Fi and,
+  // with the app open, showed the SIREN screen each time a recorded siren played in the guest.
+  // The Simulator-only sentence stopped being true with that record.
+  it('every page that names the Pixel test says a real iPhone showed SIREN with the app open, and links that record', () => {
     const withPixel = pages.filter((p) => p.includes('Pixel 10'));
     expect(withPixel.length).toBe(3);
     for (const page of withPixel) {
-      expect(page).toContain('The iPhone app has read the QNX stream only in the iOS Simulator, not on a physical iPhone yet.');
-      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/live-bridge\/README\.md/);
+      expect(page).toContain('With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest.');
+      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/physical-iphone\/README\.md/);
+      expect(page).not.toContain('only in the iOS Simulator');
       expect(page).not.toContain('iPhone not yet tested with QNX');
     }
   });

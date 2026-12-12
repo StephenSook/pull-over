@@ -1,6 +1,6 @@
 # Pull Over for iPhone: App Store release
 
-How the iPhone app is built and released, the answers it gives App Store Connect, and the pre-submission audit. The current release candidate is **0.1.0 (4)**. It is uploaded to App Store Connect and not submitted for review. Build 3 was uploaded earlier and is superseded by build 4, because build 4 removes the word "Prototype" from the app and matches the dash's state lines. Builds 1 and 2 were never uploaded. Build artifacts are kept outside the repository; the build 4 records are in `evidence/ios/app-store-build-4/`.
+How the iPhone app is built and released, the answers it gives App Store Connect, and the pre-submission audit. The current release candidate is **0.1.0 (4)**. It is submitted for review. On 2026-12-12 the App Store Connect API read version 0.1.0 as WAITING_FOR_REVIEW, with release after approval. Build 3 was uploaded earlier and is superseded by build 4, because build 4 removes the word "Prototype" from the app and matches the dash's state lines. Builds 1 and 2 were never uploaded. Build artifacts are kept outside the repository; the build 4 records are in `evidence/ios/app-store-build-4/`.
 
 ## 1. The build
 
@@ -231,8 +231,8 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 ## 6. Physical iPhone
 
 - Build 4 (`evidence/ios/app-store-build-4/device-cold-launch.log`): the development export of the archive was installed on an iPhone 17 Pro with no saved data and launched with `devicectl`. The process stayed up (same pid at 4, 10, 15 and 20 s) and the device holds no Pull Over crash log. A screenshot right after showed another app in the foreground (the phone was in use), so the app's own screen and the demo drive were not observed on the phone.
-- The live QNX bridge was read by the app in the iOS Simulator, not on the phone (`evidence/ios/live-bridge/`).
-- Not yet checked on a physical iPhone: the demo drive on screen, haptics feel, camera scanning, the Lock Screen alert, the Dynamic Island, the local network prompt, and any link to the car computer. The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
+- The live QNX bridge was read by the app on an iPhone 17 Pro over Wi-Fi (`evidence/ios/physical-iphone/`). With the app open, the phone showed the SIREN screen each time a recorded siren played in the guest. Before that, only the iOS Simulator had read it (`evidence/ios/live-bridge/`).
+- Not yet checked on a physical iPhone: the demo drive on screen, haptics feel, camera scanning, the Dynamic Island, and the local network prompt. The Lock Screen showed SIREN in one take and not in the other (cause not known). The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
 
 ## 7. Review risks
 

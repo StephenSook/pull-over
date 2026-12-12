@@ -251,15 +251,15 @@
       "zone": "screens",
       "name": "iPhone app",
       "dashed": true,
-      "text": "Read the QNX stream in the iOS Simulator only.",
+      "text": "Showed SIREN on a real iPhone 17 Pro, with the app open.",
       "proof": [
         {
-          "file": "evidence/ios/live-bridge/README.md",
-          "pattern": "This is the first time the iPhone app read the real QNX bridge"
+          "file": "evidence/ios/physical-iphone/README.md",
+          "pattern": "With the app open, the phone showed the SIREN screen each time\\."
         },
         {
-          "file": "evidence/ios/live-bridge/README.md",
-          "pattern": "Not a physical iPhone"
+          "file": "evidence/ios/physical-iphone/README.md",
+          "pattern": "Phone: iPhone 17 Pro"
         }
       ]
     }
@@ -389,11 +389,11 @@
       "from": "bridge",
       "to": "iphone",
       "kind": "net",
-      "text": "the state stream, read in a separate test in the iOS Simulator (no SIREN in that test)",
+      "text": "the state stream, read in a separate test on a real iPhone over Wi-Fi",
       "proof": [
         {
-          "file": "evidence/ios/live-bridge/README.md",
-          "pattern": "the bridge at `127\\.0\\.0\\.1:8090`"
+          "file": "evidence/ios/physical-iphone/README.md",
+          "pattern": "the Mac's Wi-Fi address on port 8090"
         }
       ]
     },

@@ -68,4 +68,4 @@ In QEMU on a Mac, the stereo plays and the microphone records through QNX's own 
 | Late blocks | 0 | 0 | 0 |
 | Dropped blocks | 0 | 0 | 0 |
 
-On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. The iPhone app has read the QNX stream only in the iOS Simulator. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/live-bridge/README.md)
+On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest. The iPhone app is waiting for App Store review, not on the App Store yet. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/physical-iphone/README.md)

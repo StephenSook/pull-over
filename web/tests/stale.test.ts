@@ -1,7 +1,7 @@
 /**
  * Words that described an earlier state of the project. Each check names what
  * is true now and the record it rests on, and keeps the limits that are still
- * true (no physical iPhone yet, no App Store link yet).
+ * true (no App Store link yet).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

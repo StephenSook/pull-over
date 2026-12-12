@@ -89,7 +89,7 @@ Then tap Check and pair, then Start drive. Fault switches: `--stall-at-ms N --st
 
 - Development team `Y8XVCMLQCZ`, automatic signing. Simulator builds need no signing.
 - On a real iPhone: the Time Sensitive Notifications capability must be on for the App ID, pairing may trigger the local network prompt (its `GET /health` check), and the camera prompt appears at the first scan.
-- Not tested on a physical iPhone yet: haptics feel, camera scanning, lock-screen alert timing, Dynamic Island, the local network prompt, and a live link to a bridge on another machine.
+- Not tested on a physical iPhone yet: haptics feel, camera scanning, lock-screen alert timing, Dynamic Island, and the local network prompt. A real iPhone 17 Pro did read the QNX bridge over Wi-Fi and showed the SIREN screen with the app open (`evidence/ios/physical-iphone/README.md`).
 
 ## Release
 
