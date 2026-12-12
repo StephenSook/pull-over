@@ -30,7 +30,10 @@ acoustic  The Mac's speaker and microphone, by name, through the air. Takes the 
           reaches the microphone and both tone checks fail.
 
 Counts and frequencies only. No io-snd timing figures (QNX licence 4.6(i)). The captured
-room audio stays in .private/snd/ (gitignored); the log names its SHA-256.
+room audio stays in .private/snd/ (gitignored); the log names its SHA-256. In the guest each
+run works in a new private folder (tempfile.mkdtemp, mode 0700) and po_snd writes its captures
+as new files, never through a symlink. A log is written as a new file: a tag that already has
+a log is refused before anything runs.
 """
 from __future__ import annotations
 
@@ -57,7 +60,7 @@ MIC = "MacBook Pro Microphone"
 PRIV = ROOT / ".private" / "snd"
 OUT = ROOT / "evidence" / "io-snd"
 LOCK = Path.home() / "dev" / "_locks" / "mac-audio"
-GDIR_BIN = "/tmp/po-snd"
+GDIR = ""  # the run's private folder in the guest (make_guest_dir)
 WINDOW_S = 10
 TONE_AT = 2.5  # acoustic: the second of each capture that is checked for its tone
 LINES: list[str] = []
@@ -89,6 +92,23 @@ def guest_dir() -> Path:
     sock = next(line.split("=", 1)[1].strip().strip('"') for line in env.splitlines()
                 if line.startswith("export QNX_GUEST_SOCK="))
     return Path(sock).parent
+
+
+def make_guest_dir() -> str:
+    """A new folder only this run uses, in the guest (mode 0700), so no file another user
+    placed there (a symlink, say) can catch a capture."""
+    rc, out = guest("python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix=\"po-snd-\"))'")
+    d = out.strip().splitlines()[-1] if rc == 0 and out.strip() else ""
+    if not re.fullmatch(r"/tmp/po-snd-[A-Za-z0-9_]+", d):
+        raise RuntimeError(f"no private folder in the guest (rc={rc})")
+    return d
+
+
+def write_new(path: Path, text: str) -> None:
+    """Evidence is written once: a new file, never through a symlink, never over an old log."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
 
 
 def sha(path: Path) -> str:
@@ -226,12 +246,12 @@ def digital(a: argparse.Namespace) -> None:
         say(out)
         check("po_snd play exits 0", rc == 0, f"rc={rc}")
         say(f"\n== QNX captures {WINDOW_S} s through io-snd (hw:0,1)")
-        rc, out = guest(f"/proc/boot/po_snd capture hw:0,1 {WINDOW_S} {GDIR_BIN}/cap.wav", timeout=60)
+        rc, out = guest(f"/proc/boot/po_snd capture hw:0,1 {WINDOW_S} {GDIR}/cap.wav", timeout=60)
         say(out)
         c = capture_counts(out)
         check(f"the capture's 64 ms block count matches its {WINDOW_S} s window (within 3)",
               rc == 0 and c is not None and abs(c[0] - c[1]) <= 3, f"blocks={c[0]} window_blocks={c[1]}" if c else "")
-        pulled = pull(f"{GDIR_BIN}/cap.wav", cap)
+        pulled = pull(f"{GDIR}/cap.wav", cap)
         check("the capture came back to the Mac", pulled)
     finally:
         prc = peer.stop()
@@ -280,23 +300,23 @@ def acoustic(a: argparse.Namespace) -> None:
         check("the Mac side connected to QEMU's sound card", peer.ready.wait(30) and peer.proc.poll() is None)
         time.sleep(2)
         say("\n== (a) QNX plays 1000 Hz through io-snd to the speaker; QNX captures the microphone through io-snd")
-        rc, out = guest(f"cd {GDIR_BIN} && /proc/boot/po_snd capture hw:0,1 8 cap-a.wav > cap-a.txt 2>&1 & sleep 2; "
-                        f"/proc/boot/po_snd play plughw:0,0 1000 3; wait; cat {GDIR_BIN}/cap-a.txt", timeout=60)
+        rc, out = guest(f"cd {GDIR} && /proc/boot/po_snd capture hw:0,1 8 cap-a.wav > cap-a.txt 2>&1 & sleep 2; "
+                        f"/proc/boot/po_snd play plughw:0,0 1000 3; wait; cat {GDIR}/cap-a.txt", timeout=60)
         say(out)
         check("QNX played and captured (both po_snd lines rc=0)", out.count(" rc=0") >= 2)
-        check("the capture came back to the Mac", pull(f"{GDIR_BIN}/cap-a.wav", cap_a))
+        check("the capture came back to the Mac", pull(f"{GDIR}/cap-a.wav", cap_a))
         say(f"\n== (b) the Mac plays 700 Hz from the speaker; QNX captures {WINDOW_S} s of the microphone through io-snd")
         player = threading.Timer(2.0, lambda: subprocess.run(
             ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=700:duration=3",
              "-f", "audiotoolbox", "-audio_device_index", str(index), "-"], capture_output=True))
         player.start()
-        rc, out = guest(f"/proc/boot/po_snd capture hw:0,1 {WINDOW_S} {GDIR_BIN}/cap-b.wav", timeout=60)
+        rc, out = guest(f"/proc/boot/po_snd capture hw:0,1 {WINDOW_S} {GDIR}/cap-b.wav", timeout=60)
         player.join()
         say(out)
         c = capture_counts(out)
         check(f"the microphone capture's 64 ms block count matches its {WINDOW_S} s window (within 3)",
               rc == 0 and c is not None and abs(c[0] - c[1]) <= 3, f"blocks={c[0]} window_blocks={c[1]}" if c else "")
-        check("the capture came back to the Mac", pull(f"{GDIR_BIN}/cap-b.wav", cap_b))
+        check("the capture came back to the Mac", pull(f"{GDIR}/cap-b.wav", cap_b))
     finally:
         try:
             macaudio.output_mute(spk, True)
@@ -341,6 +361,9 @@ def main(argv: list[str]) -> int:
     PRIV.chmod(0o700)
     OUT.mkdir(parents=True, exist_ok=True)
     log = OUT / f"snd-{a.mode}-{a.tag}.log"
+    if os.path.lexists(log):
+        print(f"snd_check: {log.relative_to(ROOT)} exists; evidence is never overwritten (use a new --tag)")
+        return 2
     say(f"# test: tests/target/snd_check.py on the host (Mac)  mode: {a.mode}  tag: {a.tag}")
     say(f"# started: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}")
     say(f"# commit: {harness.git('rev-parse', '--short', 'HEAD')} (code under test {harness.code_state()})")
@@ -351,16 +374,20 @@ def main(argv: list[str]) -> int:
     for f in ("host/qemu_dbus_audio.py", "host/tone_check.py", "src/qnx/snd.cpp", "tests/target/po_snd.cpp"):
         say(f"# {f} sha256 {sha(ROOT / f)}")
     completed = False
+    global GDIR
     try:
-        guest(f"mkdir -p {GDIR_BIN}")
+        GDIR = make_guest_dir()
         {"devices": lambda: devices(), "digital": lambda: digital(a), "acoustic": lambda: acoustic(a)}[a.mode]()
         completed = True
     except BaseException as e:  # noqa: BLE001 - recorded as a failure
         check("the run completed", False, f"{type(e).__name__}: {e}")
+    finally:
+        if GDIR:
+            guest(f"rm -rf {GDIR}")
     ok = BAD == 0 and completed
     say(f"\nVERDICT {'PASS' if ok else 'FAIL'} ({BAD} failed checks)")
     LINES.insert(rc_line, f"# rc: {0 if ok else 1}")
-    log.write_text("\n".join(LINES) + "\n")
+    write_new(log, "\n".join(LINES) + "\n")
     print(f"log: {log.relative_to(ROOT)}")
     return 0 if ok else 1
 
