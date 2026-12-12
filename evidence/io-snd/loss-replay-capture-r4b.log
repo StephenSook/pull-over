@@ -1,0 +1,57 @@
+# test: tests/target/snd_loss.py on the host (Mac)  mode: replay-capture  tag: r4b
+# started: 2026-12-12 00:17:11 EST
+# commit: 4ce1a14 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=5f7021ea3fbdb5bdaf41dd23d8e877b9d007e76cfa34160fa6c65ec2199f809a
+# run: python3 -I tests/target/snd_loss.py replay-capture --tag r4b
+# rc: 0
+# guest /proc/boot/mic sha256 6b7eff5abf28b35c8d51e7507a7e4755956cd681fc558b9ceb47b9d9d9935eb2
+# src/mic/main.cpp sha256 c2fa2581a3d27a9cc9aa1c852abe5cd5a281caa98c71a412d6ea479a37a26094
+# src/common/repeat.h sha256 7d0e3996fbb6bbe2298a949dcf884783c9e65fa379aa6686ca3e1672e3a65a41
+# src/qnx/snd.cpp sha256 acc76b58d88008a52cc8a05d7144c0f6a92454a1b789bc003727bd21d54f5ab7
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+
+== the stack
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=24582
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=28683 ref=NONE
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0: rc=0
+PASS the state stream answers
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+# Mac side: host/qemu_dbus_audio.py --in-wav (generated noise, 20 s, peak 8000, sha256 16038729e11993e1fa2facf41b477c89665e19df30cb1d7357d160f896195c6b); no speaker, no microphone
+# QNX side: /proc/boot/po_snd sha256 88df45965382374decb31d363648d45e67c78902aaa35c831300c98892d2bf05
+PASS the Mac side connected to QEMU's sound card
+PASS po_snd capture started in the guest: rc=0
+
+== the Mac side is killed (SIGKILL) while po_snd captures
+po_snd capture device=hw:0,1 channels=2 mixed_to=mono blocks=284 window_blocks=156 count=FAIL overruns=0 reads=2564 read_sizes=8 peak=9360 wav=replay.wav rc=0
+PASS po_snd finished its capture with no read error (rc=0)
+PASS no capture overrun: overruns=0
+PASS the reads came in at least 4 sizes: reads=2564 read_sizes=8
+PASS the capture came back to the Mac
+
+== the capture: 291218 samples, peak 9360 (the clip's peak is 8000), sha256 2ba95004395aa5c7d9a9f5268cfb642afffb4a782c8a9c284a375c09ceaa32ae
+PASS a run of 4800 samples each equal to the one 480 before it: starts at sample 63134
+PASS no skip to the end: in every 480-sample block the best-matching lag is 480: 475 blocks, 0 with another lag
+PASS samples that differ from the one 480 before: off by 1 at most, under 1%: 115 of 228084, largest difference 1
+for the record: 15573 of 228084 samples differ from the loop's first cycle (by 1 at most: True)
+PASS negative control: before the loss, under 1% of samples equal the one 480 before: 8 of 62174
+capture kept as evidence/io-snd/replay-capture-r4b.wav
+
+== put back
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+
+VERDICT PASS (0 failed checks)
