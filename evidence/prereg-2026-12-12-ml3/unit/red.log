@@ -1,0 +1,24 @@
+# lane PO-ML3 unit tests, red run, code at 53af802 (git archive) with one line changed in src/core/state.cpp: may_raise = true (the rule before this lane)
+# build: c++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Wpedantic -Werror -Isrc tests/host/test_<name>.cpp src/core/*.cpp
+## test_siren
+tests/host/test_siren.cpp:124: with.first_alert == 0
+tests/host/test_siren.cpp:124: with.first_alert == 0
+exit=1
+## test_state
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:246: alert.state == AlertState::LISTENING
+tests/host/test_state.cpp:266: hinted.state == AlertState::LISTENING
+exit=1

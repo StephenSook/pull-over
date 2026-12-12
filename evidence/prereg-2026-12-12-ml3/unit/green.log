@@ -1,0 +1,6 @@
+# lane PO-ML3 unit tests, green run, code at 53af802 (git archive)
+# build: c++ -std=c++20 -O2 -DNDEBUG -Wall -Wextra -Wpedantic -Werror -Isrc tests/host/test_<name>.cpp src/core/*.cpp
+## test_siren
+exit=0
+## test_state
+exit=0

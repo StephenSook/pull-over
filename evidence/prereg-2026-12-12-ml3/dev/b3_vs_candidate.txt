@@ -1,0 +1,64 @@
+('alarms', 'all', 'C_car', 'ai') FA 1(1) -> 1(1) of 17 
+('alarms', 'all', 'C_car', 'dsp') FA 1(1) -> 1(1) of 17 
+('alarms', 'all', 'C_other', 'ai') FA 6(6) -> 4(4) of 24   *
+('alarms', 'all', 'C_other', 'dsp') FA 6(6) -> 4(4) of 24   *
+('alarms', 'all', 'a_car', 'ai') FA 7(6) -> 7(6) of 17 
+('alarms', 'all', 'a_car', 'dsp') FA 7(6) -> 7(6) of 17 
+('alarms', 'all', 'a_other', 'ai') FA 7(7) -> 5(5) of 24   *
+('alarms', 'all', 'a_other', 'dsp') FA 7(7) -> 5(5) of 24   *
+('alarms', 'all', 'bOff_car', 'ai') FA 29(14) -> 29(14) of 17 
+('alarms', 'all', 'bOff_car', 'dsp') FA 29(14) -> 29(14) of 17 
+('alarms', 'all', 'bOff_other', 'ai') FA 48(22) -> 48(22) of 24 
+('alarms', 'all', 'bOff_other', 'dsp') FA 48(22) -> 48(22) of 24 
+('alarms', 'all', 'b_car', 'ai') FA 11(8) -> 11(8) of 17 
+('alarms', 'all', 'b_car', 'dsp') FA 10(8) -> 10(8) of 17 
+('alarms', 'all', 'b_other', 'ai') FA 18(14) -> 17(13) of 24   *
+('alarms', 'all', 'b_other', 'dsp') FA 11(11) -> 10(10) of 24   *
+('dev', 'check', 'aloneNoRef_alone', 'ai') hit 23 -> 23 of 75  early 0->0 
+('dev', 'check', 'aloneNoRef_alone', 'dsp') hit 23 -> 23 of 75  early 0->0 
+('dev', 'check', 'alone_alone', 'ai') hit 23 -> 23 of 75  early 0->0 
+('dev', 'check', 'alone_alone', 'dsp') hit 23 -> 23 of 75  early 0->0 
+('dev', 'check', 'siren_song_neg', 'ai') FA 0(0) -> 0(0) of 19 
+('dev', 'check', 'siren_song_neg', 'dsp') FA 0(0) -> 0(0) of 19 
+('dev', 'check', 'siren_song_pos', 'ai') hit 63 -> 63 of 190  early 0->0 
+('dev', 'check', 'siren_song_pos', 'dsp') hit 60 -> 60 of 190  early 0->0 
+('dev', 'check', 'song_neg', 'ai') FA 0(0) -> 0(0) of 2 
+('dev', 'check', 'song_neg', 'dsp') FA 0(0) -> 0(0) of 2 
+('dev', 'check', 'song_pos', 'ai') hit 95 -> 95 of 185  early 3->3 
+('dev', 'check', 'song_pos', 'dsp') hit 80 -> 80 of 185  early 0->0 
+('dev', 'tune', 'aloneNoRef_alone', 'ai') hit 36 -> 36 of 90  early 0->0 
+('dev', 'tune', 'aloneNoRef_alone', 'dsp') hit 36 -> 36 of 90  early 0->0 
+('dev', 'tune', 'alone_alone', 'ai') hit 32 -> 32 of 90  early 0->0 
+('dev', 'tune', 'alone_alone', 'dsp') hit 32 -> 32 of 90  early 0->0 
+('dev', 'tune', 'siren_song_neg', 'ai') FA 0(0) -> 0(0) of 19 
+('dev', 'tune', 'siren_song_neg', 'dsp') FA 0(0) -> 0(0) of 19 
+('dev', 'tune', 'siren_song_pos', 'ai') hit 94 -> 94 of 225  early 0->0 
+('dev', 'tune', 'siren_song_pos', 'dsp') hit 92 -> 92 of 225  early 0->0 
+('dev', 'tune', 'song_neg', 'ai') FA 0(0) -> 0(0) of 2 
+('dev', 'tune', 'song_neg', 'dsp') FA 0(0) -> 0(0) of 2 
+('dev', 'tune', 'song_pos', 'ai') hit 137 -> 137 of 225  early 0->0 
+('dev', 'tune', 'song_pos', 'dsp') hit 135 -> 135 of 225  early 0->0 
+('fresh_ml', 'fresh', 'aloneNoRef_alone', 'ai') hit 32 -> 32 of 80  early 0->0 
+('fresh_ml', 'fresh', 'aloneNoRef_alone', 'dsp') hit 32 -> 32 of 80  early 0->0 
+('fresh_ml', 'fresh', 'alone_alone', 'ai') hit 35 -> 35 of 80  early 0->0 
+('fresh_ml', 'fresh', 'alone_alone', 'dsp') hit 35 -> 35 of 80  early 0->0 
+('fresh_ml', 'fresh', 'siren_song_neg', 'ai') FA 0(0) -> 0(0) of 6 
+('fresh_ml', 'fresh', 'siren_song_neg', 'dsp') FA 0(0) -> 0(0) of 6 
+('fresh_ml', 'fresh', 'siren_song_pos', 'ai') hit 188 -> 188 of 400  early 4->4 
+('fresh_ml', 'fresh', 'siren_song_pos', 'dsp') hit 177 -> 177 of 400  early 4->4 
+('fresh_ml', 'fresh', 'song_neg', 'ai') FA 4(4) -> 4(4) of 142 
+('fresh_ml', 'fresh', 'song_neg', 'dsp') FA 0(0) -> 0(0) of 142 
+('fresh_ml', 'fresh', 'song_pos', 'ai') hit 425 -> 425 of 800  early 0->0 
+('fresh_ml', 'fresh', 'song_pos', 'dsp') hit 413 -> 413 of 800  early 0->0 
+TOTAL {'alarmFA_A': 246, 'alarmFA_B': 236, 'hit_A': 2321, 'hit_B': 2321, 'early_A': 11, 'early_B': 11, 'songFA_A': 4, 'songFA_B': 4}
+hits lost 0 gained 0 first-changed 0
+  (('alarms', 'all', 'C_other', 'dsp'), 'heldout_other_878172_C', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'C_other', 'ai'), 'heldout_other_878172_C', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'a_other', 'dsp'), 'heldout_other_878172_a', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'a_other', 'ai'), 'heldout_other_878172_a', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'b_other', 'dsp'), 'heldout_other_878172_b', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'b_other', 'ai'), 'heldout_other_878172_b', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'C_other', 'dsp'), 'heldout_other_882933_C', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'C_other', 'ai'), 'heldout_other_882933_C', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'a_other', 'dsp'), 'heldout_other_882933_a', ('fa', 1), ('fa', 0), 37, -1, 1, 0)
+  (('alarms', 'all', 'a_other', 'ai'), 'heldout_other_882933_a', ('fa', 1), ('fa', 0), 37, -1, 1, 0)

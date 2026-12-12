@@ -1,0 +1,77 @@
+# builds: b3 = 199d12a (build 3), ml3 = 1336aeb (the candidate); po_sim built on the host from each commit's git archive
+# po_sim b3 sha256 913b972982540f90523910da47adb8bec3259082a86eafef5785b472ac65244b
+# po_sim ml3 sha256 d9ab2f2763b0922568c389ee0f6f1d11dcde3c1048750d26effdccfd0c6ecfa6
+# clip alarms/alarm-170944.wav sha256 fb2ab52af0f28eefaa683de28877f965fc3111432e01618e0f282fd444e3075d
+# clip alarms/alarm-171043.wav sha256 7cab719589a57e2efb82044b5bc794d1304fc53a0e121bac669e2eed47c2d3b5
+# clip alarms/alarm-210612.wav sha256 53e26cf6e894f87c98fd23b3e2a0d4ee8305f182305c533861e1306699c1e92f
+# clip alarms/alarm-396137.wav sha256 fedd8ca8ee344e1e65580d726baa8c1421a90629f163a6b9278e7a317bf7bf91
+# clip alarms/alarm-405074.wav sha256 91803293000ccd10d07c1f9f02d1dd4aaff259f4e271aef5536b06b8fe1677f9
+# clip alarms/alarm-406886.wav sha256 9e6ace1a87d4c153d429c3f1c64425e750253f5c8bf7a53b75efb398c9dd3ea4
+# clip alarms/alarm-406916.wav sha256 f993ef421780b800796e29f55ac405f45d346a68aeaa0fdcf1384adcd8f8f3ea
+# clip alarms/alarm-413919.wav sha256 0e79a478a3ac17367547971d7a6caf1d470523c17d11ebb527af325fcd2fa726
+# clip alarms/alarm-449080.wav sha256 62ba786b04dcf245478051034f67c54b1e8990e5035a7d2e2ed4f49da445347a
+# clip alarms/alarm-451848.wav sha256 0608abfb6443daaf4bad0b5ee7d34c8816349377f522de90ae4a0768234bf068
+# clip alarms/alarm-530094.wav sha256 392415dee29403baaf7ea608c854adc1d7e7559cee496cf0d774da697527c737
+# clip alarms/alarm-548471.wav sha256 e2d4ce7de9e3060b4c29a5f970476f56f991eda121510cbef3e403404f83c624
+# clip alarms/alarm-554776.wav sha256 d93c9183a332f43019fbf55c5d04cbf31d9dcf38f9c2a816ad60154c8c1b583e
+# clip alarms/alarm-567294.wav sha256 67345b813066f9d1dc7fb28774d98d155678410bbc63dcf1e5f48228be7b60dc
+# clip alarms/alarm-623746.wav sha256 0974c5dc227d783d2f2431bec0910e41c0c9252759eeef4dc5df53697119607b
+# clip alarms/alarm-635578.wav sha256 20e1e6b81a24f3a8ebc435166c7d99bc191e68eaa375c8511db080adfe82e240
+# clip alarms/alarm-666272.wav sha256 b6f601f0eea5fc3a25702c026d8dd5e4e4087118127eadecf540b6ea3a61da26
+# clip alarms/alarm-763015.wav sha256 5cd9dbb99974885c2204bde587d2d62422248ff1090e181fdb4bf9b83fb53e31
+# clip alarms/alarm-801591.wav sha256 cc02d538dcc53b93c32e7f915f1e5f546a49c723ae880fa700dcb743c60e111d
+# clip alarms/alarm-806272.wav sha256 dcdc7898330eebc0e4b4b73d88b8b105f8d701469748853f28a1906daf20ef4f
+# clip alarms/alarm-873787.wav sha256 ee1be741c30f6c500e966aeb5f6082e91e1164c30b0af60b725b5cb9b160c966
+# clip alarms/alarm-883519.wav sha256 aeb2f880bfe8501193804d51dcda66fe291bc2bc30ae8c676bbe051021b66e38
+# clip alarms/alarm-96063.wav sha256 c7eedf2bf4d602e325e6504c18b885d917f62d973f0041d62076d4051335c5f6
+# clip alarms/song60.wav sha256 91b177d34a6dc40f6cbcca7ff0f3057bfe274800ca9c3b43bc7545216706efbb
+# clip sirens/siren-s171221-15dBFS.wav sha256 e424af01687b58d84327150a7af698b06a00a6c84141ffeee9032298fd13fbfe
+# clip sirens/siren-s171221-21dBFS.wav sha256 57b6eed6ca3200f71b448a9a8ea4bd42b6541d807f652951f8b95d36f60d396a
+# clip sirens/siren-s366440-15dBFS.wav sha256 3b0e2df60162ac1f1cb05400945304f3b4aa9b8ef1e9f21b56814408e3c16417
+# clip sirens/siren-s366440-21dBFS.wav sha256 d846c4fd4f5e867a04135025ecd003388ee9fc041be63019a2a98a7c9d736640
+# clip sirens/siren-s438700-15dBFS.wav sha256 a0322cbfac875f249e1feff4e219433045d4fb41414108500e2badb746bf2c67
+# clip sirens/siren-s438700-21dBFS.wav sha256 f251fec70e7de0123e181803de738cd5e857476d6dca8b6b282f2b1170c52be0
+# clip sirens/siren-s442986-15dBFS.wav sha256 b541c48c0a4dd1ce14ae8480e686dca8564e8b49229e775be28194de455189b6
+# clip sirens/siren-s442986-21dBFS.wav sha256 3e088ae1f3a6cb575b0df7c26fe29e694e8389260a64dda0a938898c5fbde054
+# clip sirens/siren-s479900-15dBFS.wav sha256 3d71a19e5abbb1bf9ab686718a116235427abe78230a315541d279fcab8f21ac
+# clip sirens/siren-s479900-21dBFS.wav sha256 d0993b82134ee0b29e12e7b7ec831b1b4c3ee274a90d070a54295869774ffb02
+# clip sirens/siren-s527697-15dBFS.wav sha256 8755fa730a26a91481e910ff87e2da64a0aaed79b2509540514149b748758dda
+# clip sirens/siren-s527697-21dBFS.wav sha256 609ecf2d81d160bf6c0825b2c07b822ab563317a636e6ad7930403d96d9aa247
+# clip sirens/siren-s569843-15dBFS.wav sha256 a4d5ae93ff33e4ff181aa391270fd92db1f244795bdabf6ef371cf13b4c05b06
+# clip sirens/siren-s569843-21dBFS.wav sha256 0112e6ffcca80c69bf85a9c1ecad51ad40b44b449e813dbd39e7b4bb8972065f
+# clip sirens/siren-s706295-15dBFS.wav sha256 a9339120b651cc6a8b842607dee0021273922ee6625d774dde5ed6cdd2ce4c27
+# clip sirens/siren-s706295-21dBFS.wav sha256 d6d84ec6b707ab93b21d8f1435f7a8c98765d6806c60d17cc8e7bba7eed5990c
+# clip sirens/siren-s746302-15dBFS.wav sha256 1691f545b58a416f3f68ca9e6bbdf0cf96e7d755f1b169cb14a3a86a36a77a35
+# clip sirens/siren-s746302-21dBFS.wav sha256 38183fef813a57cbc4a8c999b74f0dd638040b2445c17a9b5ac5dbd78caf0b55
+# clip sirens/siren-s802079-15dBFS.wav sha256 1bdfc452caa1bcce4c4659e1c526d2d27e05c0427dc78e8553e28db082ae8408
+# clip sirens/siren-s802079-21dBFS.wav sha256 77c93c7ae600cc7064e7ed82a562e6fbdba2c3de4d959ba6d904deaad85db060
+# clip sirens/siren-s819369-15dBFS.wav sha256 c22478711a51635bb6348a256bdf1a3571d9185bb8864b5e12722dfea19e0164
+# clip sirens/siren-s819369-21dBFS.wav sha256 1730b06a6844f43bf722ebacd0394f56604425b3b8a0fe4b6265a9c0ebd4c402
+# clip sirens/siren-s882918-15dBFS.wav sha256 904d106a867a21b5f21bbdb9828d8455a89d8ab1108e41dc4c3bf6c9ab00348c
+# clip sirens/siren-s882918-21dBFS.wav sha256 2ac0cb504155bfaadf72544043833ae635207082ffd503115e0c6f97e3a603cb
+# clip sirens/song-m01-40s.wav sha256 97964357577db1a90025f6a3f513766a6b85298f41859fe994c0648ae9e28e3f
+# clip sirens/song-m16-40s.wav sha256 7fb9063ee8ea33d4ad3717ce731916b6e1d223863afbbd8f44c5cf2830e49dca
+# clip sirens/song-n01-40s.wav sha256 88222f6f0712c44eb3a4989d3c82a63d96117e113e6aa2be3649f1b5ce944519
+# cases per build: 288
+# host scoring (po_sim, the C++ core on recorded audio; no QNX) of lane PO-ML3's new clips
+b3 alarms normal: a-car: false_alarms=1 in 1 of 5 | a-other: false_alarms=9 in 6 of 18 | b-car: false_alarms=3 in 2 of 5 | b-other: false_alarms=14 in 12 of 18
+ml3 alarms normal: a-car: false_alarms=1 in 1 of 5 | a-other: false_alarms=9 in 6 of 18 | b-car: false_alarms=3 in 2 of 5 | b-other: false_alarms=14 in 12 of 18
+b3 alarms AI-off: a-car: false_alarms=1 in 1 of 5 | a-other: false_alarms=9 in 6 of 18 | b-car: false_alarms=2 in 1 of 5 | b-other: false_alarms=10 in 8 of 18
+ml3 alarms AI-off: a-car: false_alarms=1 in 1 of 5 | a-other: false_alarms=9 in 6 of 18 | b-car: false_alarms=2 in 1 of 5 | b-other: false_alarms=10 in 8 of 18
+b3 alarms REFGATE=0: a-car: false_alarms=2 in 1 of 5 | a-other: false_alarms=8 in 5 of 18 | b-car: false_alarms=11 in 5 of 5 | b-other: false_alarms=33 in 16 of 18
+ml3 alarms REFGATE=0: a-car: false_alarms=2 in 1 of 5 | a-other: false_alarms=8 in 5 of 18 | b-car: false_alarms=11 in 5 of 5 | b-other: false_alarms=33 in 16 of 18
+b3 alone normal: hits=8 of 24 near=0 early=0
+ml3 alone normal: hits=8 of 24 near=0 early=0
+b3 alone AI-off: hits=8 of 24 near=0 early=0
+ml3 alone AI-off: hits=8 of 24 near=0 early=0
+b3 sirens normal: hits=22 of 48 near=0 early=0 | songs alone: m01=0 m16=0 n01=0
+ml3 sirens normal: hits=22 of 48 near=0 early=0 | songs alone: m01=0 m16=0 n01=0
+b3 sirens AI-off: hits=22 of 48 near=0 early=0 | songs alone: m01=0 m16=0 n01=0
+ml3 sirens AI-off: hits=22 of 48 near=0 early=0 | songs alone: m01=0 m16=0 n01=0
+# b3: alarm_false_alarms=103 fresh_siren_hits=60 songs_alone_false_alarms=0 cases=288
+# ml3: alarm_false_alarms=103 fresh_siren_hits=60 songs_alone_false_alarms=0 cases=288
+# host part of the merge rule: yes  both builds scored every case
+# host part of the merge rule: NO  new alarms: candidate false alarms strictly fewer
+# host part of the merge rule: yes  new sirens: candidate hits not fewer
+# host part of the merge rule: yes  songs alone: raises no more
+# host part result: FAIL
