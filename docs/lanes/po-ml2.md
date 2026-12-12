@@ -63,7 +63,7 @@ Car alarm B is a seen, counted clip; nothing was tuned on it.
 
 ## 4. LIVE label on the dash: DONE
 
-`web/shared/view.ts` `labelsOf()` adds a LIVE chip on every live frame, never on a replay or a placeholder; `web/shared/view.test.ts` covers both (commit `26d4933`). `node` is blocked on this Mac, so the web tests run only in CI's web job.
+`web/shared/view.ts` `labelsOf()` adds a LIVE chip on every live frame, never on a replay or a placeholder; `web/shared/view.test.ts` covers both (commit `26d4933`). `node` is blocked on this Mac, so the web tests run only in CI's web job. That commit left `labelsOf()`'s `recall` parameter unused, and CI's web lint was red from it until `9c7f045` removed the parameter (no change in output).
 
 ## Tools added
 
@@ -110,4 +110,5 @@ Harness, all fixed with host tests and red logs at the commit before (`round5-ha
 - One second-model review (round 3) was started with a shell `&` instead of the tool's background mode; it ran to the end and its report was read in full.
 - The latency check through the real speaker failed twice on room noise (8, then 4 of the 10 clicks found, all at 0.17 to 0.20 s) before it passed at 0.170 s with 10 of 10. All three logs are published (`evidence/ml2-rig/`).
 - The first start of the counted software set stopped before any run: the push of `pullover` to `/tmp/po/bin` failed with "Resource busy", because this lane's live trials had left part of the stack running from that folder. Nothing was written to the output folder. The stack was restarted from the boot image (`tests/target/stack.sh boot`), and the set was started again with nothing else changed. The same restart runs before the held-out and live sets.
+- CI's web job (eslint, tsc, unit tests) cannot be mirrored on this Mac because `node` is blocked. Its lint was red on this branch from `26d4933` and was not seen until the merge with main; fixed in `9c7f045`. Every other CI step was mirrored locally with its exit code.
 
