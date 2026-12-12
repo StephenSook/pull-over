@@ -1,0 +1,13 @@
+# tools/judging_probe.py --saved, same pages except: how.html is the home page (a redirect to home), dash.html is a bot-check page that still says Pull Over, og.png is a 214-byte HTML stub
+ok   / (home)
+ok   /evidence/ (evidence)
+FAIL /how/ (how)
+ok   /app/ (app)
+ok   /judge/ (judge)
+FAIL /dash/ (dash)
+FAIL /art/og.png (og)
+problem: how: answered 200 but is not this page (missing <title>How Pull Over works</title>)
+problem: dash: answered 200 but is not this page (missing <title>Pull Over dash</title>)
+problem: og: answered 200 but is not a PNG (214 bytes)
+judging_probe: 6 pages and 1 image checked, 3 problem(s)
+exit=1

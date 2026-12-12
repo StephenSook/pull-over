@@ -131,6 +131,7 @@ jobs:
           tests/host/test_qemu_dbus_audio.py
           tests/host/test_live_snd_guard.py
           tests/host/test_own_music_pins.py
+          tests/host/test_judging_probe.py
   ios-core:
     name: iOS core (swift test)
     # Pinned image and Xcode, never -latest: the package needs Swift 6.

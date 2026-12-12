@@ -1,0 +1,12 @@
+{
+  "comment": "Routes the judging probe checks. Each expect string is that page's own <title>, found on no other page (web/tests/probe.test.ts checks this against the page sources).",
+  "routes": [
+    { "name": "home", "path": "/", "source": "web/site/index.html", "expect": "<title>Pull Over: see and feel a siren warning</title>" },
+    { "name": "evidence", "path": "/evidence/", "source": "web/site/evidence/index.html", "expect": "<title>Evidence: Pull Over</title>" },
+    { "name": "how", "path": "/how/", "source": "web/site/how/index.html", "expect": "<title>How Pull Over works</title>" },
+    { "name": "app", "path": "/app/", "source": "web/site/app/index.html", "expect": "<title>The Pull Over phone app</title>" },
+    { "name": "judge", "path": "/judge/", "source": "web/site/judge/index.html", "expect": "<title>Judges: three minutes with Pull Over</title>" },
+    { "name": "dash", "path": "/dash/", "source": "web/dash/index.html", "expect": "<title>Pull Over dash</title>" }
+  ],
+  "image": { "name": "og", "path": "/art/og.png", "source": "web/site/public/art/og.png", "min_bytes": 100000 }
+}

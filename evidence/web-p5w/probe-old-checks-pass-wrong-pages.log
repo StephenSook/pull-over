@@ -1,0 +1,10 @@
+# The OLD probe's checks (status 200 per route, og.png 200, 'Pull Over' on home), re-implemented in Python over the same wrong folder. It passes: the defect this lane fixes.
+200 /
+200 /evidence/
+200 /how/
+200 /app/
+200 /judge/
+200 /dash/
+200 /art/og.png
+home page names the project
+exit=0
