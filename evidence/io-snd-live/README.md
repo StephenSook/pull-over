@@ -11,8 +11,9 @@ All on guest `po-snd`, boot image sha256 `0e3372192ac3...` (in each log), code a
 (siren, quiet, `music-1`) and `a9f6633` (the rest; only the music liveness check changed), clean
 tree. Every run used the operator override `--allow-audio-pid 694` with the reason "Chrome tab
 muted by the operator, Stephen, 2026-12-11": Google Chrome (pid 694) held a macOS "Playing audio"
-assertion and Stephen said the tab was muted. Each log records the override. No other app played
-audio during any run (checked every 2 s).
+assertion and Stephen said the tab was muted. Each log records the override. The sampled assertion
+checks (at the start and every 2 s) reported no other app playing audio in any run; they are
+samples, so they say what was seen at those moments.
 
 | Run | Valid? | False alarms | Siren hit | Input loss (NO_SOUND, back LIVE, held 10 s, SLM ACTIVE) | Blocks late / dropped |
 |---|---|---|---|---|---|
@@ -43,7 +44,8 @@ Totals over valid runs:
 the state stayed SIREN through all three plays (22 SIREN objects). The hit rule counts a new raise
 during the plays, so this run has no hit.
 
-So through io-snd, in this room, a siren from the speaker was heard in 4 of 5 runs, and room sound
+So through io-snd, in this room, a siren played from the speaker coincided with a SIREN raise in 4 of
+5 runs (`siren-4` was already SIREN when the plays began), and room sound
 with no siren played raised SIREN in every quiet run and in every siren run's quiet window. The line
 "no siren raises nothing" does not hold here. During the quiet runs QNX played nothing through the
 card (the private copy of the card's output is empty); the room recordings held sound from outside

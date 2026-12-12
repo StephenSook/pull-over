@@ -34,19 +34,29 @@ stack) and `evidence/io-snd-live/` (the live room runs).
   through libasound, which is loaded with `dlopen` only when a process asks for io-snd. No binary
   needs `libasound.so.5` to start. Capture opens non-blocking (a read waits only in a bounded
   `snd_pcm_wait`); `write` finishes a short write; only an overrun or underrun (EPIPE) or a suspend
-  (ESTRPIPE) is counted and recovered, any other error is returned. Built without the ALSA header,
-  it compiles to a stub whose `open` returns ENOENT.
-- `src/common/repeat.h` `po::repeat::Detector`: input that repeats itself exactly (a run of 512
-  samples or more, each equal to the sample one fixed lag of 1 to 4096 earlier) is not fresh. Host
-  test `tests/host/test_repeat.cpp`.
-- `src/mic/main.cpp` `snd_step`, `snd_label`, `push_samples`, `net_main`, `io_devctl`: a new source,
-  `kMicSnd` (`src/common/proto.h`), that reads card 0's capture (default `hw:0,1`), 16 kHz stereo,
-  mixed to mono. Like the gate source it is REPLAY unless `--live` is given. mic logs
-  `snd source hw:0,1 connected (LIVE (io-snd))` when it connects. The request is answered only after
-  mic's loader thread has loaded libasound and opened the device once; a refusal returns the real
-  error (ENOENT without libasound, ENODEV without io-snd) and the current source keeps running.
-  Input that repeats itself exactly is dropped, and after it mic waits for 2048 fresh samples in a
-  row, so the listener says NO SOUND when the Mac side is gone. `--mix` with snd is refused (EINVAL).
+  (ESTRPIPE) is recovered, and it is counted once the recovery worked; any other error is returned.
+  `swap` moves an open device from one owner to another without closing it. Built without the ALSA
+  header, it compiles to a stub whose `open` returns ENOENT.
+- `src/common/repeat.h` `po::repeat::Detector`, on the sample stream (reads of any size give the
+  same answer): every 32-sample window is compared with every window of the last 4096 samples (by a
+  64-bit hash); the input is stale when 384 of the last 512 samples end a repeated window. A sample
+  is released only after 640 newer ones were checked (40 ms of audio), so no sample of QEMU's loop
+  gets out before the loop is found. Fresh again needs 2048 samples in a row whose windows match
+  nothing of the stale stretch, at any alignment. Host test `tests/host/test_repeat.cpp` (reads of
+  16 samples, a loop read with skips, recovery, and mic's queue part filled when the loss starts).
+- `src/mic/main.cpp` `check_snd`, `install_net_source`, `snd_relabel`, `snd_started`, `snd_step`,
+  `push_samples`, `net_main`, `io_devctl`: a new source, `kMicSnd` (`src/common/proto.h`), that reads
+  card 0's capture (default `hw:0,1`), 16 kHz stereo, mixed to mono. Like the gate source it is
+  REPLAY unless `--live` is given. The request is answered only after mic's loader thread has loaded
+  libasound, opened the device and read audio from it (up to 1 s); until then the current source
+  keeps running, and a refusal leaves it running and returns the real error (ENOENT without
+  libasound, ENODEV without io-snd, ETIMEDOUT when no audio came). The next tick installs the source
+  and moves that same open device to the network thread under the lock that changes the request,
+  so the network thread never opens it a second time (mic logs `snd source hw:0,1 took the device
+  the loader checked (no second open)`). A device lost after that is a lost input, like any other.
+  Choosing the device mic already captures from again keeps it open and changes only the label.
+  Input the repeat check finds stale is dropped with everything still queued, so the listener says
+  NO SOUND when the Mac side is gone. `--mix` with snd is refused (EINVAL).
 - `src/pullctl/main.cpp` `input_name`, `mic_input`, `print_view`: `pullctl source snd [device]
   [--live]`. The line pullctl prints ends with `label="LIVE (io-snd)"` (or `"LIVE (gate)"` for the
   gate), and `pullctl status` ends with `input=io-snd|gate|tcp|wav|none`. `proto::snd_device_ok`:
@@ -84,7 +94,7 @@ Two things about QEMU's D-Bus input (`audio/dbusaudio.c` `dbus_read`, v11.1.4) s
    QEMU's own behaviour as a red control.
 2. With no listener answering, it returns the requested size without filling the buffer, so the
    guest records QEMU's last 480-sample input buffer again and again. A trial run raised SIREN again
-   and again after the Mac side stopped. mic now drops input that repeats itself exactly
+   and again after the Mac side stopped. mic now drops input that repeats itself
    (`src/common/repeat.h`), so the listener says NO SOUND (`loss-peer-loss-*.log` below). The live
    harness still stops capture in QNX (`pullctl source none`) before the Mac side stops, and tests
    input loss by killing io-snd.
@@ -127,10 +137,9 @@ These logs were made from the working tree before their commits. Since then: the
 docstring changed, `--in-copy` was added and the output files became private (above), and
 `take_lock` gained a parameter. None of that changes what the checks run or count.
 
-The boot image in every log (`ifs-po.bin`, SHA-256 `dc31d737...`) was rebuilt from the committed
-tree: every file compared (`mic`, `tunes`, `pullctl`, `po_snd`, `listener`, `pullover`,
-`classifier`, `bridge`, `pogate`, `io-snd`, `libasound.so.5`, the driver, `io-snd-run.sh`,
-`pullover.xml`) is byte-identical to the one in the running image. The image file itself differs.
+The boot image in every log above is `ifs-po.bin`, SHA-256 `dc31d737...`. An earlier version of this
+note said a rebuild from the committed tree matched it file by file; that comparison was not kept,
+so the claim is withdrawn. Which code built that image rests on the logs' own headers.
 
 Loss and refusal, `tests/target/snd_loss.py`, no speaker or microphone. Red on images built from the
 code before the fix, green on the fixed images (each log names the mic it ran: mkifs lays each
@@ -171,8 +180,8 @@ So through io-snd in this room, a played siren coincided with a SIREN raise in 4
 room sound with no siren raised SIREN in every quiet window. During the quiet runs QNX played
 nothing through the card; what the room sound was is not shown, because the recordings are private.
 "No siren raises nothing" through io-snd is not claimed. Every counted run used the override
-`--allow-audio-pid 694` ("Chrome tab muted by the operator, Stephen, 2026-12-11"); no other app
-played audio during any run.
+`--allow-audio-pid 694` ("Chrome tab muted by the operator, Stephen, 2026-12-11"); the sampled
+assertion checks (at the start and every 2 s) reported no other app playing audio in any run.
 
 Three trial runs, not counted, are in `evidence/io-snd-live/trials/` and summed up in its README.
 In the two valid trials a SIREN with source LIVE coincided with the siren played from the speaker
@@ -191,9 +200,11 @@ times), and their recordings are private, so the trials do not show what caused 
   assertions), because unmuting the speaker for a run would play that audio in the room. It fails
   closed. `--allow-audio-pid` lets exactly one named pid through, only with a reason the log records;
   it was used once, for a Chrome tab the operator had muted.
-- Input that repeats itself exactly is dropped rather than judged. Room audio from a microphone
-  never repeats exactly; QEMU's looped buffer always does. Exact digital silence and a pure tone
-  whose period divides into whole samples (up to 4096) are dropped too: none is a live room.
+- Input whose 32-sample windows repeat (as QEMU's looped buffer's do) is dropped rather than judged.
+  The guest's test of fresh audio is exactly that: no 32-sample window repeats within 4096 samples.
+  A capture that works can still fail it: exact digital silence, a constant or clipped signal, and a
+  pure tone that repeats sample for sample are dropped too, and the listener then says NO SOUND, as
+  it does for a lost input.
 
 ## Not done
 
@@ -207,4 +218,5 @@ times), and their recordings are private, so the trials do not show what caused 
   `default`, `hw:1,0`, `hw:0,10` and `plughw:0,1;x` each refused, exit 1); that check has no kept log.
 - **QEMU's input with no listener.** Not fixable from our side: `dbus_read` returns old buffer
   contents when the Mac side is gone. mic now drops it (above); that is tested with the Mac side
-  killed (SIGKILL), not with every way the Mac side could fail.
+  killed (SIGKILL), not with every way the Mac side could fail. No freshness signal from the Mac
+  side is used: the guest judges only the samples it gets.
