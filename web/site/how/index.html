@@ -25,14 +25,14 @@
               <div class="how__pic how__pic--mic" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">The mic listens</h3>
-                <p>Sound comes in as small blocks. In this prototype it is recorded clips played inside QNX, not a live mic.</p>
+                <p>Sound comes in as small blocks. In this prototype it is recorded clips played inside QNX, or the Mac's own microphone, sent in through the audio gate and labelled LIVE. Through the air, a recorded siren from the Mac's speaker raised the warning in 10 of 10 counted runs on the earlier detector and 9 of 10 on the changed one. Our song, played the same way with no siren, raised 24 false alarms in 5 runs on each, so music over the air does not work yet. Room sound alone also raised 12 false alarms across 5 runs on the earlier detector, and 5 on the changed one. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8bf291355573035fc8ecf7f8777a9bee680761a7/evidence/prereg-2026-12-11/live/README.md" rel="noopener">The live runs</a></p>
               </div>
             </li>
             <li class="how__step">
               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">The stereo's own sound is taken out</h3>
-                <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off. In the normal counted runs, a recorded siren under a song warned inside the test window in 3 of 5 runs. <a class="link" href="/evidence/">The counted runs</a></p>
+                <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off. In the normal counted runs, a recorded siren under a song warned inside the test window in 3 of 5 runs. In later counted runs with the filter on and the song mixed in software, it did in 10 of 10 on each detector, and in 32 of 52 fresh clips on the changed one with the AI check on. Through the air, the filter does not yet take our song out. <a class="link" href="/evidence/">The counted runs</a></p>
               </div>
             </li>
             <li class="how__step">
@@ -46,7 +46,7 @@
               <div class="how__pic how__pic--split" aria-hidden="true"></div>
               <div>
                 <h3 class="display display--s">Fault tests</h3>
-                <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md" rel="noopener">the film record</a>). When the listener was killed, SLM started it again. When the stereo's own disk driver was killed, the music stopped and a recorded siren still raised the warning (<a href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/po-q2/README.md" rel="noopener">the QNX depth record</a>).</p>
+                <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. In those runs the stereo's song stopped with it. When a song was mixed into the clip itself, so music stayed in the mic after the kill, the warning came late, outside the test window, in every counted run with the stereo gate on. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md" rel="noopener">the film record</a>). When the listener was killed, SLM started it again. When the stereo's own disk driver was killed, the music stopped and a recorded siren still raised the warning (<a href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/po-q2/README.md" rel="noopener">the QNX depth record</a>).</p>
               </div>
             </li>
           </ol>
@@ -81,7 +81,7 @@
           </ul>
           <ul class="cards cards--two" id="qnx-list"></ul>
           <noscript><p class="notice notice--paper">This list needs JavaScript. The same map is in docs/QNX-MAP.md in the code.</p></noscript>
-          <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/de5d2f51a12a257d89b551f09db44200ca234b6f/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
+          <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/97adaa01e5226f250a732f15ea1db7ac10ff56c6/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
         </div>
       </section>
     </main>

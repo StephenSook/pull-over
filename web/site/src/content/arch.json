@@ -1,7 +1,7 @@
 {
   "note": "The picture on /how/. Every name, number and arrow here is checked against the code by arch.test.ts: each proof is a file in the repository and a pattern that must be found in it, and each priority must equal the constant in src/common/priorities.h (pogate: config/slm/pullover.xml) and the pidin line in evidence/target/doctor-green.log. Priorities are ranks, not times. To change a box, edit its entry; a box with nothing in the code behind it fails the test.",
   "priorityLog": "evidence/target/doctor-green.log",
-  "priorityCommit": "de5d2f51a12a257d89b551f09db44200ca234b6f",
+  "priorityCommit": "97adaa01e5226f250a732f15ea1db7ac10ff56c6",
   "zones": [
     {
       "id": "mac",
@@ -20,8 +20,8 @@
     {
       "id": "clips",
       "zone": "mac",
-      "name": "clips",
-      "text": "Recorded siren WAVs, labelled REPLAY. Not a live mic.",
+      "name": "sound in",
+      "text": "Siren WAVs (REPLAY) or the Mac's mic (LIVE). Over the air, our song still false-alarms.",
       "proof": [
         {
           "file": "src/common/proto.h",
@@ -30,6 +30,18 @@
         {
           "file": "host/framed_send.py",
           "pattern": "wav"
+        },
+        {
+          "file": "src/common/proto.h",
+          "pattern": "\"LIVE\""
+        },
+        {
+          "file": "host/framed_send.py",
+          "pattern": "SOURCE_LIVE"
+        },
+        {
+          "file": "evidence/live/live-music-red.log",
+          "pattern": "FAIL no SIREN raised while no siren was played"
         }
       ]
     },

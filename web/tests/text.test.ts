@@ -187,6 +187,47 @@ describe('what the site says about killing the AI check matches the logs', () =>
   });
 });
 
+describe('what the site says about live sound and the stereo cut keeps the wording checked by hand against the counted runs', () => {
+  // These tests check the pages' words and link shapes only. The numbers were checked by hand
+  // against these folders. evidence/prereg-2026-12-11*/live: a siren through the air raised SIREN, our song through the
+  // air raised 24 false alarms in 5 runs on each detector. evidence/prereg-2026-12-11*/software:
+  // with a song mixed into the clip itself, so music stayed in the mic after the cut, every gate-on
+  // run was late (r1). The first runs' cut
+  // (C4, 5 of 5 and 15 of 15) took the song away with the stereo.
+  const read = (...p: string[]) => readFileSync(join(WEB, 'site', ...p), 'utf8');
+  const how = read('how', 'index.html');
+  const evidence = read('evidence', 'index.html');
+  const home = read('index.html');
+  const arch = JSON.parse(read('src', 'content', 'arch.json')) as { nodes: { id: string; text: string }[] };
+
+  it('/how/ and its picture name the LIVE path with its music limit, and no longer say there is no live path', () => {
+    expect(how).not.toContain('recorded clips played inside QNX, not a live mic');
+    expect(how).toContain('labelled LIVE');
+    expect(how).toContain('music over the air does not work yet');
+    const sound = arch.nodes.find((n) => n.id === 'clips');
+    expect(sound?.text).toContain('(LIVE)');
+    expect(sound?.text).toContain('false-alarms');
+    expect(sound?.text).not.toMatch(/not a live mic/i);
+  });
+
+  it('/how/ says the song was gone in the stereo-kill runs, and late when it stayed', () => {
+    expect(how).toContain("In those runs the stereo's song stopped with it.");
+    expect(how).toContain('the warning came late, outside the test window, in every counted run with the stereo gate on');
+  });
+
+  it('the evidence page says the first stereo cut was a siren alone, gives the live limit, and pins its links', () => {
+    expect(evidence).toContain('was a siren alone, because the song stopped with the stereo');
+    expect(evidence).toContain('music over the air does not work yet');
+    for (const f of ['prereg-2026-12-11/live', 'prereg-2026-12-11-ml/live', 'prereg-2026-12-11/software', 'prereg-2026-12-11-ml/software', 'prereg-2026-12-11-ml/mixed']) {
+      expect(evidence).toMatch(new RegExp(`/blob/[0-9a-f]{40}/evidence/${f}/README\\.md`));
+    }
+  });
+
+  it('home says the stereo-dead runs had no song', () => {
+    expect(home).toContain('with the stereo dead and its song gone');
+  });
+});
+
 describe('never-say phrases on public copy', () => {
   // From the project's never-say list: timing and load claims, live-sound
   // claims, phone claims before a phone has met the QNX car, "first" claims,
@@ -217,6 +258,8 @@ describe('never-say phrases on public copy', () => {
     join(WEB, 'dash', 'index.html'),
     join(WEB, 'site', 'src', 'content', 'qnx.json'),
     join(WEB, 'site', 'src', 'content', 'app.json'),
+    // The /how/ picture's words.
+    join(WEB, 'site', 'src', 'content', 'arch.json'),
     join(WEB, 'site', 'public', 'evidence', 'replays', 'index.json'),
     // Code that puts words on the warning screen, the drive and the evidence page.
     join(WEB, 'shared', 'view.ts'),

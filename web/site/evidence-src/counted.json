@@ -44,7 +44,7 @@
         },
         {
           "id": "c4",
-          "label": "Stereo reference cut",
+          "label": "Stereo cut, its song gone too",
           "hit": "c4_hit",
           "early": "c4_early",
           "refLost": "c4_ref_lost"
