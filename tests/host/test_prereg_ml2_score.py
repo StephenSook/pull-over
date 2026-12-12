@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,7 @@ event seq=100 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
 replay final state=LISTENING block_state=LISTENING mic_seq=249 pattern=none ref=OK ai=ON source=REPLAY listener=500 mic=501 pullover=502 classifier=503 tunes=601 hints=0 blocks=150 late=0 dropped=0
 replay verdict expect=- final=LISTENING rc=0
 replay_rc=0
+TUNES_END case=a807730 pid=601
 TR seq=108 INCONCLUSIVE -> LISTENING score=0 pattern=NONE ref=OK hint=0 source=REPLAY
 TR seq=180 LISTENING -> SIREN score=0.9 pattern=YELP ref=OK hint=0 source=REPLAY
 TR seq=200 SIREN -> CLEARING score=0 pattern=NONE ref=OK hint=0 source=REPLAY
@@ -36,6 +38,7 @@ event seq=300 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
 replay final state=LISTENING block_state=LISTENING mic_seq=449 pattern=none ref=OK ai=ON source=MIXED listener=500 mic=501 pullover=502 classifier=503 tunes=602 hints=0 blocks=150 late=0 dropped=0
 replay verdict expect=- final=LISTENING rc=0
 replay_rc=0
+TUNES_END case=b807730 pid=602
 TR seq=308 INCONCLUSIVE -> LISTENING score=0 pattern=NONE ref=OK hint=0 source=MIXED
 TUNES case=a680073 songs1=1 pid=603
 == case a680073 base=499 ai=ON
@@ -44,6 +47,7 @@ event seq=500 state=INCONCLUSIVE pattern=none ref=OK source=REPLAY
 replay final state=LISTENING block_state=LISTENING mic_seq=599 pattern=none ref=OK ai=ON source=REPLAY listener=500 mic=501 pullover=502 classifier=503 tunes=603 hints=0 blocks=100 late=0 dropped=0
 replay verdict expect=- final=LISTENING rc=0
 replay_rc=0
+TUNES_END case=a680073 pid=603
 TR seq=508 INCONCLUSIVE -> LISTENING score=0 pattern=NONE ref=OK hint=0 source=REPLAY
 TR seq=520 LISTENING -> SIREN score=0.9 pattern=NONE ref=OK hint=0 source=REPLAY
 TR seq=540 SIREN -> CLEARING score=0 pattern=NONE ref=OK hint=0 source=REPLAY
@@ -54,6 +58,7 @@ event seq=700 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
 replay final state=LISTENING block_state=LISTENING mic_seq=799 pattern=none ref=OK ai=ON source=MIXED listener=500 mic=501 pullover=502 classifier=503 tunes=604 hints=0 blocks=100 late=0 dropped=0
 replay verdict expect=- final=LISTENING rc=0
 replay_rc=0
+TUNES_END case=b680073 pid=604
 TR seq=708 INCONCLUSIVE -> LISTENING score=0 pattern=NONE ref=OK hint=0 source=MIXED
 LOAD_END 1
 COUNTERS_END 900 0 0
@@ -141,3 +146,20 @@ def test_the_plan_comes_from_the_manifest():
     assert prereg_ml2.verdict(good[1:])[0] == 1
     assert prereg_ml2.verdict([dict(good[0], valid="0")] + good[1:])[0] == 1
     assert prereg_ml2.verdict([])[0] == 1
+
+
+def test_the_stereo_must_last_the_case_and_gate_off_reads_it_from_the_guest():
+    # The stereo replaced during the case: invalid.
+    r = rows(PASS.replace("TUNES_END case=a807730 pid=601", "TUNES_END case=a807730 pid=699"))
+    assert r["a807730"]["valid"] == "0" and "did not last" in r["a807730"]["why"]
+    r = rows(PASS.replace("TUNES_END case=a807730 pid=601\n", ""))
+    assert r["a807730"]["valid"] == "0"
+    # REFGATE=0: the listener names no stereo (tunes=0, ref NONE); the guest's own pid check stands in.
+    off = (PASS.replace("refgate=1", "refgate=0").replace("ref=OK", "ref=NONE")
+           .replace("RUN cond=normal", "RUN cond=REFGATE=0"))
+    off = re.sub(r"(replay final .*?) tunes=\d+ ", r"\1 tunes=0 ", off)
+    r = rows(off, cond="REFGATE=0")
+    assert all(v["valid"] == "1" for v in r.values()), {k: v["why"] for k, v in r.items()}
+    # With the gate on, a listener that names no stereo is still invalid.
+    r = rows(re.sub(r"(replay final .*?) tunes=\d+ ", r"\1 tunes=0 ", PASS))
+    assert all(v["valid"] == "0" for v in r.values())

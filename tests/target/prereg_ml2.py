@@ -140,6 +140,7 @@ def score(raw: str, cond: str, k: int, rc: int, gdir: str, blocks: dict[str, int
             r"^event seq=(\d+) state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M)]
         final = re.search(r"^replay final .*\bsource=(\S+) .*\btunes=(\d+) ", text, re.M)
         tunes = re.search(rf"^TUNES case={name} songs1=\d+ pid=(\d+)\s*$", raw, re.M)
+        end = re.search(rf"^TUNES_END case={name} pid=(\d+)\s*$", raw, re.M)
         inside = [src for seq, src in tr_src if win and win[0] <= seq <= win[1]]
         bad = None
         if starts.count(name) > 1:
@@ -152,7 +153,8 @@ def score(raw: str, cond: str, k: int, rc: int, gdir: str, blocks: dict[str, int
             bad = f"replay events not all {want} and inside the replay"
         elif not prereg2.tunes_ok(raw, name):
             bad = "stereo did not start"
-        elif not final or final.group(1) != want or not tunes or final.group(2) != tunes.group(1):
+        elif (not final or final.group(1) != want or not tunes or not end or end.group(1) != tunes.group(1)
+              or final.group(2) != (tunes.group(1) if want_gate == "1" else "0")):
             bad = "the stereo that started the case did not last to its end"
         elif prereg2.field(text, r" ai=([A-Z]+)") != ai_word:
             bad = f"AI check not {ai_word}"

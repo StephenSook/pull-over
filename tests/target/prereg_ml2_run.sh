@@ -43,6 +43,8 @@ replay_case() {  # replay_case <name> <clip> [--mix]
     sudo -n $P replay "$@" > $L/pm2-$n.log 2>&1
     echo "replay_rc=$?" >> $L/pm2-$n.log
     cat $L/pm2-$n.log
+    # The stereo running at the case's end (with REFGATE=0 the listener does not name it).
+    echo "TUNES_END case=$n pid=$(po_pid tunes)"
 }
 
 echo "RUN cond=$cond run=$run"
