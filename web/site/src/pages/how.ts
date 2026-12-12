@@ -1,6 +1,7 @@
 import { byId, h } from '../../../shared/dom';
 import arch from '../content/arch.json';
 import content from '../content/qnx.json';
+import { legendFor, pieceStatus, STATUS_MEANING, type PieceStatus } from '../legend';
 import { repoBlob, repoCommit } from '../links';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -200,9 +201,11 @@ function drawPriorities(): void {
 /**
  * The QNX pieces, from content/qnx.json. A piece shows WIRED only when every
  * piece of its evidence links: the commit, and the log at the map's commit.
+ * The legend above the list explains only the words the pieces show.
  */
 function drawPieces(): void {
   const list = byId('qnx-list');
+  const shown: PieceStatus[] = [];
   for (const piece of content.pieces) {
     const links = piece.evidence.map((e) => ({
       commit: repoCommit(e.commit),
@@ -210,9 +213,9 @@ function drawPieces(): void {
       log: repoBlob(content.map.commit, e.log),
       path: e.log,
     }));
-    const wired = piece.status === 'WIRED' && links.length > 0 && links.every((l) => l.commit && l.log);
-    // Anything that is not fully WIRED shows as PLANNED, unless the data says it was CUT.
-    const status = wired ? 'WIRED' : piece.status === 'CUT' ? 'CUT' : 'PLANNED';
+    const status = pieceStatus(piece.status, links.length > 0 && links.every((l) => l.commit && l.log));
+    const wired = status === 'WIRED';
+    shown.push(status);
     const card = h('li', 'card card--piece');
     card.id = `qnx-${piece.id}`;
     const row = h('div', 'card__row');
@@ -235,6 +238,13 @@ function drawPieces(): void {
     }
     list.append(card);
   }
+  const legend = byId('qnx-legend');
+  for (const status of legendFor(shown)) {
+    const li = h('li', '');
+    li.append(h('span', `status status--${status.toLowerCase()}`, status), ` ${STATUS_MEANING[status]}`);
+    legend.append(li);
+  }
+  legend.hidden = legend.childElementCount === 0;
 }
 
 export function startHow(): void {

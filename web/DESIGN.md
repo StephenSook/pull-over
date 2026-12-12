@@ -300,6 +300,7 @@ Warning screen (the dash, and the phone alert screen):
 | Facts row | Sound age, AI check, Stereo ref. Small, at the bottom. In a replay: "Sound: fresh" or "Sound: late" instead of the age (late after 2 block periods, 128 ms, the late-block rule in `docs/PREREG.md`) |
 | Frame | Section 1.2 |
 | Bridge address line | "Bridge address: ..." shown whenever the address in use is not the default one |
+| Key (dash page only) | One line under the warning screen: "Sound: how new the last sound is. AI check: ON when the helper program runs. Stereo ref: the stereo's signal the filter uses." Plain text in the page, never moves. It sits outside the warning screen, so the phone apps and the site replay keep the same screen |
 | Bottom bar | Details, Pair phone, theme, Setup, and the line "Prototype, not for real-world use. Advisory only." |
 
 ## 7. Words

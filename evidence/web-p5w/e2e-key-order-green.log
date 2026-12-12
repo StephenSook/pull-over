@@ -1,0 +1,17 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./og" without a file extension (site/vite.config.ts:4:24). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+Running 8 tests using 7 workers
+
+  ✓  1 [chromium-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (645ms)
+  ✓  3 [chromium-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (674ms)
+  ✓  6 [webkit-390] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (914ms)
+  ✓  5 [webkit-1440] › e2e/dash.e2e.ts:74:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (934ms)
+  ✓  7 [chromium-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (7.8s)
+  ✓  4 [chromium-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (8.0s)
+  ✓  2 [webkit-1440] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (8.4s)
+  ✓  8 [webkit-390] › e2e/dash.e2e.ts:115:1 › dash replay and its dialogs pass axe (8.3s)
+
+  8 passed (10.7s)
+exit=0

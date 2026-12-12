@@ -1,0 +1,10 @@
+# tools/judging_probe.py --base on the deployed site, 2026-12-12 14:50 UTC
+ok   / (home)
+ok   /evidence/ (evidence)
+ok   /how/ (how)
+ok   /app/ (app)
+ok   /judge/ (judge)
+ok   /dash/ (dash)
+ok   /art/og.png (og)
+judging_probe: 6 pages and 1 image checked, 0 problem(s)
+exit=0

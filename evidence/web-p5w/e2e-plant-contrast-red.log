@@ -1,0 +1,70 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./og" without a file extension (site/vite.config.ts:4:24). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+Running 2 tests using 2 workers
+
+  ✘  2 [chromium-1440] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (539ms)
+  ✘  1 [webkit-390] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (771ms)
+
+
+  1) [chromium-1440] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+
+    Error: axe on dash siren-right night
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast (serious): #facts-key > div:nth-child(1) > dd, #facts-key > div:nth-child(2) > dd, #facts-key > div:nth-child(3) > dd",
+    + ]
+
+       at checks.ts:8
+
+       6 |   const result = await new AxeBuilder({ page }).analyze();
+       7 |   const found = result.violations.map((v) => `${v.id} (${v.impact ?? 'n/a'}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(', ')}`);
+    >  8 |   expect(found, `axe on ${label}`).toEqual([]);
+         |                                    ^
+       9 | }
+      10 |
+      11 | /** Nothing wider than the screen: no sideways scroll. */
+        at expectAccessible (/Users/stephensookra/dev/wt/po-p5w/web/e2e/checks.ts:8:36)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:73:7
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-c6697-ht-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  2) [webkit-390] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+
+    Error: axe on dash siren-right night
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "color-contrast (serious): #facts-key > div:nth-child(1) > dd, #facts-key > div:nth-child(2) > dd, #facts-key > div:nth-child(3) > dd",
+    + ]
+
+       at checks.ts:8
+
+       6 |   const result = await new AxeBuilder({ page }).analyze();
+       7 |   const found = result.violations.map((v) => `${v.id} (${v.impact ?? 'n/a'}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(', ')}`);
+    >  8 |   expect(found, `axe on ${label}`).toEqual([]);
+         |                                    ^
+       9 | }
+      10 |
+      11 | /** Nothing wider than the screen: no sideways scroll. */
+        at expectAccessible (/Users/stephensookra/dev/wt/po-p5w/web/e2e/checks.ts:8:36)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:73:7
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-c6697-ht-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  2 failed
+    [chromium-1440] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+exit=1

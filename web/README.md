@@ -21,7 +21,11 @@ npm run dev:dash      # the dash, http://localhost:5174
 npm run build         # typecheck, then build both into site/dist (dash at site/dist/dash)
 npm run test          # Vitest
 npm run lint          # ESLint, then TypeScript strict
+npm run e2e:install   # once: Chromium and WebKit for Playwright
+npm run e2e           # browser checks on the build (run npm run build first)
 ```
+
+`npm run e2e` (`playwright.config.ts`, `e2e/`) starts the site preview and the stand-in bridge itself. It runs axe on every page and every dash state, in Chromium and WebKit, at 1440 and 390 px wide, and checks the dash key, the input word and that only the alert frame moves during a warning. CI runs it on every push and keeps the stills as the `web-e2e-stills` artifact.
 
 ## What is real and what is not
 
@@ -29,7 +33,7 @@ npm run lint          # ESLint, then TypeScript strict
 - **The replay opens on a SIREN step and has three chapters.** `poster` and `chapters` in `site/public/evidence/replays/index.json` name steps by their `seq`. Nothing plays by itself. A test checks that the poster is a SIREN step and that each chapter lands on what its label says.
 - **The hero, the frames beside the bench results and the share picture are the dash code, not pictures.** `site/src/frames.ts` mounts the real renderer on one step of the shipped replay. `site/public/art/og.png` is a capture of the `/og/` page (`npm run og`). `site/public/art/dash-siren-bench.webp` is kept for a browser without scripts: frame 00125 of the dash capture of film take `po-t1-20261211T094057Z`, only cropped and scaled. `site/public/art/phone-siren-bench.webp` is `evidence/android/live-siren-2.png` (the Pixel 10 reading the QNX stream over USB), cropped to remove the status bar clock and the sound-age row.
 - **The evidence page recounts the 25 counted runs in the browser.** `site/public/evidence/counted/prereg.runs.csv` is `evidence/prereg/runs.csv` without its lead, block, late and dropped columns (times in blocks, taken on QNX under QEMU), and `prereg.summary.txt` is the harness's totals for the same columns. The page checks each file's SHA-256 against `manifest.json`, draws every run as a word and a shape per case, counts the totals, compares them with the harness's, and gives each headline number a Wilson 95% interval. Outcomes only.
-- **The app downloads are empty until they exist.** `site/src/content/app.json` holds the APK (a GitHub Release file of this repository, with its SHA-256) and the App Store address. Empty values show as "coming". An APK link is never shown without its hash.
+- **The app downloads come from one data file.** `site/src/content/app.json` holds the Android APK (`pullover-0.1-release.apk` on the `android-v0.1` GitHub Release of this repository, with its SHA-256) and the App Store address, which is still empty. An empty value shows as "coming". An APK link is never shown without its hash.
 - **The picture and the QNX pieces on `/how/` are data, checked against the code.** `site/src/content/arch.json` (boxes, wires, priorities) names a file and a pattern for every box and wire, and `arch.test.ts` fails if one is not in the code, or if a priority is not the constant in `src/common/priorities.h` and the `pidin` line in `evidence/target/doctor-green.log`. `site/src/content/qnx.json` has one entry per row of `docs/QNX-MAP.md`; `qnx.test.ts` fails if the counts per status differ from the map. To flip a row, edit its entry (status, sentence, evidence) and move `map.commit`.
 - **Link previews come from each page's own title and description** (`site/og.ts`, added at build time).
 - `scripts/mock-bridge.mjs` is a stand-in for the bridge, for screenshots and manual checks. It is not QNX and it says so in every state object.

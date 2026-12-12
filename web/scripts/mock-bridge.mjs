@@ -33,6 +33,7 @@ const SCENARIOS = {
   listening: [[0, {}]],
   live: [[0, { source: 'LIVE' }]],
   mixed: [[0, { source: 'MIXED' }]],
+  'no-input': [[0, { source: 'NONE' }]],
   'siren-right': [[0, { state: 'SIREN', pattern: 'wail', side: 'right' }]],
   'siren-left': [[0, { state: 'SIREN', pattern: 'yelp', trend: 'closer', side: 'left' }]],
   'siren-faults': [[0, { state: 'SIREN', pattern: 'hilo', ref: 'LOST', ai: 'OFFLINE' }]],

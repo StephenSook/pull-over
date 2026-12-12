@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recount the committed PREREG logs without starting QNX."""
+"""Recount committed logs offline. With no arguments, check the original PREREG set."""
 import argparse
 import csv
 import hashlib
@@ -236,12 +236,86 @@ def self_test(root):
                 raise Mismatch(f"self-test {label}: accepted tampered evidence")
 
 
+def published(root, selection):
+    # -I omits the script folder. Keep the original single-file PREREG path independent.
+    sys.path.append(str(ROOT / "tools"))
+    import claims
+    import recount
+
+    results = {}
+    for name in recount.SETS if selection == "all" else (selection,):
+        try:
+            if name == "prereg":
+                facts = verify(root)
+                recount.pins(root, name)
+            else:
+                facts, _ = recount.recount(root, name)
+            claims.check(root, name, facts)
+            results[name] = facts
+        except (OSError, ValueError, KeyError, IndexError, TypeError, csv.Error) as error:
+            raise Mismatch(f"{name} MISMATCH: {error}") from error
+    if selection == "all":
+        try:
+            claims.devpost(root, results)
+        except (OSError, ValueError) as error:
+            raise Mismatch(f"docs/devpost/README.md MISMATCH: {error}") from error
+    return results
+
+
+def report(results):
+    lines = []
+    for name, facts in results.items():
+        if name == "prereg":
+            lines.extend(facts)
+        elif name == "mac":
+            for source, rows in facts.items():
+                for row in rows:
+                    hit = {None: "n/a", 0: "miss", 1: "hit"}[row["hit"]]
+                    lines.append(f"mac {source} {row['tag']}: {hit}, false alarms={row['false_alarms']}, "
+                                 f"NO_SOUND on stop={row['recovery']}")
+        elif name == "live":
+            for i, build in enumerate(facts, 1):
+                for cabin, r in build.items():
+                    lines.append(f"live build {i} {cabin}: {r['hits']}/{r['runs']} hits, "
+                                 f"{r['fa']} false alarms in {r['affected']} runs")
+        else:
+            if name in ("software", "mixed"):
+                lines.append("Order: normal / AI off / gate off / both off")
+            if name == "alarms":
+                lines.append("False alarms: normal 1-3 / AI off / gate off")
+            if name == "io-snd":
+                lines.append("False alarms: siren = before playback, quiet and music = separate runs")
+            if name == "software":
+                lines.append("C1 = siren alone, C3 = under song, R1 = cut before onset, R2 = cut during warning")
+            labels = {"software": ["build 1", "build 2", "build 3"],
+                      "io-snd": ["set 1", "set 2", "set 3"],
+                      "host": ["base AI off", "new AI off", "base AI on", "new AI on"]}
+            for i, row in enumerate(facts if isinstance(facts, list) else [facts]):
+                label = " " + labels[name][i] if name in labels else ""
+                fields = [f"{k}={v}" for k, v in row.items()]
+                if name == "software":
+                    lines.append(f"{name}{label}: " + " ".join(fields[:7]))
+                    lines.append("  " + " ".join(fields[7:14]))
+                    lines.append("  " + " ".join(fields[14:]))
+                else:
+                    lines.append(f"{name}{label}: " + " ".join(fields))
+            if name == "bench":
+                lines.append("CANNOT RECOMPUTE duck medians. Only the three logged levels can be checked.")
+        lines.append(f"{name} MATCH")
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true", help="check two tampered copies")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true")
+    group.add_argument("selection", nargs="?", choices=("prereg", "software", "live", "alarms", "mixed",
+                                                       "io-snd", "mac", "host", "bench"))
     args = parser.parse_args()
     try:
-        output = verify(ROOT)
+        selection = "all" if args.all else args.selection
+        output = report(published(ROOT, selection)) if selection else verify(ROOT)
         if args.self_test:
             self_test(ROOT)
     except (OSError, ValueError, KeyError, TypeError, csv.Error) as error:

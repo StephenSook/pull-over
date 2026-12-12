@@ -1,0 +1,126 @@
+
+ RUN  v5.1.2 /Users/stephensookra/dev/wt/po-p5w/web
+
+ ❯ site/src/legend.test.ts (5 tests | 1 failed) 9ms
+   ❯ the status legend on /how/ (5)
+     × keeps no status word in the page HTML itself: the legend is drawn from the pieces 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  site/src/legend.test.ts > the status legend on /how/ > keeps no status word in the page HTML itself: the legend is drawn from the pieces
+AssertionError: expected '<!doctype html>\n<html lang="en" data…' not to contain 'PLANNED'
+
+- Expected
++ Received
+
+- PLANNED
++ <!doctype html>
++ <html lang="en" data-loading="inner">
++   <head>
++     <!-- include:head -->
++     <title>How Pull Over works</title>
++     <meta name="description" content="How Pull Over listens for a siren under the car's own music, what the bench tests showed, and every QNX 8.0 piece with its log. Prototype, not for real-world use." />
++   </head>
++   <body data-page="how">
++     <!-- include:curtain -->
++     <!-- include:header page=how -->
++     <main id="main" tabindex="-1">
++       <section class="pagehead sheet sheet--signal curve" aria-labelledby="page-h">
++         <div class="wrap">
++           <p class="hero__kicker">In plain words</p>
++           <h1 id="page-h" class="display display--l" data-split>How it works</h1>
++           <p class="lede">Four steps, one picture, then every QNX piece with its log.</p>
++         </div>
++       </section>
++
++       <section class="sheet sheet--ink" aria-labelledby="steps-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="steps-h" class="vh">The four steps</h2>
++           <ol class="how">
++             <li class="how__step">
++               <div class="how__pic how__pic--mic" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">The mic listens</h3>
++                 <p>QNX in QEMU on a Mac takes recorded clips or sound from the Mac's microphone. The microphone input goes through the Rust gate, labelled LIVE. On build 3, the current one, the recorded siren raised the warning in 5 of 5 music runs. There were 3 false alarms, one in each of 3 runs. The siren also raised the warning in 5 of 5 room runs without music. The drop to 0 room false alarms is unexplained.</p>
++                 <p>On builds 1 and 2, our song over the air raised 24 false alarms in 5 music runs each. We fixed the song playback delay on the Mac and changed the build at the same time. These runs cannot tell us which change helped. <a class="link" href="https://github.com/StephenSook/pull-over/blob/8bf291355573035fc8ecf7f8777a9bee680761a7/evidence/prereg-2026-12-11/live/README.md" rel="noopener">Earlier live runs</a> <a class="link" href="/evidence/#live-runs">Compare live runs</a></p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--minus" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">The filter tries to remove the song</h3>
++                 <p>Pull Over knows what the stereo plays and tries to take it out of what the mic heard. On the bench, a song with a siren sound in it raised 1 false alarm across 20 runs with the filter on, and 10 false alarms across 5 runs with it off. In the normal counted runs, a recorded siren under a song warned inside the test window in 3 of 5 runs. In later counted runs with the filter on and the song mixed in software, it did in 10 of 10 on each detector, and in 32 of 52 fresh clips on build 2 with the AI check on. <a class="link" href="/evidence/">The counted runs</a></p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--arrow" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">A siren is left: warn</h3>
++                 <p>The dash shows SIREN and the side to pull over to. On the bench, a Pixel 10 read the QNX stream over USB: the same recorded clip played twice, and Android logged a vibration for each warning. With the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. The iPhone app has read the QNX stream only in the iOS Simulator, not on a physical iPhone yet. <a class="link" href="https://github.com/StephenSook/pull-over/blob/801f3c35b399c433b82fa52c3989fe7549627e54/evidence/android/README.md" rel="noopener">The phone test record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/android/pixel-release/README.md" rel="noopener">The Pixel record</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/ios/live-bridge/README.md" rel="noopener">The iPhone record</a></p>
++               </div>
++             </li>
++             <li class="how__step">
++               <div class="how__pic how__pic--split" aria-hidden="true"></div>
++               <div>
++                 <h3 class="display display--s">Fault tests</h3>
++                 <p>The stereo and the AI check are separate programs. The warning came back after the test killed the stereo. In those runs the stereo's song stopped with it. When a song was mixed into the clip itself, so music stayed in the mic after the kill, the warning came late, outside the test window, in every counted run with the stereo gate on. With the AI check killed, a recorded siren on its own still raised the warning. A recorded siren under music did not (<a href="https://github.com/StephenSook/pull-over/blob/5f96d6639d61a055096f77b7654b92be6f581694/evidence/film/README.md" rel="noopener">the film record</a>). When the listener was killed, SLM started it again. When the stereo's own disk driver was killed, the music stopped and a recorded siren still raised the warning (<a href="https://github.com/StephenSook/pull-over/blob/14559adcb93a7f42d47619cd78f13c2f3def1ba6/evidence/po-q2/README.md" rel="noopener">the QNX depth record</a>).</p>
++               </div>
++             </li>
++           </ol>
++         </div>
++       </section>
++
++       <section class="sheet sheet--paper" id="picture" aria-labelledby="picture-h">
++         <div class="wrap">
++           <h2 id="picture-h" class="display display--m">One picture</h2>
++           <p class="lede">Seven of our programs on QNX 8.0, and how they talk. Every name here is a name in the code.</p>
++           <div id="arch"></div>
++           <noscript><p class="notice notice--paper">This picture needs JavaScript. The same parts are listed in docs/QNX-MAP.md in the code.</p></noscript>
++         </div>
++       </section>
++
++       <section class="sheet sheet--blue" id="priorities" aria-labelledby="prio-h">
++         <div class="wrap wrap--narrow">
++           <h2 id="prio-h" class="display display--m">The warning path goes first</h2>
++           <p class="lede">A priority is a rank. QNX runs the highest rank that is ready. It is not a time.</p>
++           <div id="prio"></div>
++         </div>
++       </section>
++
++       <section class="sheet sheet--paper" id="qnx" aria-labelledby="qnx-h">
++         <div class="wrap">
++           <h2 id="qnx-h" class="display display--m">The QNX pieces</h2>
++           <p class="lede">One row per QNX feature, each with a status word.</p>
++           <ul class="legend" id="qnx-legend">
++             <li><span class="status status--wired">WIRED</span> Built, with a committed log that shows it ran.</li>
++             <li><span class="status status--planned">PLANNED</span> Not built yet.</li>
++             <li><span class="status status--cut">CUT</span> Dropped. The row says why.</li>
++           </ul>
++           <ul class="cards cards--two" id="qnx-list"></ul>
++           <noscript><p class="notice notice--paper">This list needs JavaScript. The same map is in docs/QNX-MAP.md in the code.</p></noscript>
++           <p><a class="link" href="https://github.com/StephenSook/pull-over/blob/7ef28acec21508fb7575a3acfb387075c08ec78e/docs/QNX-MAP.md" rel="noopener">The full QNX map in the code, at the commit this list was read from</a></p>
++         </div>
++       </section>
++     </main>
++     <!-- include:footer page=how -->
++     <script type="module" src="/src/main.ts"></script>
++   </body>
++ </html>
++
+
+ ❯ site/src/legend.test.ts:37:21
+     35|     const how = readFileSync(new URL('../how/index.html', import.meta.…
+     36|     expect(how).toContain('id="qnx-legend"');
+     37|     expect(how).not.toContain('PLANNED');
+       |                     ^
+     38|     expect(how).not.toContain('Not built yet');
+     39|     expect(how).not.toMatch(/status--(wired|planned|cut)/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  09:39:53
+   Duration  106ms (transform 43%, tests 25%, import 25%, worker 6%)
+

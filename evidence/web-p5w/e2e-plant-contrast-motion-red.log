@@ -1,0 +1,122 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./og" without a file extension (site/vite.config.ts:4:24). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+Running 4 tests using 4 workers
+
+  ✘  3 [chromium-1440] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (379ms)
+  ✘  4 [chromium-1440] › e2e/dash.e2e.ts:80:1 › during a warning nothing moves but the alert frame, at 1 step per second (506ms)
+  ✘  2 [webkit-390] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key (540ms)
+  ✘  1 [webkit-390] › e2e/dash.e2e.ts:80:1 › during a warning nothing moves but the alert frame, at 1 step per second (678ms)
+
+
+  1) [chromium-1440] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      54 |   expect(box, 'key has a box').not.toBeNull();
+      55 |   expect(box!.y + box!.height, 'key ends inside the screen').toBeLessThanOrEqual(height + 0.5);
+    > 56 |   expect(await key.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+         |                                                                                  ^
+      57 | }
+      58 |
+      59 | for (const theme of ['night', 'day'] as const) {
+        at expectKey (/Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:56:82)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:68:7
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-c6697-ht-passes-axe-shows-the-key-chromium-1440/error-context.md
+
+  2) [chromium-1440] › e2e/dash.e2e.ts:80:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 7
+
+    @@ -4,6 +4,13 @@
+          "ms": 1000,
+          "name": "po-dash-pulse",
+          "onDash": true,
+          "pseudo": "::after",
+        },
+    +   Object {
+    +     "kind": "CSSAnimation",
+    +     "ms": 200,
+    +     "name": "po-dash-pulse",
+    +     "onDash": false,
+    +     "pseudo": null,
+    +   },
+      ]
+
+       95 |     }),
+       96 |   );
+    >  97 |   expect(running).toEqual([{ kind: 'CSSAnimation', name: 'po-dash-pulse', onDash: true, pseudo: '::after', ms: 1000 }]);
+          |                   ^
+       98 |   // One flash per cycle: under 3 per second needs a cycle longer than a third of a second.
+       99 |   for (const a of running) expect(a.ms).toBeGreaterThan(1000 / 3);
+      100 | });
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:97:19
+
+    Error Context: test-results/dash.e2e.ts-during-a-warni-d46cf--frame-at-1-step-per-second-chromium-1440/error-context.md
+
+  3) [webkit-390] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1
+
+      54 |   expect(box, 'key has a box').not.toBeNull();
+      55 |   expect(box!.y + box!.height, 'key ends inside the screen').toBeLessThanOrEqual(height + 0.5);
+    > 56 |   expect(await key.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+         |                                                                                  ^
+      57 | }
+      58 |
+      59 | for (const theme of ['night', 'day'] as const) {
+        at expectKey (/Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:56:82)
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:68:7
+
+    Error Context: test-results/dash.e2e.ts-dash-siren-rig-c6697-ht-passes-axe-shows-the-key-webkit-390/error-context.md
+
+  4) [webkit-390] › e2e/dash.e2e.ts:80:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 7
+
+    @@ -4,6 +4,13 @@
+          "ms": 1000,
+          "name": "po-dash-pulse",
+          "onDash": true,
+          "pseudo": "::after",
+        },
+    +   Object {
+    +     "kind": "CSSAnimation",
+    +     "ms": 200,
+    +     "name": "po-dash-pulse",
+    +     "onDash": false,
+    +     "pseudo": null,
+    +   },
+      ]
+
+       95 |     }),
+       96 |   );
+    >  97 |   expect(running).toEqual([{ kind: 'CSSAnimation', name: 'po-dash-pulse', onDash: true, pseudo: '::after', ms: 1000 }]);
+          |                   ^
+       98 |   // One flash per cycle: under 3 per second needs a cycle longer than a third of a second.
+       99 |   for (const a of running) expect(a.ms).toBeGreaterThan(1000 / 3);
+      100 | });
+        at /Users/stephensookra/dev/wt/po-p5w/web/e2e/dash.e2e.ts:97:19
+
+    Error Context: test-results/dash.e2e.ts-during-a-warni-d46cf--frame-at-1-step-per-second-webkit-390/error-context.md
+
+  4 failed
+    [chromium-1440] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+    [chromium-1440] › e2e/dash.e2e.ts:80:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+    [webkit-390] › e2e/dash.e2e.ts:61:5 › dash siren-right (night): reaches SIREN:right, passes axe, shows the key 
+    [webkit-390] › e2e/dash.e2e.ts:80:1 › during a warning nothing moves but the alert frame, at 1 step per second 
+exit=1
