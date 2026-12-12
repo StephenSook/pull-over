@@ -31,6 +31,7 @@ import hashlib
 import re
 import sys
 import time
+import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -78,12 +79,29 @@ def pins() -> dict[str, str]:
 
 
 def planned() -> list[str]:
-    ids = sorted(n[len("alarm-"):-len(".wav")] for n in pins() if n.startswith("alarm-"))
-    return [f"{s}{i}" for i in ids for s in "ab"]
+    """The cases of one pass, from the committed manifest (never from whatever pins file is present)."""
+    return [f"{s}{i}" for i in sorted(r["freesound_id"] for r in heldout()) for s in "ab"]
 
 
-def score(raw: str, cond: str, k: int, rc: int = 0) -> list[dict[str, str]]:
-    """One row per case of one pass. A pass-wide problem makes every row invalid, with the reason."""
+def pins_match_manifest() -> str | None:
+    want = {f"alarm-{r['freesound_id']}.wav" for r in heldout()} | {"song60.wav"}
+    have = set(pins())
+    if not heldout():
+        return "the manifest names no held-out clip"
+    if have != want:
+        return f"the pins do not name exactly the manifest's held-out clips and the song: {sorted(have ^ want)}"
+    return None
+
+
+def clip_blocks(path: Path) -> int:
+    """Blocks the replay of a clip takes (src/mic/main.cpp: the clip's samples, rounded up to blocks)."""
+    with wave.open(str(path), "rb") as w:
+        return (w.getnframes() + prereg2.BLOCK - 1) // prereg2.BLOCK
+
+
+def score(raw: str, cond: str, k: int, rc: int, gdir: str, blocks: dict[str, int]) -> list[dict[str, str]]:
+    """One row per case of one pass. A pass-wide problem makes every row invalid, with the reason.
+    gdir: the guest folder the pass played its clips from; blocks: each clip id's replay length."""
     sec = prereg2.sections(raw)
     want_gate, want_ai = prereg2.SETTINGS[cond]
     ai_word = "ON" if want_ai == "1" else "OFF"
@@ -117,19 +135,30 @@ def score(raw: str, cond: str, k: int, rc: int = 0) -> list[dict[str, str]]:
         situation, cid = m.group(1), m.group(2)
         want = "MIXED" if situation == "b" else "REPLAY"
         win = prereg2.replay_window(text)
-        sources = re.findall(r"^event seq=\d+ state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M)
+        path = prereg2.field(text, r"^replay (\S+) source=")
+        events = [(int(a), b) for a, b in re.findall(
+            r"^event seq=(\d+) state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M)]
+        final = re.search(r"^replay final .*\bsource=(\S+) .*\btunes=(\d+) ", text, re.M)
+        tunes = re.search(rf"^TUNES case={name} songs1=\d+ pid=(\d+)\s*$", raw, re.M)
+        inside = [src for seq, src in tr_src if win and win[0] <= seq <= win[1]]
         bad = None
         if starts.count(name) > 1:
             bad = "case started twice"
-        elif win is None or "replay verdict" not in text or f"/alarm-{cid}.wav " not in text:
+        elif win is None or "replay verdict" not in text or path != f"{gdir}/alarm-{cid}.wav":
             bad = "replay of the pinned clip did not finish"
-        elif not sources or any(src != want for src in sources):
-            bad = f"replay events not all {want}"
+        elif blocks.get(cid) is None or win[1] - win[0] + 1 != blocks[cid]:
+            bad = "replay length is not the clip's"
+        elif not events or any(src != want or not win[0] <= seq <= win[1] for seq, src in events):
+            bad = f"replay events not all {want} and inside the replay"
         elif not prereg2.tunes_ok(raw, name):
             bad = "stereo did not start"
+        elif not final or final.group(1) != want or not tunes or final.group(2) != tunes.group(1):
+            bad = "the stereo that started the case did not last to its end"
         elif prereg2.field(text, r" ai=([A-Z]+)") != ai_word:
             bad = f"AI check not {ai_word}"
-        elif any(src != want for seq, src in tr_src if win[0] <= seq <= win[1]):
+        elif not inside:
+            bad = "no listener line inside the replay"
+        elif any(src != want for src in inside):
             bad = f"a listener line inside the case not {want}"
         row = {"case": name, "id": cid, "kind": kinds.get(cid, "?"), "situation": situation}
         if bad or why:
@@ -172,6 +201,7 @@ def run(out_dir: Path) -> int:
     amend = prereg2.git("log", "--format=%H", "-1", "--", AMENDMENT)
     if not why and prereg2.git("diff", "--name-only", amend, "HEAD", "--", *CODE):
         why = "the code differs from the commit the amendment was committed in"
+    why = why or pins_match_manifest()
     if why:
         return prereg2.refuse(why)
     if out_dir.exists() and any(out_dir.iterdir()):
@@ -198,6 +228,8 @@ def run(out_dir: Path) -> int:
     hdr += [f"# script {n} sha256 {hashlib.sha256((ROOT / 'tests' / 'target' / n).read_bytes()).hexdigest()}"
             for n in SCRIPTS]
     hdr += [f"# clip {n} sha256 {d}" for n, d in sorted(made.items())]
+    blocks = {r["freesound_id"]: clip_blocks(CLIPDIR / f"alarm-{r['freesound_id']}.wav") for r in heldout()}
+    hdr += [f"# clip-blocks {i} {n}" for i, n in sorted(blocks.items())]
     print("\n".join(hdr), flush=True)
     harness.guest("run", f"mkdir -p /tmp/po/bin /tmp/po/tests {gdir} /tmp/po/log; echo ok")
     items = [(bins / b, f"/tmp/po/bin/{b}", True) for b in prereg2.BINS]
@@ -216,7 +248,7 @@ def run(out_dir: Path) -> int:
         out = harness.redact(out)
         with (out_dir / "raw.log").open("a") as f:  # each pass is kept as soon as it ends
             f.write(f"===== {cond} run {k} rc={rc}\n{out}\n")
-        rs = score(out, cond, k, rc)
+        rs = score(out, cond, k, rc, gdir, blocks)
         rows += rs
         print(f"{cond} run {k}: rc={rc} cases={len(rs)} valid={sum(1 for r in rs if r['valid'] == '1')} "
               f"false_alarms={sum(int(r['false_alarms']) for r in rs if r['valid'] == '1')}", flush=True)
@@ -224,8 +256,19 @@ def run(out_dir: Path) -> int:
 
 
 def complete(rows: list[dict[str, str]]) -> bool:
+    """Every planned case of every pass scored exactly once (valid or not)."""
     expected = sorted(planned())
-    return all(sorted(r["case"] for r in rows if r["cond"] == c and r["run"] == str(k)) == expected for c, k in PLAN)
+    return bool(expected) and all(
+        sorted(r["case"] for r in rows if r["cond"] == c and r["run"] == str(k)) == expected for c, k in PLAN)
+
+
+def verdict(rows: list[dict[str, str]]) -> tuple[int, str]:
+    """0 only when every planned case was scored and every one is valid; missing evidence is never a pass."""
+    whole = complete(rows)
+    valid = sum(1 for r in rows if r["valid"] == "1")
+    line = (f"# complete={'yes' if whole else 'NO'} (every planned case of every pass scored once); "
+            f"valid={valid} of {len(planned()) * len(PLAN)} planned")
+    return (0 if whole and valid == len(planned()) * len(PLAN) else 1), line
 
 
 def finish(out_dir: Path, rows: list[dict[str, str]], hdr: list[str]) -> int:
@@ -234,20 +277,33 @@ def finish(out_dir: Path, rows: list[dict[str, str]], hdr: list[str]) -> int:
         w.writeheader()
         for r in rows:
             w.writerow({k: r.get(k, "") for k in FIELDS})
-    lines = summarize(rows)
+    code, line = verdict(rows)
+    lines = summarize(rows) + [line]
     (out_dir / "summary.txt").write_text("\n".join(lines) + "\n")
     (out_dir / "harness.log").write_text("\n".join(hdr + [""] + lines + [f"# ended: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}"]) + "\n")
     print("\n".join(lines))
-    return 0 if complete(rows) else 1
+    return code
 
 
 def rescore(out_dir: Path) -> int:
+    """Score a kept pass again, against what that run recorded: its guest folder, its clips' hashes
+    (which must be the committed pins, which must be the manifest's held-out clips) and lengths."""
+    why = pins_match_manifest()
+    head = (out_dir / "harness.log").read_text() if (out_dir / "harness.log").exists() else ""
+    gdir = prereg2.field(head, r"^# guest clip folder: (\S+)\s*$")
+    blocks = {i: int(n) for i, n in re.findall(r"^# clip-blocks (\d+) (\d+)\s*$", head, re.M)}
+    hashes = dict(re.findall(r"^# clip (\S+) sha256 ([0-9a-f]{64})\s*$", head, re.M))
+    if not why and (not gdir or hashes != pins() or set(blocks) != {r["freesound_id"] for r in heldout()}):
+        why = "harness.log does not record this run's guest folder, the pinned clips and their lengths"
+    if why:
+        return prereg2.refuse(why)
     raw = (out_dir / "raw.log").read_text()
     rows = []
     for m in re.finditer(r"^===== (\S+) run (\d+) rc=(\d+)\n(.*?)(?=^===== |\Z)", raw, re.M | re.S):
-        rows += score(m.group(4), m.group(1), int(m.group(2)), int(m.group(3)))
-    print("\n".join(summarize(rows)))
-    return 0 if complete(rows) else 1
+        rows += score(m.group(4), m.group(1), int(m.group(2)), int(m.group(3)), gdir, blocks)
+    code, line = verdict(rows)
+    print("\n".join(summarize(rows) + [line]))
+    return code
 
 
 def main(argv: list[str]) -> int:
