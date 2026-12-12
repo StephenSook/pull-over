@@ -111,6 +111,8 @@ def test_listener_answers_getall_read_and_unknown_calls():
     theirs.close()
     t.join(2)
     assert not t.is_alive()  # the listener ends when QEMU's side closes
+    # ... and that is a failure, never a quiet end: QEMU then replays its old input buffer.
+    assert len(failed) == 1 and failed[0].startswith("in listener closed after it was registered")
 
 
 def test_input_paces_a_clip_by_the_wall_clock(monkeypatch):

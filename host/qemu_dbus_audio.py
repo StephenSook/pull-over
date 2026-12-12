@@ -573,8 +573,11 @@ def serve_listener(conn: Conn, kind: str, inp: Input, out: Output, stats: Stats,
                 conn.error(m, "org.freedesktop.DBus.Error.UnknownMethod", f"{m.member} is not handled")
     except (ConnectionError, OSError, ValueError) as e:
         stats.add(f"{kind}_closed")
-        if not ready.is_set():
-            failed.append(f"{kind} listener: {e}")
+        # Before or after registration, a lost listener is a failure: once QEMU's side of the
+        # input is gone, QEMU hands the guest its old buffer again and again (audio/dbusaudio.c
+        # dbus_read), so this program must not go on as if it were feeding the card.
+        failed.append(f"{kind} listener: {e}" if not ready.is_set() else f"{kind} listener closed after it was "
+                      f"registered: {e}")
         ready.set()
 
 
