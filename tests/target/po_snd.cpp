@@ -3,25 +3,29 @@
 //
 //   po_snd play <device> <freq_hz> <seconds>
 //       Plays a sine tone (16 kHz mono, 16-bit, about -10 dBFS) to <device> (plughw:0,0 is
-//       the virtio card's playback). Prints "po_snd play ... frames=N underruns=U rc=0".
+//       the virtio card's playback). Prints "po_snd play ... written=all underruns=U rc=0".
 //   po_snd capture <device> <seconds> [<out.wav>]
 //       Captures 16 kHz stereo 16-bit from <device> (hw:0,1 is the virtio card's capture)
 //       for a window of <seconds> from the first frame, mixes it to mono and counts it in
-//       64 ms blocks of 1,024 samples, the blocks mic makes. Prints counts only (frames,
-//       blocks, the blocks a window of that length holds, overruns, the loudest sample);
-//       no timing figures (QNX licence 4.6(i)). With <out.wav>, writes the mono capture.
-//       Exit 0 when the block count is within 3 of the window's.
+//       64 ms blocks of 1,024 samples, the blocks mic makes. Prints the block count beside
+//       the count a window of that length holds and count=PASS or FAIL (within 3), the
+//       overruns and the loudest sample; no frame counts and no timing figures (QNX licence
+//       4.6(i)). With <out.wav>, writes the mono capture to a new file (mode 0600; an
+//       existing path or a symlink is refused). Exit 0 when the count passes.
 //
 // Exit 0 pass, 1 fail, 2 usage or open error.
 #include "qnx/qnx.hpp"
 #include "qnx/snd.hpp"
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fcntl.h>
 #include <string_view>
+#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -49,8 +53,14 @@ bool write_wav(const char* path, const std::vector<std::int16_t>& pcm) {
   put32(h + 24, kRate);
   put32(h + 28, kRate * 2);
   put32(h + 40, bytes);
-  FILE* f = std::fopen(path, "wb");
-  if (!f) return false;
+  // A new file only, never through a symlink: the capture can hold room audio.
+  const int fd = ::open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+  if (fd == -1) return false;
+  FILE* f = fdopen(fd, "wb");
+  if (!f) {
+    ::close(fd);
+    return false;
+  }
   const bool ok = std::fwrite(h, 1, sizeof h, f) == sizeof h && std::fwrite(pcm.data(), 2, pcm.size(), f) == pcm.size();
   return std::fclose(f) == 0 && ok;
 }
@@ -77,9 +87,9 @@ int play(const char* dev, double freq, int seconds) {
     }
     done += static_cast<std::size_t>(w);
   }
-  std::printf("po_snd play device=%s freq_hz=%.0f seconds=%d frames=%zu underruns=%llu rc=%d%s%s\n", dev, freq,
-              seconds, done, static_cast<unsigned long long>(pcm.overruns()), rc, rc ? " " : "",
-              rc ? po::qnx::SndPcm::error_text(rc) : "");
+  std::printf("po_snd play device=%s freq_hz=%.0f seconds=%d written=%s underruns=%llu rc=%d%s%s\n", dev, freq,
+              seconds, done == total ? "all" : "short", static_cast<unsigned long long>(pcm.overruns()), rc,
+              rc ? " " : "", rc ? po::qnx::SndPcm::error_text(rc) : "");
   return rc == 0 && done == total ? 0 : 1;
 }
 
@@ -123,9 +133,9 @@ int capture(const char* dev, int seconds, const char* wav) {
   const std::size_t expect = static_cast<std::size_t>(seconds) * kRate / kBlock;
   const bool count_ok = rc == 0 && blocks + 3 >= expect && blocks <= expect + 3;
   const bool wav_ok = !wav || write_wav(wav, mono);
-  std::printf("po_snd capture device=%s channels=2 mixed_to=mono window_s=%d frames=%zu blocks=%zu "
-              "window_blocks=%zu overruns=%llu peak=%d wav=%s rc=%d%s%s\n",
-              dev, seconds, mono.size(), blocks, expect, static_cast<unsigned long long>(pcm.overruns()), peak,
+  std::printf("po_snd capture device=%s channels=2 mixed_to=mono blocks=%zu window_blocks=%zu count=%s "
+              "overruns=%llu peak=%d wav=%s rc=%d%s%s\n",
+              dev, blocks, expect, count_ok ? "PASS" : "FAIL", static_cast<unsigned long long>(pcm.overruns()), peak,
               wav ? (wav_ok ? wav : "write-failed") : "none", rc, rc ? " " : "", rc ? po::qnx::SndPcm::error_text(rc) : "");
   return count_ok && wav_ok ? 0 : 1;
 }
