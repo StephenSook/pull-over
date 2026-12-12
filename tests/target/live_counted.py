@@ -3,6 +3,9 @@
 
   python3 -I tests/target/live_counted.py [--out evidence/prereg-2026-12-11/live]
   python3 -I tests/target/live_counted.py --amendment docs/PREREG-AMENDMENT-....md --out <folder>
+  ... --lock <dir>     take a shared lock on the Mac's speaker and microphone (mkdir <dir>, waiting up to
+                       30 min) after the build and before the first run; mute the speaker and give it
+                       back after the last run
   python3 -I tests/target/live_counted.py rescore <folder>    parse a batch under a later amendment again
   python3 -I tests/target/live_counted.py rescore --legacy <folder>   a batch from before (no header)
 
@@ -262,11 +265,48 @@ def rescore(out: str, legacy: bool = False) -> int:
     return 1 if missing else 0
 
 
+LOCK_OWNER = "PO-ML2 tests/target/live_counted.py"
+
+
+def take_lock(path: Path, wait_s: int = 1800) -> bool:
+    """mkdir the shared audio lock, waiting while another holder has it; an owner line inside."""
+    import time as _t
+
+    for _ in range(wait_s // 5):
+        try:
+            path.mkdir()
+        except FileExistsError:
+            _t.sleep(5)
+            continue
+        (path / "owner").write_text(f"{LOCK_OWNER} {_t.strftime('%Y-%m-%d %H:%M:%S %Z')}\n")
+        return True
+    return False
+
+
+def give_lock(path: Path) -> None:
+    """Mute the speaker, then remove the lock only if its owner line is ours."""
+    sys.path.insert(0, str(ROOT / "host"))
+    import macaudio
+
+    try:
+        spk = macaudio.coreaudio_device("MacBook Pro Speakers")
+        macaudio.output_mute(spk, True)
+        print(f"speaker muted: {int(macaudio.output_mute(spk))}", flush=True)
+    finally:
+        owner = path / "owner"
+        if owner.exists() and owner.read_text().startswith(LOCK_OWNER):
+            owner.unlink()
+            path.rmdir()
+            print("audio lock given back", flush=True)
+        else:
+            print("audio lock not ours, left alone", flush=True)
+
+
 def main(argv: list[str]) -> int:
     if len(argv) in (2, 3) and argv[0] == "rescore" and (len(argv) == 2 or argv[1] == "--legacy"):
         return rescore(argv[-1], legacy=len(argv) == 3)
     opts = argv
-    if len(opts) % 2 or any(k not in ("--out", "--amendment") for k in opts[::2]):
+    if len(opts) % 2 or any(k not in ("--out", "--amendment", "--lock") for k in opts[::2]):
         print(__doc__)
         return 2
     args = dict(zip(opts[::2], opts[1::2]))
@@ -290,14 +330,22 @@ def main(argv: list[str]) -> int:
         print("\n".join(hdr), flush=True)
         want = wanted(out_dir)
     child = {}
-    for cabin, music in SETS:
-        for k in range(1, RUNS + 1):
-            tag = f"{cabin}-{k}"
-            p = subprocess.run([sys.executable, "-I", str(ROOT / "tests" / "target" / "live.py"), "--tag", tag,
-                                "--music", music, "--siren-plays", "3", "--listen-seconds", "20", "--outdir", out],
-                               cwd=ROOT, capture_output=True, text=True)
-            child[tag] = str(p.returncode)
-            print(f"{tag}: child rc={p.returncode}", flush=True)
+    lock = Path(args["--lock"]) if "--lock" in args else None
+    if lock is not None and not take_lock(lock):
+        print(f"live_counted: refused: the audio lock {lock} stayed held for 30 min")
+        return 2
+    try:
+        for cabin, music in SETS:
+            for k in range(1, RUNS + 1):
+                tag = f"{cabin}-{k}"
+                p = subprocess.run([sys.executable, "-I", str(ROOT / "tests" / "target" / "live.py"), "--tag", tag,
+                                    "--music", music, "--siren-plays", "3", "--listen-seconds", "20", "--outdir", out],
+                                   cwd=ROOT, capture_output=True, text=True)
+                child[tag] = str(p.returncode)
+                print(f"{tag}: child rc={p.returncode}", flush=True)
+    finally:
+        if lock is not None:
+            give_lock(lock)
     rows, missing = score_runs(out_dir, out, want, child)
     for row in rows:
         print(" ".join(f"{k}={row.get(k, 'err')}" for k in FIELDS))
