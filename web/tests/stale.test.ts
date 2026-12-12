@@ -23,3 +23,23 @@ describe('the judge page code', () => {
     expect(judge).toContain('isPlaceholder(first)');
   });
 });
+
+describe('the Android README', () => {
+  const readme = readFileSync(join(WEB, '..', 'mobile', 'android', 'README.md'), 'utf8');
+  const pixel = readFileSync(join(WEB, '..', 'evidence', 'android', 'pixel-release', 'README.md'), 'utf8');
+
+  it('says the locked-phone alert was tested, citing the Pixel release record', () => {
+    // The record: the locked Pixel 10 opened the full-screen SIREN alert during a live QNX drive.
+    expect(pixel).toContain('With a live drive on the QNX bridge: DONE');
+    expect(readme).not.toContain('locked-screen behaviour were outside that run');
+    expect(readme).not.toContain('the vibration and notification behavior on a locked phone');
+    expect(readme).toContain('evidence/android/pixel-release/README.md');
+    expect(readme).toContain('locked Pixel 10');
+  });
+
+  it('keeps what is still untested', () => {
+    expect(readme).toContain('camera scan of a real dash QR');
+    expect(readme).toContain("settings writes with the car's pairing code");
+    expect(readme).toContain('full-screen access turned off');
+  });
+});

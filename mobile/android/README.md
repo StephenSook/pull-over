@@ -1,6 +1,6 @@
 # Pull Over for Android
 
-The phone shows warnings from the QNX car computer. QNX decides the warning independently of the phone, and the dash displays it while the bridge is reachable. Pull Over is a prototype for QNX in QEMU. Use it for bench testing only. A Pixel 10 bench test read the bridge over USB (`evidence/android/README.md`). QR pairing, settings writes and locked-screen behaviour were outside that run.
+The phone shows warnings from the QNX car computer. QNX decides the warning independently of the phone, and the dash displays it while the bridge is reachable. Pull Over is a prototype for QNX in QEMU. Use it for bench testing only. A Pixel 10 bench test read the bridge over USB (`evidence/android/README.md`). Later, the release APK on a locked Pixel 10 opened its full-screen SIREN alert during a live QNX drive, when QNX raised SIREN on a recorded siren (`evidence/android/pixel-release/README.md`). A camera scan of a real dash QR and settings writes with the car's pairing code are still untested.
 
 ## Run a drive
 
@@ -90,4 +90,4 @@ ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
 
 Enter passwords at the signing prompt. Keep the keystore in private storage.
 
-Done so far: a Pixel 10 bench test read the QNX bridge over USB and logged a vibration for each of two warnings (`evidence/android/README.md`). Before a release, still test a real dash QR, settings writes with the pairing code, a live QNX stream over a network instead of USB, TalkBack with large text, and the vibration and notification behavior on a locked phone. Test with full-screen access both enabled and disabled.
+Done so far: a Pixel 10 bench test read the QNX bridge over USB and logged a vibration for each of two warnings (`evidence/android/README.md`). On a locked Pixel 10, the release APK woke the phone, showed the full-screen SIREN alert over the lock screen and vibrated once per siren during a live QNX drive (`evidence/android/pixel-release/README.md`, lane notes in `docs/lanes/po-pixel.md`). Before a release, still test a camera scan of a real dash QR, settings writes with the car's pairing code, a live QNX stream over a network instead of USB, TalkBack with large text, and a locked phone with full-screen access turned off.
