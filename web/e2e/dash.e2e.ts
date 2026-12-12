@@ -28,6 +28,15 @@ const STATES = [
   ['error', 'LINK_ERROR', null],
 ] as const;
 
+// Every dash test reads the stand-in bridge. Fail at once if something else answers on its port.
+test.beforeAll(async ({ playwright }) => {
+  const api = await playwright.request.newContext();
+  const res = await api.get(`${MOCK}/listening/state.json`);
+  const body = (await res.json()) as { qnx?: unknown };
+  await api.dispose();
+  expect(body.qnx, `the server on ${MOCK} is not the stand-in bridge`).toBe('MOCK BRIDGE, not QNX');
+});
+
 const KEY = "Sound: how new the last sound is. AI check: ON when the helper program runs. Stereo ref: the stereo's signal the filter uses.";
 
 async function openLive(page: Page, scenario: string, theme: 'night' | 'day'): Promise<void> {
