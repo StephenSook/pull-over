@@ -360,8 +360,10 @@ def main(argv: list[str]) -> int:
               len(quiet) >= window // 2 and not stream.error, f"{len(quiet)} objects")
         check(f"no gap in the stream longer than {MAX_GAP_S:.0f} s while listening", gapw.longest <= MAX_GAP_S)
         if a.kind == "music":
-            rc, out = snd_check.guest(f"pidin -p {tunes_pid} -f a 2>/dev/null | grep -c tunes" if tunes_pid else "echo 0")
-            check("this run's tunes still runs at the end of the window", tunes_pid is not None and out.strip()[-1:] == "1")
+            # As root: pidin as the guest user cannot read other processes (introspection EPERM).
+            rc, out = snd_check.guest(f"sudo -n pidin -p {tunes_pid} -f an" if tunes_pid else "true")
+            alive = tunes_pid is not None and re.search(rf"^\s*{tunes_pid}\s+\S*tunes\s*$", out, re.M) is not None
+            check("this run's tunes still runs at the end of the window", alive)
             check("the card's output grew during the window (the Mac side's out_bytes)", out_bytes(peer) > ob0)
         check("no SIREN raised while no siren was played (false alarms)", not fa,
               f"{len(fa)} raised" + (f" at seq {[s['seq'] for s in fa]}" if fa else ""))
