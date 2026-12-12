@@ -54,6 +54,19 @@ async function expectKey(page: Page): Promise<void> {
   expect(box, 'key has a box').not.toBeNull();
   expect(box!.y + box!.height, 'key ends inside the screen').toBeLessThanOrEqual(height + 0.5);
   expect(await key.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  // Order on screen: the warning screen, then the key, then the replay controls and the bar.
+  const tops = await page.evaluate(() => {
+    const box = (sel: string): { top: number; bottom: number } | null => {
+      const el = document.querySelector(sel);
+      if (!(el instanceof HTMLElement) || el.hidden) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom };
+    };
+    return { screen: box('#screen'), key: box('#facts-key'), replay: box('#replaybar'), bar: box('nav.bar') };
+  });
+  expect(tops.screen!.bottom, 'key sits under the warning screen').toBeLessThanOrEqual(tops.key!.top + 0.5);
+  if (tops.replay) expect(tops.key!.bottom, 'replay controls sit under the key').toBeLessThanOrEqual(tops.replay.top + 0.5);
+  expect(tops.key!.bottom, 'bar sits under the key').toBeLessThanOrEqual(tops.bar!.top + 0.5);
 }
 
 for (const theme of ['night', 'day'] as const) {

@@ -40,8 +40,11 @@ body {
   grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   height: 100dvh;
 }
-/* The key to the warning screen's bottom row. Plain text that never moves. */
+/* The key to the warning screen's bottom row. Plain text that never moves.
+   Fixed rows: the address line is hidden at the default address and in a replay,
+   and an auto-placed part would move up into its empty row. */
 .key {
+  grid-row: 3;
   display: flex;
   flex-wrap: wrap;
   gap: 0.2rem 1.5rem;
@@ -119,7 +122,11 @@ body {
   border-top: 1px solid var(--bar-line);
 }
 .replaybar {
+  grid-row: 4;
   padding-bottom: 0.5rem;
+}
+.bar {
+  grid-row: 5;
 }
 .bar__note {
   flex: 1 1 12rem;
