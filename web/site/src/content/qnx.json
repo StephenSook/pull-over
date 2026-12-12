@@ -1,7 +1,7 @@
 {
   "note": "One sentence per row of docs/QNX-MAP.md at map.commit (main). To change a row, edit its entry here: status (WIRED, PLANNED or CUT), sentence, and evidence (a WIRED row needs at least one commit and one log; any other status needs none). Each commit and log is one the map gives for that row: the commit where the code came in, or the code a log's own header names. A test fails if the counts per status differ from the map in the repository, or if a log is not in the repository. Log links are pinned to map.commit, which must hold every log listed here. QNX behaviour findings (what a priority test or a load test showed) stay off the site.",
   "map": {
-    "commit": "080519aaaa1ca15ff28158d9aab4f342253c7530",
+    "commit": "7ef28acec21508fb7575a3acfb387075c08ec78e",
     "path": "docs/QNX-MAP.md"
   },
   "pieces": [
@@ -236,7 +236,7 @@
     {
       "id": "sound-in",
       "name": "Sound in over io-sock",
-      "sentence": "Recorded sound from the Mac reaches /dev/mic through the gate, which checks every frame first. The Mac's own microphone goes the same way, labelled LIVE: a recorded siren played from the Mac's speaker and heard through the air raised SIREN. Over the air, a song we generated, played from the same speaker, still raises false alarms, so music over the air does not work yet.",
+      "sentence": "The gate checks each frame from the Mac before it reaches /dev/mic. The dash marks microphone input LIVE. On build 3, the current one, the recorded siren raised SIREN in 5 of 5 music runs and 5 of 5 room runs. Music runs had 3 false alarms, one in each of 3 runs. The drop to 0 room false alarms is unexplained. The rig and build changed together, so the runs cannot tell us which change helped.",
       "status": "WIRED",
       "evidence": [
         {
@@ -250,6 +250,10 @@
         {
           "commit": "f5dadebb69107359f4f372f56d87ed41a46cd064",
           "log": "evidence/live/live-music-red.log"
+        },
+        {
+          "commit": "11025815361f3a1c3385f2b6b634f6d0f2e284a8",
+          "log": "evidence/prereg-2026-12-11-ml2/live/README.md"
         }
       ]
     },

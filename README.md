@@ -32,7 +32,7 @@ After the counted runs, the detector changed (`docs/lanes/po-ml.md`): the stereo
 
 ## Counted QNX runs since then
 
-Two amendments to the pass rules added cases and conditions. Each was committed before its runs: `docs/PREREG-AMENDMENT-2026-12-11.md` (82c8a2c) and `docs/PREREG-AMENDMENT-2026-12-11-ml.md` (43f19cc, for the changed detector). Every set ran on QNX 8.0 in QEMU under TCG on a Mac shared with other work, and every set is published, failures included. Each folder has a README. In the recorded and MIXED sets, a hit is still a warning within 8 blocks of the labelled onset, and hits come from the listener's own logged state changes, not from the sampled event lines of the first 25 runs, so the two are not compared. The LIVE set has its own rule (below).
+We committed the rules before each set of runs. The amendments cover [build 1](docs/PREREG-AMENDMENT-2026-12-11.md) (82c8a2c), [build 2](docs/PREREG-AMENDMENT-2026-12-11-ml.md) (43f19cc) and [build 3](docs/PREREG-AMENDMENT-2026-12-11-ml2.md) (93d69a9), the current one. Every set ran on QNX 8.0 in QEMU under TCG on a Mac shared with other work, and every set is published, failures included. Each folder has a README. In the recorded and MIXED sets, a hit is still a warning within 8 blocks of the labelled onset, and hits come from the listener's own logged state changes, not from the sampled event lines of the first 25 runs, so the two are not compared. The LIVE set has its own rule (below).
 
 **Recorded sound, 4 conditions, 5 runs each,** on the earlier detector (`evidence/prereg-2026-12-11/software/`) and on the changed one (`evidence/prereg-2026-12-11-ml/software/`). 20 of 20 runs valid in each set.
 
@@ -48,12 +48,20 @@ Two amendments to the pass rules added cases and conditions. Each was committed 
 - No raise from any song alone with the gate on (3 songs, both AI settings). With the gate off, 4 and 5 of 52 hits, and two of the songs raised false alarms on their own.
 - These clips were scored once before on the host, so they are held out from tuning, not unseen.
 
-**Live sound, its own condition (LIVE),** never pooled with the recorded runs (`evidence/prereg-2026-12-11/live/`, `evidence/prereg-2026-12-11-ml/live/`). In each run the Mac's speaker played a recorded police siren 3 times. The Mac's own microphone heard it through the air, and the audio went into the guest through the Rust gate. Each detector had 5 runs with no stereo (room) and 5 with our song from the same speaker (music). One room, one Mac. A hit is a SIREN labelled LIVE while the siren played or within 2 s after. A false alarm is a SIREN while no siren played.
+**Live sound through the Rust gate.** In one room, the Mac's speaker played a recorded siren. The Mac sent its microphone input to QNX in QEMU, labelled LIVE. We counted these runs separately from software replays. A SIREN with no siren playing counted as a false alarm.
 
-- **The siren through the air raised SIREN, labelled LIVE, in 10 of 10 runs on the earlier detector and 9 of 10 on the changed one.**
-- **Current limit: over the air, our song raises false SIRENs.** With no siren played, the song raised 24 false SIRENs in 5 music runs on each detector. The stereo filter does not take out a song that reaches the mic this late. The changed detector also looks for the song's delay, and it gave the same count, so there is no evidence yet that this takes the song out over the air. With music playing over the air, the warning does not work yet.
-- The room alone also raised false SIRENs: 12 (in 5 of 5 runs) on the earlier detector, then 5 (in 3 of 5) on the changed one. What made them was not found, and the room's sound was not controlled, so the drop is not put down to the detector. On the changed detector one room run missed the siren.
-- The first, single live runs (`evidence/live/README.md`) are where this started: the siren raised SIREN, our song raised false SIRENs in both music runs, and the room alone raised none in their 65 s of room sound.
+| Live test | [Build 1](evidence/prereg-2026-12-11/live/README.md) | [Build 2](evidence/prereg-2026-12-11-ml/live/README.md) | [Build 3](evidence/prereg-2026-12-11-ml2/live/README.md) |
+|---|---:|---:|---:|
+| False alarms in 5 music runs | 24 | 24 | 3 |
+| Siren raised with music | 5 of 5 | 5 of 5 | 5 of 5 |
+| False alarms in 5 room runs without music | 12 | 5 | 0 |
+| Siren raised without music | 5 of 5 | 4 of 5 | 5 of 5 |
+
+Build 3 raised one false alarm in each of 3 music runs. We [fixed the song playback delay](evidence/ml2-rig/README.md) in `host/sink.py` on the Mac and changed the build at the same time. These runs cannot tell us which change helped. The drop to 0 false alarms in the room runs is unexplained. The [first live tests](evidence/live/README.md) predate these sets.
+
+**[Build 3 software replay](evidence/prereg-2026-12-11-ml2/software/README.md).** Car alarm B was a clip we had already tested. With the stereo gate on, it raised 0 false alarms on build 3 against 4 on build 1. Those counts apply separately with the AI check on and off.
+
+**[Fresh held-out alarms](evidence/prereg-2026-12-11-ml2/heldout/README.md). FAIL.** We tested 5 car alarms and 8 other alarms. All 130 of 130 clip runs were valid. Passing required 0 false alarms. Each pass with the stereo gate on had 19 to 22 false alarms. The pass with it off had 25. Even with the gate off and no song in the recording, 4 of the 8 other alarms raised SIREN. We have not built a detector that can tell these alarms from sirens.
 
 In QEMU on a Mac, the stereo plays and the microphone records through QNX's own io-snd sound stack. We used the driver from [Midknight56/qnx-virtio-snd](https://github.com/Midknight56/qnx-virtio-snd) with one local fix. The table shows the three counted live room sets side by side, never pooled. False alarms occurred with no siren playing, so we do not claim "no siren, no warning". See [Limits](evidence/io-snd-live/README.md#limits-from-the-final-review-codex-round-4).
 
