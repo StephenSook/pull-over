@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 import subprocess
@@ -60,3 +61,59 @@ def test_changed_record_fails(evidence_copy, path, before, after, message):
     assert result.returncode == 1
     assert message in result.stderr
     assert "verified" not in result.stdout
+
+
+def test_all_published_counts():
+    result = run_verifier(ROOT, "--all")
+    assert result.returncode == 0, result.stderr
+    for name in ("prereg", "software", "live", "alarms", "mixed", "io-snd", "mac", "host", "bench"):
+        assert f"{name} MATCH" in result.stdout.splitlines()
+    assert "passes=[19, 21, 22, 19, 25]" in result.stdout
+    assert "mac ffmpeg music-green: miss, false alarms=6" in result.stdout
+    assert "mac mic16k music-green: hit, false alarms=5" in result.stdout
+    assert "CANNOT RECOMPUTE duck medians" in result.stdout
+    assert "result=FAIL" in result.stdout
+    assert "hits=[32, 31, 4, 5]" in result.stdout
+    assert "io-snd set 1: hits=4 sirens=5 siren=17 quiet=29 music=10 recovery=11" in result.stdout
+    assert "c3_valid=[5, 5, 4, 5]" in result.stdout  # one invalid case, not a miss
+
+
+@pytest.mark.parametrize("name,path", [
+    ("software", "prereg-2026-12-11-ml2/software/raw.log"),
+    ("live", "prereg-2026-12-11/live/live-room-3-stream.jsonl"),
+    ("alarms", "prereg-2026-12-11-ml2/heldout/raw.log"),
+    ("mixed", "prereg-2026-12-11-ml/mixed/raw.log"),
+    ("io-snd", "io-snd-live/live-set2-music-1.log"),
+    ("mac", "live/live-room-green-stream.jsonl"),
+    ("host", "ml/fresh-2026-12-11/results.csv"),
+    ("bench", "replay-long/replay_long-green-4.log"),
+])
+def test_later_set_rejects_changed_and_missing_files(tmp_path, name, path):
+    for folder in ("tests/target", "ml/alarms-ml2"):
+        (tmp_path / folder).parent.mkdir(exist_ok=True)
+        (tmp_path / folder).symlink_to(ROOT / folder, target_is_directory=True)
+    files = json.loads((ROOT / "tools/evidence-sha256.json").read_text())[name]
+    for src in [SCRIPT, "tools/recount.py", "tools/claims.py", "tools/evidence-sha256.json", *files]:
+        dest = tmp_path / src
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / src, dest)
+    target = tmp_path / "evidence" / path
+    original = target.read_bytes()
+    target.write_bytes(original[:-1] + b"!")
+    result = run_verifier(tmp_path, name)
+    assert result.returncode == 1 and f"{name} MISMATCH" in result.stderr
+    assert "SHA-256" in result.stderr and path in result.stderr
+    target.unlink()
+    result = run_verifier(tmp_path, name)
+    assert result.returncode == 1 and path in result.stderr and not result.stdout
+
+    if name in ("software", "alarms", "mixed"):
+        # Even if someone refreshes the hash after dropping a run, the plan must reject it.
+        target.write_bytes(original[original.index(b"===== ", 1):])
+        pins = tmp_path / "tools/evidence-sha256.json"
+        manifest = json.loads(pins.read_bytes())
+        manifest[name]["evidence/" + path] = hashlib.sha256(target.read_bytes()).hexdigest()
+        pins.write_text(json.dumps(manifest))
+        result = run_verifier(tmp_path, name)
+        assert result.returncode == 1 and not result.stdout
+        assert "missing or duplicate run" in result.stderr

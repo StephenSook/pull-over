@@ -33,6 +33,7 @@ import {
   type CountedRun,
   type CountedSet,
 } from '../evidence/counted';
+import { laterHash, recountLater, sections } from '../evidence/later';
 import { repoBlob } from '../links';
 import type { Chrome } from '../motion/chrome';
 import { loadReplayIndex, loadSteps, REPLAY_DIR } from '../replays';
@@ -529,8 +530,37 @@ function showRules(): void {
   for (const [k, v] of rules) dl.append(h('dt', '', k), h('dd', '', v));
 }
 
+export async function showLater(): Promise<void> {
+  const box = byId('later-runs');
+  const text = await fetchText('later.json');
+  if (text === null) {
+    box.replaceChildren(notice('File unavailable. ', 'Could not load the run rows.'));
+    return;
+  }
+  const sha = await sha256Of(text);
+  if (!sha) {
+    box.replaceChildren(notice('Hash unavailable. ', 'Use the command below to check these runs.'));
+    return;
+  }
+  if (sha !== laterHash) {
+    box.replaceChildren(notice('MISMATCH. ', 'The run file changed.'));
+    return;
+  }
+  try {
+    const groups = sections(recountLater(JSON.parse(text) as unknown));
+    box.replaceChildren(...groups.map(({ title, rows }, i) => {
+      const fold = h('details', 'fold');
+      fold.open = i === 0;
+      fold.append(h('summary', '', `${title} · MATCH`), table(title, rows));
+      return fold;
+    }));
+  } catch {
+    box.replaceChildren(notice('MISMATCH. ', 'Check the run rows and totals.'));
+  }
+}
+
 export async function startEvidence(chrome: Chrome): Promise<void> {
   showRules();
-  await Promise.all([showLogs(), showReplays()]);
+  await Promise.all([showLogs(), showReplays(), showLater()]);
   chrome.refresh();
 }

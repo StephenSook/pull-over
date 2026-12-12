@@ -300,3 +300,14 @@
 #evidence-logs {
   min-height: 105svh;
 }
+
+#later-runs {
+  margin-block: 1.5rem;
+}
+#later-runs .fold {
+  padding-block: 0.8rem;
+  border-bottom: 1px solid currentColor;
+}
+#since-h ~ code {
+  overflow-wrap: anywhere;
+}
