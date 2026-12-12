@@ -132,6 +132,10 @@ void removal_starts_over() {
   g = block(true, true);
   CHECK(!g.removing);
   settle();
+  gate.restart_song();  // a new stereo writer (src/listener/main.cpp judge())
+  g = block(true, true);
+  CHECK(!g.removing);
+  settle();
   // The speaker goes quiet while the stereo still writes its song: the first block with no
   // siren starts the measure over (the microphone does not follow the predicted song).
   g = block(true, true, 1, false);

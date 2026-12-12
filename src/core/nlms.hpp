@@ -110,6 +110,8 @@ class ResidualGate {
   GateResult process(const Block& mic, const Block* reference) noexcept;
   // The reference delay applied before the filter, in samples (0 until one is found).
   std::size_t bulk_delay() const noexcept { return bulk_; }
+  // A new stereo (its writer changed or died): what the filter removes is measured again.
+  void restart_song() noexcept { removed_db_ = 0; }
 
  private:
   void store_reference(const Block* reference) noexcept;
