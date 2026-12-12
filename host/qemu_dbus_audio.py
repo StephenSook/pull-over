@@ -346,9 +346,19 @@ class Stats:
 
 
 class Input:
-    """What the guest records: the named microphone, a WAV clip, or silence."""
+    """What the guest records: the named microphone, a WAV clip, or silence.
+
+    QEMU's D-Bus input takes whatever a Read returns and does not pace it (QEMU v11.1.4
+    audio/dbusaudio.c dbus_read: its rate control is commented out), so the pace is set here.
+    The microphone paces itself (it makes 16,000 samples a second). A clip or silence is
+    handed out by the wall clock: 32,000 bytes a second since the guest enabled its capture,
+    never more than RATE_SLACK ahead of it. Without this the guest recorded more audio than the
+    time that passed (--unpaced; evidence/io-snd/snd-digital-unpaced.log).
+    """
 
     CAP = 16000 * 2  # at most 1 s of microphone audio waits; older audio is dropped
+    RATE = 16000 * 2  # bytes a second: 16 kHz mono, 16-bit
+    RATE_SLACK = RATE // 4  # a late Read may catch up by at most 250 ms
 
     def __init__(self, stats: Stats) -> None:
         self.stats = stats
@@ -358,6 +368,31 @@ class Input:
         self.clip: bytes | None = None
         self.pos = 0
         self.proc: subprocess.Popen | None = None
+        self.t0: float | None = None
+        self.given = 0
+        self.paced = True  # False only for a red control run (--unpaced)
+
+    def enable(self, on: bool) -> None:
+        """The guest started or stopped its capture: the clock restarts, and microphone audio
+        that waited while nobody recorded is dropped (it is old)."""
+        with self.lock:
+            self.t0, self.given = None, 0
+            if on and self.buf:
+                self.stats.add("mic_dropped_bytes", len(self.buf))
+                self.buf.clear()
+
+    def _due(self, size: int) -> int:
+        now = time.monotonic()
+        if self.t0 is None:
+            self.t0, self.given = now, 0
+        due = int((now - self.t0) * self.RATE) - self.given
+        if due > self.RATE_SLACK:  # the guest fell behind: skip ahead, do not burst
+            self.given += due - self.RATE_SLACK
+            due = self.RATE_SLACK
+        n = max(0, min(size, due))
+        n -= n & 1
+        self.given += n
+        return n
 
     def start_mic(self, command: list[str]) -> None:
         self.live = True
@@ -389,6 +424,9 @@ class Input:
                 data = bytes(self.buf[:n])
                 del self.buf[:n]
             return data
+        if self.paced:
+            with self.lock:
+                size = self._due(size)
         if self.clip is not None:
             data = self.clip[self.pos:self.pos + size]
             self.pos += len(data)
@@ -494,6 +532,8 @@ def serve_listener(conn: Conn, kind: str, inp: Input, out: Output, stats: Stats,
             elif m.member in ("Fini", "SetEnabled", "SetVolume"):
                 if m.member == "SetEnabled":
                     print(f"dbus-audio: {kind} SetEnabled {m.body[1]}", flush=True)
+                    if kind == "in":
+                        inp.enable(bool(m.body[1]))
                 conn.reply(m)
             else:
                 conn.error(m, "org.freedesktop.DBus.Error.UnknownMethod", f"{m.member} is not handled")
@@ -532,6 +572,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--speaker", help="the Mac output the guest plays through, by exact name")
     ap.add_argument("--out-wav", help="write everything the guest plays to this WAV")
     ap.add_argument("--seconds", type=float, default=0, help="stop after this long (0: until a signal)")
+    ap.add_argument("--unpaced", action="store_true",
+                    help="red control only: hand a clip or silence out as fast as QEMU reads it (QEMU's own "
+                         "behaviour), so the guest records more audio than the time that passed")
     a = ap.parse_args(argv)
 
     here = Path(__file__).resolve().parent
@@ -544,6 +587,9 @@ def main(argv: list[str]) -> int:
         print(f"dbus-audio: speaker {a.speaker!r} (audiotoolbox index {speaker_index})", flush=True)
     stats = Stats()
     inp = Input(stats)
+    inp.paced = not a.unpaced
+    if a.unpaced:
+        print("dbus-audio: UNPACED input (red control): a clip or silence goes out as fast as QEMU reads", flush=True)
     if a.in_wav:
         with wave.open(a.in_wav, "rb") as w:
             if (w.getframerate(), w.getnchannels(), w.getsampwidth()) != (16000, 1, 2):

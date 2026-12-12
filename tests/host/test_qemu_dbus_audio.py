@@ -5,6 +5,7 @@ import socket
 import struct
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -77,6 +78,7 @@ def test_listener_answers_getall_read_and_unknown_calls():
     stats = q.Stats()
     inp = q.Input(stats)
     inp.clip = bytes(range(10))
+    inp.t0 = time.monotonic() - 10  # the capture started long ago: the clock allows these reads
     out = q.Output(stats, None, None)
     ready, failed = threading.Event(), []
     t = threading.Thread(target=q.serve_listener, args=(q.Conn(ours, "in"), "in", inp, out, stats, ready, failed),
@@ -109,3 +111,32 @@ def test_listener_answers_getall_read_and_unknown_calls():
     theirs.close()
     t.join(2)
     assert not t.is_alive()  # the listener ends when QEMU's side closes
+
+
+def test_input_paces_a_clip_by_the_wall_clock(monkeypatch):
+    """QEMU does not pace D-Bus input, so a clip or silence comes out at 32,000 bytes a second
+    from the guest's enable, never more than 250 ms ahead; the microphone is not paced here."""
+    now = [100.0]
+    monkeypatch.setattr(q.time, "monotonic", lambda: now[0])
+    stats = q.Stats()
+    inp = q.Input(stats)
+    inp.clip = bytes(64000)
+    inp.enable(True)
+    assert inp.read(1000) == b""  # nothing is due at the start
+    now[0] = 100.01
+    assert len(inp.read(1000)) == 320  # 10 ms of 16 kHz mono
+    now[0] = 102.0  # a late reader catches up by at most 250 ms
+    assert len(inp.read(100000)) == q.Input.RATE_SLACK
+    assert inp.read(100000) == b""
+    now[0] = 102.5
+    assert len(inp.read(5)) == 4  # whole samples only
+    inp.enable(False)
+    inp.enable(True)
+    assert inp.read(1000) == b""  # a new capture starts its clock again
+    live = q.Input(stats)
+    live.live = True
+    live.buf += bytes(5000)
+    assert len(live.read(4000)) == 4000  # the microphone paces itself
+    live.enable(True)
+    assert live.read(4000) == b""  # audio that waited while nobody recorded is dropped
+
