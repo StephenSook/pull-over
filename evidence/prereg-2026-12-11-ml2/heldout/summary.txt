@@ -1,0 +1,9 @@
+# QNX 8.0 (our image on the 805r1 quickstart) in QEMU under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro shared with other work; recorded audio (REPLAY, MIXED); counts only; lane PO-ML2's fresh held-out non-siren alarms (ml/alarms-ml2, split heldout)
+# per pass: false alarms (SIREN raises inside the replay) over valid cases; a = the stereo plays, no song
+# in the clip (REPLAY); b = the stereo's song mixed in (MIXED); car = car alarms, other = other alarms
+normal run 1: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=2 in 2 of 5 clips | a-other: false_alarms=5 in 5 of 8 clips | b-car: false_alarms=4 in 2 of 5 clips | b-other: false_alarms=8 in 7 of 8 clips
+normal run 2: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=2 in 2 of 5 clips | a-other: false_alarms=5 in 5 of 8 clips | b-car: false_alarms=4 in 3 of 5 clips | b-other: false_alarms=10 in 7 of 8 clips
+normal run 3: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=4 in 2 of 5 clips | a-other: false_alarms=5 in 5 of 8 clips | b-car: false_alarms=5 in 2 of 5 clips | b-other: false_alarms=8 in 7 of 8 clips
+AI-off run 1: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=2 in 2 of 5 clips | a-other: false_alarms=6 in 6 of 8 clips | b-car: false_alarms=4 in 2 of 5 clips | b-other: false_alarms=7 in 7 of 8 clips
+REFGATE=0 run 1: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=1 in 1 of 5 clips | a-other: false_alarms=4 in 4 of 8 clips | b-car: false_alarms=11 in 5 of 5 clips | b-other: false_alarms=9 in 7 of 8 clips
+# complete=yes (every planned case of every pass scored once); valid=130 of 130 planned
