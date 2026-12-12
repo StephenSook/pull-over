@@ -49,12 +49,21 @@ echo "LISTENER_SHA256 $(openssl dgst -sha256 $LBIN | sed 's/.*= //')"
 lp=$(sed -n 's/.*listener pid=\([0-9]*\).*/\1/p' $L/listener.log | head -1)
 [ -n "$lp" ] || { echo "FAIL the listener did not start"; exit 2; }
 
+# play <clip>: the replay's own output, the published state as JSON (pullctl status; its exit
+# code is the state, so only the JSON is kept), and this listener's log lines from the clip's
+# first block on (times stripped).
 play() {
     sudo -n $P source none > /dev/null
     sleep 1
     sudo -n $P replay $D/$1 > $L/trend-replay.log 2>&1
     echo "replay_rc=$?" >> $L/trend-replay.log
     cat $L/trend-replay.log
+    echo "STATUS $($P status --json | head -1)"
+    fs=$(sed -n 's/.* first_seq=\([0-9]*\) .*/\1/p' $L/trend-replay.log)
+    echo "== listener lines pid=$lp from=${fs:-none}"
+    sudo -n slog2info -b listener 2> /dev/null | grep "listener\.$lp " |
+        sed -E 's/^.*listener\.[0-9]+ +[a-z]+ +[0-9]+ +//' | grep -E '^seq=' |
+        awk -v f="${fs:-0}" '{ s = $1; sub(/^seq=/, "", s); if (s + 0 >= f + 0) print }'
 }
 
 echo "== prime $primer"
@@ -63,19 +72,14 @@ echo "== end prime $primer"
 for c in "$@"; do
     echo "== clip $c"
     play $c
-    side=$($P status --json)
-    echo "SIDE_RC $?"
-    echo "SIDE $(echo "$side" | sed -n 's/.*"side":"\([a-z]*\)".*/\1/p')"
-    fs=$(sed -n 's/.* first_seq=\([0-9]*\) .*/\1/p' $L/trend-replay.log)
-    echo "== listener lines pid=$lp from=${fs:-none}"
-    sudo -n slog2info -b listener 2> /dev/null | grep "listener\.$lp " |
-        sed -E 's/^.*listener\.[0-9]+ +[a-z]+ +[0-9]+ +//' | grep -E '^seq=' |
-        awk -v f="${fs:-0}" '{ s = $1; sub(/^seq=/, "", s); if (s + 0 >= f + 0) print }'
     echo "== end clip $c"
 done
+echo "LISTENER_END $(sudo -n kill -0 $lp 2> /dev/null && echo 1 || echo 0)"
 if [ "$mode" = on ]; then
     bp=$(sed -n 's/.*bridge pid=\([0-9]*\).*/\1/p' $L/bridge.log | head -1)
     echo "BRIDGE_END $([ -n "$bp" ] && sudo -n kill -0 $bp 2> /dev/null && echo 1 || echo 0)"
 fi
 echo "== end"
-po_stop
+# The on pass leaves the stack running, so the frame reader on the Mac can stop while the
+# bridge is still up; the next pass starts with po_stop.
+[ "$mode" = on ] || po_stop

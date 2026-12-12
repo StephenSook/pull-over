@@ -25,7 +25,7 @@ src/core/tuning.hpp kTrendShow*):
   passing  the same with recede sides, approach blocks reading passing, and controls reading
            passing.
   steady   only if closer and passing both pass, and control SIREN blocks reading steady are
-           at least STEADY_MIN pooled.
+           at least STEADY_MIN pooled (no control SIREN block: INCONCLUSIVE).
 A side is scorable with at least MIN_BLOCKS blocks. Fewer than MIN_SIDES scorable sides, or no
 scored block on the other side or in the controls (a share of nothing proves nothing), is
 INCONCLUSIVE for that word, which counts as a fail.
@@ -107,7 +107,7 @@ def score(pass_by: dict, controls: dict) -> dict:
     c_all = sum(len(s) for s in siren.values())
     c_steady = sum(s.count("steady") for s in siren.values())
     steady_ok = (out["closer"]["verdict"] == "PASS" and out["passing"]["verdict"] == "PASS"
-                 and c_all > 0 and c_steady >= STEADY_MIN * c_all)
+                 and c_steady >= STEADY_MIN * c_all)
     out["steady"] = {"control_steady_blocks": c_steady, "control_siren_blocks": c_all,
-                     "verdict": "PASS" if steady_ok else "FAIL"}
+                     "verdict": "INCONCLUSIVE" if c_all == 0 else "PASS" if steady_ok else "FAIL"}
     return out

@@ -66,7 +66,7 @@ class ScoreTest(unittest.TestCase):
         good = {f"c{i}": clip(20.0, 20.5, "closer", "passing") for i in range(2)}
         r = score.score(good, {"quiet": [("LISTENING", "unknown")] * 50})
         self.assertEqual((r["closer"]["verdict"], r["passing"]["verdict"], r["steady"]["verdict"]),
-                         ("INCONCLUSIVE", "INCONCLUSIVE", "FAIL"))
+                         ("INCONCLUSIVE", "INCONCLUSIVE", "INCONCLUSIVE"))
 
     def test_wrong_side_and_controls(self):
         backwards = {f"c{i}": clip(20.0, 20.5, "passing", "closer") for i in range(2)}

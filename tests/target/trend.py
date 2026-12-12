@@ -62,12 +62,12 @@ ARCHIVED = [("tests/target/lib.sh", "/tmp/po/tests/lib.sh"),
             ("tests/target/trend_run.sh", "/tmp/po/tests/trend_run.sh"),
             ("config/secpol/slm-types.txt", "/tmp/po/cfg/slm-types.txt")]
 # What `score` reads; their hashes are in the header and must still match.
-SCORED = ["ml/trend/score.py", "ml/trend/truth.csv", "tests/target/trend.py"]
+SCORED = ["ml/trend/score.py", "ml/trend/truth.csv", "tests/target/trend.py", "tests/target/trend_clips.sha256",
+          "tests/target/prereg2_clips.sha256"]
 PRIMER = "car-alarm-a.wav"  # played first in every pass and never scored
 MODES = ["on", "off", "leak"]
 CODE_PATHS = ["src", "tests/target", "ml/trend", "Makefile.qnx", "CMakeLists.txt", "tools/guest.py",
               "config/secpol", *AMENDMENTS]
-BRIDGE_URL = "http://127.0.0.1:8092/state"  # guest po-b's 8080
 STATES = {"INCONCLUSIVE", "LISTENING", "SIREN", "CLEARING", "NO_SOUND", "HELD"}
 PUB_STATES = STATES | {"RESTARTING", "STATE_DOWN"}
 WORDS = {"unknown", "closer", "passing", "steady"}
@@ -182,22 +182,22 @@ def archived(commit: str, into: Path) -> dict[str, Path]:
 
 
 class Frames(threading.Thread):
-    """The bridge's state stream on the Mac. Only `event: state` frames are kept, numbered in
-    order. `connections` counts the connections that delivered a state frame: a reader that
-    lost the stream mid-pass and came back counts two (the bridge sends the current state on
-    every new connection). The stream ending when the pass stops the bridge is expected."""
+    """The bridge's state stream on the Mac. Only `event: state` frames are kept, each with its
+    capture number and the number of the connection it came on; a stream that ends while the
+    reader is still meant to run is written as a `lost` record. The on pass leaves the bridge
+    running, so nothing ends the stream before `stop`."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, url: str):
         super().__init__(daemon=True)
-        self.path, self.stop = path, threading.Event()
+        self.path, self.url, self.stop = path, url, threading.Event()
         self.count = self.heartbeats = self.connections = 0
 
     def run(self) -> None:
         with self.path.open("a") as f:
             while not self.stop.is_set():
-                event, delivered = "", False
+                event, conn = "", None
                 try:
-                    with urllib.request.urlopen(BRIDGE_URL, timeout=10) as r:
+                    with urllib.request.urlopen(self.url, timeout=10) as r:
                         for raw in r:
                             if self.stop.is_set():
                                 return
@@ -206,14 +206,14 @@ class Frames(threading.Thread):
                                 event = line[7:]
                             elif line.startswith("data: "):
                                 if event == "state":
-                                    if not delivered:
-                                        delivered = True
+                                    if conn is None:
                                         self.connections += 1
+                                        conn = self.connections
                                     self.count += 1
                                     obj = json.loads(line[6:])
                                     obj.pop("since_ms", None)
                                     obj.pop("age_ms", None)
-                                    f.write(json.dumps({"n": self.count, "frame": obj}) + "\n")
+                                    f.write(json.dumps({"n": self.count, "conn": conn, "frame": obj}) + "\n")
                                     f.flush()
                                 elif event == "heartbeat":
                                     self.heartbeats += 1
@@ -223,6 +223,9 @@ class Frames(threading.Thread):
                     pass
                 if self.stop.is_set():
                     return
+                if conn is not None:
+                    f.write(json.dumps({"lost": conn, "after": self.count}) + "\n")
+                    f.flush()
                 time.sleep(1)
 
 
@@ -235,6 +238,12 @@ def preflight() -> str | None:
     return None
 
 
+def bridge_url(qemu: str) -> str | None:
+    """The Mac port QEMU forwards to the guest's bridge (8080), read from the guest's own QEMU command."""
+    m = re.search(r"hostfwd=tcp:127\.0\.0\.1:(\d+)-:8080\b", qemu)
+    return f"http://127.0.0.1:{m.group(1)}/state" if m else None
+
+
 def run(out_dir: Path, sock: str) -> int:
     why = preflight()
     if why:
@@ -244,6 +253,13 @@ def run(out_dir: Path, sock: str) -> int:
         print(f"refused: {out_dir} already holds files; runs go to a new folder")
         return 2
     clips = pinned()  # the console login comes from .private/guest.env (tools/guest.py reads it)
+    gdir = Path(sock).parent
+    qemu = subprocess.run(["ps", "-o", "command=", "-p", (gdir / "qemu.pid").read_text().strip()],
+                          capture_output=True, text=True).stdout.strip()
+    url = bridge_url(qemu)
+    if not url:
+        print("refused: the guest's QEMU command forwards no Mac port to its bridge (8080)")
+        return 2
     commit = git("rev-parse", "HEAD")
     brc, bout, bins = build(commit)
     if brc != 0:
@@ -256,15 +272,12 @@ def run(out_dir: Path, sock: str) -> int:
     tmp = Path(tempfile.mkdtemp(prefix="po-trend-"))
     scripts = archived(commit, tmp)
     out_dir.mkdir(parents=True, exist_ok=True)
-    gdir = Path(sock).parent
-    qemu = subprocess.run(["ps", "-o", "command=", "-p", (gdir / "qemu.pid").read_text().strip()],
-                          capture_output=True, text=True).stdout.strip()
     kernel = qemu.split()[qemu.split().index("-kernel") + 1] if "-kernel" in qemu else ""
     hdr = [f"# runs under {', '.join(AMENDMENTS)} (committed "
            f"{', '.join(git('log', '--format=%h', '-1', '--', a) for a in AMENDMENTS)})",
            f"# started: {time.strftime('%Y-%m-%d %H:%M %Z')}",
-           f"# commit: {commit}; QNX binaries, guest scripts and policy file from its git archive",
-           f"# guest: {gdir.name}; qemu_cmd: {qemu}",
+           f"# commit: {commit}",
+           f"# guest: {gdir.name}; bridge read at {url}; qemu_cmd: {qemu}",
            f"# boot image: {kernel} sha256={sha(gdir / kernel) if kernel else 'unknown'}",
            f"# label: {LABEL}", f"# primer: {PRIMER}"]
     hdr += [f"# binary {b} sha256 {sha(bins / b)}" for b in BINS]
@@ -290,7 +303,7 @@ def run(out_dir: Path, sock: str) -> int:
     names = " ".join(clips)
     seconds = (sum(blocks_of(p) for p in clips.values()) + blocks_of(clips[PRIMER])) * 1024 // 16000
     for mode in MODES:
-        frames = Frames(out_dir / "frames.jsonl") if mode == "on" else None
+        frames = Frames(out_dir / "frames.jsonl", url) if mode == "on" else None
         if frames:
             frames.start()
         timeout = seconds * 3 + 600
@@ -300,85 +313,104 @@ def run(out_dir: Path, sock: str) -> int:
         if frames:
             frames.stop.set()
             frames.join(timeout=15)
-            extra = f"\nFRAMES count={frames.count} heartbeats={frames.heartbeats} connections={frames.connections}"
+            extra = (f"\nFRAMES count={frames.count} heartbeats={frames.heartbeats} connections={frames.connections} "
+                     f"reader_stopped={int(not frames.is_alive())}")
         (out_dir / f"raw-{mode}.log").write_text(f"===== mode {mode} guest_rc={rc}\n{redact(out)}{extra}\n")
         print(f"pass {mode} guest_rc={rc}{extra}", flush=True)
     return score(out_dir)
 
 
+# The listener's block lines (src/listener/main.cpp judge()): line=N numbers them.
 TR = re.compile(r"^seq=(\d+) (([A-Z_]+) -> ([A-Z_]+) score=-?\d+\.\d{3} pattern=[A-Z_]+ ref=[A-Z_]+ hint=[01] "
-                r"source=[A-Z_+]+)$")
-TRD = re.compile(r"^seq=(\d+) trend=([a-z]+)$")
+                r"source=[A-Z_+]+) line=(\d+)$")
+TRD = re.compile(r"^seq=(\d+) trend=([a-z]+) line=(\d+)$")
 EVT = re.compile(r"^event seq=(\d+) state=([A-Z_]+) ")
 PTR = re.compile(r"^trend seq=(\d+) trend=([a-z]+)$")
-FINAL = re.compile(r"^replay final state=\S+ block_state=([A-Z_]+) .* blocks=(\d+) late=\d+ dropped=(\d+) trend=")
+FINAL = re.compile(r"^replay final state=\S+ block_state=([A-Z_]+) .* listener=(\d+) mic=\d+ pullover=(\d+) "
+                   r".* blocks=(\d+) late=\d+ dropped=(\d+) trend=")
 
 
-def sections(raw: str, kind: str) -> list[tuple[str, str]]:
-    """Every `== <kind> <name>` ... `== end <kind> <name>` section, in order (repeats kept)."""
-    return [(m.group(1), m.group(2)) for m in
-            re.finditer(rf"^== {kind} (\S+)\n(.*?)^== end {kind} \1$", raw, re.M | re.S)]
+def structure(raw: str, primer: str, names: list[str]) -> str | None:
+    """None if the pass's marker lines are exactly: the primer section, one section per clip
+    in order, the end marker; each section holding one listener-lines marker."""
+    marks = [x for x in raw.splitlines() if x.startswith("== ")]
+    want = []
+    for kind, n in [("prime", primer)] + [("clip", c) for c in names]:
+        want += [f"== {kind} {n}", "== listener lines", f"== end {kind} {n}"]
+    want.append("== end")
+    got = [re.sub(r"^== listener lines pid=\d+ from=\d+$", "== listener lines", x) for x in marks]
+    return None if got == want else "the pass's sections are not the primer, the pinned clips in order, and the end"
 
 
-def final_counts(text: str) -> tuple[str, int, int] | None:
-    m = [FINAL.match(x) for x in text.splitlines()]
-    m = [x for x in m if x]
-    return (m[-1].group(1), int(m[-1].group(2)), int(m[-1].group(3))) if len(m) == 1 else None
+def section(raw: str, kind: str, name: str) -> str:
+    m = re.search(rf"^== {kind} {re.escape(name)}\n(.*?)^== end {kind} {re.escape(name)}$", raw, re.M | re.S)
+    return m.group(1) if m else ""
 
 
-def per_block(text: str, blocks_expected: int, prev: tuple[int, int] | None) -> dict:
-    """One clip's run: its blocks' (state, trend) and change lines, or why it is invalid.
-    prev: the judged and dropped counts after the previous replay in this pass."""
-    hdr = re.findall(r"^replay \S+ source=REPLAY first_seq=(\d+) blocks=(\d+)$", text, re.M)
-    if len(hdr) != 1:
-        return {"invalid": "no single replay header"}
-    first, n = int(hdr[0][0]), int(hdr[0][1])
+def per_block(name: str, text: str, blocks_expected: int, prev: dict | None, lp: str, primer: bool = False) -> dict:
+    """One clip's run: its blocks' (state, trend), its state-change lines and trend changes,
+    or why it is invalid. prev: what the previous replay in this pass left (judged and dropped
+    counts, the last listener line number, the last block seq)."""
+    if prev is None:
+        return {"invalid": "the replay before it was not valid"}
+    one = lambda pat: re.findall(pat, text, re.M)  # noqa: E731
+    hdr = one(r"^replay (\S+) source=REPLAY first_seq=(\d+) blocks=(\d+)$")
+    if len(hdr) != 1 or hdr[0][0] != f"/tmp/po/trend/{name}":
+        return {"invalid": f"no single replay header for /tmp/po/trend/{name}"}
+    first, n = int(hdr[0][1]), int(hdr[0][2])
     if n != blocks_expected:
         return {"invalid": f"replay played {n} blocks, the pinned clip has {blocks_expected}"}
-    if not re.search(r"^replay verdict expect=- final=\S+ rc=0$", text, re.M) or \
-            not re.search(r"^replay_rc=0$", text, re.M):
+    if first <= prev["last_seq"]:
+        return {"invalid": "the clip's blocks overlap the previous replay"}
+    if one(r"^replay_rc=(\d+)$") != ["0"] or len(one(r"^replay verdict ")) != 1 or \
+            one(r"^replay verdict expect=- final=\S+ rc=(\d+)$") != ["0"]:
         return {"invalid": "the replay did not finish with rc 0"}
-    fc = final_counts(text)
-    if fc is None or prev is None:
-        return {"invalid": "no single final replay line, or no count before the clip"}
-    final_state, judged, dropped = fc
-    if judged - prev[0] != n or dropped != prev[1]:
-        return {"invalid": f"judged {judged - prev[0]} of {n} blocks, dropped {dropped - prev[1]}"}
-    if not re.search(r"^SIDE_RC 0$", text, re.M):
-        return {"invalid": "the side read failed"}
-    side = re.findall(r"^SIDE (left|right)$", text, re.M)
-    if len(side) != 1:
-        return {"invalid": "no single side"}
+    finals = [m for m in map(FINAL.match, text.splitlines()) if m]
+    if len(finals) != 1 or len(one(r"^replay final ")) != 1:
+        return {"invalid": "no single final replay line"}
+    final_state, f_lp, f_po, judged, dropped = finals[0].group(1), finals[0].group(2), finals[0].group(3), \
+        int(finals[0].group(4)), int(finals[0].group(5))
+    if f_lp != lp:
+        return {"invalid": f"the replay ended with listener {f_lp}, not {lp}"}
+    if (judged < 1) if primer else (judged - prev["judged"] != n or dropped != prev["dropped"]):
+        return {"invalid": f"judged {judged - prev['judged']} of {n} blocks, dropped {dropped - prev['dropped']}"}
+    status = one(r"^STATUS (.*)$")
+    try:
+        st = json.loads(status[0]) if len(status) == 1 else {}
+    except ValueError:
+        st = {}
+    side = st.get("side")
+    if side not in ("left", "right") or str(st.get("procs", {}).get("listener")) != lp:
+        return {"invalid": "no state read with a side and this listener after the replay"}
     body = text.split("\n== listener lines ", 1)
-    if len(body) != 2:
-        return {"invalid": "no listener lines"}
+    if len(body) != 2 or not body[1].startswith(f"pid={lp} from={first}\n"):
+        return {"invalid": f"no listener lines of pid {lp} from {first}"}
     changes: dict[int, tuple[str, str, str]] = {}
     trends: dict[int, str] = {}
+    line_no, last_seq_seen = prev["line"], first
     for line in body[1].splitlines()[1:]:
-        if not line.startswith("seq="):
-            return {"invalid": f"unexpected line: {line[:60]}"}
-        seq = int(line.split()[0][4:])
-        if seq < first:
-            continue
-        if seq >= first + n:
-            return {"invalid": "a listener line after the clip's last block"}
-        k = seq - first
         t, d = TR.match(line), TRD.match(line)
-        if t:
-            if k in changes:
-                return {"invalid": f"two state changes at block {k}"}
-            changes[k] = (t.group(3), t.group(4), t.group(2))
-        elif d and d.group(2) in WORDS:
-            if k in trends:
-                return {"invalid": f"two trend lines at block {k}"}
-            trends[k] = d.group(2)
-        else:
+        m = t or d
+        if not m:
             return {"invalid": f"incomplete or unknown listener line: {line[:60]}"}
-    if not changes:
-        return {"invalid": "no state change in the clip"}
+        seq, num = int(m.group(1)), int(m.group(5) if t else m.group(3))
+        if not first <= seq < first + n:
+            return {"invalid": "a listener line outside the clip's blocks"}
+        if seq < last_seq_seen or num != line_no + 1:
+            return {"invalid": f"listener line {num} out of order or missing (after {line_no})"}
+        line_no, last_seq_seen, k = num, seq, seq - first
+        if t:
+            if k in changes or k in trends:
+                return {"invalid": f"a second line, or a state change after the trend, at block {k}"}
+            changes[k] = (t.group(3), t.group(4), t.group(2))
+        else:
+            if k in trends or d.group(2) not in WORDS:
+                return {"invalid": f"bad trend line at block {k}"}
+            trends[k] = d.group(2)
     if any(a not in STATES or b not in STATES for a, b, _ in changes.values()):
         return {"invalid": "unknown state name"}
-    state, trend, blocks = changes[min(changes)][0], "unknown", []
+    # A new replay starts a new epoch: the listener's state starts again at INCONCLUSIVE.
+    state, trend, blocks = "INCONCLUSIVE", "unknown", []
     for k in range(n):
         if k in changes:
             if changes[k][0] != state:
@@ -389,75 +421,115 @@ def per_block(text: str, blocks_expected: int, prev: tuple[int, int] | None) -> 
         blocks.append((state, trend))
     if blocks[-1][0] != final_state:
         return {"invalid": f"last state {blocks[-1][0]} but the replay ended on {final_state}"}
-    for m in map(EVT.match, text.splitlines()):
-        if m and first <= int(m.group(1)) < first + n and blocks[int(m.group(1)) - first][0] != m.group(2):
-            return {"invalid": f"pullctl saw {m.group(2)} at block {int(m.group(1)) - first}"}
-    for m in map(PTR.match, text.splitlines()):
-        if not m or not first <= int(m.group(1)) < first + n:
+    for x in text.splitlines():
+        e, p = EVT.match(x), PTR.match(x)
+        if not (e or p):
             continue
-        st, tr = blocks[int(m.group(1)) - first]
-        shown = tr if st in ("SIREN", "CLEARING") else "unknown"
-        if m.group(2) != shown:
-            return {"invalid": f"pullctl saw trend {m.group(2)} at block {int(m.group(1)) - first}, listener {shown}"}
-    return {"blocks": blocks, "changes": [f"{k} {line}" for k, (_, _, line) in sorted(changes.items())],
-            "trend_changes": sorted(trends.items()), "side": side[0], "n": n, "counts": (judged, dropped)}
+        seq = int((e or p).group(1))
+        if not first <= seq < first + n:
+            return {"invalid": "a pullctl line outside the clip's blocks"}
+        st_k, tr_k = blocks[seq - first]
+        if e and e.group(2) != st_k:
+            return {"invalid": f"pullctl saw {e.group(2)} at block {seq - first}"}
+        if p and p.group(2) != (tr_k if st_k in ("SIREN", "CLEARING") else "unknown"):
+            return {"invalid": f"pullctl saw trend {p.group(2)} at block {seq - first}"}
+    return {"blocks": blocks, "changes": [f"{k} {body}" for k, (_, _, body) in sorted(changes.items())],
+            "states": [(k, a, b) for k, (a, b, _) in sorted(changes.items())],
+            "trend_changes": sorted(trends.items()), "side": side, "n": n, "pullover": f_po,
+            "next": {"judged": judged, "dropped": dropped, "line": line_no, "last_seq": first + n - 1}}
 
 
 def read_header(out_dir: Path) -> dict:
-    h = {"binary": {}, "scored": {}, "clip_blocks": {}}
+    h = {"binary": {}, "script": {}, "scored": {}, "clip": {}, "clip_blocks": {}, "commit": ""}
     for line in (out_dir / "header.txt").read_text().splitlines():
         p = line.split()
-        if line.startswith("# binary "):
-            h["binary"][p[2]] = p[4]
-        elif line.startswith("# scored "):
-            h["scored"][p[2]] = p[4]
+        if line.startswith("# commit: "):
+            h["commit"] = p[2].rstrip(";")
+        elif line.startswith(("# binary ", "# script ", "# scored ")):
+            h[p[1]][p[2]] = p[4]
         elif line.startswith("# clip "):
+            h["clip"][p[2]] = p[4]
             h["clip_blocks"][p[2]] = int(p[6])
     return h
+
+
+def pin_digests() -> dict[str, str]:
+    pins = {}
+    for f in (TREND_PINS, P2_PINS):
+        for line in f.read_text().splitlines():
+            d, n = line.split()
+            pins[n] = d
+    return pins
+
+
+def header_problem(hdr: dict, names: list[str]) -> str | None:
+    """Why the header does not bind this run to its commit and pins, or None."""
+    for n in SCORED:
+        if hdr["scored"].get(n) != sha(ROOT / n):
+            return f"{n} differs from the file this run recorded"
+    for path, _ in ARCHIVED:
+        got = subprocess.run(["git", "-C", str(ROOT), "show", f"{hdr['commit']}:{path}"], capture_output=True)
+        if got.returncode != 0 or hashlib.sha256(got.stdout).hexdigest() != hdr["script"].get(path):
+            return f"{path} as pushed is not the file in commit {hdr['commit'][:12] or '?'}"
+    pins = pin_digests()
+    if sorted(hdr["clip"]) != sorted(names) or any(hdr["clip"][n] != pins.get(n) for n in names):
+        return "the clips this run recorded are not the pinned clips"
+    return None
 
 
 def check_pass(mode: str, raw: str, hdr: dict, names: list[str]) -> tuple[list[str], dict]:
     """(reasons the pass is invalid, clip -> parse)."""
     bad = []
-    if not re.search(r"^===== mode \S+ guest_rc=0$", raw, re.M):
-        bad.append("guest rc not 0")
-    if not re.search(r"^== end$", raw, re.M):
-        bad.append("no end marker")
+    if re.findall(r"^===== mode (\S+) guest_rc=(\d+)$", raw, re.M) != [(mode, "0")]:
+        bad.append("guest rc not 0, or another mode's log")
+    if re.findall(r"^RUN mode=(\S+) clips=(\d+)$", raw, re.M) != [(mode, str(len(names)))]:
+        bad.append("not one run of this mode over the pinned clips")
     if re.search(r"^FAIL ", raw, re.M):
         bad.append("a FAIL line")
+    why = structure(raw, PRIMER, names)
+    if why:
+        bad.append(why)
     want_bin = hdr["binary"].get("listener_trendleak" if mode == "leak" else "listener")
-    got = re.findall(r"^LISTENER_SHA256 ([0-9a-f]{64})$", raw, re.M)
-    if got != [want_bin]:
-        bad.append(f"listener binary {got} is not the built {'mutant' if mode == 'leak' else 'listener'}")
-    start = re.findall(r"^LISTENER listener pid=\d+ .* ai=(\d) trend=(\d) all_words=(\d)$", raw, re.M)
-    if start != [("0", "0" if mode == "off" else "1", "0" if mode == "off" else "1")]:
-        bad.append(f"listener settings {start}")
-    prime = sections(raw, "prime")
-    clips = sections(raw, "clip")
-    if [c for c, _ in clips] != names:
-        bad.append("the clips played are not the pinned list in order, once each")
-    prev = final_counts(prime[0][1]) if len(prime) == 1 else None
-    if prev is None:
-        bad.append("no primer replay")
+    if re.findall(r"^LISTENER_SHA256 ([0-9a-f]{64})$", raw, re.M) != [want_bin]:
+        bad.append(f"the listener that ran is not the built {'mutant' if mode == 'leak' else 'listener'}")
+    start = re.findall(r"^LISTENER listener pid=(\d+) .* ai=(\d) trend=(\d) all_words=(\d)$", raw, re.M)
+    want = ("0", "0", "0") if mode == "off" else ("0", "1", "1")
+    if len(start) != 1 or start[0][1:] != want or len(re.findall(r"listener pid=", raw)) != 1:
+        bad.append(f"not one listener start with this mode's settings: {start}")
+    if re.findall(r"^LISTENER_END (\d)$", raw, re.M) != ["1"]:
+        bad.append("the listener was not running at the end of the pass")
+    lp = start[0][0] if start else "?"
+    nxt = {"judged": 0, "dropped": 0, "line": 0, "last_seq": -1}
+    p = per_block(PRIMER, section(raw, "prime", PRIMER), hdr["clip_blocks"].get(PRIMER, -1), nxt, lp, primer=True)
+    if "invalid" in p:
+        bad.append(f"primer: {p['invalid']}")
+    nxt = p.get("next")
     parsed = {}
-    for c, text in clips:
-        p = per_block(text, hdr["clip_blocks"].get(c, -1), prev[1:] if prev else None)
-        parsed[c] = p
-        if "invalid" in p:
-            bad.append(f"{c}: {p['invalid']}")
-            prev = None
-        else:
-            prev = (None, *p["counts"])
+    for c in names:
+        q = per_block(c, section(raw, "clip", c), hdr["clip_blocks"].get(c, -1), nxt, lp)
+        parsed[c] = q
+        if "invalid" in q:
+            bad.append(f"{c}: {q['invalid']}")
+        nxt = q.get("next")
+    parsed["_listener"] = lp
     return bad, parsed
+
+
+def first_state_difference(a: list, b: list) -> int | None:
+    """The block of the first state change that differs between two clip runs, or None."""
+    for x, y in zip(a + [None], b + [None]):
+        if x != y:
+            return min(v[0] for v in (x, y) if v is not None)
+    return None
 
 
 def score(out_dir: Path) -> int:
     hdr = read_header(out_dir)
-    for n in SCORED:
-        if hdr["scored"].get(n) != sha(ROOT / n):
-            print(f"refused: {n} differs from the file this run recorded")
-            return 2
     names = expected_clips()
+    why = header_problem(hdr, names)
+    if why:
+        print(f"refused: {why}")
+        return 2
     truth = {r["clip"]: r for r in csv.DictReader(TRUTH.open())}
     lines = [f"# scored {time.strftime('%Y-%m-%d %H:%M %Z')} from {out_dir.name}; counts only", ""]
     parsed, invalid = {}, []
@@ -481,22 +553,20 @@ def score(out_dir: Path) -> int:
         eq = ok and on["changes"] == off["changes"] and on["side"] == off["side"]
         same += eq
         det = False
-        if "blocks" in leak and "blocks" in off and leak["changes"] != off["changes"]:
-            i = next(i for i, (a, b) in enumerate(zip(leak["changes"] + [""], off["changes"] + [""])) if a != b)
-            k = min(int(x.split()[0]) for x in (leak["changes"] + [""])[i:i + 1] + (off["changes"] + [""])[i:i + 1]
-                    if x)
-            det = any(w == "passing" and kk <= k for kk, w in leak["trend_changes"])
+        if "blocks" in leak and "blocks" in off:
+            k = first_state_difference(leak["states"], off["states"])
+            # The mutant reads the word of the block before: a passing word strictly earlier.
+            det = k is not None and any(w == "passing" and kk < k for kk, w in leak["trend_changes"])
         leak_detected += det
-        raises = sum(1 for x in on.get("changes", [])
-                     if (m := re.match(r"\d+ ([A-Z_]+) -> SIREN\b", x)) and m.group(1) not in ("CLEARING", "SIREN"))
+        raises = sum(1 for _, a, b in on.get("states", []) if b == "SIREN" and a not in ("CLEARING", "SIREN"))
         rows.append({"clip": c, "on_equals_off": int(eq), "leak_differs_after_passing": int(det),
                      "state_changes_on": len(on.get("changes", [])), "siren_raises_on": raises,
                      "side_on": on.get("side", ""), "side_off": off.get("side", "")})
     safety_ok = valid and same == len(names) and leak_detected >= 1
     lines += ["## Safety: the trend on and off (same clips, same order)",
               f"clips={len(names)} identical={same} different_or_missing={len(names) - same}",
-              f"red run (planted mutant against off): clips that differ after a passing word={leak_detected} "
-              "(must be at least 1)", ""]
+              f"red run (planted mutant against off): clips whose warning states differ after an earlier passing "
+              f"word={leak_detected} (must be at least 1)", ""]
     # Counted words.
     pass_by, controls, dev = {}, {}, {}
     for c in names:
@@ -517,28 +587,39 @@ def score(out_dir: Path) -> int:
         lines.append(f"WORD {w}: " + " ".join(f"{k}={x}" for k, x in counted[w].items()))
     lines += ["", "## Dev pass-bys (not counted; their recordists were used to choose the settings)"]
     lines += [f"{c}: " + " ".join(f"{k}={x}" for k, x in v.items()) for c, v in dev_res["clips"].items()]
-    # Frames.
+    # Frames: from the first frame of the tested listener on, one connection, no loss, no frame
+    # of another process, every frame well formed.
     raw_on = (out_dir / "raw-on.log").read_text() if (out_dir / "raw-on.log").exists() else ""
-    fl = re.findall(r"^FRAMES count=(\d+) heartbeats=(\d+) connections=(\d+)$", raw_on, re.M)
+    fl = re.findall(r"^FRAMES count=(\d+) heartbeats=(\d+) connections=(\d+) reader_stopped=(\d)$", raw_on, re.M)
     bridge_end = re.findall(r"^BRIDGE_END (\d+)$", raw_on, re.M)
     fpath = out_dir / "frames.jsonl"
-    frames = [json.loads(x)["frame"] for x in fpath.read_text().splitlines()] if fpath.exists() else []
-    sides = {p["side"] for p in parsed["on"].values() if "side" in p}
-    by, bad_frames, siren_word = {}, 0, 0
-    for f in frames:
-        st, tr, sd = f.get("state"), f.get("trend"), f.get("side")
+    recs = [json.loads(x) for x in fpath.read_text().splitlines()] if fpath.exists() else []
+    lp = parsed["on"].get("_listener")
+    po_pids = {p["pullover"] for c, p in parsed["on"].items() if isinstance(p, dict) and "pullover" in p}
+    sides = {p["side"] for c, p in parsed["on"].items() if isinstance(p, dict) and "side" in p}
+    own = [i for i, r in enumerate(recs) if "frame" in r and str(r["frame"].get("procs", {}).get("listener")) == lp]
+    tail = recs[own[0]:] if own else []
+    by, bad_frames, siren_word, boot_ids, last_seq = {}, 0, 0, set(), -1
+    for i, r in enumerate(tail):
+        f = r.get("frame")
+        if f is None or r.get("conn") != tail[0]["conn"] or (i and r.get("n") != tail[i - 1].get("n", 0) + 1):
+            bad_frames += 1  # a lost stream, another connection or a gap in capture numbers
+            continue
+        st, tr, sd, procs = f.get("state"), f.get("trend"), f.get("side"), f.get("procs", {})
         by[f"{st}/{tr}"] = by.get(f"{st}/{tr}", 0) + 1
-        if st not in PUB_STATES or tr not in WORDS or len(sides) != 1 or sd not in sides or \
-                (tr != "unknown" and st not in ("SIREN", "CLEARING")):
+        boot_ids.add(f.get("boot_id"))
+        seq_ok = isinstance(f.get("seq"), int) and f["seq"] >= last_seq
+        last_seq = f.get("seq", last_seq) if seq_ok else last_seq
+        if st not in PUB_STATES or tr not in WORDS or len(sides) != 1 or sd not in sides or not seq_ok or \
+                (tr != "unknown" and st not in ("SIREN", "CLEARING")) or str(procs.get("listener")) != lp or \
+                str(procs.get("pullover")) not in po_pids:
             bad_frames += 1
         siren_word += st == "SIREN" and tr not in ("unknown", None)
-    # One connection carried every frame, the bridge was still running when the last clip
-    # ended, every frame is well formed, and the trend reached the stream at least once.
-    frames_ok = (len(fl) == 1 and int(fl[0][0]) == len(frames) and int(fl[0][2]) == 1 and len(frames) > 0
+    frames_ok = (len(fl) == 1 and fl[0][3] == "1" and len(tail) > 0 and len(po_pids) == 1 and len(boot_ids) == 1
                  and bridge_end == ["1"] and bad_frames == 0 and siren_word > 0)
     lines += ["", "## Bridge frames (the on pass, read on the Mac; event: state only)",
-              f"frames={len(frames)} bad={bad_frames} siren_with_word={siren_word} reader={fl[0] if fl else 'none'} "
-              f"bridge_running_at_end={bridge_end}",
+              f"records={len(recs)} from_tested_listener={len(tail)} bad={bad_frames} siren_with_word={siren_word} "
+              f"reader={fl[0] if fl else 'none'} bridge_running_at_end={bridge_end}",
               "by state/trend: " + " ".join(f"{k}={v}" for k, v in sorted(by.items()))]
     lines += ["", f"RUN {'VALID' if valid else 'INVALID'}", f"SAFETY {'PASS' if safety_ok else 'FAIL'}",
               f"FRAMES {'PASS' if frames_ok else 'FAIL'}"]
