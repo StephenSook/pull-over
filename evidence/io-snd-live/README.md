@@ -1,45 +1,83 @@
 # Live room runs through io-snd
 
-Prototype, not for real-world use. Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, committed
-before any counted run. Harness: `tests/target/live_snd.py`. Counts and states of our own software
-only.
+Prototype, not for real-world use. Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, changed
+before the counted runs by `docs/PREREG-AMENDMENT-2026-12-11-snd-2.md` and, after `music-1`, by
+`docs/PREREG-AMENDMENT-2026-12-11-snd-3.md`. Harness: `tests/target/live_snd.py`. Counts and
+states of our own software only.
 
 ## Counted runs
 
-None yet. The harness refuses to start while another app on the Mac is playing audio, because the
-speaker is unmuted during a run and would play that audio into the room. A macOS "Playing audio"
-assertion from Google Chrome was found right after `trial-siren-3` (about 20:22 EST, 2026-12-11)
-and was still held at 20:54; a check every 20 s from 20:37 to 20:52 never found it clear. The
-amendment says a refused start is not a run, so nothing was written here.
+All on guest `po-snd`, boot image sha256 `0e3372192ac3...` (in each log), code at `f539d03`
+(siren, quiet, `music-1`) and `a9f6633` (the rest; only the music liveness check changed), clean
+tree. Every run used the operator override `--allow-audio-pid 694` with the reason "Chrome tab
+muted by the operator, Stephen, 2026-12-11": Google Chrome (pid 694) held a macOS "Playing audio"
+assertion and Stephen said the tab was muted. Each log records the override. No other app played
+audio during any run (checked every 2 s).
 
-To make the counted set, in this order, with guest `po-snd` booted on the sound image, the Mac audio
-lock free and no other app playing audio (run from the repo root):
+| Run | Valid? | False alarms | Siren hit | Input loss (NO_SOUND, back LIVE, held 10 s, SLM ACTIVE) | Blocks late / dropped |
+|---|---|---|---|---|---|
+| `siren-1` | yes | 6 | yes | pass | 0 / 0 |
+| `siren-2` | yes | 2 | yes | pass | 0 / 0 |
+| `siren-3` | yes | 5 | yes | pass | 0 / 0 |
+| `siren-4` | yes | 3 | no (see below) | pass | 0 / 0 |
+| `siren-5` | yes | 1 | yes | pass | 0 / 0 |
+| `quiet-1` | yes | 9 | | pass | 0 / 0 |
+| `quiet-2` | yes | 14 | | pass | 0 / 0 |
+| `quiet-3` | yes | 6 | | pass | 0 / 0 |
+| `music-1` | no: the check that this run's tunes still ran could not pass (the guest user may not read another process with `pidin`); third amendment | (6, not totalled) | | | |
+| `music-2` | yes | 0 | | pass | 0 / 0 |
+| `music-3` | no: the Mac audio lock was held by another lane, so nothing ran (no speaker, no source change) | | | | |
+| `music-r1` | yes | 7 | | pass | 0 / 0 |
+| `music-r2` | yes | 3 | | pass | 0 / 0 |
 
-    python3 -I tests/target/live_snd.py --tag siren-1 --kind siren   # then siren-2 ... siren-5
-    python3 -I tests/target/live_snd.py --tag quiet-1 --kind quiet   # then quiet-2, quiet-3
-    python3 -I tests/target/live_snd.py --tag music-1 --kind music   # then music-2, music-3
+Totals over valid runs:
 
-Each writes `live-<tag>.log` and `live-<tag>-stream.jsonl` here.
+- **Siren** (5 runs): hits 4 of 5; false alarms in the 20 s windows with no siren 17; runs that
+  pass (a hit and no false alarm) 0 of 5.
+- **Quiet** (3 runs): false alarms 29; runs that pass 0 of 3.
+- **Music** (3 runs): false alarms 10 (0, 7, 3). No pass was expected.
+- **Input loss**: 11 of 11 valid runs showed NO_SOUND once io-snd was killed, came back LIVE after
+  SLM restarted it, stayed LIVE for 10 s, and SLM listed po-io-snd ACTIVE.
+
+`siren-4`: the last object of its quiet window raised SIREN (seq 1876, counted as a false alarm), and
+the state stayed SIREN through all three plays (22 SIREN objects). The hit rule counts a new raise
+during the plays, so this run has no hit.
+
+So through io-snd, in this room, a siren from the speaker was heard in 4 of 5 runs, and room sound
+with no siren played raised SIREN in every quiet run and in every siren run's quiet window. The line
+"no siren raises nothing" does not hold here. During the quiet runs QNX played nothing through the
+card (the private copy of the card's output is empty); the room recordings held sound from outside
+the system. What that sound was is not shown: the recordings stay private.
+
+## Planted tests for the loss paths
+
+`evidence/io-snd/loss-*.log`, from `tests/target/snd_loss.py`, no speaker and no microphone: red on
+images built before the fix, green after it. Listed in the second amendment.
 
 ## Trial runs (not counted), `trials/`
 
 | Trial | Valid? | False alarms in the quiet window | Siren hit | Input loss | Verdict |
 |---|---|---|---|---|---|
 | `live-trial-siren` | yes | 1 (seq 1861) | yes, seq 1880 | old step (stop the Mac side): no NO_SOUND within 15 s, QEMU replayed its old input buffer | FAIL, 2 checks |
-| `live-trial-siren-2` | no: the Mac side never connected (a process left from a manual check held QEMU's QMP socket), so the card's input was silence | 0 | no | io-snd was not killed by the run | FAIL, 5 checks |
+| `live-trial-siren-2` | no: the Mac side never connected (a process left from a manual check held QEMU's QMP socket), so the card's input was silence | 0 | no | slay killed one process (`slay_rc=1`, and SLM's io-snd wrapper came back under a new pid), but the harness of that version read exit 1 as a failure | FAIL, 5 checks |
 | `live-trial-siren-3` | yes | 4 (seq 2202, 2205, 2207, 2211) | yes, seq 2217 | NO_SOUND once io-snd was gone (seq 2243), LIVE again after SLM restarted it (seq 2263) | FAIL, 1 check |
 
-After `trial-siren-3`, macOS showed Google Chrome "Playing audio"; the unmuted speaker would have
-played it into the room during the quiet window. That is why the harness now refuses to start, and
+Correction: this table first said io-snd "was not killed by the run" in `trial-siren-2`. Its log
+shows `slay_rc=1`; slay exits with the number of processes it killed, so one was killed.
+
+After `trial-siren-3`, macOS showed Google Chrome "Playing audio"; the unmuted speaker could have
+played it into the room during the quiet window. That is why the harness refuses to start, and
 checks every 2 s during a run, while another app plays audio.
 
-## Harness change after the amendment
+## Harness changes
 
-One commit, `aca52a5`, before any counted run: the Mac side writes its two recordings (`--out-wav`,
-`--in-copy`) as new private files (mode 0600, no symlinks), and the harness removes the previous
-run's copies first. No window, count, check or pass rule changed.
+- `aca52a5`, before any counted run: the Mac side writes its two recordings (`--out-wav`,
+  `--in-copy`) as new private files (mode 0600, no symlinks).
+- The second amendment's changes, before any counted run (listed there).
+- `a9f6633`, after `music-1`: the music liveness check runs `pidin` as root (third amendment).
 
 ## Private files
 
 The recordings of room audio (`live-<tag>-card-out.wav`, `live-<tag>-mic-in.wav`) stay in the
-gitignored `.private/snd/`. Each log prints their SHA-256.
+gitignored `.private/snd/`. The counted runs' logs print their SHA-256 and size; the trial logs do
+not (`trial-siren` has none, `trial-siren-2` names only an empty microphone copy).
