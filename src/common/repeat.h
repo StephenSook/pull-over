@@ -23,16 +23,20 @@
 //    after the gap (none spans it), and a stale input starts its 2048-sample count again. So a
 //    released sample always has 640 checked samples after it with no gap among them.
 //
-// Known limit: a loop that skips samples is not detected unless each skip is reported as a gap.
-// Two such streams are in the host test as known limits: 64-sample reads that each skip one
-// sample, after fresh audio, are never found stale; 16-sample reads that each skip one sample,
-// after a stale stretch, are judged fresh again. The guest's path does not skip without an
-// overrun: QEMU v11.1.4 replays its last buffer as an exact loop (audio/dbusaudio.c dbus_read
-// leaves the buffer as it was; audio/audio-mixeng-be.c audio_generic_run_buffer_in reads into
-// a ring of exactly that size and hands it on in order, never over samples not yet taken; with
-// the card's input set to 16 kHz, the rate the guest asks for, audio/rate_template.h copies
-// samples unchanged), and a capture through io-snd with the Mac side killed matched that loop
-// sample for sample with no overrun (evidence/io-snd/loss-replay-capture-*.log).
+// Known limits: a loop that skips samples is not detected unless each skip is reported as a gap,
+// and a loop whose samples change in every 32-sample window is not detected at all. Three such
+// streams are host test cases 11, 12 and 19: 64-sample reads that each skip one sample, after
+// fresh audio, are never found stale; 16-sample reads that each skip one sample, after a stale
+// stretch, are judged fresh again; a change in every window is judged fresh again.
+// What the guest's path does: QEMU v11.1.4 keeps its last buffer when no listener answers
+// (audio/dbusaudio.c dbus_read) and hands it on in order from a ring of exactly that size, never
+// writing over samples not yet taken (audio/audio-mixeng-be.c audio_generic_run_buffer_in). A
+// capture through io-snd with the Mac side killed, read in pieces of 1 to 256 frames, kept the
+// 480-sample period in every block to the end, with no overrun (evidence/io-snd/
+// loss-replay-capture-r4b.log). It is not bit-exact: a filter in the guest's path (most likely a
+// rate conversion; which stage is not verified) changes a few samples per cycle by 1 from the
+// cycle before (one in about 2,000). Each such change breaks at most 32 windows, so the loop is
+// still found and stays stale (host test case 18).
 // Each released sample keeps the arrival time it was fed with (feed() with times), however long
 // it was held.
 //

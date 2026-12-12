@@ -10,7 +10,7 @@
 // Built with -DPO_REPEAT_OLD and the repeat.h of commit 1ff8158 first on the include path, the
 // same checks run against mic's sound path at 1ff8158 (its detector, the overrun only logged as
 // in 1ff8158 src/mic/main.cpp:644-647, and released samples stamped as in main.cpp:581 and
-// 673-674): the red run. Cases 11 and 12 are known limits and pass on both.
+// 673-674): the red run. Cases 11, 12 and 19 are known limits and pass on both.
 #include "check.hpp"
 #include "common/repeat.h"
 
@@ -310,9 +310,10 @@ int main() {
   }
   // 11. KNOWN LIMIT (Codex review 3): a loop that skips samples with no gap reported. After fresh
   //     audio, QEMU's loop read in 64-sample pieces, each starting 65 samples after the last,
-  //     is never found stale, and samples of the loop are released. mic's capture does not skip
-  //     without an overrun (src/common/repeat.h; evidence/io-snd/loss-replay-capture-*.log), and an
-  //     overrun is reported (case 13). This case pins the limit as stated.
+  //     is never found stale, and samples of the loop are released. A capture through the
+  //     guest's path showed no skip (src/common/repeat.h; evidence/io-snd/
+  //     loss-replay-capture-r4b.log), and an overrun is reported (case 13). This case pins the
+  //     limit as stated.
   {
     auto p = pipe();
     Run run;
@@ -438,6 +439,48 @@ int main() {
     CHECK(p->stale());
     CHECK(prefix_of(run.out, fresh));
   }
+  // 18. The loop as the guest captured it (evidence/io-snd/loss-replay-capture-r4b.log): not bit
+  //     exact, a few samples per cycle off by 1 from the cycle before (here one sample in about
+  //     2,000, some in runs of 2 or 3). Each change breaks at most 32 windows: the loop is
+  //     found, stays stale, and nothing of it comes out.
+  {
+    auto p = pipe();
+    Run run;
+    const auto fresh = noise(16000, 300, 36u);
+    feed_all(*p, fresh, 256, run);
+    auto loop = qemu_loop(fresh, 40000);
+    std::uint32_t seed = 37u;
+    for (std::size_t i = 480; i < loop.size(); ++i) {
+      loop[i] = loop[i - 480];  // each cycle starts as the one before, with its changes
+      seed = seed * 1664525u + 1013904223u;
+      if ((seed >> 16) % 2000 == 0) {
+        const std::size_t len = 1 + (seed >> 8) % 3;
+        for (std::size_t k = 0; k < len && i + k < loop.size(); ++k) loop[i + k] = static_cast<std::int16_t>(loop[i + k] + ((seed >> 4) % 2 ? 1 : -1));
+        i += len - 1;
+      }
+    }
+    feed_all(*p, loop, 256, run);
+    CHECK(p->stale());
+    CHECK(run.to_fresh == 0);
+    CHECK(prefix_of(run.out, fresh));
+  }
+
+  // 19. KNOWN LIMIT: a loop whose samples change in every 32-sample window (one sample in
+  //     each 20, off by a different amount in each of 16 cycles, so no window repeats within
+  //     the 4096-sample history) matches nothing and is judged fresh again.
+  {
+    auto p = pipe();
+    Run run;
+    const auto fresh = noise(16000, 300, 38u);
+    feed_all(*p, fresh, 256, run);
+    feed_all(*p, qemu_loop(fresh, 8192), 256, run);
+    REQUIRE(p->stale());
+    auto loop = qemu_loop(fresh, 16384, 8192 % 480);
+    for (std::size_t i = 0; i < loop.size(); i += 20) loop[i] = static_cast<std::int16_t>(loop[i] + 1 + static_cast<int>(i / 480 % 16));
+    feed_all(*p, loop, 256, run);
+    CHECK(run.to_fresh == 1);
+  }
   return po::test::result();
 }
+
 
