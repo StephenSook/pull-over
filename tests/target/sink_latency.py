@@ -3,6 +3,7 @@
 
   python3 -I tests/target/sink_latency.py [--sink host/sink.py] [--max-delay 1.0]
   python3 -I tests/target/sink_latency.py --selftest     the scorer on made-up recordings only
+  python3 -I tests/target/sink_latency.py --rescore DIR  score a recording kept with --save DIR
 
 Plays 10 short 1 kHz clicks at uneven times (CLICKS) through `--sink` (default host/sink.py,
 the stereo stand-in that tests/target/live.py uses) from a stand-in for tunes that sends 64 ms
@@ -11,7 +12,10 @@ blocks at real time, records the room with host/mic16k.swift, and finds the one 
 spacing (on no common grid) makes that delay unique; when more than one delay fits, the run
 fails. The delay printed is the median of the matched clicks' own delays, and includes the
 microphone's own. Only the Mac is involved (no guest, no QNX part). The speaker is unmuted for
-the run and its mute is put back after. The caller holds the shared Mac audio lock.
+the run and its mute is put back after. The caller holds the shared Mac audio lock. With
+--save DIR the recording (room.wav) and the frames the clicks were sent at (sent.txt) are
+kept in DIR (a private folder: a room recording is never committed), so the run can be
+scored again with --rescore.
 
 Exit 0 when all 10 clicks were heard at that one delay and it is at most --max-delay seconds
 (the listener finds the stereo's delay only within about 2 s), 1 otherwise.
@@ -27,6 +31,7 @@ import subprocess
 import sys
 import threading
 import time
+import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,9 +66,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--sink", default=str(ROOT / "host" / "sink.py"))
     ap.add_argument("--max-delay", type=float, default=1.0)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--save", help="keep the recording and the sent frames in this folder")
+    ap.add_argument("--rescore", help="score a recording kept with --save")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
+    if a.rescore:
+        with wave.open(str(Path(a.rescore) / "room.wav"), "rb") as w:
+            x = struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))
+        sent = [int(v) for v in (Path(a.rescore) / "sent.txt").read_text().split()]
+        print(f"recording {a.rescore}:")
+        return report(score(x, sent), a.max_delay)
     pcm = click_stream()
     spk = macaudio.coreaudio_device(SPEAKER)
     was_muted = macaudio.output_mute(spk)
@@ -109,6 +122,16 @@ def main(argv: list[str]) -> int:
     # Frame (10 ms) of the recording at which click c was sent (the stream's sample s is due at
     # t0 + s / RATE: it is sent paced to that).
     sent = [round((t0 + t - t_first) * 100) for t in CLICKS]
+    if a.save:
+        keep = Path(a.save)
+        keep.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(keep / "room.wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(RATE)
+            w.writeframes(bytes(got[: n * 2]))
+        (keep / "sent.txt").write_text(" ".join(map(str, sent)) + "\n")
+        print(f"recording kept: {n} samples, sent frames {len(sent)}")
     print(f"sink {a.sink}:")
     return report(score(x, sent), a.max_delay)
 
@@ -135,12 +158,22 @@ def score(x: "list[int] | tuple[int, ...]", sent: list[int]) -> dict:
     counts = [sum(bool(near(c, lag)) for c in range(len(sent))) for lag in range(0, 801)]
     best = max(counts)
     fits = [lag for lag, k in enumerate(counts) if k == best]
-    # Each click is matched at the middle of the delays that fit, and must have exactly one
-    # click start within 20 ms there; a second one makes the match ambiguous.
-    mid = fits[len(fits) // 2]
-    found = [near(c, mid) for c in range(len(sent))]
-    one = all(len(f) == 1 for f in found)
-    delays = sorted(f[0] - sent[c] for c, f in enumerate(found) if len(f) == 1)
+    # At every delay that fits, each click must have exactly one click start within 20 ms, and
+    # the same one: a second start, or another start matched at another fitting delay, makes
+    # the match ambiguous. The delay is the median of the matched starts' own delays.
+    assigned = None
+    one = True
+    for lag in fits:
+        found = [near(c, lag) for c in range(len(sent))]
+        if any(len(f) != 1 for f in found):
+            one = False
+            break
+        here = [f[0] for f in found]
+        if assigned is not None and here != assigned:
+            one = False
+            break
+        assigned = here
+    delays = sorted(f - sent[c] for c, f in enumerate(assigned)) if one and assigned else []
     n = len(delays)
     delay = None if n == 0 else (delays[(n - 1) // 2] + delays[n // 2]) / 200
     return {"clicks": len(sent), "starts": len(starts), "best": best,
@@ -179,7 +212,16 @@ def selftest() -> int:
         x[at:at + len(burst)] = burst
     print("-- clicks delayed 1.02 s plus earlier starts at 0.98 s for six of them (expect FAIL)")
     bad += report(score(x, sent), 1.0) == 0
-    # Five clicks 0.99 s late and five 1.01 s late: the median is 1.00 s.
+    # Six clicks 1.02 s late with an earlier start at 0.99 s each, and four 0.99 s late: at
+    # 0.97 s and at 1.01 s every click has one start, but not the same one (expect FAIL).
+    x = [0] * (lead + 12 * RATE)
+    for i, t in enumerate(CLICKS):
+        for late in ((0.99, 1.02) if i < 6 else (0.99,)):
+            at = lead + round((late + t) * RATE)
+            x[at:at + RATE // 50] = list(pcm[round(CLICKS[0] * RATE):round(CLICKS[0] * RATE) + RATE // 50])
+    print("-- six clicks 1.02 s late with earlier starts at 0.99 s, four 0.99 s late (expect FAIL)")
+    bad += report(score(x, sent), 1.0) == 0
+    # Five clicks 0.99 s and five 1.01 s late: the median is 1.00 s.
     x = [0] * (lead + 12 * RATE)
     for i, t in enumerate(CLICKS):
         at = lead + round(((0.99 if i % 2 else 1.01) + t) * RATE)
