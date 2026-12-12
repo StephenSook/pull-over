@@ -18,6 +18,13 @@
 // host/sink.py on the Mac (spike S1 fail path: no QNX audio driver for the virtual sound
 // card). Without a sink, the ring is the only output.
 //
+// With PO_SND=<device> (plughw:0,0: the virtio sound card's playback) a thread at the same
+// priority 11 plays what it plays through QNX's own sound stack (io-snd, libasound; lane
+// PO-SND), so the stereo is heard from the card. The thread never holds up a tick: blocks
+// wait in a 1 s queue (the oldest dropped when full) and the thread writes them to the
+// device, which paces it. A device that will not open is tried again every 2 s, so the
+// stereo comes back with io-snd. libasound is loaded only when PO_SND is set.
+//
 // Starts as root only to open /po_ref for writing and set its priority, then becomes uid
 // 1000 and locks its abilities; songs are loaded after the drop.
 //
@@ -32,6 +39,7 @@
 #include "common/proto.h"
 #include "common/wav.h"
 #include "qnx/qnx.hpp"
+#include "qnx/snd.hpp"
 
 #include <algorithm>
 #include <arpa/inet.h>
@@ -99,7 +107,7 @@ struct Sink {
   std::size_t head = 0, size = 0;
   std::uint64_t dropped = 0;
   char where[64] = "";
-} g_sink;
+} g_sink, g_snd;
 
 void add_path(const std::string& p) {
   struct stat st{};
@@ -220,17 +228,70 @@ std::size_t fill_stream(std::int16_t* out) noexcept {
   return n;
 }
 
-void to_sink(const Block& b) noexcept {
-  if (g_sink.where[0] == '\0') return;
-  g_sink.mu.lock();
-  if (g_sink.size == kSinkBlocks) {  // the sink is behind: drop the oldest, never wait
-    g_sink.head = (g_sink.head + 1) % kSinkBlocks;
-    --g_sink.size;
-    ++g_sink.dropped;
+void queue_block(Sink& q, const Block& b) noexcept {
+  if (q.where[0] == '\0') return;
+  q.mu.lock();
+  if (q.size == kSinkBlocks) {  // the output is behind: drop the oldest, never wait
+    q.head = (q.head + 1) % kSinkBlocks;
+    --q.size;
+    ++q.dropped;
   }
-  std::memcpy(g_sink.buf[(g_sink.head + g_sink.size) % kSinkBlocks], b.samples, sizeof b.samples);
-  ++g_sink.size;
-  g_sink.mu.unlock();
+  std::memcpy(q.buf[(q.head + q.size) % kSinkBlocks], b.samples, sizeof b.samples);
+  ++q.size;
+  q.mu.unlock();
+}
+
+void to_sink(const Block& b) noexcept {
+  queue_block(g_sink, b);
+  queue_block(g_snd, b);
+}
+
+// PO_SND: plays the queued blocks through io-snd (16 kHz mono; the plug device converts).
+void* snd_main(void*) {
+  static std::int16_t out[kSinkBlocks][kBlockSamples];
+  po::qnx::SndPcm pcm;
+  bool told = false;
+  std::uint64_t xruns = 0;
+  for (;;) {
+    if (!pcm.is_open()) {
+      const int e = pcm.open(g_snd.where, false, 1, 16000, 200'000);
+      if (e != 0) {
+        if (!told) {
+          g.log.info("snd %s not available rc=%d (%s); retrying every 2 s", g_snd.where, e,
+                     po::qnx::SndPcm::error_text(e));
+        }
+        told = true;
+        sleep(2);
+        continue;
+      }
+      told = false;
+      xruns = 0;
+      g.log.info("snd %s open: the stereo plays through io-snd", g_snd.where);
+    }
+    g_snd.mu.lock();
+    const std::size_t n = g_snd.size;
+    for (std::size_t i = 0; i < n; ++i) std::memcpy(out[i], g_snd.buf[(g_snd.head + i) % kSinkBlocks], sizeof out[i]);
+    g_snd.head = (g_snd.head + n) % kSinkBlocks;
+    g_snd.size = 0;
+    g_snd.mu.unlock();
+    if (n == 0) {
+      usleep(16'000);
+      continue;
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+      const long w = pcm.write(out[i], kBlockSamples);
+      if (w < 0) {
+        const int e = static_cast<int>(-w);
+        g.log.info("snd %s lost rc=%d (%s); reopening", g_snd.where, e, po::qnx::SndPcm::error_text(e));
+        pcm.close();
+        break;
+      }
+    }
+    if (pcm.overruns() != xruns) {
+      xruns = pcm.overruns();
+      g.log.info("snd %s: playback underrun, recovered (%llu so far)", g_snd.where, static_cast<unsigned long long>(xruns));
+    }
+  }
 }
 
 void* sink_main(void*) {
@@ -375,6 +436,10 @@ int main(int argc, char** argv) {
   pthread_t net{};
   const int ne = g_sink.where[0] ? po::qnx::start_thread(net, po::prio::pick(po::prio::kTunesNet), sink_main, nullptr)
                                  : 0;
+  if (const char* s = std::getenv("PO_SND")) std::strncpy(g_snd.where, s, sizeof g_snd.where - 1);
+  pthread_t snd{};
+  const int se = g_snd.where[0] ? po::qnx::start_thread(snd, po::prio::pick(po::prio::kTunesNet), snd_main, nullptr)
+                                : 0;
   const int dr = po::qnx::drop_privileges(kUserUid, nullptr, "/dev/tunes_probe", g.log);
   if (dr != 0) {
     g.log.error("privilege drop failed rc=%d", dr);
@@ -392,9 +457,9 @@ int main(int argc, char** argv) {
   } else {
     for (const auto& a : g.args) add_path(a);
   }
-  g.log.info("tunes pid=%d prio=%d set_fifo=%d uid=%d songs=%zu mode=%s sink=%s sink_thread=%d", getpid(), prio, pe,
-             getuid(), g.stream ? g.paths.size() : g.songs.size(), g.stream ? "stream" : "loaded",
-             g_sink.where[0] ? g_sink.where : "none", ne);
+  g.log.info("tunes pid=%d prio=%d set_fifo=%d uid=%d songs=%zu mode=%s sink=%s sink_thread=%d snd=%s snd_thread=%d",
+             getpid(), prio, pe, getuid(), g.stream ? g.paths.size() : g.songs.size(), g.stream ? "stream" : "loaded",
+             g_sink.where[0] ? g_sink.where : "none", ne, g_snd.where[0] ? g_snd.where : "none", se);
   g.t0 = po::qnx::now_ns();
   const int te = g.tick.arm(g.ch.self_coid, proto::kPulseTick, prio, kBlockPeriodNs);
   if (te != 0) {
