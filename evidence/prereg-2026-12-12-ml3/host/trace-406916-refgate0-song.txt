@@ -1,0 +1,82 @@
+# build b3, alarm 406916, case b406916, REFGATE=0; po_sim build-ml3-host/b3/b/po_sim
+# raise 1 at block 63
+{"k": 60, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.912, "level": -24.8, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 610, "bulk": 0, "raw_level": -24.8, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 61, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.868, "level": -24.9, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 632, "bulk": 0, "raw_level": -24.9, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 62, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.957, "level": -23.1, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 626, "bulk": 0, "raw_level": -23.1, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 63, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.867, "level": -24.1, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 608, "bulk": 0, "raw_level": -24.1, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 2 at block 256
+{"k": 253, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.995, "level": -20.3, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 831, "bulk": 0, "raw_level": -20.3, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 254, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.996, "level": -19.5, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 831, "bulk": 0, "raw_level": -19.5, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 255, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.996, "level": -20.2, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 830, "bulk": 0, "raw_level": -20.2, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 256, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.995, "level": -20.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 830, "bulk": 0, "raw_level": -20.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 3 at block 423
+{"k": 420, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.797, "level": -19.5, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 553, "bulk": 0, "raw_level": -19.5, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 421, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.799, "level": -14.5, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 632, "bulk": 0, "raw_level": -14.5, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 422, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.715, "level": -16.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 626, "bulk": 0, "raw_level": -16.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 423, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.729, "level": -15.9, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 701, "bulk": 0, "raw_level": -15.9, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 4 at block 466
+{"k": 463, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.732, "level": -19.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 619, "bulk": 0, "raw_level": -19.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 464, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.692, "level": -19.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 636, "bulk": 0, "raw_level": -19.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 465, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.656, "level": -18.8, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 622, "bulk": 0, "raw_level": -18.8, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 466, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.652, "level": -20.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 617, "bulk": 0, "raw_level": -20.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raises: 4
+
+# build b3, alarm 406916, case s406916 (song part only), REFGATE=0; po_sim build-ml3-host/b3/b/po_sim
+# raise 1 at block 61
+{"k": 58, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.892, "level": -25.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 626, "bulk": 0, "raw_level": -25.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 59, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.909, "level": -23.6, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 627, "bulk": 0, "raw_level": -23.6, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 60, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.93, "level": -25.2, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 609, "bulk": 0, "raw_level": -25.2, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 61, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.93, "level": -26.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 631, "bulk": 0, "raw_level": -26.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 2 at block 256
+{"k": 253, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.999, "level": -20.5, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 831, "bulk": 0, "raw_level": -20.5, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 254, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.999, "level": -19.6, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 831, "bulk": 0, "raw_level": -19.6, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 255, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.999, "level": -20.3, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 830, "bulk": 0, "raw_level": -20.3, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 256, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.998, "level": -20.9, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 830, "bulk": 0, "raw_level": -20.9, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 3 at block 466
+{"k": 463, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.729, "level": -19.1, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 618, "bulk": 0, "raw_level": -19.1, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 464, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.696, "level": -20.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 637, "bulk": 0, "raw_level": -20.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 465, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.651, "level": -19.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 622, "bulk": 0, "raw_level": -19.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 466, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.652, "level": -20.2, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 618, "bulk": 0, "raw_level": -20.2, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raises: 3
+
+# build ml3, alarm 406916, case b406916, REFGATE=0; po_sim build-ml3-host/ml3/b/po_sim
+# raise 1 at block 63
+{"k": 60, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.912, "level": -24.8, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 610, "bulk": 0, "raw_level": -24.8, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 61, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.868, "level": -24.9, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 632, "bulk": 0, "raw_level": -24.9, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 62, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.957, "level": -23.1, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 626, "bulk": 0, "raw_level": -23.1, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 63, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.867, "level": -24.1, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 608, "bulk": 0, "raw_level": -24.1, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 2 at block 265
+{"k": 262, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.752, "level": -18.6, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -18.6, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 263, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.641, "level": -18.6, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -18.6, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 264, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.676, "level": -19.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -19.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 265, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.736, "level": -19.3, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -19.3, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 3 at block 423
+{"k": 420, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.797, "level": -19.5, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 553, "bulk": 0, "raw_level": -19.5, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 421, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.799, "level": -14.5, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 632, "bulk": 0, "raw_level": -14.5, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 422, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.715, "level": -16.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 626, "bulk": 0, "raw_level": -16.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 423, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 0, "ref": "NONE", "score": 0.729, "level": -15.9, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 701, "bulk": 0, "raw_level": -15.9, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 4 at block 466
+{"k": 463, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.732, "level": -19.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 619, "bulk": 0, "raw_level": -19.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 464, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.692, "level": -19.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 636, "bulk": 0, "raw_level": -19.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 465, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.656, "level": -18.8, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 622, "bulk": 0, "raw_level": -18.8, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 466, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.652, "level": -20.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 617, "bulk": 0, "raw_level": -20.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raises: 4
+
+# build ml3, alarm 406916, case s406916 (song part only), REFGATE=0; po_sim build-ml3-host/ml3/b/po_sim
+# raise 1 at block 61
+{"k": 58, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.892, "level": -25.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 626, "bulk": 0, "raw_level": -25.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 59, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.909, "level": -23.6, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 627, "bulk": 0, "raw_level": -23.6, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 60, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.93, "level": -25.2, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 609, "bulk": 0, "raw_level": -25.2, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 61, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.93, "level": -26.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 631, "bulk": 0, "raw_level": -26.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 2 at block 265
+{"k": 262, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.754, "level": -18.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -18.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 263, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.636, "level": -18.7, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -18.7, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 264, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.683, "level": -19.1, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -19.1, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 265, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.732, "level": -19.4, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 740, "bulk": 0, "raw_level": -19.4, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raise 3 at block 466
+{"k": 463, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.729, "level": -19.1, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 618, "bulk": 0, "raw_level": -19.1, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 464, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.696, "level": -20.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 637, "bulk": 0, "raw_level": -20.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 465, "state": "LISTENING", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.651, "level": -19.0, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 622, "bulk": 0, "raw_level": -19.0, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+{"k": 466, "state": "SIREN", "cand": 1, "cabin": 0, "hint": 1, "ref": "NONE", "score": 0.652, "level": -20.2, "raw_cand": 1, "res_cand": 0, "res_level": -120.0, "peak": 618, "bulk": 0, "raw_level": -20.2, "judged": 1, "ref_level": -120.0, "removed": 0.0}
+# raises: 3
+

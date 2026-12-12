@@ -1,0 +1,45 @@
+built commit 199d12a
+$ cmake -S ...
+-- The CXX compiler identification is AppleClang 21.0.0.21000401
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /Users/stephensookra/dev/wt/po-ml3/build-ml3-host/b3/b
+rc=0
+$ cmake --build ...
+[1/8] Building CXX object CMakeFiles/po_core.dir/src/core/state.cpp.o
+[2/8] Building CXX object CMakeFiles/po_core.dir/src/core/fft.cpp.o
+[3/8] Building CXX object CMakeFiles/po_core.dir/src/core/replay.cpp.o
+[4/8] Building CXX object CMakeFiles/po_core.dir/src/core/siren.cpp.o
+[5/8] Building CXX object CMakeFiles/po_core.dir/src/core/nlms.cpp.o
+[6/8] Linking CXX static library libpo_core.a
+[7/8] Building CXX object CMakeFiles/po_sim.dir/tools/po_sim.cpp.o
+[8/8] Linking CXX executable po_sim
+rc=0
+
+built commit 1336aeb
+$ cmake -S ...
+-- The CXX compiler identification is AppleClang 21.0.0.21000401
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /Users/stephensookra/dev/wt/po-ml3/build-ml3-host/ml3/b
+rc=0
+$ cmake --build ...
+[1/8] Building CXX object CMakeFiles/po_core.dir/src/core/state.cpp.o
+[2/8] Building CXX object CMakeFiles/po_core.dir/src/core/fft.cpp.o
+[3/8] Building CXX object CMakeFiles/po_core.dir/src/core/replay.cpp.o
+[4/8] Building CXX object CMakeFiles/po_core.dir/src/core/siren.cpp.o
+[5/8] Building CXX object CMakeFiles/po_core.dir/src/core/nlms.cpp.o
+[6/8] Linking CXX static library libpo_core.a
+[7/8] Building CXX object CMakeFiles/po_sim.dir/tools/po_sim.cpp.o
+[8/8] Linking CXX executable po_sim
+rc=0
