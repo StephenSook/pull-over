@@ -116,8 +116,9 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def sound_seconds(path: Path) -> tuple[int, int]:
-    """(seconds above SOUND_DBFS, whole seconds) in a 16-bit mono WAV the sink wrote; (0, 0) if none."""
+def sound_seconds(path: Path) -> list[bool]:
+    """For each whole second of a 16-bit mono WAV the sink wrote, whether its level is above
+    SOUND_DBFS; [] if there is none."""
     import math
     import struct
     import wave
@@ -127,13 +128,23 @@ def sound_seconds(path: Path) -> tuple[int, int]:
             rate, n = w.getframerate(), w.getnframes()
             x = struct.unpack(f"<{n}h", w.readframes(n))
     except (OSError, EOFError, wave.Error, struct.error):
-        return 0, 0
-    heard = 0
+        return []
+    out = []
     for s in range(n // rate):
         part = x[s * rate:(s + 1) * rate]
-        rms = math.sqrt(sum(v * v for v in part) / len(part)) / 32768
-        heard += rms > 10 ** (SOUND_DBFS / 20)
-    return heard, n // rate
+        out.append(math.sqrt(sum(v * v for v in part) / len(part)) / 32768 > 10 ** (SOUND_DBFS / 20))
+    return out
+
+
+def song_played(seconds: list[bool], listen_seconds: int, start_within: int = 10) -> tuple[bool, str]:
+    """The sink's recording runs from the stereo's start to its stop after the run: the song
+    must start within `start_within` s and then sound in every second to the end, for at least
+    `listen_seconds` s."""
+    first = seconds.index(True) if True in seconds else -1
+    gaps = sum(1 for v in seconds[first:] if not v) if first >= 0 else 0
+    heard = sum(seconds)
+    ok = 0 <= first <= start_within and gaps == 0 and heard >= listen_seconds
+    return ok, f"sound in {heard} of {len(seconds)} s, first at {first} s, silent seconds after it {gaps}"
 
 
 def counters(text: str) -> tuple[int, int, int] | None:
@@ -271,7 +282,7 @@ def main(argv: list[str]) -> int:
     stream.start()
     procs: dict[str, subprocess.Popen] = {}
     restarted_tunes = False
-    stack_tunes = "/proc/boot/tunes"
+    stack_tunes: str | None = None
     completed = False
     try:
         say("\n== 1. the stack, as the boot image's SLM started it")
@@ -289,7 +300,7 @@ def main(argv: list[str]) -> int:
         say(out)
         # The put-back below restarts the tunes the stack was running (the boot image's or a pushed build's).
         m = re.search(r"^running tunes (/\S+)$", out, re.M)
-        stack_tunes = m.group(1) if m else "/proc/boot/tunes"
+        stack_tunes = m.group(1) if m else None
         rc, out = guest(f"{P} status")
         say(out)
         c0 = counters(out)
@@ -422,22 +433,25 @@ def main(argv: list[str]) -> int:
         if music:
             check("the stereo reached the speaker (sink player exit status 0)",
                   "sink: player exit status 0" in " ".join(texts.get("sink", [])))
-            heard, total = sound_seconds(PRIV / f"sink-{a.tag}.wav")
-            check(f"the sink received the song (seconds of sound above {SOUND_DBFS} dBFS at least the listening time)",
-                  heard >= a.listen_seconds, f"{heard} of {total} s, needs {a.listen_seconds}")
+            ok, note = song_played(sound_seconds(PRIV / f"sink-{a.tag}.wav"), a.listen_seconds)
+            check(f"the sink received the song (above {SOUND_DBFS} dBFS from its first 10 s to the stereo's stop, "
+                  f"no silent second, at least the listening time)", ok, note)
         for cmd, what in ((f"sudo -n {P} source none", "source none"),):
             try:
                 rc, out = guest(cmd)
                 say(out)
             except (OSError, subprocess.SubprocessError) as e:
                 check(f"put back: {what}", False, f"{type(e).__name__}")
-        if restarted_tunes:
+        if restarted_tunes and stack_tunes is None:
+            check("put back: tunes", False, "the stack's own tunes was not found at the start, so none was restarted")
+        elif restarted_tunes:
             try:
                 rc, out = guest("sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; "
                                 f"nohup sudo -n {stack_tunes} > /tmp/po/log/tunes-after-live.log 2>&1 & sleep 3; "
                                 "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
-                say(f"tunes ({stack_tunes}) restarted without a sink, by hand (not under SLM): "
-                    f"{out.splitlines()[-1] if out else ''}")
+                last = out.splitlines()[-1] if out else ""
+                check(f"put back: tunes ({stack_tunes}) restarted without a sink, by hand (not under SLM)",
+                      rc == 0 and re.fullmatch(r"tunes_pid=\d+", last) is not None, f"rc={rc} {last}")
             except (OSError, subprocess.SubprocessError) as e:
                 check("put back: tunes", False, f"{type(e).__name__}")
         with stream.lock:
