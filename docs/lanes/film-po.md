@@ -98,6 +98,6 @@ The script never claims either way; this is what the dry run showed.
 | `python3 tools/numbers.py --check` | 0 |
 | `python3 tests/host/test_state_lines_parity.py` | 0 |
 | the CI job's `python3 -m pytest -q tests/host/...` list (116 passed) | 0 |
-| the CI job's AI-trailer check over history | see the PR |
+| the CI job's AI-trailer check over history (0 commits with trailers) | 0 |
 
 The C++ host build, the Rust gate, the web and the phone jobs use none of these files.
