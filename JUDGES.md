@@ -1,6 +1,10 @@
 # Pull Over in three minutes
 
-Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype.
+![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
+
+Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. After the test killed the stereo, the siren still raised the warning in 15 of 15 counted runs with the stereo gate on, though the stereo's song stopped too.
+
+![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
 Prototype, not for real-world use. You need only Python 3.12 (the version CI uses) and a copy of this repo.
 
