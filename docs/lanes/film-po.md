@@ -64,7 +64,7 @@ evidence. Every rule was read off the frames, the console text and the state str
 | 4. TRIGGER, KILL of the stereo pid with rc 0, GONE | PASS | console: `TRIGGER seq=4040`, `KILL pid=28683 rc=0` (28683 is the tunes pid `pidin` listed first), `GONE seq=4042` |
 | 5. After the kill: "Stereo ref LOST" and the notice | PASS | frame 136: "Stereo ref LOST", "Stereo reference lost. Using unfiltered input", still SIREN |
 | 6. No fall from SIREN/CLEARING before the clip ends; END reads SIREN or CLEARING | PASS on the state, FAIL on the END line as written | The stream holds SIREN from the kill to the clip's last block, and pullctl's own log says `replay final state=SIREN`. The helper's `END` line reads `NO_SOUND`, because it prints its last poll after the clip ended and the source went NONE. Counted run r2 ends the same way (`evidence/prereg-2026-12-11/software/raw.log`: `replay final state=SIREN`, then `END ... state=NO_SOUND`). The capture doc's END clause should name pullctl's final state, not the helper's END line. |
-| 7. No time figure in the dash or console frames | PASS | every dash frame shows "timing hidden"; the console prints counts, states and pids only |
+| 7. No time figure in the dash or console frames | PASS | the dash frames read at full size (80, 128, 136, 257, 262, 854) show "timing hidden" for the sound age and no other time figure; the recorder's page mask replaces every number with a time unit on every frame; the console prints counts, states and pids only |
 | 8. SIREN on screen at least 2 s in total after the kill | PASS | measured on the frames and the stream; the figure stays private |
 
 No gap in the window: frames run back to back, none more than half a second apart, and a
