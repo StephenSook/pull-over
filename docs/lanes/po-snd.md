@@ -32,23 +32,34 @@ stack) and `evidence/io-snd-live/` (the live room runs).
   away, so SLM's `repair restart` brings io-snd back.
 - `src/qnx/snd.cpp` `po::qnx::SndPcm` (`open`, `read`, `write`, `close`): opens an io-snd PCM device
   through libasound, which is loaded with `dlopen` only when a process asks for io-snd. No binary
-  needs `libasound.so.5` to start.
+  needs `libasound.so.5` to start. Capture opens non-blocking (a read waits only in a bounded
+  `snd_pcm_wait`); `write` finishes a short write; only an overrun or underrun (EPIPE) or a suspend
+  (ESTRPIPE) is counted and recovered, any other error is returned. Built without the ALSA header,
+  it compiles to a stub whose `open` returns ENOENT.
+- `src/common/repeat.h` `po::repeat::Detector`: input that repeats itself exactly (a run of 512
+  samples or more, each equal to the sample one fixed lag of 1 to 4096 earlier) is not fresh. Host
+  test `tests/host/test_repeat.cpp`.
 - `src/mic/main.cpp` `snd_step`, `snd_label`, `push_samples`, `net_main`, `io_devctl`: a new source,
   `kMicSnd` (`src/common/proto.h`), that reads card 0's capture (default `hw:0,1`), 16 kHz stereo,
   mixed to mono. Like the gate source it is REPLAY unless `--live` is given. mic logs
-  `snd source hw:0,1 connected (LIVE (io-snd))` when it connects.
+  `snd source hw:0,1 connected (LIVE (io-snd))` when it connects. The request is answered only after
+  mic's loader thread has loaded libasound and opened the device once; a refusal returns the real
+  error (ENOENT without libasound, ENODEV without io-snd) and the current source keeps running.
+  Input that repeats itself exactly is dropped, and after it mic waits for 2048 fresh samples in a
+  row, so the listener says NO SOUND when the Mac side is gone. `--mix` with snd is refused (EINVAL).
 - `src/pullctl/main.cpp` `input_name`, `mic_input`, `print_view`: `pullctl source snd [device]
   [--live]`. The line pullctl prints ends with `label="LIVE (io-snd)"` (or `"LIVE (gate)"` for the
   gate), and `pullctl status` ends with `input=io-snd|gate|tcp|wav|none`. `proto::snd_device_ok`:
   only `hw:0,N` and `plughw:0,N` are accepted, by pullctl and by mic.
 - `src/tunes/main.cpp` `snd_main`, `queue_block`: with `PO_SND=<device>` (`plughw:0,0`, the card's
   playback) a thread at the stereo's priority also plays each block through io-snd; it retries every
-  2 s while the device is missing.
+  2 s while the device is missing. A playback thread that fails to start is logged as an error.
 - `tests/target/po_snd.cpp`: `po_snd play <dev> <Hz> <s>` and `po_snd capture <dev> <s> [wav]`
-  (counts 64 ms blocks against the capture's own window).
+  (counts 64 ms blocks against the capture's own window and prints `count=PASS` or `FAIL`; it writes
+  the capture as a new 0600 file, never through a symlink).
 - `host/qemu_dbus_audio.py`: the Mac side of QEMU's sound card (below). `host/tone_check.py --fixed`.
-- `tests/target/snd_check.py` (devices, digital, acoustic) and `tests/target/live_snd.py` (live room
-  runs).
+- `tests/target/snd_check.py` (devices, digital, acoustic), `tests/target/snd_loss.py` (loss and
+  refusal, no speaker or microphone) and `tests/target/live_snd.py` (live room runs).
 
 The gate path is unchanged and stays the default: the boot image without `--sound` is built as
 before, and mic's source stays whatever `pullctl source` sets.
@@ -72,9 +83,11 @@ Two things about QEMU's D-Bus input (`audio/dbusaudio.c` `dbus_read`, v11.1.4) s
    side paces a clip or silence by the wall clock; the microphone paces itself. `--unpaced` keeps
    QEMU's own behaviour as a red control.
 2. With no listener answering, it returns the requested size without filling the buffer, so the
-   guest records old audio from QEMU's input buffer. A trial run raised SIREN again and again after
-   the Mac side stopped. The live harness therefore stops capture in QNX (`pullctl source none`)
-   before the Mac side stops, and tests input loss by killing io-snd instead.
+   guest records QEMU's last 480-sample input buffer again and again. A trial run raised SIREN again
+   and again after the Mac side stopped. mic now drops input that repeats itself exactly
+   (`src/common/repeat.h`), so the listener says NO SOUND (`loss-peer-loss-*.log` below). The live
+   harness still stops capture in QNX (`pullctl source none`) before the Mac side stops, and tests
+   input loss by killing io-snd.
 
 `--out-wav` and `--in-copy` hold room audio, so they are new files, mode 0600, opened with
 `O_CREAT|O_EXCL|O_NOFOLLOW`; an existing path or a symlink is refused (a security review of the
@@ -119,22 +132,52 @@ tree: every file compared (`mic`, `tunes`, `pullctl`, `po_snd`, `listener`, `pul
 `classifier`, `bridge`, `pogate`, `io-snd`, `libasound.so.5`, the driver, `io-snd-run.sh`,
 `pullover.xml`) is byte-identical to the one in the running image. The image file itself differs.
 
+Loss and refusal, `tests/target/snd_loss.py`, no speaker or microphone. Red on images built from the
+code before the fix, green on the fixed images (each log names the mic it ran: mkifs lays each
+binary out for its image, so the same build hashes differently in the image with and without io-snd):
+
+| Check | Green | Red |
+|---|---|---|
+| The Mac side killed while mic captures: NO_SOUND within 8 s, nothing else for 12 s, no SIREN raised | `loss-peer-loss-green-2.log` | `loss-peer-loss-red.log` (no NO_SOUND; SIREN raised again on the looped buffer) |
+| `source snd --mix` with the stereo playing is refused and the source stays; then io-snd killed: NO_SOUND, back after SLM restarts it, held 10 s, SLM lists it ACTIVE | `loss-iosnd-loss-green.log` | `loss-iosnd-loss-red.log` (`--mix` accepted, no NO_SOUND within 15 s) |
+| `source snd hw:0,7` (no such device) refused with ENOENT, the WAV source keeps running | `loss-refuse-green-hw07.log` | `loss-refuse-red-hw07.log` (rc=0, the WAV source dropped) |
+| `source snd` on the image without io-snd refused with ENODEV, the WAV source keeps running | `loss-refuse-green-nosound-2.log` | `loss-refuse-red-nosound.log` |
+
+Two green logs are kept beside their reruns: `loss-peer-loss-green.log` passed, but mic's log
+showed single reads after the Mac side died that broke QEMU's loop and were let through, so the
+2048-sample wait was added and the test run again; `loss-refuse-green-nosound.log` failed on the
+test's wrong expectation of ENOENT (that image keeps libasound, so the error is ENODEV). Regression
+on the fixed sound image: `snd-devices-card-fix2.log`, `snd-digital-paced-fix2.log`.
+
 ## Live room runs through io-snd
 
-Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, committed before any counted run. Results:
-`evidence/io-snd-live/`.
+Protocol: `docs/PREREG-AMENDMENT-2026-12-11-snd.md`, changed before the counted runs by
+`docs/PREREG-AMENDMENT-2026-12-11-snd-2.md` (the fixes above, stricter checks, one operator
+override for a muted Chrome tab) and after `music-1` by `docs/PREREG-AMENDMENT-2026-12-11-snd-3.md`
+(a liveness check that could not pass). Results and the per-run table: `evidence/io-snd-live/`.
 
-No counted run yet (see Not done). Three trial runs, not counted, are in
-`evidence/io-snd-live/trials/` and summed up in `evidence/io-snd-live/README.md`. In the two valid
-trials the siren played from the speaker was heard through io-snd and raised SIREN with source LIVE
-(seq 1880, seq 2217), and in `trial-siren-3` killing io-snd showed NO_SOUND and SLM brought the input
-back LIVE. Both valid trials also raised SIREN in the quiet window (1 and 4 times). Right after
-`trial-siren-3`, macOS showed Google Chrome playing audio, which the unmuted speaker would have
-played into the room; that is why the harness now refuses to run while another app plays audio.
+Counted, over valid runs (11 of 13; `music-1` and `music-3` invalid, replaced by `music-r1` and
+`music-r2`):
 
-One harness commit came after the amendment and before any counted run, `aca52a5`: the recordings
-became private new files, and the harness removes the previous run's copies first. No window, count,
-check or pass rule changed.
+- Siren, 5 runs: SIREN raised with source LIVE during the plays in 4 of 5 (in `siren-4` the state was
+  already SIREN from a raise at the end of its quiet window and stayed SIREN through the plays, which
+  the rule does not count as a hit). False alarms in the 20 s quiet windows: 17. Runs that pass: 0.
+- Quiet, 3 runs: 29 false alarms. Runs that pass: 0.
+- Music, 3 runs: 10 false alarms (0, 7, 3).
+- Input loss: 11 of 11 showed NO_SOUND when io-snd was killed and came back LIVE for 10 s after SLM
+  restarted it. Blocks late and dropped: 0 and 0 in every valid run.
+
+So through io-snd in this room, a played siren coincided with a SIREN raise in 4 of 5 runs, and
+room sound with no siren raised SIREN in every quiet window. During the quiet runs QNX played
+nothing through the card; what the room sound was is not shown, because the recordings are private.
+"No siren raises nothing" through io-snd is not claimed. Every counted run used the override
+`--allow-audio-pid 694` ("Chrome tab muted by the operator, Stephen, 2026-12-11"); no other app
+played audio during any run.
+
+Three trial runs, not counted, are in `evidence/io-snd-live/trials/` and summed up in its README.
+In the two valid trials a SIREN with source LIVE coincided with the siren played from the speaker
+(seq 1880, seq 2217); both had already raised SIREN in the quiet window before the plays (1 and 4
+times), and their recordings are private, so the trials do not show what caused either.
 
 ## Decisions (CHOSEN)
 
@@ -145,21 +188,23 @@ check or pass rule changed.
 - The snd source is REPLAY unless `--live` is given, as the gate's is.
 - `--sound` with `--secpol-boot` is refused until the policy has a type for io-snd.
 - The live harness refuses to start while another app is playing audio (macOS "Playing audio"
-  assertions), because unmuting the speaker for a run would play that audio in the room.
+  assertions), because unmuting the speaker for a run would play that audio in the room. It fails
+  closed. `--allow-audio-pid` lets exactly one named pid through, only with a reason the log records;
+  it was used once, for a Chrome tab the operator had muted.
+- Input that repeats itself exactly is dropped rather than judged. Room audio from a microphone
+  never repeats exactly; QEMU's looped buffer always does. Exact digital silence and a pure tone
+  whose period divides into whole samples (up to 4096) are dropped too: none is a live room.
 
 ## Not done
 
-- **The counted live room set** (siren-1 to 5, quiet-1 to 3, music-1 to 3). FORCED: Google Chrome
-  held a macOS "Playing audio" assertion from about 20:22 EST to at least 20:54 on 2026-12-11, and
-  the harness refuses to unmute the speaker while another app plays audio. Needs: that audio
-  stopped, guest `po-snd` on the sound image, the Mac audio lock free, then the eleven commands in
-  `evidence/io-snd-live/README.md`. So "siren gives SIREN, no siren raises nothing, music reported"
-  through io-snd is not claimed yet.
+- **Quiet-room false alarms through io-snd.** Every quiet window raised SIREN (above). Not studied:
+  the recordings that would show the room sound stay private, and no setting was changed after the
+  runs.
 - **io-snd under the boot-time security policy.** CHOSEN: `--sound` with `--secpol-boot` is refused;
   the policy needs a type for io-snd and its driver first.
 - **A host unit test for `proto::snd_device_ok`.** FORCED: `src/common/proto.h` includes
   `devctl.h`, which only QNX has. It was checked by hand on the guest (`pullctl source snd` with
   `default`, `hw:1,0`, `hw:0,10` and `plughw:0,1;x` each refused, exit 1); that check has no kept log.
 - **QEMU's input with no listener.** Not fixable from our side: `dbus_read` returns old buffer
-  contents when the Mac side is gone. The harness works around it (above); a real outage on the Mac
-  side would look like old audio to QNX, not like silence.
+  contents when the Mac side is gone. mic now drops it (above); that is tested with the Mac side
+  killed (SIGKILL), not with every way the Mac side could fail.
