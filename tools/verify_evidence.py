@@ -254,6 +254,11 @@ def published(root, selection):
             results[name] = facts
         except (OSError, ValueError, KeyError, IndexError, TypeError, csv.Error) as error:
             raise Mismatch(f"{name} MISMATCH: {error}") from error
+    if selection == "all":
+        try:
+            claims.devpost(root, results)
+        except (OSError, ValueError) as error:
+            raise Mismatch(f"docs/devpost/README.md MISMATCH: {error}") from error
     return results
 
 

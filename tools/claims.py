@@ -178,3 +178,35 @@ def check(root, name, facts):
         require(facts["siren"] == 0, "unexpected simulator SIREN")
     else:
         raise ValueError(name)
+
+
+def devpost(root, results):
+    """The gallery index names builds and sets, not the hit counts drawn inside PNGs."""
+    page = root / "docs/devpost/README.md"
+    current = len(results["software"])
+    mixed_build = BUILDS.index("prereg-2026-12-11-ml") + 1
+    last_set = len(results["io-snd"])
+    require(all(results["alarms"]["passes"]), "Devpost: not every pass failed")
+    require(all(len(set(results["software"][i]["car_b"][:2])) == 1 for i in (0, -1)),
+            "Devpost: car alarm B counts differ across AI settings")
+    expect(page, f"[build {current} stereo cuts](../../evidence/{BUILDS[-1]}/software/README.md)",
+           f"[build {mixed_build} mixes](../../evidence/{BUILDS[mixed_build - 1]}/mixed/README.md)",
+           f"I did not run that set on build {current}.",
+           f"compare those build {mixed_build} mixes with AI on. The build {current} r2 count",
+           f"I used build {current}, the current build. The [music runs](../../evidence/{BUILDS[-1]}/live/README.md)",
+           f"[fresh held-out alarms](../../evidence/{BUILDS[-1]}/heldout/README.md) had to raise no warnings. Every pass failed.",
+           f"[build 1](../../evidence/{BUILDS[0]}/software/README.md)",
+           f"Only set {last_set} appears here.", f"The current folder is `evidence/{BUILDS[-1]}`.")
+    text = page.read_text()
+    images = sorted(page.parent.glob("*.png"))
+    require(images and len(images) == len(re.findall(r"\]\([\w-]+\.png\)", text)), "Devpost PNG inventory")
+    for image in images:
+        with image.open("rb") as f:
+            header = f.read(24)
+        require(header.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"), f"{image.name}: PNG header")
+        dimensions = "x".join(str(int.from_bytes(header[i:i+4], "big")) for i in (16, 20))
+        link = f"[{image.name}]({image.name})"
+        if image.name.startswith(("gallery-", "inline-")):
+            expect(page, f"| {link} | {dimensions} | {image.stat().st_size:,} |")
+        else:
+            expect(page, f"{link}, {dimensions},")
