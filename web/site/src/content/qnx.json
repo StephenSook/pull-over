@@ -1,7 +1,7 @@
 {
   "note": "One sentence per row of docs/QNX-MAP.md at map.commit (main). To change a row, edit its entry here: status (WIRED, PLANNED or CUT), sentence, and evidence (a WIRED row needs at least one commit and one log; any other status needs none). Each commit and log is one the map gives for that row: the commit where the code came in, or the code a log's own header names. A test fails if the counts per status differ from the map in the repository, or if a log is not in the repository. Log links are pinned to map.commit, which must hold every log listed here. QNX behaviour findings (what a priority test or a load test showed) stay off the site.",
   "map": {
-    "commit": "97adaa01e5226f250a732f15ea1db7ac10ff56c6",
+    "commit": "8b11330dda8d405ef7b13e1859b32c6452456633",
     "path": "docs/QNX-MAP.md"
   },
   "pieces": [
@@ -204,7 +204,7 @@
       "status": "WIRED",
       "evidence": [
         {
-          "commit": "b0d26f2bff572fcb12130f18eaab5ff95319e46a",
+          "commit": "5a282761baf225a553a668744a51bbf880120b7b",
           "log": "evidence/target/gate-green.log"
         }
       ]
@@ -240,7 +240,7 @@
       "status": "WIRED",
       "evidence": [
         {
-          "commit": "b0d26f2bff572fcb12130f18eaab5ff95319e46a",
+          "commit": "10a63650694484d1feac5042a26ec3545619c4d5",
           "log": "evidence/target/gate-green.log"
         },
         {
@@ -304,9 +304,22 @@
     {
       "id": "io-snd",
       "name": "QNX sound stack (io-snd)",
-      "sentence": "Not used. A spike did not finish an audio-driver capture, and the sound packages still need a myQNX login, so sound reaches the guest as recorded clips and over io-sock.",
-      "status": "CUT",
-      "evidence": []
+      "sentence": "In QEMU on a Mac, the stereo plays and the microphone records through QNX's io-snd sound stack. Both use libasound on the image built with tools/build_ifs_po.py --sound. QEMU's virtio-sound-pci uses the Midknight56/qnx-virtio-snd driver at 109716e with one local fix. False alarms occurred with no siren playing.",
+      "status": "WIRED",
+      "evidence": [
+        {
+          "commit": "16d1bbf45c96d2853a09e4c363bb6d2c57b0a15f",
+          "log": "evidence/io-snd-live/live-set3-music-1.log"
+        },
+        {
+          "commit": "4ce1a14fb9bd160663e3f52e80bfa66d2c134855",
+          "log": "evidence/io-snd/round4-build.md"
+        },
+        {
+          "commit": "4ce1a14fb9bd160663e3f52e80bfa66d2c134855",
+          "log": "evidence/io-snd-live/README.md"
+        }
+      ]
     }
   ]
 }

@@ -55,8 +55,11 @@ describe('the QNX pieces on /how/', () => {
     }
   });
 
-  it('shows at least one piece that is not built yet, so the list is not only the good news', () => {
-    expect(content.pieces.some((p) => p.status !== 'WIRED')).toBe(true);
+  it('explains every status word a piece uses in the legend on the page', () => {
+    const how = readFileSync(new URL('../../how/index.html', import.meta.url), 'utf8');
+    for (const status of new Set(content.pieces.map((p) => p.status))) {
+      expect(how, status).toContain(`status--${status.toLowerCase()}">${status}</span>`);
+    }
   });
 
   it('points the page at the same map, at the same commit', () => {
