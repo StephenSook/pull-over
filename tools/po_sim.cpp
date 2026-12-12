@@ -26,6 +26,7 @@
 #include "core/nlms.hpp"
 #include "core/state.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -67,6 +68,25 @@ I input_of(const G& g, bool hint) {
     in.judged = g.judged;
   }
   return in;
+}
+
+// The reference block's level in dBFS (-120 for none or digital silence), for --trace.
+double level_of(const Block* b) {
+  if (!b) return -120.0;
+  double sum = 0;
+  for (std::size_t i = 0; i < kBlockSamples; ++i) sum += static_cast<double>(b->samples[i]) * b->samples[i];
+  const double rms = std::sqrt(sum / kBlockSamples) / kPcmFullScale;
+  return rms > 1e-6 ? 20.0 * std::log10(rms) : -120.0;
+}
+
+// Whether the gate judged the block (the base commit's GateResult has no `judged`: always).
+template <typename G>
+int judged_of(const G& g) {
+  if constexpr (requires { g.judged; }) {
+    return g.judged ? 1 : 0;
+  } else {
+    return 1;
+  }
 }
 
 void usage() {
@@ -183,10 +203,10 @@ int main(int argc, char** argv) {
     }
     if (trace) {
       std::printf("{\"k\":%zu,\"state\":\"%s\",\"cand\":%d,\"cabin\":%d,\"hint\":%d,\"ref\":\"%s\",\"score\":%.3f,"
-                  "\"level\":%.1f,\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"peak\":%.0f}\n",
+                  "\"level\":%.1f,\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"peak\":%.0f,\"bulk\":%ld,\"raw_level\":%.1f,\"judged\":%d,\"ref_level\":%.1f}\n",
                   k, name(alert.state), g.features.candidate, g.candidate_from_cabin, hint, name(g.ref),
                   g.features.score, g.features.level_dbfs, g.raw.candidate, g.residual.candidate,
-                  g.residual.level_dbfs, g.features.peak_hz);
+                  g.residual.level_dbfs, g.features.peak_hz, bulk_of(gate), g.raw.level_dbfs, judged_of(g), level_of(pref));
     }
     // The classifier reads the same block after the listener has judged it.
     if (ai && classifier.on_block(b.samples)) {
