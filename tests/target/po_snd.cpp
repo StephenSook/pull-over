@@ -10,8 +10,10 @@
 //       64 ms blocks of 1,024 samples, the blocks mic makes. Prints the block count beside
 //       the count a window of that length holds and count=PASS or FAIL (within 3), the
 //       overruns and the loudest sample; no frame counts and no timing figures (QNX licence
-//       4.6(i)). With <out.wav>, writes the mono capture to a new file (mode 0600; an
-//       existing path or a symlink is refused). Exit 0 when the count passes.
+//       4.6(i)). Also the number of reads that returned audio and how many different sizes
+//       they had (each read takes whatever is there, up to 256 frames, as mic's does). With
+//       <out.wav>, writes the mono capture to a new file (mode 0600; an existing path or a
+//       symlink is refused). Exit 0 when the count passes.
 //
 // Exit 0 pass, 1 fail, 2 usage or open error.
 #include "qnx/qnx.hpp"
@@ -24,6 +26,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <iterator>
 #include <string_view>
 #include <unistd.h>
 #include <vector>
@@ -106,6 +109,8 @@ int capture(const char* dev, int seconds, const char* wav) {
   const std::int64_t window = static_cast<std::int64_t>(seconds) * 1'000'000'000;
   int rc = 0, empty = 0;
   int peak = 0;
+  std::size_t reads = 0;
+  bool size_seen[257] = {};
   for (;;) {
     const long n = pcm.read(buf, 256, 500);
     if (n < 0) {
@@ -120,6 +125,8 @@ int capture(const char* dev, int seconds, const char* wav) {
       continue;
     }
     empty = 0;
+    ++reads;
+    size_seen[n] = true;
     const std::int64_t now = po::qnx::now_ns();
     if (first == 0) first = now;
     for (long i = 0; i < n; ++i) {
@@ -133,9 +140,11 @@ int capture(const char* dev, int seconds, const char* wav) {
   const std::size_t expect = static_cast<std::size_t>(seconds) * kRate / kBlock;
   const bool count_ok = rc == 0 && blocks + 3 >= expect && blocks <= expect + 3;
   const bool wav_ok = !wav || write_wav(wav, mono);
+  const auto sizes = static_cast<std::size_t>(std::count(std::begin(size_seen), std::end(size_seen), true));
   std::printf("po_snd capture device=%s channels=2 mixed_to=mono blocks=%zu window_blocks=%zu count=%s "
-              "overruns=%llu peak=%d wav=%s rc=%d%s%s\n",
-              dev, blocks, expect, count_ok ? "PASS" : "FAIL", static_cast<unsigned long long>(pcm.overruns()), peak,
+              "overruns=%llu reads=%zu read_sizes=%zu peak=%d wav=%s rc=%d%s%s\n",
+              dev, blocks, expect, count_ok ? "PASS" : "FAIL", static_cast<unsigned long long>(pcm.overruns()), reads,
+              sizes, peak,
               wav ? (wav_ok ? wav : "write-failed") : "none", rc, rc ? " " : "", rc ? po::qnx::SndPcm::error_text(rc) : "");
   return count_ok && wav_ok ? 0 : 1;
 }
