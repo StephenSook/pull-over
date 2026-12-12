@@ -184,3 +184,13 @@ Otherwise build 3 stays the shipped build, and this lane's result is published a
 If a guest run is invalid for a reason outside the detector (the guest command failed, a stereo did not start, listener lines were lost), the whole guest step may be run once more, from the start, into a new empty folder; both are published and the merge rule is read on the second. Nothing else is repeated.
 
 Fixed now, whatever the results: no constant, threshold, clip, case or condition changes after the first counted run; no clip is dropped after it was looked at; nothing is tuned on these clips. If the candidate fails, any later attempt needs new clips and a new section.
+
+## Result note 2026-12-12: lane PO-ML3
+
+Added after step 1 of the section above ran. Nothing above is changed.
+
+Step 1 (host) ran in full: 288 cases per build, every one scored. The candidate and build 3 give the same counts: 103 false alarms each on the new alarms, 60 siren hits each within 8 blocks on the new sirens, and no raise on the songs alone (`evidence/prereg-2026-12-12-ml3/host/`). Part 5 of the merge rule fails, so the candidate cannot merge whatever the guest shows. Build 3 stays the shipped build.
+
+Step 2 (guest) was not run. This departs from "What runs, in this order". The reason: no guest result can change the decision, and the lane's brief says to stop and write up when the host result does not beat build 3. The harness, the pins and the clips are unchanged, so the guest step can still be run exactly as written; its result would be published beside this note.
+
+The new clips are now seen. Any later attempt needs new clips and a new section, as stated above.
