@@ -1,0 +1,99 @@
+# Review round 3, finding 5: a loud block that is not a siren starts the measure over (the filter adapted on it),
+# so a siren right after it is found late. The check: a block far louder than the song last heard (song power)
+# is no evidence. base = the round-2 build (src at 30a2f1a: correlation check only); new = each level.
+#
+# Synthetic (f5: chord song at 0.05 to 0.4 in the mic, 0 to 2 blocks of loud noise, then a siren; 384 cases):
+#   round-2 build: 5 of 384 raise after onset + 8 (misses), 82 start the measure over before the raise
+#   6 dB: lost 0 of 384, 0 start the measure over before the raise
+#   10 dB: lost 0 of 384, 0 start the measure over before the raise
+#   14 dB: lost 0 of 384, 6 start the measure over before the raise
+#   20 dB: lost 0 of 384, 12 start the measure over before the raise
+#   tests/host/test_gate.cpp loud_sound_before_siren() is one of the 5 (red at 1b12951, green at 5615531)
+
+=== song level, drowned at 6 dB
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('song', 'pos', 10) base {'n': 45, 'hit': 25} new {'n': 45, 'hit': 27}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 280}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+=== song level, drowned at 10 dB
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('song', 'pos', 10) base {'n': 45, 'hit': 25} new {'n': 45, 'hit': 26}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 280}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 281}
+=== song level, drowned at 14 dB
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('song', 'pos', 10) base {'n': 45, 'hit': 25} new {'n': 45, 'hit': 26}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 280}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 281}
+=== song level, drowned at 20 dB
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 280}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 280}
+
+=== chosen: 6 dB (most tune hits back, train alarms the same). Confirmation on dev only (not used to choose):
+=== dev alarms, AI on
+dev ai A car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev ai A other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+dev ai B car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+dev ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev ai C other base: 1 warnings in 1/8 | new: 1 warnings in 1/8
+=== dev alarms, DSP only
+dev dsp A car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev dsp A other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+dev dsp B car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev dsp B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+dev dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev dsp C other base: 1 warnings in 1/8 | new: 1 warnings in 1/8
+=== dev check, AI on
+('song', 'pos', 10) base {'n': 37, 'hit': 18} new {'n': 37, 'hit': 19}
+TOTAL base {'neg_n': 23, 'neg_warn': 1, 'neg_items_fa': 1, 'n': 500, 'hit': 190, 'early': 11, 'near': 4}
+TOTAL new  {'neg_n': 23, 'neg_warn': 1, 'neg_items_fa': 1, 'n': 500, 'hit': 191, 'early': 11, 'near': 4}
+=== dev tune, DSP only
+('song', 'pos', 10) base {'n': 45, 'hit': 25} new {'n': 45, 'hit': 27}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 280}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}

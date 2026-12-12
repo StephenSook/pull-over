@@ -1,0 +1,42 @@
+# base = main's build 8bf2913 (po_sim); new = this branch's final build (src at 5615531): song removal, window and hint gated, correlation check 0.1, song-power check 6 dB
+== train alarms (choose)
+train dsp A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 3 warnings in 3/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train ai A other base: 4 warnings in 3/8 | new: 2 warnings in 2/8
+train ai B car base: 4 warnings in 3/5 | new: 2 warnings in 2/5
+train ai B other base: 4 warnings in 4/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+== dev alarms (check)
+dev dsp A car base: 2 warnings in 2/5 | new: 0 warnings in 0/5
+dev dsp A other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+dev dsp B car base: 2 warnings in 2/5 | new: 0 warnings in 0/5
+dev dsp B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+dev dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev dsp C other base: 1 warnings in 1/8 | new: 1 warnings in 1/8
+dev ai A car base: 3 warnings in 2/5 | new: 0 warnings in 0/5
+dev ai A other base: 4 warnings in 3/8 | new: 3 warnings in 3/8
+dev ai B car base: 3 warnings in 2/5 | new: 0 warnings in 0/5
+dev ai B other base: 4 warnings in 3/8 | new: 3 warnings in 3/8
+dev ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+dev ai C other base: 1 warnings in 1/8 | new: 1 warnings in 1/8
+== dev mixes tune (choose), AI on
+('air_song', 'pos', -6) base {'n': 15, 'early': 12, 'hit': 2} new {'n': 15, 'hit': 8, 'early': 2}
+('air_song', 'pos', 0) base {'n': 15, 'early': 12, 'hit': 2} new {'n': 15, 'hit': 8, 'early': 2}
+('alone', 'alone', '-') base {'n': 90, 'hit': 61} new {'n': 90, 'hit': 32}
+('siren_song', 'pos', -6) base {'n': 45, 'hit': 18} new {'n': 45, 'hit': 17}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 30, 'hit': 300}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+== dev mixes check, AI on
+('air_song', 'pos', -6) base {'n': 12, 'early': 11} new {'n': 12, 'hit': 3, 'early': 2}
+('air_song', 'pos', 0) base {'n': 12, 'early': 11} new {'n': 12, 'hit': 3, 'early': 2}
+('alone', 'alone', '-') base {'n': 75, 'hit': 47} new {'n': 75, 'hit': 23}
+('song', 'pos', -6) base {'n': 37, 'early': 1, 'hit': 19} new {'n': 37, 'early': 1, 'hit': 18}
+('song', 'pos', 0) base {'n': 37, 'hit': 20} new {'n': 37, 'hit': 19}
+TOTAL base {'neg_n': 23, 'neg_warn': 2, 'neg_items_fa': 2, 'n': 500, 'early': 31, 'hit': 209, 'near': 4}
+TOTAL new  {'neg_n': 23, 'neg_warn': 1, 'neg_items_fa': 1, 'n': 500, 'hit': 191, 'early': 11, 'near': 4}

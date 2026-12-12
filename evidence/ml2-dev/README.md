@@ -28,7 +28,10 @@ only confirm.
 |---|---|
 | `choice-bar-and-hint.txt` | The bar X (3, 6, 10 dB of song removed) and whether the AI hint also needs the song removed (variant a: yes; varB: no), each against main's build 8bf2913. Train alarms and dev tune. |
 | `choice-not-heard-check.txt` | After review round 2: how the measure learns that the speaker went quiet. A level margin (0, 3, 6 dB), a fast-falling measure (`fd`, `fdm`), and a correlation check (0.1 to 0.7), each against the build before the check. The margin runs show only the last 3 rows of each alarm table. |
-| `final.txt` | The final build (this branch's `src/` at 30a2f1a and later) against main's build 8bf2913: train and dev alarms, dev tune and dev check. |
+| `final.txt` | The round-2 build (this branch's `src/` at 30a2f1a) against main's build 8bf2913: train and dev alarms, dev tune and dev check. |
+| `choice-drowned.txt` | Review round 3: the song-power check at 6, 10, 14 and 20 dB against the round-2 build, on synthetic sound, train alarms and dev tune; then the chosen 6 dB on dev alarms and dev check. |
+| `final-r3.txt` | The final build (`src/` at 5615531 and later) against main's build 8bf2913. |
+| `loud-before-siren-red.log`, `-green.log` | `tests/host/test_gate.cpp` `loud_sound_before_siren()`: fails on the round-2 detector, passes on the final one. |
 
 ## What was chosen, and why
 
@@ -44,19 +47,48 @@ only confirm.
   level margin cost 3 but failed the case when the filter had already adapted its prediction
   down; a fast-falling measure cost 37.
 
-## The final build against main (final.txt)
+## The final build against main (final-r3.txt; final.txt is the round-2 build)
 
 | Set | main 8bf2913 | this branch |
 |---|---|---|
 | Train alarms, B car (song mixed in), AI on | 4 warnings in 3 of 5 | 2 in 2 of 5 |
 | Dev alarms, A and B car, AI on | 3 and 3 warnings | 0 and 0 |
-| Dev tune mixes (600 positives): hits / early | 300 / 30 | 280 / 10 |
-| Dev check mixes (500 positives): hits / early | 209 / 31 | 190 / 11 |
+| Dev tune mixes (600 positives): hits / early | 300 / 30 | 282 / 10 |
+| Dev check mixes (500 positives): hits / early | 209 / 31 | 191 / 11 |
 | Dev check songs alone (23): warnings | 2 | 1 |
 
 Fewer early raises and fewer alarm warnings, for fewer hits: the rule now waits for the song to
 be removed before it lowers the bar. These are host numbers on dev data; the counted numbers
 come from the guest runs named in `docs/PREREG-AMENDMENT-2026-12-11-ml2.md`.
+
+## Review round 3: a loud sound before a siren (choice-drowned.txt, final-r3.txt)
+
+The third review found that the correlation check could start the measure over on the block
+right after a loud sound that is not a siren (a horn, say), with the song still playing: the
+filter adapts on the loud block and then predicts wrongly, so the microphone does not follow
+its prediction. A siren right after that was then found 9 blocks after its onset, a miss. On
+synthetic sound (`ml/alarms-ml2/eval/loud_before_siren.cpp`, 384 cases) the round-2 build
+missed 5 and started the measure over before the raise in 82.
+
+The fix: the gate tracks the song's power in the microphone on blocks that follow the
+prediction, and a block far louder than that is no evidence that the song stopped (it still
+counts in the average). Levels 6, 10, 14 and 20 dB were tried; all pass the speaker-quiet
+test and miss none of the 384. 6 dB got the most dev tune hits back (280 to 282, the level
+before the correlation check) with train alarms the same, so 6 dB. Dev alarms and dev check
+only confirmed it (check hits 190 to 191, no new warnings).
+
+`final-r3.txt` is this final build against main 8bf2913: the same as `final.txt` except dev
+tune hits 282 (not 280) and dev check hits 191 (not 190).
+
+Not changed, and stated plainly: the `alone` dev group (a siren in the microphone while the
+stereo writes a song the microphone does not hear) drops from 61 to 32 hits of 90 on tune
+(47 to 23 of 75 on check). With no song heard, the window and the hint no longer apply, so
+such a siren is judged as with no stereo at all (6 siren blocks in a row), as main's build
+already judged a siren with the stereo off. The counted case `c1` is this situation.
+
+The reviewer's other product finding stays open, on both builds: with the speaker quiet and a
+tone at one of the song's own pitches between siren-like blocks, the measure is not reset, and
+the window raises. Main's build raises at the same block (it has no measure at all).
 
 ## How to run it again
 
