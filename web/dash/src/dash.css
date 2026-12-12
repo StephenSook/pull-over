@@ -58,9 +58,6 @@ body {
 .key dt {
   font-weight: 800;
 }
-.key dt::after {
-  content: ':';
-}
 .key dd {
   margin: 0;
   font-weight: 600;

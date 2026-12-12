@@ -10,7 +10,8 @@ import { viewOf } from '../../shared/view';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const key = /<dl class="key" id="facts-key"[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
-const terms = [...key.matchAll(/<dt>([^<]*)<\/dt>/g)].map((m) => m[1] ?? '');
+// Each term ends with its colon in the HTML, so the key reads right with no styles.
+const terms = [...key.matchAll(/<dt>([^<]*):<\/dt>/g)].map((m) => m[1] ?? '');
 const meanings = [...key.matchAll(/<dd>([^<]*)<\/dd>/g)].map((m) => m[1] ?? '');
 
 const state = { kind: 'state' as const, obj: { ...GOOD }, sinceMs: 0, lastKnown: null };
@@ -32,6 +33,7 @@ describe('the key for the bottom row on the dash', () => {
 
   it('explains every label in the bottom row, live and in a replay, and nothing else', () => {
     expect(new Set(labels)).toEqual(new Set(['Sound age', 'Sound', 'AI check', 'Stereo ref']));
+    expect(terms.length).toBe(3);
     expect(terms.length).toBe(meanings.length);
     for (const label of labels) expect(terms.some((t) => covers(t, label)), label).toBe(true);
     for (const term of terms) expect(labels.some((l) => covers(term, l)), term).toBe(true);
