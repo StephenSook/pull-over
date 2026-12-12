@@ -3,13 +3,16 @@
 
   python3 -I tests/target/prereg2.py make            build the clips into .private/prereg2/, print SHA-256
   python3 -I tests/target/prereg2.py pin             write tests/target/prereg2_clips.sha256 (once, then commit)
-  python3 -I tests/target/prereg2.py run [--out D]   the counted runs: 4 conditions x 5 runs, fixed order
+  python3 -I tests/target/prereg2.py run [--out D] [--amendment docs/PREREG-AMENDMENT-....md]
+                                                     the counted runs: 4 conditions x 5 runs, fixed order
   python3 -I tests/target/prereg2.py rescore D       score D/raw.log again (same scorer, no guest)
   python3 -I tests/target/prereg2.py audit D         check the evidence behind each case (prints, counts nothing)
 
 `run` refuses unless the amendment and the pins are committed and unchanged, the code under
-test is clean, every clip matches its pin and the output folder is new. It builds the QNX
-binaries from HEAD in the qnx-dev container, pushes them, the scripts and the clips, runs
+test is clean, every clip matches its pin and the output folder is new. The amendment is this
+file's (2026-12-11) unless --amendment names a later one. It builds the QNX binaries from this
+checkout's committed tree (copied into the qnx-dev container, so a worktree builds its own
+code), pushes them, the scripts and the clips, runs
 tests/target/prereg2_run.sh for each condition and run (each run's raw output is appended to
 raw.log as it finishes), and scores every run here with one scorer (`score()`), writing
 runs.csv, summary.txt and harness.log. Counts only; ages are redacted (QNX licence 4.6(i)).
@@ -47,7 +50,8 @@ import run as harness  # noqa: E402
 DATA = harness.DATA
 CLIPDIR = ROOT / ".private" / "prereg2"
 PINS = ROOT / "tests" / "target" / "prereg2_clips.sha256"
-AMENDMENT = "docs/PREREG-AMENDMENT-2026-12-11.md"
+DEFAULT_AMENDMENT = "docs/PREREG-AMENDMENT-2026-12-11.md"
+AMENDMENT = DEFAULT_AMENDMENT
 CONDITIONS = ["normal", "AI-off", "REFGATE=0", "AI-off+REFGATE=0"]
 SETTINGS = {"normal": ("1", "1"), "AI-off": ("1", "0"), "REFGATE=0": ("0", "1"), "AI-off+REFGATE=0": ("0", "0")}
 RUNS = 5
@@ -363,15 +367,47 @@ def preflight() -> str | None:
             return f"{path} differs from its commit"
     if harness.code_state() != "clean":
         return "the code under test is not clean"
+    if AMENDMENT != DEFAULT_AMENDMENT and git("diff", "--name-only", git("log", "--format=%H", "-1", "--", AMENDMENT),
+                                             "HEAD", "--", "src", "Makefile.qnx", "ml/export", "config"):
+        return f"the code differs from the commit {AMENDMENT} was committed in"
     return None
 
 
+def set_amendment(path: str) -> None:
+    """Counted runs under a later amendment (its file is checked by preflight() and named in
+    every header)."""
+    global AMENDMENT
+    AMENDMENT = path
+
+
 def build() -> tuple[int, str]:
-    """The QNX binaries from HEAD, built in the qnx-dev container (the main checkout is /src/pull-over)."""
-    p = subprocess.run(["docker", "exec", "qnx-dev", "bash", "-c",
-                        "source ~/qnx800/qnxsdp-env.sh > /dev/null && make -C /src/pull-over -f Makefile.qnx -j8"],
-                       capture_output=True, text=True, timeout=1800)
-    return p.returncode, p.stdout + p.stderr
+    """The QNX binaries from this checkout, built in the qnx-dev container into build-qnx/po.
+    The files git tracks (the code under test is clean, so they are HEAD's) are copied into a
+    folder of the container named for this checkout and built there; the container's own mount
+    of the main checkout is not used, so a worktree builds its own code."""
+    import shutil
+
+    tag = hashlib.sha256(str(ROOT).encode()).hexdigest()[:12]
+    cdir = f"/tmp/po-build-{tag}"
+    files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True).stdout
+    tar = subprocess.Popen(["tar", "-C", str(ROOT), "--null", "-T", "-", "-cf", "-"], stdin=subprocess.PIPE,
+                           stdout=subprocess.PIPE)
+    p = subprocess.Popen(["docker", "exec", "-i", "qnx-dev", "bash", "-c",
+                          f"rm -rf {cdir} && mkdir -p {cdir} && tar -C {cdir} -xf - && "
+                          f"source ~/qnx800/qnxsdp-env.sh > /dev/null && make -C {cdir} -f Makefile.qnx -j8"],
+                         stdin=tar.stdout, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    tar.stdout.close()
+    tar.stdin.write(files)
+    tar.stdin.close()
+    out, _ = p.communicate(timeout=1800)
+    trc = tar.wait()
+    if trc != 0 or p.returncode != 0:
+        return (p.returncode or trc), out
+    dst = ROOT / "build-qnx" / "po"
+    shutil.rmtree(dst, ignore_errors=True)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    cp = subprocess.run(["docker", "cp", f"qnx-dev:{cdir}/build-qnx/po", str(dst)], capture_output=True, text=True)
+    return cp.returncode, out + cp.stdout + cp.stderr
 
 
 def run(out_dir: Path) -> int:
@@ -508,8 +544,15 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[:1] == ["run"]:
         out = ROOT / "evidence" / "prereg-2026-12-11"
-        if len(argv) == 3 and argv[1] == "--out":
-            out = ROOT / argv[2]
+        opts = argv[1:]
+        if len(opts) % 2 or any(k not in ("--out", "--amendment") for k in opts[::2]):
+            print(__doc__)
+            return 2
+        for k, v in zip(opts[::2], opts[1::2]):
+            if k == "--out":
+                out = ROOT / v
+            else:
+                set_amendment(v)
         return run(out)
     if argv[:1] == ["rescore"] and len(argv) == 2:
         return rescore(ROOT / argv[1])
