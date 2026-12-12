@@ -1,0 +1,14 @@
+Change 32 of 52 to 33 of 52 in a README copy.
+$ python3 -B -I tools/numbers.py --check
+FAIL: mixed MISMATCH: README.md: expected '32 of 52 clips raised within 8 blocks with the AI check on, and 31 of 52 with it off'
+exit=1
+
+Change the final byte of a held-out log copy.
+$ python3 -B -I tools/verify_evidence.py alarms
+FAIL: alarms MISMATCH: evidence/prereg-2026-12-11-ml2/heldout/raw.log: SHA-256 mismatch
+exit=1
+
+Drop one pass and update the hash in the copy.
+$ python3 -B -I tools/verify_evidence.py alarms
+FAIL: alarms MISMATCH: evidence/prereg-2026-12-11-ml2/heldout: missing or duplicate run
+exit=1

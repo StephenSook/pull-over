@@ -1,0 +1,68 @@
+$ python3 -B -I tools/verify_evidence.py --all --self-test
+self-test flipped byte: rejected (evidence/prereg/raw.log: SHA-256 differs from the manifest)
+self-test dropped run: rejected (evidence/prereg/raw.log: expected run ('normal', '1'), got ('normal', '2'))
+prereg: verified 25 unique runs
+condition | runs | C1 hit/miss/early | C2 false alarms | C3 hit/miss/early | C4 hit/miss/early | C4 ref lost | blocks/late/dropped
+normal | 5 | 5/0/0 | 1 | 3/2/0 | 5/0/0 | 5 | 4544/1/0
+FLAT | 5 | 5/0/0 | 0 | 2/3/0 | 5/0/0 | 5 | 4560/0/0
+flag-only | 5 | 5/0/0 | 0 | 3/2/0 | 5/0/0 | 5 | 4592/0/0
+REFGATE=0 | 5 | 5/0/0 | 10 | 1/4/0 | 5/0/0 | n/a | 4665/0/0
+stereo-kill | 5 | 5/0/0 | 0 | 5/0/0 | n/a | n/a | 4113/0/0
+prereg MATCH
+Order: normal / AI off / gate off / both off
+C1 = siren alone, C3 = under song, R1 = cut before onset, R2 = cut during warning
+software build 1: valid=20 c1=[5, 4, 5, 5] song=[0, 0, 15, 12] c3=[5, 5, 0, 0] c3_valid=[5, 5, 4, 5] early=[0, 0, 1, 0] c3_lead=5
+  r1=[0, 0, 0, 0] r1_valid=[5, 5, 0, 0] r1_lead=10 r1_lost=[5, 5, 0, 0] r2_up=[5, 5, 0, 0] r2_lost=[5, 5, 0, 0] r2_drops=[0, 0, 0, 0]
+  r2_held=[5, 5, 0, 0] car_a=[0, 0, 0, 0] car_b=[4, 4, 0, 0] car_b_runs=[4, 4, 0, 0]
+software build 2: valid=20 c1=[5, 5, 5, 5] song=[0, 0, 19, 17] c3=[5, 5, 0, 0] c3_valid=[5, 5, 5, 5] early=[0, 0, 5, 4] c3_lead=2
+  r1=[0, 0, 0, 0] r1_valid=[5, 5, 5, 5] r1_lead=10 r1_lost=[5, 5, 0, 0] r2_up=[5, 5, 4, 5] r2_lost=[5, 5, 0, 0] r2_drops=[0, 0, 2, 8]
+  r2_held=[5, 5, 0, 0] car_a=[0, 0, 0, 0] car_b=[7, 10, 0, 0] car_b_runs=[5, 5, 0, 0]
+software build 3: valid=20 c1=[5, 5, 5, 5] song=[0, 0, 17, 17] c3=[5, 5, 0, 0] c3_valid=[5, 5, 5, 5] early=[0, 0, 5, 4] c3_lead=2
+  r1=[0, 0, 0, 0] r1_valid=[5, 5, 5, 5] r1_lead=10 r1_lost=[5, 5, 0, 0] r2_up=[5, 5, 5, 5] r2_lost=[5, 5, 0, 0] r2_drops=[0, 0, 4, 8]
+  r2_held=[5, 5, 0, 0] car_a=[0, 0, 0, 0] car_b=[0, 0, 0, 0] car_b_runs=[0, 0, 0, 0]
+software MATCH
+live build 1 room: 5/5 hits, 12 false alarms in 5 runs
+live build 1 music: 5/5 hits, 24 false alarms in 5 runs
+live build 2 room: 4/5 hits, 5 false alarms in 3 runs
+live build 2 music: 5/5 hits, 24 false alarms in 5 runs
+live build 3 room: 5/5 hits, 0 false alarms in 0 runs
+live build 3 music: 5/5 hits, 3 false alarms in 3 runs
+live MATCH
+False alarms: normal 1-3 / AI off / gate off
+alarms: valid=130 planned=130 car=5 other=8 passes=[19, 21, 22, 19, 25] other_raised=4 result=FAIL
+alarms MATCH
+Order: normal / AI off / gate off / both off
+mixed: valid=220 kat=32 kat_n=32 segments=13 silent=1 n=52 hits=[32, 31, 4, 5] songs=3 song_alarms=[0, 0, 5, 5] songs_raised=[0, 0, 2, 2]
+mixed MATCH
+False alarms: siren = before playback, quiet and music = separate runs
+io-snd set 1: hits=4 sirens=5 siren=17 quiet=29 music=10 recovery=11 valid=11 late=0 dropped=0
+io-snd set 2: hits=5 sirens=5 siren=14 quiet=27 music=14 recovery=11 valid=11 late=0 dropped=0
+io-snd set 3: hits=5 sirens=5 siren=4 quiet=8 music=0 recovery=11 valid=11 late=0 dropped=0
+io-snd MATCH
+mac mic16k room-red: n/a, false alarms=0, NO_SOUND on stop=1
+mac mic16k room-green: hit, false alarms=0, NO_SOUND on stop=1
+mac mic16k music-red: n/a, false alarms=9, NO_SOUND on stop=1
+mac mic16k music-green: hit, false alarms=5, NO_SOUND on stop=1
+mac ffmpeg room-red: n/a, false alarms=0, NO_SOUND on stop=1
+mac ffmpeg room-green: hit, false alarms=0, NO_SOUND on stop=1
+mac ffmpeg music-red: n/a, false alarms=5, NO_SOUND on stop=1
+mac ffmpeg music-green: miss, false alarms=6, NO_SOUND on stop=1
+mac MATCH
+host base AI off: hits=216 items=800 song_fa=0 songs=148 early=12 air=160
+host new AI off: hits=414 items=800 song_fa=1 songs=148 early=32 air=160
+host base AI on: hits=252 items=800 song_fa=3 songs=148 early=30 air=160
+host new AI on: hits=426 items=800 song_fa=4 songs=148 early=47 air=160
+host MATCH
+bench: boot_red_failures=12 replay_failures=[1, 0] frames=45 no_sound=42 siren=0 heartbeats=77 silent=48 media=48 tone=260 duck=41 levels=['-15.0', '-29.0', '-15.1'] processes=7 priorities=['70', '69', '68']
+CANNOT RECOMPUTE duck medians. Only the three logged levels can be checked.
+bench MATCH
+exit=0
+
+$ python3 -B -I tools/numbers.py --check
+MATCH README.md, JUDGES.md, docs/devpost/README.md (prereg, software, live, alarms, mixed, io-snd, mac, host, bench)
+exit=0
+
+$ python3 -B -I tools/site_recounts.py --check
+MATCH public/evidence/later.json
+MATCH src/evidence/later-totals.json
+exit=0
