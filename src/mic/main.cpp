@@ -19,8 +19,9 @@
 //          is chosen here as for the gate: REPLAY by default, LIVE only with --live. Shown
 //          as LIVE (io-snd) or REPLAY (io-snd) in our logs, as LIVE (gate) for the gate.
 //          The request is answered only after the loader thread has loaded libasound and
-//          opened the device once: in an image without the sound stack it is refused
-//          (ENOENT), a device that will not open is refused with its error, and either way
+//          opened the device once, and a refusal carries the real error: ENOENT when
+//          libasound is not in the image, ENODEV when io-snd is not running (the image
+//          without io-snd still has libasound), the device's own error otherwise. Either way
 //          the current source keeps running. Input that repeats itself exactly (QEMU loops
 //          its last buffer once the Mac side is gone, src/common/repeat.h) is dropped as no
 //          fresh audio, so the listener sees the gap and says NO SOUND. --mix is refused
@@ -531,11 +532,16 @@ const char* snd_label(std::uint32_t src) noexcept {
 // moves what it captured (16 kHz stereo, mixed to mono) into the jitter buffer. A device that
 // will not open, or fails, is tried again every 500 ms; the reason is logged once per request.
 // Captured audio that repeats itself exactly (po::repeat::Detector) is not fresh: it is
-// counted as stale and dropped, so no block is made from it.
+// counted as stale and dropped, so no block is made from it. After a stale stretch, input
+// counts as fresh again only after kFreshAgain fresh samples in a row: a skip inside QEMU's
+// loop (a capture overrun, for one) breaks the repetition for a single read, and that read
+// is still the old buffer.
+constexpr std::size_t kFreshAgain = 2048;
 po::qnx::SndPcm g_pcm;
 std::uint64_t g_pcm_xruns = 0;
 po::repeat::Detector g_repeat;
-bool g_repeating = false;
+bool g_repeating = false;  // inside a stale stretch
+std::size_t g_fresh_run = 0;
 
 void snd_close() noexcept {
   g_pcm.close();
@@ -554,6 +560,7 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint
     g_pcm_xruns = 0;
     g_repeat.reset();
     g_repeating = false;
+    g_fresh_run = 0;
     g_snd_open.store(true, std::memory_order_release);
     g_net.mu.lock();
     g_net.src = label;
@@ -579,17 +586,18 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint
   std::int16_t mono[256];
   for (long i = 0; i < n; ++i) mono[i] = static_cast<std::int16_t>((st[2 * i] + st[2 * i + 1]) / 2);
   const bool repeating = g_repeat.feed(mono, static_cast<std::size_t>(n));
-  if (repeating != g_repeating) {
-    g_repeating = repeating;
-    if (repeating) {
-      g.log.error("snd source %s: the input repeats itself exactly (lag %zu samples): no fresh audio (QEMU "
-                  "loops its last buffer when the Mac side is gone); dropped until it changes",
-                  dev, g_repeat.lag());
-    } else {
-      g.log.info("snd source %s: fresh input again", dev);
-    }
+  g_fresh_run = repeating ? 0 : g_fresh_run + static_cast<std::size_t>(n);
+  const bool drop = repeating || (g_repeating && g_fresh_run < kFreshAgain);
+  if (repeating && !g_repeating) {
+    g_repeating = true;
+    g.log.error("snd source %s: the input repeats itself exactly (lag %zu samples): no fresh audio (QEMU "
+                "loops its last buffer when the Mac side is gone); dropped until it changes",
+                dev, g_repeat.lag());
+  } else if (!drop && g_repeating) {
+    g_repeating = false;
+    g.log.info("snd source %s: fresh input again (%zu samples in a row)", dev, g_fresh_run);
   }
-  if (repeating) {
+  if (drop) {
     g_net.mu.lock();
     g_net.stale += static_cast<std::uint64_t>(n);
     g_net.bytes += static_cast<std::uint64_t>(n) * 4;
