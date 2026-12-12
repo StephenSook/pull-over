@@ -22,9 +22,10 @@
 //          opened the device once, and a refusal carries the real error: ENOENT when
 //          libasound is not in the image, ENODEV when io-snd is not running (the image
 //          without io-snd still has libasound), the device's own error otherwise. Either way
-//          the current source keeps running. Input that repeats itself exactly (QEMU loops
-//          its last buffer once the Mac side is gone, src/common/repeat.h) is dropped as no
-//          fresh audio, so the listener sees the gap and says NO SOUND. --mix is refused
+//          the current source keeps running. Captured input that repeats itself (QEMU loops
+//          its last buffer once the Mac side is gone; src/common/repeat.h) is dropped as no
+//          fresh audio, together with everything still queued, so the listener sees the gap
+//          and says NO SOUND. --mix is refused
 //          for snd (EINVAL): a real card hears the stereo through the air, and mixing the
 //          reference in would keep blocks coming after the capture stops.
 //   --mix  adds what the stereo (tunes) played, read back from /po_ref with a fixed
@@ -504,11 +505,15 @@ void nap(useconds_t us, std::uint32_t gen) noexcept {
   }
 }
 
-// Queues `count` samples that arrived now (`bytes` is what they took on the wire or from the
-// device, for the status count).
-void push_samples(const std::int16_t* chunk, std::size_t count, std::uint64_t bytes) noexcept {
-  const std::int64_t arrived = po::qnx::now_ns();
+// Queues `count` samples (`bytes` is what they took on the wire or from the device, for the
+// status count). Sample i arrived (count - 1 - i + after) * per_ns before now (per_ns 0: all of
+// them now). `dropped` more, that the caller threw away, are counted as stale.
+void push_samples(const std::int16_t* chunk, std::size_t count, std::uint64_t bytes, std::size_t dropped = 0,
+                  std::int64_t per_ns = 0, std::size_t after = 0) noexcept {
+  const std::int64_t now = po::qnx::now_ns();
   g_net.mu.lock();
+  g_net.bytes += bytes;
+  g_net.stale += dropped;
   for (std::size_t i = 0; i < count; ++i) {
     if (g_net.size == kJitterMax) {  // more than 256 ms waiting: drop the oldest sample
       g_net.head = (g_net.head + 1) % kJitterCap;
@@ -516,11 +521,10 @@ void push_samples(const std::int16_t* chunk, std::size_t count, std::uint64_t by
       ++g_net.stale;
     }
     g_net.buf[(g_net.head + g_net.size) % kJitterCap] = chunk[i];
-    g_net.when[(g_net.head + g_net.size) % kJitterCap] = arrived;
+    g_net.when[(g_net.head + g_net.size) % kJitterCap] = now - static_cast<std::int64_t>(count - 1 - i + after) * per_ns;
     ++g_net.size;
   }
-  g_net.last_rx_ns = arrived;
-  g_net.bytes += bytes;
+  if (count > 0) g_net.last_rx_ns = now;
   g_net.mu.unlock();
 }
 
@@ -531,17 +535,14 @@ const char* snd_label(std::uint32_t src) noexcept {
 // The sound source, on the network thread: opens the capture device once per request and
 // moves what it captured (16 kHz stereo, mixed to mono) into the jitter buffer. A device that
 // will not open, or fails, is tried again every 500 ms; the reason is logged once per request.
-// Captured audio that repeats itself exactly (po::repeat::Detector) is not fresh: it is
-// counted as stale and dropped, so no block is made from it. After a stale stretch, input
-// counts as fresh again only after kFreshAgain fresh samples in a row: a skip inside QEMU's
-// loop (a capture overrun, for one) breaks the repetition for a single read, and that read
-// is still the old buffer.
-constexpr std::size_t kFreshAgain = 2048;
+// Every sample goes through po::repeat::Detector, which lets a sample out only once 640 newer
+// ones were checked and holds back input that repeats itself (src/common/repeat.h). When the
+// input goes stale, everything still queued is dropped as well, so no block is made from the
+// audio around the change.
+constexpr std::int64_t kSampleNs = 62'500;  // one sample at 16 kHz
 po::qnx::SndPcm g_pcm;
 std::uint64_t g_pcm_xruns = 0;
 po::repeat::Detector g_repeat;
-bool g_repeating = false;  // inside a stale stretch
-std::size_t g_fresh_run = 0;
 
 void snd_close() noexcept {
   g_pcm.close();
@@ -559,8 +560,6 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint
     }
     g_pcm_xruns = 0;
     g_repeat.reset();
-    g_repeating = false;
-    g_fresh_run = 0;
     g_snd_open.store(true, std::memory_order_release);
     g_net.mu.lock();
     g_net.src = label;
@@ -585,26 +584,30 @@ void snd_step(const char* dev, std::uint32_t gen, std::uint32_t label, std::uint
   if (n == 0) return;
   std::int16_t mono[256];
   for (long i = 0; i < n; ++i) mono[i] = static_cast<std::int16_t>((st[2 * i] + st[2 * i + 1]) / 2);
-  const bool repeating = g_repeat.feed(mono, static_cast<std::size_t>(n));
-  g_fresh_run = repeating ? 0 : g_fresh_run + static_cast<std::size_t>(n);
-  const bool drop = repeating || (g_repeating && g_fresh_run < kFreshAgain);
-  if (repeating && !g_repeating) {
-    g_repeating = true;
-    g.log.error("snd source %s: the input repeats itself exactly (lag %zu samples): no fresh audio (QEMU "
-                "loops its last buffer when the Mac side is gone); dropped until it changes",
-                dev, g_repeat.lag());
-  } else if (!drop && g_repeating) {
-    g_repeating = false;
-    g.log.info("snd source %s: fresh input again (%zu samples in a row)", dev, g_fresh_run);
-  }
-  if (drop) {
+  std::int16_t fresh[256];
+  const po::repeat::Step r = g_repeat.feed(mono, static_cast<std::size_t>(n), fresh);
+  if (r.to_stale) {
+    std::size_t queued = 0;
     g_net.mu.lock();
-    g_net.stale += static_cast<std::uint64_t>(n);
-    g_net.bytes += static_cast<std::uint64_t>(n) * 4;
+    if (g_net.gen == gen) {  // else the queue already belongs to a newer request
+      queued = g_net.size;
+      g_net.stale += g_net.size;
+      g_net.head = g_net.size = 0;
+      g_net.primed = false;
+    }
     g_net.mu.unlock();
-    return;
+    g.log.error("snd source %s: the input repeats itself (lag %zu samples): no fresh audio (QEMU loops its "
+                "last buffer when the Mac side is gone); dropped until it changes, with the %zu samples queued",
+                dev, g_repeat.lag(), queued);
   }
-  push_samples(mono, static_cast<std::size_t>(n), static_cast<std::uint64_t>(n) * 4);
+  if (r.to_fresh) {
+    g.log.info("snd source %s: fresh input again (%zu samples in a row that match nothing of the stale stretch)", dev,
+               po::repeat::kFreshAgain);
+  }
+  // In the read where the input goes stale, what the check released goes too.
+  const std::size_t out = r.to_stale ? 0 : r.released;
+  push_samples(fresh, out, static_cast<std::uint64_t>(n) * 4, r.dropped + (r.released - out), kSampleNs,
+               g_repeat.held());
 }
 
 void* net_main(void*) {
