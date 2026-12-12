@@ -46,6 +46,9 @@ node_modules/
 dist/
 .vercel/
 *.tsbuildinfo
+# Playwright output (CI uploads it as an artifact)
+web/test-results/
+web/playwright-report/
 
 # Rust
 target/
