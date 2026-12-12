@@ -767,6 +767,28 @@ html[data-loading='inner'] .sticker,
   width: 29%;
   transform: rotate(4deg);
 }
+/* The small phone has no room for the bottom status row: its words would sit
+   on top of the warning. The big screen beside it keeps the row. Its type
+   scales with the phone, so the warning fits a phone drawn this small. */
+.hero__phone .po-dash__facts {
+  display: none;
+}
+.hero__phone .po-dash[data-alert='true'] .po-dash__word {
+  font-size: 13cqw;
+}
+.hero__phone .po-dash[data-alert='true'] .po-dash__action {
+  font-size: 21cqw;
+}
+.hero__phone .po-dash__line {
+  font-size: 9cqw;
+}
+/* A short window draws the big screen small too: drop its status row there,
+   so the warning words never run into it. */
+@container (max-height: 11rem) {
+  .hero__dash .po-dash__facts {
+    display: none;
+  }
+}
 /* A live screen says what it is under it, in the section's own colours. */
 .hero__art figcaption,
 .phone__art figcaption,
