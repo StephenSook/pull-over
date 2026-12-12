@@ -77,6 +77,9 @@ PRIV = ROOT / ".private" / "live"
 OUT = ROOT / "evidence" / "live"
 P = "/proc/boot/pullctl"
 KEEP = ("seq", "boot_id", "state", "pattern", "ref", "ai", "source", "procs")
+# The programs the alert stack runs (config/slm/pullover.xml), each logged with its path and SHA-256.
+STACK = ("listener", "classifier", "mic", "pullover", "bridge", "pogate", "tunes")
+SOUND_DBFS = -50  # a second of the sink's recording counts as sound when its level is above this
 
 LINES: list[str] = []
 BAD = 0
@@ -111,6 +114,26 @@ def qemu_pid() -> int:
 
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sound_seconds(path: Path) -> tuple[int, int]:
+    """(seconds above SOUND_DBFS, whole seconds) in a 16-bit mono WAV the sink wrote; (0, 0) if none."""
+    import math
+    import struct
+    import wave
+
+    try:
+        with wave.open(str(path), "rb") as w:
+            rate, n = w.getframerate(), w.getnframes()
+            x = struct.unpack(f"<{n}h", w.readframes(n))
+    except (OSError, EOFError, wave.Error, struct.error):
+        return 0, 0
+    heard = 0
+    for s in range(n // rate):
+        part = x[s * rate:(s + 1) * rate]
+        rms = math.sqrt(sum(v * v for v in part) / len(part)) / 32768
+        heard += rms > 10 ** (SOUND_DBFS / 20)
+    return heard, n // rate
 
 
 def counters(text: str) -> tuple[int, int, int] | None:
@@ -248,20 +271,25 @@ def main(argv: list[str]) -> int:
     stream.start()
     procs: dict[str, subprocess.Popen] = {}
     restarted_tunes = False
+    stack_tunes = "/proc/boot/tunes"
     completed = False
     try:
         say("\n== 1. the stack, as the boot image's SLM started it")
         rc, out = guest(f"{P} doctor")
         say(out)
         check("pullctl doctor exits 0 (the alert stack is up under our SLM instance)", rc == 0, f"rc={rc}")
-        # Which binaries the stack runs: the boot image's (/proc/boot) or a pushed build (/tmp/po/bin).
+        # Which binaries the stack runs: the boot image's (/proc/boot) or a pushed build (/tmp/po/bin),
+        # for every program it starts, and the song the stereo will play.
+        files = " ".join(f"/proc/boot/{n} /tmp/po/bin/{n}" for n in STACK)
         rc, out = guest("sudo -n pidin -p listener arguments; sudo -n pidin -p classifier arguments; "
-                        "for n in listener classifier; do for p in $(sudo -n pidin -p $n -f a 2>/dev/null | tail -n +2); "
+                        f"for n in {' '.join(STACK)}; do for p in $(sudo -n pidin -p $n -f a 2>/dev/null | tail -n +2); "
                         "do echo \"running $n $(sudo -n cat /proc/$p/exefile 2>/dev/null | tr -d '\\000')\"; done; done; "
                         "python3 -c 'import hashlib,sys,os;[print(f, hashlib.sha256(open(f,\"rb\").read()).hexdigest()) "
-                        "for f in sys.argv[1:] if os.path.exists(f)]' /proc/boot/listener /tmp/po/bin/listener "
-                        "/proc/boot/classifier /tmp/po/bin/classifier")
+                        f"for f in sys.argv[1:] if os.path.exists(f)]' {files}" + (f" /tmp/po/tunes/{a.music}" if music else ""))
         say(out)
+        # The put-back below restarts the tunes the stack was running (the boot image's or a pushed build's).
+        m = re.search(r"^running tunes (/\S+)$", out, re.M)
+        stack_tunes = m.group(1) if m else "/proc/boot/tunes"
         rc, out = guest(f"{P} status")
         say(out)
         c0 = counters(out)
@@ -285,6 +313,7 @@ def main(argv: list[str]) -> int:
                             "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
             say(out)
             check("tunes plays the song to the Mac speaker (sink connected)", "sink 10.0.2.2" in out and "connected" in out)
+            check("tunes loaded the song (songs=1)", re.search(r"^tunes pid=\d+ .*\bsongs=1 ", out, re.M) is not None)
         # Every Pull Over guest's gate dials the same host port: accept only this guest's QEMU.
         procs["sender"] = subprocess.Popen([sys.executable, "-I", str(ROOT / "host" / "framed_send.py"), "--mic", MIC,
                                             "--serve", str(SENDER_PORT), "--peer-pid", str(qemu_pid()),
@@ -393,6 +422,9 @@ def main(argv: list[str]) -> int:
         if music:
             check("the stereo reached the speaker (sink player exit status 0)",
                   "sink: player exit status 0" in " ".join(texts.get("sink", [])))
+            heard, total = sound_seconds(PRIV / f"sink-{a.tag}.wav")
+            check(f"the sink received the song (seconds of sound above {SOUND_DBFS} dBFS at least the listening time)",
+                  heard >= a.listen_seconds, f"{heard} of {total} s, needs {a.listen_seconds}")
         for cmd, what in ((f"sudo -n {P} source none", "source none"),):
             try:
                 rc, out = guest(cmd)
@@ -402,9 +434,10 @@ def main(argv: list[str]) -> int:
         if restarted_tunes:
             try:
                 rc, out = guest("sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; "
-                                "nohup sudo -n /proc/boot/tunes > /tmp/po/log/tunes-after-live.log 2>&1 & sleep 3; "
+                                f"nohup sudo -n {stack_tunes} > /tmp/po/log/tunes-after-live.log 2>&1 & sleep 3; "
                                 "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
-                say(f"tunes restarted without a sink, by hand (not under SLM): {out.splitlines()[-1] if out else ''}")
+                say(f"tunes ({stack_tunes}) restarted without a sink, by hand (not under SLM): "
+                    f"{out.splitlines()[-1] if out else ''}")
             except (OSError, subprocess.SubprocessError) as e:
                 check("put back: tunes", False, f"{type(e).__name__}")
         with stream.lock:
