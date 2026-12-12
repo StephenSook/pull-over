@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recount the committed PREREG logs without starting QNX."""
+"""Recount committed logs offline. With no arguments, check the original PREREG set."""
 import argparse
 import csv
 import hashlib
@@ -236,12 +236,59 @@ def self_test(root):
                 raise Mismatch(f"self-test {label}: accepted tampered evidence")
 
 
+def published(root, selection):
+    # -I omits the script folder. Keep the original single-file PREREG path independent.
+    sys.path.append(str(ROOT / "tools"))
+    import claims
+    import recount
+
+    results = {}
+    for name in recount.SETS if selection == "all" else (selection,):
+        try:
+            if name == "prereg":
+                facts = verify(root)
+                recount.pins(root, name)
+            else:
+                facts, _ = recount.recount(root, name)
+            claims.check(root, name, facts)
+            results[name] = facts
+        except (OSError, ValueError, KeyError, IndexError, TypeError, csv.Error) as error:
+            raise Mismatch(f"{name} MISMATCH: {error}") from error
+    return results
+
+
+def report(results):
+    lines = []
+    for name, facts in results.items():
+        if name == "prereg":
+            lines.extend(facts)
+        else:
+            if name in ("software", "mixed"):
+                lines.append("Order: normal / AI off / gate off / both off")
+            if name == "alarms":
+                lines.append("False alarms: normal 1-3 / AI off / gate off")
+            labels = {"software": ["build 1", "build 2", "build 3"],
+                      "live": ["build 1", "build 2", "build 3"],
+                      "io-snd": ["set 1", "set 2", "set 3"],
+                      "host": ["base AI off", "new AI off", "base AI on", "new AI on"]}
+            for i, row in enumerate(facts if isinstance(facts, list) else [facts]):
+                label = " " + labels[name][i] if name in labels else ""
+                lines.append(f"{name}{label}: " + " ".join(f"{k}={v}" for k, v in row.items()))
+        lines.append(f"{name} MATCH")
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true", help="check two tampered copies")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_true")
+    group.add_argument("selection", nargs="?", choices=("prereg", "software", "live", "alarms", "mixed",
+                                                       "io-snd", "mac", "host", "bench"))
     args = parser.parse_args()
     try:
-        output = verify(ROOT)
+        selection = "all" if args.all else args.selection
+        output = report(published(ROOT, selection)) if selection else verify(ROOT)
         if args.self_test:
             self_test(ROOT)
     except (OSError, ValueError, KeyError, TypeError, csv.Error) as error:

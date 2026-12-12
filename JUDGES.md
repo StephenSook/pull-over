@@ -15,7 +15,7 @@ Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The 
 Run this command from the repo root.
 
 ```sh
-python3 -B -I tools/verify_evidence.py
+python3 -B -I tools/verify_evidence.py --all  # or prereg, software, live, alarms, mixed, io-snd, mac, host, bench
 ```
 
 Expected output from the committed logs (QNX 8.0 in QEMU under TCG on a Mac).
