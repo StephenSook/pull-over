@@ -52,8 +52,8 @@ Two amendments to the pass rules added cases and conditions. Each was committed 
 
 - **The siren through the air raised SIREN, labelled LIVE, in 10 of 10 runs on the earlier detector and 9 of 10 on the changed one.**
 - **Current limit: over the air, our song raises false SIRENs.** With no siren played, the song raised 24 false SIRENs in 5 music runs on each detector. The stereo filter does not take out a song that reaches the mic this late, and the changed detector's delay finder did not lower the count on the guest. With music playing over the air, the warning does not work yet.
-- The room alone also raised false SIRENs: 12 (in 5 of 5 runs) on the earlier detector, then 5 (in 3 of 5) on the changed one. What made them was not found.
-- The first, single live runs (`evidence/live/README.md`) showed the same split: the siren raised SIREN and the room alone raised none, while our song raised false SIRENs in both music runs.
+- The room alone also raised false SIRENs: 12 (in 5 of 5 runs) on the earlier detector, then 5 (in 3 of 5) on the changed one. What made them was not found, and the room's sound was not controlled, so the drop is not put down to the detector. On the changed detector one room run missed the siren.
+- The first, single live runs (`evidence/live/README.md`) are where this started: the siren raised SIREN, our song raised false SIRENs in both music runs, and the room alone raised none in their 65 s of room sound.
 
 **A harness fix found on the way:** `pullctl replay` now keeps one connection to `/dev/pullover` for the whole clip (`src/pullctl/main.cpp` `cmd_replay()`). A 46 s replay under the counted runs' load lost `/dev/pullover` ("Resource busy") in 1 of 4 runs before the fix and in 0 of 4 after (`evidence/replay-long/`). Why the open failed was not traced.
 
