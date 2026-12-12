@@ -127,12 +127,14 @@ int main(int argc, char** argv) {
   bool started = from == nullptr;
   long warnings = 0, hints = 0, blocks = 0, ref_missing = 0;
   std::int64_t hint_until = 0, last_hint = -kHintMinGapNs;
-  // A hint waiting for delivery: the record index it reaches the listener at, and the seq of
-  // the newest block of its window (the listener drops a hint more than kHintMaxLagBlocks
-  // behind the newest block it judged).
+  // A hint waiting for delivery: the record index it reaches the listener at, the seq of the
+  // newest block of its window (the listener drops a hint more than kHintMaxLagBlocks behind
+  // the newest block it judged), and the time it reaches the listener: just after that block,
+  // not at the next record, which after a gap comes much later (the hold runs from arrival).
   struct Hint {
     long at;
     std::uint64_t seq;
+    std::int64_t when;
   };
   std::vector<Hint> pending;
   std::int32_t writer = 0;
@@ -181,9 +183,9 @@ int main(int argc, char** argv) {
     const std::int64_t now = rec.stamp_ns + 1'000'000;
     for (auto it = pending.begin(); it != pending.end();) {
       if (it->at <= k) {
-        if (it->seq + kHintMaxLagBlocks >= judged_seq && now - last_hint >= kHintMinGapNs) {
-          last_hint = now;
-          hint_until = now + kHintHoldNs;
+        if (it->seq + kHintMaxLagBlocks >= judged_seq && it->when - last_hint >= kHintMinGapNs) {
+          last_hint = it->when;
+          hint_until = it->when + kHintHoldNs;
           ++hints;
         }
         it = pending.erase(it);
@@ -208,7 +210,7 @@ int main(int argc, char** argv) {
                   g.features.score, g.features.level_dbfs, g.raw.candidate, g.residual.candidate,
                   g.residual.level_dbfs, g.explained, gate->bulk_delay(), g.raw.level_dbfs, level_of(pref), g.removed_db);
     }
-    if (ai && classifier->on_block(b.samples)) pending.push_back({k + 1, rec.seq});
+    if (ai && classifier->on_block(b.samples)) pending.push_back({k + 1, rec.seq, now});
   }
   std::printf("{\"blocks\":%ld,\"warnings\":%ld,\"hints\":%ld,\"ref_missing\":%ld,\"bulk\":%zu,\"taps\":%zu,"
               "\"step\":%.3f}\n",
