@@ -27,6 +27,9 @@ struct AlertInput {
   // False for a block the gate could not judge (its stereo reference was late, within the
   // grace): the block counts neither for nor against a warning.
   bool judged = true;
+  // False while the gate is not removing a song from the microphone (GateResult::removing):
+  // then cabin blocks count only in a row, as without a stereo, and the hint does not apply.
+  bool removing_song = true;
 };
 
 struct AlertMemory {
@@ -41,7 +44,7 @@ struct AlertMemory {
   std::size_t silent = 0;
   std::size_t candidates = 0;  // siren blocks in a row, or cabin ones in the window, the larger
   std::uint32_t recent = 0;     // one bit per block, newest in bit 0: 1 = a siren block
-  std::uint32_t cabin = 0;      // the same, 1 = a siren block on the cabin residual
+  std::uint32_t cabin = 0;      // the same, 1 = a siren block on the cabin residual while the song is removed
   std::size_t negatives = 0;
   std::size_t shown = 0;  // blocks since the state last changed, capped at hold_blocks
 };

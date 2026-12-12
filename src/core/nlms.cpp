@@ -262,6 +262,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     ring_written_ = 0;
     delay_.reset();
     hold_ = 0;
+    removed_db_ = 0;
   }
   if (!have_mic_) {
     last_paired_mic_ns_ = mic.stamp_ns;
@@ -295,6 +296,11 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
         elapsed_ns(mic.stamp_ns, last_paired_mic_ns_) > tuning::kRefGraceBlocks * kBlockPeriodNs;
     result.ref = lost ? RefStatus::LOST : RefStatus::OK;
     result.judged = lost;  // within the grace the block waits; once LOST the raw mic decides
+    if (lost) {
+      removed_db_ = 0;
+    }
+    result.removed_db = removed_db_;  // a waiting block keeps the measure; LOST starts it over
+    result.removing = removed_db_ >= tuning::kSongRemovedDb;
     return result;
   }
 
@@ -313,7 +319,8 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     if (change > tuning::kNlmsLead / 2) {
       bulk_ = target;
       filter_.reset();
-      }
+      removed_db_ = 0;  // the filter starts over: what it removes is measured again
+    }
   }
   result.aligned = bulk_ > 0;
   aligned_.seq = mic.seq;
@@ -368,6 +375,16 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   result.features = result.residual;
   result.explained = result.residual.candidate && explained(result.residual);
   result.candidate_from_cabin = result.residual.candidate && !result.explained;
+  // How much of the song the filter removes, on blocks where a song plays and the residual
+  // shows no siren (a siren is not in the reference, so it would only lower the measure).
+  constexpr double kPlayingPower = 1e-6;  // tuning::kSongPlayingDbfs as a mean square
+  static_assert(tuning::kSongPlayingDbfs == -60);
+  if (played / static_cast<double>(song_.size()) > kPlayingPower && !result.residual.candidate) {
+    removed_db_ += tuning::kSongRemovedAlpha *
+        ((result.raw.level_dbfs - result.residual.level_dbfs) - removed_db_);
+  }
+  result.removed_db = removed_db_;
+  result.removing = removed_db_ >= tuning::kSongRemovedDb;
   return result;
 }
 

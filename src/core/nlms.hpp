@@ -94,6 +94,12 @@ struct GateResult {
   bool holding = false;   // The filter's taps are held: a siren the song does not explain.
   bool aligned = false;   // A song delay beyond the filter's reach was found and is applied.
   bool explained = false; // The residual's siren-like peak is where the song has one.
+  // How far under the microphone the residual is, tracked over blocks with a playing song and
+  // no siren on the residual (dB; 0 until then, and again after a gap, a lost reference or a
+  // new delay). `removing`: at least tuning::kSongRemovedDb, the song is in the microphone
+  // and the filter is taking it out.
+  double removed_db = 0;
+  bool removing = false;
 };
 
 class ResidualGate {
@@ -120,6 +126,7 @@ class ResidualGate {
   std::uint64_t ring_written_ = 0;  // samples written (missed blocks are written as zeros)
   std::size_t bulk_ = 0;
   std::size_t hold_ = 0;  // blocks left in which the taps are held
+  double removed_db_ = 0;  // GateResult::removed_db
   // Working space for process(), kept here and not on the caller's stack.
   Block aligned_{};
   Samples ahead_{};

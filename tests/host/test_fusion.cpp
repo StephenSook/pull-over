@@ -36,15 +36,17 @@ bool generated_audio(unsigned seed) {
     auto mic = new_block(seq);
     auto reference = new_block(seq);
     const bool outside = (seq >= 10 && seq < 39) || (seq >= 60 && seq < 85);
+    // The stereo is heard over the cabin noise, so the gate has a song to remove: the hint
+    // lowers the bar only then (a song under the noise floor counts as no song).
     for (std::size_t i = 0; i < kBlockSamples; ++i) {
-      reference.samples[i] = pcm(0.06 * chord(seq * kBlockSamples + i));
+      reference.samples[i] = pcm(0.5 * chord(seq * kBlockSamples + i));
       const double stereo = reference.samples[i] / kPcmFullScale;
       mic.samples[i] = pcm(stereo + (outside ? siren.next() : 0) + 0.10 * uniform(rng));
     }
     const bool connected = seq < 74 && seq % 19 != 18;
     const auto features = gate.process(mic, connected ? &reference : nullptr);
     compare(dsp, fused, &mic, mic.stamp_ns,
-            {features.features.candidate, features.candidate_from_cabin, true});
+            {features.features.candidate, features.candidate_from_cabin, true, true, features.removing});
     if (dsp.state == AlertState::SIREN && first_dsp == length) {
       first_dsp = seq;
     }
@@ -78,8 +80,10 @@ void generated_state_traces() {
       } else if (delivery == 1) {
         supplied = &last;
       }
-      compare(dsp, fused, supplied, block.stamp_ns,
-              {candidate, rng() % 3 != 0, rng() % 4 != 0}, config);
+      const bool cabin = rng() % 3 != 0;
+      const bool hint = rng() % 4 != 0;
+      const bool removing = rng() % 5 != 0;
+      compare(dsp, fused, supplied, block.stamp_ns, {candidate, cabin, hint, true, removing}, config);
       if (supplied == &block) {
         last = block;
       }

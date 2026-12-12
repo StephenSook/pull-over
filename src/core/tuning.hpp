@@ -67,6 +67,14 @@ inline constexpr std::size_t kNlmsLead = 96;      // Put the found delay 96 taps
 inline constexpr std::size_t kRefRingSamples = 36 * kBlockSamples; // Lags plus a block and taps.
 static_assert(kRefRingSamples % kBlockSamples == 0);
 
+// The song in the microphone: how much of it the filter removes, tracked over blocks with no
+// siren on the residual. The raise window and the classifier's lower bar are for a siren
+// under a song, so they count only while the song is being removed (none playing in the
+// cabin, or not found yet: the rules for no stereo apply).
+inline constexpr double kSongRemovedDb = 6;       // Removed: the residual this far under the mic.
+inline constexpr double kSongRemovedAlpha = 0.125; // Tracking weight per block (about 0.5 s).
+inline constexpr double kSongPlayingDbfs = -60;   // A quieter reference block is not tracked.
+
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
 inline constexpr std::size_t kRaiseWindowBlocks = 8; // ...counted within the last 8 blocks.

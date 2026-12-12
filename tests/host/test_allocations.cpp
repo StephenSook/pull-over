@@ -60,7 +60,7 @@ int main() {
       mic.samples[i] = pcm(reference.samples[i] / kPcmFullScale + signal.next());
     }
     const auto gated = gate.process(mic, seq >= 25 && seq < 30 ? nullptr : &reference);
-    alert = step(alert, &mic, mic.stamp_ns, {gated.features.candidate, gated.candidate_from_cabin, true});
+    alert = step(alert, &mic, mic.stamp_ns, {gated.features.candidate, gated.candidate_from_cabin, true, true, gated.removing});
   }
   CHECK(calls == before);
   CHECK(alert.state == AlertState::SIREN);

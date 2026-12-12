@@ -32,6 +32,7 @@ void song_case(std::size_t delay, double gain, bool cabin_siren) {
       mic.samples[i] = pcm(gain * song_sample + outside_sample);
     }
     const bool connected = cabin_siren || seq < cut;
+    const bool song_heard = gain > 0;
     const Block* supplied = connected ? &reference : (delay == 0 ? nullptr : &last_reference);
     const auto filtered = gated.process(mic, supplied);
     const auto raw = bypassed.process(mic, nullptr);
@@ -40,14 +41,22 @@ void song_case(std::size_t delay, double gain, bool cabin_siren) {
       CHECK(filtered.ref == RefStatus::OK);
       CHECK(filtered.candidate_from_cabin == (filtered.residual.candidate && !filtered.explained));
       CHECK(filtered.features.candidate == filtered.residual.candidate);
+      // The song in the microphone is being removed once the filter has it (well before the
+      // siren starts); a song the microphone does not hear never counts as removed.
+      if (seq >= onset - 10) {
+        CHECK(filtered.removing == song_heard);
+      }
     } else {
       CHECK(filtered.ref == (seq < cut + 2 ? RefStatus::OK : RefStatus::LOST));
       CHECK(filtered.raw.candidate == filtered.features.candidate);
       CHECK(!filtered.candidate_from_cabin);
+      if (filtered.ref == RefStatus::LOST) {
+        CHECK(filtered.removed_db == 0 && !filtered.removing);
+      }
     }
     CHECK(raw.ref == RefStatus::NONE);
     alert_gated = step(alert_gated, &mic, mic.stamp_ns,
-                       {filtered.features.candidate, filtered.candidate_from_cabin});
+                       {filtered.features.candidate, filtered.candidate_from_cabin, false, true, filtered.removing});
     alert_bypassed = step(alert_bypassed, &mic, mic.stamp_ns, {raw.features.candidate});
     saw_raw_alert = saw_raw_alert || alert_bypassed.state == AlertState::SIREN;
     if (alert_gated.state == AlertState::SIREN) {
@@ -111,6 +120,8 @@ int main() {
       song_case(delay, gain, false);
       song_case(delay, gain, true);
     }
+    // The stereo plays but the microphone does not hear it: the siren must raise on its own.
+    song_case(delay, 0.0, true);
   }
   return result();
 }
