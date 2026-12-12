@@ -75,10 +75,12 @@ LABEL = ("QNX 8.0 (the 805r1 quickstart image with our processes) in QEMU under 
          "Pro shared with other work; recorded audio (REPLAY); counts only")
 # Listener lines that report a block's age are timings of a run on QNX (licence 4.6(i)).
 REDACT = re.compile(r"\bolder than -?\d+ ms\b")
+REDACT_JSON = re.compile(r'"(age_ms|since_ms)":-?\d+')
 
 
 def redact(text: str) -> str:
-    return REDACT.sub("older than <redacted> ms", harness.redact(text))
+    text = REDACT.sub("older than <redacted> ms", harness.redact(text))
+    return REDACT_JSON.sub(r'"\1":"<redacted>"', text)
 
 
 def git(*args: str) -> str:
@@ -325,7 +327,8 @@ TR = re.compile(r"^seq=(\d+) (([A-Z_]+) -> ([A-Z_]+) score=-?\d+\.\d{3} pattern=
                 r"source=[A-Z_+]+) line=(\d+)$")
 TRD = re.compile(r"^seq=(\d+) trend=([a-z]+) line=(\d+)$")
 EVT = re.compile(r"^event seq=(\d+) state=([A-Z_]+) ")
-PTR = re.compile(r"^trend seq=(\d+) trend=([a-z]+)$")
+PTR = re.compile(r"^trend seq=(\d+) trend=([a-z]+) state=([A-Z_]+)$")
+TRM = re.compile(r"^seq=(\d+) mutant=suppressed line=(\d+)$")  # listener_trendleak only
 FINAL = re.compile(r"^replay final state=\S+ block_state=([A-Z_]+) .* listener=(\d+) mic=\d+ pullover=(\d+) "
                    r".* blocks=(\d+) late=\d+ dropped=(\d+) trend=")
 
@@ -362,12 +365,16 @@ def per_block(name: str, text: str, blocks_expected: int, prev: dict | None, lp:
         return {"invalid": f"replay played {n} blocks, the pinned clip has {blocks_expected}"}
     if first <= prev["last_seq"]:
         return {"invalid": "the clip's blocks overlap the previous replay"}
-    if one(r"^replay_rc=(\d+)$") != ["0"] or len(one(r"^replay verdict ")) != 1 or \
-            one(r"^replay verdict expect=- final=\S+ rc=(\d+)$") != ["0"]:
-        return {"invalid": "the replay did not finish with rc 0"}
     finals = [m for m in map(FINAL.match, text.splitlines()) if m]
-    if len(finals) != 1 or len(one(r"^replay final ")) != 1:
-        return {"invalid": "no single final replay line"}
+    if len(finals) != 1 or len(one(r"^replay final ")) != 1 or one(r"^replay timeout "):
+        return {"invalid": "the replay did not reach the clip's last block"}
+    # pullctl's verdict code is the final state's (src/pullctl/main.cpp cmd_replay): 3 after
+    # NO_SOUND (a clip that ends in silence), 2 after INCONCLUSIVE, HELD or RESTARTING, else 0.
+    fs = finals[0].group(1)
+    want_rc = "3" if fs == "NO_SOUND" else "2" if fs in ("INCONCLUSIVE", "HELD", "RESTARTING") else "0"
+    if one(r"^replay verdict expect=- final=(\S+) rc=(\d+)$") != [(fs, want_rc)] or \
+            len(one(r"^replay verdict ")) != 1 or one(r"^replay_rc=(\d+)$") != [want_rc]:
+        return {"invalid": f"the replay's verdict is not rc {want_rc} for its final state {fs}"}
     final_state, f_lp, f_po, judged, dropped = finals[0].group(1), finals[0].group(2), finals[0].group(3), \
         int(finals[0].group(4)), int(finals[0].group(5))
     if f_lp != lp:
@@ -380,26 +387,31 @@ def per_block(name: str, text: str, blocks_expected: int, prev: dict | None, lp:
     except ValueError:
         st = {}
     side = st.get("side")
-    if side not in ("left", "right") or str(st.get("procs", {}).get("listener")) != lp:
-        return {"invalid": "no state read with a side and this listener after the replay"}
+    if side not in ("left", "right") or str(st.get("procs", {}).get("listener")) != lp or not st.get("boot_id"):
+        return {"invalid": "no state read with a side, a boot id and this listener after the replay"}
     body = text.split("\n== listener lines ", 1)
     if len(body) != 2 or not body[1].startswith(f"pid={lp} from={first}\n"):
         return {"invalid": f"no listener lines of pid {lp} from {first}"}
     changes: dict[int, tuple[str, str, str]] = {}
     trends: dict[int, str] = {}
+    suppressed: list[int] = []
     line_no, last_seq_seen = prev["line"], first
     for line in body[1].splitlines()[1:]:
-        t, d = TR.match(line), TRD.match(line)
-        m = t or d
+        t, d, u = TR.match(line), TRD.match(line), TRM.match(line)
+        m = t or d or u
         if not m:
             return {"invalid": f"incomplete or unknown listener line: {line[:60]}"}
-        seq, num = int(m.group(1)), int(m.group(5) if t else m.group(3))
+        seq, num = int(m.group(1)), int(m.group(5) if t else m.group(3) if d else m.group(2))
         if not first <= seq < first + n:
             return {"invalid": "a listener line outside the clip's blocks"}
         if seq < last_seq_seen or num != line_no + 1:
             return {"invalid": f"listener line {num} out of order or missing (after {line_no})"}
         line_no, last_seq_seen, k = num, seq, seq - first
-        if t:
+        if u:
+            if k in changes or k in trends or k in suppressed:
+                return {"invalid": f"a mutant line after another line at block {k}"}
+            suppressed.append(k)
+        elif t:
             if k in changes or k in trends:
                 return {"invalid": f"a second line, or a state change after the trend, at block {k}"}
             changes[k] = (t.group(3), t.group(4), t.group(2))
@@ -431,11 +443,15 @@ def per_block(name: str, text: str, blocks_expected: int, prev: dict | None, lp:
         st_k, tr_k = blocks[seq - first]
         if e and e.group(2) != st_k:
             return {"invalid": f"pullctl saw {e.group(2)} at block {seq - first}"}
-        if p and p.group(2) != (tr_k if st_k in ("SIREN", "CLEARING") else "unknown"):
-            return {"invalid": f"pullctl saw trend {p.group(2)} at block {seq - first}"}
+        # A trend line carries the published state, which a timer can move on from the block's
+        # state (for example to NO_SOUND after the last block): the word must be the block's
+        # trend while that state is a warning, and unknown otherwise.
+        if p and p.group(2) != (tr_k if p.group(3) in ("SIREN", "CLEARING") else "unknown"):
+            return {"invalid": f"pullctl saw trend {p.group(2)} under {p.group(3)} at block {seq - first}"}
     return {"blocks": blocks, "changes": [f"{k} {body}" for k, (_, _, body) in sorted(changes.items())],
             "states": [(k, a, b) for k, (a, b, _) in sorted(changes.items())],
-            "trend_changes": sorted(trends.items()), "side": side, "n": n, "pullover": f_po,
+            "trend_changes": sorted(trends.items()), "suppressed": suppressed, "side": side, "n": n,
+            "pullover": f_po, "boot_id": st["boot_id"],
             "next": {"judged": judged, "dropped": dropped, "line": line_no, "last_seq": first + n - 1}}
 
 
@@ -453,6 +469,11 @@ def read_header(out_dir: Path) -> dict:
     return h
 
 
+def git_file(commit: str, path: str) -> bytes | None:
+    got = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{path}"], capture_output=True)
+    return got.stdout if got.returncode == 0 else None
+
+
 def pin_digests() -> dict[str, str]:
     pins = {}
     for f in (TREND_PINS, P2_PINS):
@@ -464,12 +485,15 @@ def pin_digests() -> dict[str, str]:
 
 def header_problem(hdr: dict, names: list[str]) -> str | None:
     """Why the header does not bind this run to its commit and pins, or None."""
+    if not re.fullmatch(r"[0-9a-f]{40}", hdr["commit"]):
+        return "no full commit in the header"
     for n in SCORED:
-        if hdr["scored"].get(n) != sha(ROOT / n):
-            return f"{n} differs from the file this run recorded"
+        got = git_file(hdr["commit"], n)
+        if hdr["scored"].get(n) != sha(ROOT / n) or got is None or hashlib.sha256(got).hexdigest() != hdr["scored"][n]:
+            return f"{n} differs from the file this run recorded, or from the file in its commit"
     for path, _ in ARCHIVED:
-        got = subprocess.run(["git", "-C", str(ROOT), "show", f"{hdr['commit']}:{path}"], capture_output=True)
-        if got.returncode != 0 or hashlib.sha256(got.stdout).hexdigest() != hdr["script"].get(path):
+        got = git_file(hdr["commit"], path)
+        if got is None or hashlib.sha256(got).hexdigest() != hdr["script"].get(path):
             return f"{path} as pushed is not the file in commit {hdr['commit'][:12] or '?'}"
     pins = pin_digests()
     if sorted(hdr["clip"]) != sorted(names) or any(hdr["clip"][n] != pins.get(n) for n in names):
@@ -510,6 +534,8 @@ def check_pass(mode: str, raw: str, hdr: dict, names: list[str]) -> tuple[list[s
         parsed[c] = q
         if "invalid" in q:
             bad.append(f"{c}: {q['invalid']}")
+        elif q["suppressed"] and mode != "leak":
+            bad.append(f"{c}: a mutant line from the {mode} pass's listener")
         nxt = q.get("next")
     parsed["_listener"] = lp
     return bad, parsed
@@ -521,6 +547,18 @@ def first_state_difference(a: list, b: list) -> int | None:
         if x != y:
             return min(v[0] for v in (x, y) if v is not None)
     return None
+
+
+SUPPRESSION_REACH = 32  # blocks a suppressed candidate stays in the state machine's window (state.cpp, AlertMemory::recent)
+
+
+def mutant_explains(k: int, leak: dict, off: dict) -> bool:
+    """A difference at block k counts as the mutant's only if it logs a suppressed candidate at
+    or up to SUPPRESSION_REACH blocks before k, and neither run's change at k is to NO_SOUND or
+    HELD, the states a late or missing block (timing, not the trend) produces."""
+    if not any(k - SUPPRESSION_REACH <= j <= k for j in leak["suppressed"]):
+        return False
+    return all(b not in ("NO_SOUND", "HELD") for kk, _, b in leak["states"] + off["states"] if kk == k)
 
 
 def score(out_dir: Path) -> int:
@@ -555,18 +593,17 @@ def score(out_dir: Path) -> int:
         det = False
         if "blocks" in leak and "blocks" in off:
             k = first_state_difference(leak["states"], off["states"])
-            # The mutant reads the word of the block before: a passing word strictly earlier.
-            det = k is not None and any(w == "passing" and kk < k for kk, w in leak["trend_changes"])
+            det = k is not None and mutant_explains(k, leak, off)
         leak_detected += det
         raises = sum(1 for _, a, b in on.get("states", []) if b == "SIREN" and a not in ("CLEARING", "SIREN"))
-        rows.append({"clip": c, "on_equals_off": int(eq), "leak_differs_after_passing": int(det),
+        rows.append({"clip": c, "on_equals_off": int(eq), "leak_differs_after_suppression": int(det),
                      "state_changes_on": len(on.get("changes", [])), "siren_raises_on": raises,
                      "side_on": on.get("side", ""), "side_off": off.get("side", "")})
     safety_ok = valid and same == len(names) and leak_detected >= 1
     lines += ["## Safety: the trend on and off (same clips, same order)",
               f"clips={len(names)} identical={same} different_or_missing={len(names) - same}",
-              f"red run (planted mutant against off): clips whose warning states differ after an earlier passing "
-              f"word={leak_detected} (must be at least 1)", ""]
+              f"red run (planted mutant against off): clips whose warning states differ at or after a candidate the "
+              f"mutant suppressed={leak_detected} (must be at least 1)", ""]
     # Counted words.
     pass_by, controls, dev = {}, {}, {}
     for c in names:
@@ -597,6 +634,7 @@ def score(out_dir: Path) -> int:
     lp = parsed["on"].get("_listener")
     po_pids = {p["pullover"] for c, p in parsed["on"].items() if isinstance(p, dict) and "pullover" in p}
     sides = {p["side"] for c, p in parsed["on"].items() if isinstance(p, dict) and "side" in p}
+    boots = {p["boot_id"] for c, p in parsed["on"].items() if isinstance(p, dict) and "boot_id" in p}
     own = [i for i, r in enumerate(recs) if "frame" in r and str(r["frame"].get("procs", {}).get("listener")) == lp]
     tail = recs[own[0]:] if own else []
     by, bad_frames, siren_word, boot_ids, last_seq = {}, 0, 0, set(), -1
@@ -611,15 +649,19 @@ def score(out_dir: Path) -> int:
         seq_ok = isinstance(f.get("seq"), int) and f["seq"] >= last_seq
         last_seq = f.get("seq", last_seq) if seq_ok else last_seq
         if st not in PUB_STATES or tr not in WORDS or len(sides) != 1 or sd not in sides or not seq_ok or \
+                len(boots) != 1 or f.get("boot_id") not in boots or \
                 (tr != "unknown" and st not in ("SIREN", "CLEARING")) or str(procs.get("listener")) != lp or \
                 str(procs.get("pullover")) not in po_pids:
             bad_frames += 1
         siren_word += st == "SIREN" and tr not in ("unknown", None)
-    frames_ok = (len(fl) == 1 and fl[0][3] == "1" and len(tail) > 0 and len(po_pids) == 1 and len(boot_ids) == 1
+    saved = [r for r in recs if "frame" in r]
+    complete = bool(fl) and len(saved) == int(fl[0][0]) and bool(saved) and saved[-1].get("n") == int(fl[0][0])
+    frames_ok = (len(fl) == 1 and fl[0][3] == "1" and complete and len(tail) > 0 and len(po_pids) == 1
+                 and len(boot_ids) == 1
                  and bridge_end == ["1"] and bad_frames == 0 and siren_word > 0)
     lines += ["", "## Bridge frames (the on pass, read on the Mac; event: state only)",
               f"records={len(recs)} from_tested_listener={len(tail)} bad={bad_frames} siren_with_word={siren_word} "
-              f"reader={fl[0] if fl else 'none'} bridge_running_at_end={bridge_end}",
+              f"reader={fl[0] if fl else 'none'} saved_equals_read={int(complete)} bridge_running_at_end={bridge_end}",
               "by state/trend: " + " ".join(f"{k}={v}" for k, v in sorted(by.items()))]
     lines += ["", f"RUN {'VALID' if valid else 'INVALID'}", f"SAFETY {'PASS' if safety_ok else 'FAIL'}",
               f"FRAMES {'PASS' if frames_ok else 'FAIL'}"]

@@ -300,8 +300,8 @@ int cmd_replay(int argc, char** argv) {
     // The published trend, on its own lines ("event" lines stay one per state change).
     if (v.mic_seq >= s.first_seq && proto::shown_trend(v) != shown_trend) {
       shown_trend = proto::shown_trend(v);
-      std::printf("trend seq=%llu trend=%s\n", static_cast<unsigned long long>(v.mic_seq),
-                  proto::trend_name(shown_trend));
+      std::printf("trend seq=%llu trend=%s state=%s\n", static_cast<unsigned long long>(v.mic_seq),
+                  proto::trend_name(shown_trend), proto::pub_name(v.state));
     }
     if (v.mic_seq >= last) {
       done = true;

@@ -28,24 +28,30 @@ LINE = "score=0.700 pattern=WAIL ref=NONE hint=0 source=REPLAY"
 class Clip:
     """One replay section. changes: (block, from, to); trends: (block, word); events: (block, state)."""
 
-    def __init__(self, name, first, n, judged, changes, trends=(), events=(), rc=0, side="right", lp=LP):
+    def __init__(self, name, first, n, judged, changes, trends=(), events=(), rc=None, side="right", lp=LP,
+                 suppressed=(), ptrends=()):
         self.name, self.first, self.n, self.judged = name, first, n, judged
         self.changes, self.trends, self.events = list(changes), list(trends), list(events)
         self.rc, self.side, self.lp, self.drop = rc, side, lp, set()
+        self.suppressed, self.ptrends, self.boot = list(suppressed), list(ptrends), "boot1"
 
     def lines(self, kind, line_no):
         """The section's lines, numbering listener lines from line_no + 1; returns (lines, last number)."""
         state = self.changes[-1][2] if self.changes else "INCONCLUSIVE"
+        rc = self.rc if self.rc is not None else 3 if state == "NO_SOUND" else 2 if state == "INCONCLUSIVE" else 0
         out = [f"== {kind} {self.name}", f"replay /tmp/po/trend/{self.name} source=REPLAY first_seq={self.first} "
                f"blocks={self.n}"]
         out += [f"event seq={self.first + k} state={s} pattern=none ref=NONE source=REPLAY" for k, s in self.events]
+        out += [f"trend seq={self.first + k} trend={w} state={s}" for k, w, s in self.ptrends]
         out += [f"replay final state={state} block_state={state} mic_seq={self.first + self.n - 1} pattern=none "
                 f"ref=NONE ai=OFF source=REPLAY listener={self.lp} mic=2 pullover={PO} classifier=0 tunes=0 hints=0 "
                 f"blocks={self.judged + self.n} late=0 dropped=0 trend=unknown",
-                f"replay verdict expect=- final={state} rc={self.rc}", f"replay_rc={self.rc}",
-                "STATUS " + json.dumps({"state": state, "side": self.side, "procs": {"listener": int(self.lp)}}),
+                f"replay verdict expect=- final={state} rc={rc}", f"replay_rc={rc}",
+                "STATUS " + json.dumps({"boot_id": self.boot, "state": state, "age_ms": "<redacted>",
+                                        "side": self.side, "procs": {"listener": int(self.lp)}}),
                 f"== listener lines pid={self.lp} from={self.first}"]
         items = [(k, 0, f"{a} -> {b} {LINE}") for k, a, b in self.changes]
+        items += [(k, -1, "mutant=suppressed") for k in self.suppressed]
         items += [(k, 1, f"trend={w}") for k, w in self.trends]
         for k, _, body in sorted(items):
             line_no += 1
@@ -88,22 +94,25 @@ def good_clips(mode):
         xc = [(7, "INCONCLUSIVE", "LISTENING"), (10, "LISTENING", "SIREN"), (22, "SIREN", "CLEARING"),
               (30, "CLEARING", "LISTENING")]
         xt = [(20, "passing"), (30, "unknown")]
-    return [Clip("x.wav", 100, 40, PRIMER_BLOCKS, xc, xt, events=[(12, "SIREN")]),
+    sup = [21] if mode == "leak" else []
+    return [Clip("x.wav", 100, 40, PRIMER_BLOCKS, xc, xt, events=[(12, "SIREN")], suppressed=sup,
+                 ptrends=[(20, "passing", "SIREN")] if mode != "off" else []),
             Clip("y.wav", 140, 30, PRIMER_BLOCKS + 40, [(7, "INCONCLUSIVE", "LISTENING")])]
 
 
-def frames(*states):
-    return "".join(json.dumps({"n": i + 1, "conn": 1, "frame": {
-        "seq": i + 1, "boot_id": "b", "state": s, "trend": t, "side": "right",
-        "procs": {"listener": int(LP), "pullover": int(PO)}}}) + "\n" for i, (s, t) in enumerate(states))
+def frames(*states, start=1, listener=LP):
+    return "".join(json.dumps({"n": start + i, "conn": 1, "frame": {
+        "seq": start + i, "boot_id": "boot1", "state": s, "trend": t, "side": "right",
+        "procs": {"listener": int(listener), "pullover": int(PO)}}}) + "\n" for i, (s, t) in enumerate(states))
 
 
 class RunCheckTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
-        self.saved = (trend.expected_clips, trend.pin_digests, trend.read_header)
+        self.saved = (trend.expected_clips, trend.pin_digests, trend.read_header, trend.git_file)
         trend.expected_clips = lambda: list(CLIPS)
+        trend.git_file = lambda commit, path: (ROOT / path).read_bytes() if (ROOT / path).exists() else None
         trend.pin_digests = lambda: {n: "0" * 64 for n in CLIPS}
         orig = self.saved[2]
 
@@ -115,15 +124,14 @@ class RunCheckTest(unittest.TestCase):
         head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         hdr = [f"# commit: {head}", f"# binary listener sha256 {LISTENER}", f"# binary listener_trendleak sha256 {MUTANT}"]
         for path, _ in trend.ARCHIVED:
-            data = subprocess.run(["git", "-C", str(ROOT), "show", f"{head}:{path}"], capture_output=True).stdout
-            hdr.append(f"# script {path} sha256 {hashlib.sha256(data).hexdigest()}")
+            hdr.append(f"# script {path} sha256 {hashlib.sha256((ROOT / path).read_bytes()).hexdigest()}")
         hdr += [f"# scored {n} sha256 {trend.sha(trend.ROOT / n)}" for n in trend.SCORED]
         hdr += [f"# clip {n} sha256 {'0' * 64} blocks {b}" for n, b in CLIPS.items()]
         (self.dir / "header.txt").write_text("\n".join(hdr) + "\n")
         (self.dir / "frames.jsonl").write_text(frames(("LISTENING", "unknown"), ("SIREN", "passing")))
 
     def tearDown(self):
-        trend.expected_clips, trend.pin_digests, trend.read_header = self.saved
+        trend.expected_clips, trend.pin_digests, trend.read_header, trend.git_file = self.saved
         self.tmp.cleanup()
 
     def write(self, **logs):
@@ -182,9 +190,16 @@ class RunCheckTest(unittest.TestCase):
     def test_leak_must_run_the_mutant_and_follow_an_earlier_passing_word(self):
         self.invalid(leak=pass_log("leak", good_clips("leak"), binary=LISTENER))
         self.invalid(leak=pass_log("leak", good_clips("leak"), settings="ai=0 trend=0 all_words=0"))
-        for trends in ([(30, "unknown")], [(22, "passing"), (30, "unknown")]):  # none, or not strictly before
+        on = good_clips("on")
+        on[0].suppressed = [21]
+        self.invalid(on=pass_log("on", on))
+        self.write()
+        for sup, to in (([], "CLEARING"), ([23], "CLEARING"), ([21], "NO_SOUND")):
+            # no suppressed candidate; one only after the difference; a difference to NO_SOUND
             leak = good_clips("leak")
-            leak[0].trends = trends
+            leak[0].suppressed = sup
+            leak[0].changes[2] = (22, "SIREN", to)
+            leak[0].changes[3] = (30, to, "LISTENING")
             self.write(leak=pass_log("leak", leak))
             rc, s = self.summary()
             self.assertIn("RUN VALID", s)
@@ -239,6 +254,31 @@ class RunCheckTest(unittest.TestCase):
         clips[1].side = ""
         self.invalid(on=pass_log("on", clips))
 
+    def test_final_state_and_published_trend(self):
+        # a clip that ends in silence: pullctl's verdict code is 3, and that is a valid replay
+        clips = good_clips("on")
+        clips[1].changes.append((25, "LISTENING", "NO_SOUND"))
+        off = good_clips("off")
+        off[1].changes.append((25, "LISTENING", "NO_SOUND"))
+        leak = good_clips("leak")
+        leak[1].changes.append((25, "LISTENING", "NO_SOUND"))
+        self.write(on=pass_log("on", clips), off=pass_log("off", off), leak=pass_log("leak", leak))
+        rc, s = self.summary()
+        self.assertIn("RUN VALID", s)
+        self.assertEqual(rc, 0)
+        clips[1].rc = 0
+        self.invalid(on=pass_log("on", clips))
+        log = pass_log("on", good_clips("on"))
+        self.invalid(on=log.replace("replay final state=LISTENING block_state=LISTENING mic_seq=139",
+                                    "replay timeout state=LISTENING block_state=LISTENING mic_seq=139"))
+        # a timer moved the published state on: unknown under NO_SOUND is right, a word is not
+        for ptrends, ok in (([(39, "unknown", "NO_SOUND")], True), ([(25, "passing", "NO_SOUND")], False),
+                            ([(25, "unknown", "SIREN")], False), ([(25, "passing", "SIREN")], True)):
+            clips = good_clips("on")
+            clips[0].ptrends = ptrends
+            self.write(on=pass_log("on", clips))
+            self.assertIn("RUN VALID" if ok else "RUN INVALID", self.summary()[1], ptrends)
+
     def test_frames(self):
         self.write()
         for body in (frames(("NO_SOUND", "passing")), "",
@@ -251,9 +291,18 @@ class RunCheckTest(unittest.TestCase):
             self.assertIn("FRAMES FAIL", s, body)
             self.assertNotEqual(rc, 0)
         # frames of another listener before the tested one starts are ignored
-        other = frames(("LISTENING", "unknown")).replace(f'"listener": {LP}', '"listener": 9')
-        (self.dir / "frames.jsonl").write_text(other + frames(("LISTENING", "unknown"), ("SIREN", "passing")))
+        other = frames(("LISTENING", "unknown"), listener="9")
+        (self.dir / "frames.jsonl").write_text(other + frames(("LISTENING", "unknown"), ("SIREN", "passing"), start=2))
+        self.write(on=pass_log("on", good_clips("on")).replace("FRAMES count=2", "FRAMES count=3"))
         self.assertIn("FRAMES PASS", self.summary()[1])
+        # the reader read more frames than were saved
+        self.write(on=pass_log("on", good_clips("on")).replace("FRAMES count=2", "FRAMES count=4"))
+        self.assertIn("FRAMES FAIL", self.summary()[1])
+        # frames of another boot
+        (self.dir / "frames.jsonl").write_text(frames(("LISTENING", "unknown"), ("SIREN", "passing")).replace(
+            "boot1", "boot2"))
+        self.write()
+        self.assertIn("FRAMES FAIL", self.summary()[1])
         (self.dir / "frames.jsonl").write_text(frames(("LISTENING", "unknown"), ("SIREN", "passing")))
         self.write(on=pass_log("on", good_clips("on")).replace("BRIDGE_END 1", "BRIDGE_END 0"))
         self.assertIn("FRAMES FAIL", self.summary()[1])
@@ -265,9 +314,14 @@ class RunCheckTest(unittest.TestCase):
         hdr = (self.dir / "header.txt").read_text()
         for old, new in (("# scored ml/trend/truth.csv sha256 ", "# scored ml/trend/truth.csv sha256 0"),
                          ("# script tests/target/trend_run.sh sha256 ", "# script tests/target/trend_run.sh sha256 0"),
-                         (f"# clip x.wav sha256 {'0' * 64}", f"# clip x.wav sha256 {'1' * 64}")):
+                         (f"# clip x.wav sha256 {'0' * 64}", f"# clip x.wav sha256 {'1' * 64}"),
+                         ("# commit: ", "# commit: x")):
             (self.dir / "header.txt").write_text(hdr.replace(old, new))
             self.assertEqual(trend.score(self.dir), 2)
+        # the commit's own scorer differs from the one in use
+        (self.dir / "header.txt").write_text(hdr)
+        trend.git_file = lambda commit, path: b"other" if path == "ml/trend/score.py" else (ROOT / path).read_bytes()
+        self.assertEqual(trend.score(self.dir), 2)
 
 
 class FrameReaderTest(unittest.TestCase):
@@ -293,7 +347,8 @@ class FrameReaderTest(unittest.TestCase):
                 f = trend.Frames(Path(d) / "frames.jsonl", f"http://127.0.0.1:{srv.server_address[1]}/state")
                 f.start()
                 for _ in range(80):
-                    if "lost" in (Path(d) / "frames.jsonl").read_text():
+                    out = Path(d) / "frames.jsonl"
+                    if out.exists() and "lost" in out.read_text():
                         break
                     threading.Event().wait(0.05)
                 f.stop.set()
@@ -317,6 +372,11 @@ class RedactTest(unittest.TestCase):
     def test_block_ages_are_redacted(self):
         self.assertEqual(trend.redact("seq=5 not judged: older than 812 ms when reached (3 so far)"),
                          "seq=5 not judged: older than <redacted> ms when reached (3 so far)")
+        status = 'STATUS {"v":1,"seq":4,"boot_id":"x","state":"SIREN","since_ms":1234,"age_ms":56,"pattern":"wail"}'
+        out = trend.redact(status)
+        self.assertNotIn("1234", out)
+        self.assertNotIn(":56", out)
+        self.assertEqual(json.loads(out[7:])["state"], "SIREN")
 
 
 if __name__ == "__main__":

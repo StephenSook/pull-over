@@ -271,8 +271,13 @@ void judge(const Block& b, std::uint32_t source) noexcept {
                              g.last.removing};
 #ifdef PO_TREND_LEAK_MUTANT
   // A planted defect for the trend's safety test, never in a shipped build: a passing siren
-  // stops counting, so the trend leaks into the warning. tests/target/trend.py's safety check must find it.
-  if (g.trend_now == po::core::Trend::PASSING) input.candidate = false;
+  // stops counting, so the trend leaks into the warning. tests/target/trend.py's safety check
+  // must find it, and each suppressed candidate is logged so a difference can be traced to it.
+  if (g.trend_now == po::core::Trend::PASSING && input.candidate) {
+    input.candidate = false;
+    g.log.info("seq=%llu mutant=suppressed line=%llu", static_cast<unsigned long long>(b.seq),
+               static_cast<unsigned long long>(++g.block_lines));
+  }
 #endif
   g.alert = po::core::step(g.alert, &b, now, input);
   // After step(): the trend only reads the state it chose.
