@@ -2,7 +2,21 @@
 
 Prototype, not for real-world use. Host work ran on a Mac (clang) on recorded or mixed audio; guest work ran on the po guest (QNX 8.0 in QEMU under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro). Counts only; no timing of QNX parts is published.
 
-Branch `lane/po-ml2`, from main 8bf2913. Counted runs are under `docs/PREREG-AMENDMENT-2026-12-11-ml2.md`.
+Branch `lane/po-ml2`, from main 8bf2913. Counted runs are under `docs/PREREG-AMENDMENT-2026-12-11-ml2.md` (committed 93d69a9, before them).
+
+## Counted results (`evidence/prereg-2026-12-11-ml2/`)
+
+All three sets ran on the same binaries (the same SHA-256 in each header), every planned run valid, every harness exit 0.
+
+| Set | Result | Earlier builds |
+|---|---|---|
+| Live music runs (song through the Mac speaker, 5 runs) | 3 false alarms, one in each of 3 runs; siren raised 5 of 5 | 24 in 5 of 5 on both main's and lane PO-ML's build |
+| Live room runs (5 runs) | 0 false alarms; siren raised 5 of 5 | 12 (main), 5 (PO-ML); this drop was not expected and is not explained by this lane's change |
+| Software set, car alarm B (seen), gate on | 0 and 0 false alarms (AI on, AI off) | 4 and 4 (main), 7 and 10 (PO-ML) |
+| Software set, `c1` / `c3` / `r1` / `r2` | hits 5 of 5 (`c1` lead 5 with AI on, as predicted, against 2 before); `c3` lead 2 with AI on; `r1` still a miss in every run (10 blocks after the onset); `r2` held | as predicted in the amendment |
+| Fresh held-out non-siren alarms (13 CC0 clips, never seen) | **FAIL**: 19, 21, 22 false alarms per gate-on pass, 19 with AI off, 25 with the gate off; the gate lowered car alarms under the song (4 to 5 against 11) but other alarms raised in 7 of 8 clips | no earlier run |
+
+The music runs changed two things at once (the rig's sink and the build), so they cannot say which one stopped most of the song's false alarms. The held-out set shows this lane did not solve non-siren alarms: four of the eight other alarms raise even with the gate off and no song, which is the siren detector itself, not the gate.
 
 ## 1. Our song raised false SIRENs over the air
 
@@ -81,6 +95,7 @@ Harness, all fixed with host tests and red logs at the commit before (`round5-ha
 
 | What | Why | Status |
 |---|---|---|
+| Non-siren alarms on the fresh held-out set: 19 to 22 false alarms per gate-on pass; other alarms raise in 7 of 8 clips | Four of them raise with the gate off and no song: the siren detector itself takes them for sirens. This lane changed only when the window and the hint may count | Open; needs a detector that tells such alarms from sirens, trained and checked on new data (the held-out clips are now seen) |
 | `r1`: the reference lost with the song in the microphone raises 10 blocks after the onset (section 3) | No fix held on dev data without doubling false alarms in song lead-ins | CHOSEN; needs a way to tell the song's transients from a siren's breaks without the reference |
 | The siren alone while the stereo writes a song the microphone does not hear (`c1`, dev `alone`): fewer hits within K than main (section 2) | The cost of gating the window and hint on the song being removed; close to the stereo-off case | CHOSEN; the lane's task was false alarms |
 | A reference quiet (-51 to -81 dBFS) for many blocks, then loud, with room noise only: false SIREN | Found in round 5; the one candidate fix lost dev hits and added raises | Open; needs a filter step that also respects the microphone's level without costing dev hits |
