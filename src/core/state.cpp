@@ -100,7 +100,11 @@ AlertMemory step(AlertMemory current, const Block* block, std::int64_t now_ns,
   // still counts the raw mic's siren as a siren block (as before the residual gate existed),
   // never as a cabin one; without a siren it is no evidence, and not a miss either.
   const bool siren_block = !silent && input.candidate;
-  const bool cabin_block = siren_block && input.candidate_from_cabin && input.judged;
+  // A cabin block counts in the window only while the gate is removing a song from the
+  // microphone: the window is for a siren that the song's own sound breaks up. With no song
+  // in the microphone (none in the cabin, or its delay not found yet) the gaps are the
+  // sound's own, as for a car alarm's chirps, and the rule without a stereo applies.
+  const bool cabin_block = siren_block && input.candidate_from_cabin && input.judged && input.removing_song;
   current.recent = (current.recent << 1) | (siren_block ? 1u : 0u);
   current.cabin = (current.cabin << 1) | (cabin_block ? 1u : 0u);
   // `raise` siren blocks in a row (any source), as before; or, on the cabin residual (the

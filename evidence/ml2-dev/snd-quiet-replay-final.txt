@@ -1,0 +1,22 @@
+# Host replay (po_sim) of lane PO-SND's three counted quiet-room microphone recordings, as in snd-quiet-replay.txt, now with the final build.
+# Exploratory, NOT pre-registered and NOT counted. Recordings private in lane PO-SND (.private/snd/); only hashes and counts here.
+# Builds: main = 8bf2913, floor = 94269d0, final = 2642890 (detector as of 3b2be42). warnings = raises into SIREN over the whole recording.
+# recording quiet-1 sha256 e766bb8d23c9fb1fa61ee9a2ec94c659caf4fcc9758890efefc81f56f96101ed
+# recording quiet-2 sha256 118525b9c5bb6f3e87654bac32ed2600e2b8229df1345946ac79618eb1592e9b
+# recording quiet-3 sha256 c6d4f1b67112b8a3c6c04cecf19c0cbbdc7cb6dc0cb1be805de969fc77b1913e
+# song in the reference: late-drive_take1.wav sha256 91b177d34a6dc40f6cbcca7ff0f3057bfe274800ca9c3b43bc7545216706efbb
+reference=none build=main ai=off quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=main ai=on quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=floor ai=off quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=floor ai=on quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=final ai=off quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=final ai=on quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=song build=main ai=off quiet-1=1 quiet-2=3 quiet-3=2 total=6
+reference=song build=main ai=on quiet-1=1 quiet-2=3 quiet-3=3 total=7
+reference=song build=floor ai=off quiet-1=1 quiet-2=1 quiet-3=2 total=4
+reference=song build=floor ai=on quiet-1=1 quiet-2=1 quiet-3=2 total=4
+reference=song build=final ai=off quiet-1=1 quiet-2=1 quiet-3=2 total=4
+reference=song build=final ai=on quiet-1=1 quiet-2=1 quiet-3=2 total=4
+# How loud the residual is against the microphone, quiet-2, reference=song, AI off (po_sim --trace residual level minus the recording's own block level, dB):
+build=floor blocks 839 median 0.1 90th-percentile 5.1 max 30.1 blocks over +6 dB 61
+build=final blocks 839 median 0.1 90th-percentile 5.1 max 30.1 blocks over +6 dB 61

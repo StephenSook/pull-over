@@ -3,13 +3,19 @@
 
   python3 -I tests/target/prereg2.py make            build the clips into .private/prereg2/, print SHA-256
   python3 -I tests/target/prereg2.py pin             write tests/target/prereg2_clips.sha256 (once, then commit)
-  python3 -I tests/target/prereg2.py run [--out D]   the counted runs: 4 conditions x 5 runs, fixed order
-  python3 -I tests/target/prereg2.py rescore D       score D/raw.log again (same scorer, no guest)
+  python3 -I tests/target/prereg2.py run [--out D] [--amendment docs/PREREG-AMENDMENT-....md]
+                                                     the counted runs: 4 conditions x 5 runs, fixed order
+  python3 -I tests/target/prereg2.py rescore D [--legacy]
+                                                    score D/raw.log again (same scorer, no guest);
+                                                    a batch whose harness.log records no clip
+                                                    lengths (made before lane PO-ML2) needs --legacy
   python3 -I tests/target/prereg2.py audit D         check the evidence behind each case (prints, counts nothing)
 
 `run` refuses unless the amendment and the pins are committed and unchanged, the code under
-test is clean, every clip matches its pin and the output folder is new. It builds the QNX
-binaries from HEAD in the qnx-dev container, pushes them, the scripts and the clips, runs
+test is clean, every clip matches its pin and the output folder is new. The amendment is this
+file's (2026-12-11) unless --amendment names a later one. It builds the QNX binaries from this
+checkout's committed tree (copied into the qnx-dev container, so a worktree builds its own
+code), pushes them, the scripts and the clips, runs
 tests/target/prereg2_run.sh for each condition and run (each run's raw output is appended to
 raw.log as it finishes), and scores every run here with one scorer (`score()`), writing
 runs.csv, summary.txt and harness.log. Counts only; ages are redacted (QNX licence 4.6(i)).
@@ -47,7 +53,8 @@ import run as harness  # noqa: E402
 DATA = harness.DATA
 CLIPDIR = ROOT / ".private" / "prereg2"
 PINS = ROOT / "tests" / "target" / "prereg2_clips.sha256"
-AMENDMENT = "docs/PREREG-AMENDMENT-2026-12-11.md"
+DEFAULT_AMENDMENT = "docs/PREREG-AMENDMENT-2026-12-11.md"
+AMENDMENT = DEFAULT_AMENDMENT
 CONDITIONS = ["normal", "AI-off", "REFGATE=0", "AI-off+REFGATE=0"]
 SETTINGS = {"normal": ("1", "1"), "AI-off": ("1", "0"), "REFGATE=0": ("0", "1"), "AI-off+REFGATE=0": ("0", "0")}
 RUNS = 5
@@ -135,7 +142,16 @@ def pins() -> dict[str, str]:
 
 
 def git(*args: str) -> str:
-    return harness.git(*args)
+    """git's output; a git that fails stops the harness (an empty answer is never taken for "nothing")."""
+    p = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise SystemExit(f"prereg2: git {' '.join(args)} failed rc={p.returncode}: {p.stderr.strip()[:300]}")
+    return p.stdout.strip()
+
+
+# The clip each replayed case must play (tests/target/prereg2_run.sh).
+CASE_CLIP = {"c1": "siren-lead.wav", "c3": "siren-lead.wav", "r1": "baked.wav", "r2": "siren-long.wav",
+             "ca": "car-alarm-a.wav", "cb": "car-alarm-b.wav"}
 
 
 # ---- scoring (host side, one function for every run) ----
@@ -231,7 +247,12 @@ def cut_info(text: str) -> dict:
     return info
 
 
-def score(raw: str, cond: str) -> dict[str, str]:
+TR_SOURCE = re.compile(r"^seq=(\d+) .*\bsource=(\S+)", re.M)
+
+
+def score(raw: str, cond: str, blocks: dict[str, int] | None = None) -> dict[str, str]:
+    """`blocks`: each clip's length in blocks (from the pinned clips); when given, a replay of
+    another length is no result. Earlier batches recorded none and are read without it."""
     sec = sections(raw)
     row: dict[str, str] = {}
     why = []
@@ -254,15 +275,32 @@ def score(raw: str, cond: str) -> dict[str, str]:
         why.append("no listener transitions")
     gate_on = want_gate == "1"
 
-    def replay_case(name: str, mixed: bool) -> tuple[int, int] | None:
+    tr_src = [(int(a), b) for a, b in TR_SOURCE.findall(sec.get("trans", ""))]
+
+    def replay_case(name: str, mixed: bool, until: int | None = None) -> tuple[int, int] | None:
+        """The case's replay window, or None when its input did not happen as specified: its own
+        clip, of that clip's length, played to its last block, every replay event and every
+        listener change inside it of the expected source (MIXED with the song mixed in). For a
+        case that stops the stereo (`until`: the block it is stopped at) only those up to it."""
         text = sec.get(name, "")
         win = replay_window(text)
         if win is None or "replay verdict" not in text or not tunes_ok(raw, {"cb": "ca"}.get(name, name)):
             return None
-        sources = set(re.findall(r"^event seq=\d+ state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M))
-        if mixed and "MIXED" not in sources:
+        if field(text, r"^replay (\S+) source=") != f"/tmp/po/prereg2/{CASE_CLIP[name]}":
             return None
-        if not mixed and "MIXED" in sources:
+        if blocks is not None and win[1] - win[0] + 1 != blocks.get(CASE_CLIP[name]):
+            return None
+        want = "MIXED" if mixed else "REPLAY"
+        last = win[1] if until is None else min(win[1], until)
+        events = [(int(a), b) for a, b in re.findall(
+            r"^event seq=(\d+) state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M)]
+        if not any(seq <= last for seq, _ in events) or any(src != want for seq, src in events if seq <= last):
+            return None
+        inside = [src for seq, src in tr_src if win[0] <= seq <= last]
+        if not inside or any(src != want for src in inside):
+            return None  # no listener line inside the replay is no evidence, not a miss
+        # The replay's own last line, unless the stereo was stopped in it (then the source moves on).
+        if until is None and field(text, r"^replay final .*?\bsource=(\S+)") != want:
             return None
         return win
 
@@ -284,8 +322,8 @@ def score(raw: str, cond: str) -> dict[str, str]:
 
     for name, mixed in (("r1", False), ("r2", True)):
         text = sec.get(name, "")
-        win = replay_case(name, mixed)
         cut = cut_info(text)
+        win = replay_case(name, mixed, int(cut["trigger"]) if cut["trigger"] else None)
         if win is None or cut["kill_rc"] not in (None, "0"):
             row.update({f: "err" for f in CASES[name]})
             continue
@@ -363,15 +401,46 @@ def preflight() -> str | None:
             return f"{path} differs from its commit"
     if harness.code_state() != "clean":
         return "the code under test is not clean"
+    if AMENDMENT != DEFAULT_AMENDMENT and git("diff", "--name-only", git("log", "--format=%H", "-1", "--", AMENDMENT),
+                                             "HEAD", "--", "src", "Makefile.qnx", "ml/export", "config"):
+        return f"the code differs from the commit {AMENDMENT} was committed in"
     return None
 
 
+def set_amendment(path: str) -> None:
+    """Counted runs under a later amendment (its file is checked by preflight() and named in
+    every header)."""
+    global AMENDMENT
+    AMENDMENT = path
+
+
 def build() -> tuple[int, str]:
-    """The QNX binaries from HEAD, built in the qnx-dev container (the main checkout is /src/pull-over)."""
-    p = subprocess.run(["docker", "exec", "qnx-dev", "bash", "-c",
-                        "source ~/qnx800/qnxsdp-env.sh > /dev/null && make -C /src/pull-over -f Makefile.qnx -j8"],
-                       capture_output=True, text=True, timeout=1800)
-    return p.returncode, p.stdout + p.stderr
+    """The QNX binaries from this checkout, built in the qnx-dev container into build-qnx/po.
+    The commit's own tree (git archive of HEAD, never the working files, so an edit made while
+    the build runs cannot reach it) is unpacked into a folder of the container named for this
+    checkout and built there; the container's own mount of the main checkout is not used, so a
+    worktree builds its own code. The commit it built is returned in the output's first line."""
+    import shutil
+
+    tag = hashlib.sha256(str(ROOT).encode()).hexdigest()[:12]
+    cdir = f"/tmp/po-build-{tag}"
+    commit = git("rev-parse", "HEAD")
+    tar = subprocess.Popen(["git", "-C", str(ROOT), "archive", "--format=tar", commit], stdout=subprocess.PIPE)
+    p = subprocess.Popen(["docker", "exec", "-i", "qnx-dev", "bash", "-c",
+                          f"rm -rf {cdir} && mkdir -p {cdir} && tar -C {cdir} -xf - && "
+                          f"source ~/qnx800/qnxsdp-env.sh > /dev/null && make -C {cdir} -f Makefile.qnx -j8"],
+                         stdin=tar.stdout, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    tar.stdout.close()
+    out, _ = p.communicate(timeout=1800)
+    out = f"built commit {commit}\n{out}"
+    trc = tar.wait()
+    if trc != 0 or p.returncode != 0:
+        return (p.returncode or trc), out
+    dst = ROOT / "build-qnx" / "po"
+    shutil.rmtree(dst, ignore_errors=True)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    cp = subprocess.run(["docker", "cp", f"qnx-dev:{cdir}/build-qnx/po", str(dst)], capture_output=True, text=True)
+    return cp.returncode, out + cp.stdout + cp.stderr
 
 
 def run(out_dir: Path) -> int:
@@ -403,6 +472,8 @@ def run(out_dir: Path) -> int:
     hdr += [f"# script {n} sha256 {hashlib.sha256((ROOT / 'tests' / 'target' / n).read_bytes()).hexdigest()}"
             for n in SCRIPTS]
     hdr += [f"# clip {n} sha256 {d}" for n, d in sorted(made.items())]
+    blocks = {n: clip_blocks(CLIPDIR / n) for n in sorted(made)}
+    hdr += [f"# clip-blocks {n} {b}" for n, b in blocks.items()]
     print("\n".join(hdr))
     rc, out = harness.guest("run", "mkdir -p /tmp/po/bin /tmp/po/tests /tmp/po/prereg2 /tmp/po/log; echo ok")
     items = [(bins / b, f"/tmp/po/bin/{b}", True) for b in BINS]
@@ -422,17 +493,26 @@ def run(out_dir: Path) -> int:
             out = harness.redact(out)
             with raw_path.open("a") as f:  # each run is kept as soon as it ends
                 f.write(f"===== {cond} run {k} rc={rc}\n{out}\n")
-            rows.append(score_block(cond, k, rc, out))
+            rows.append(score_block(cond, k, rc, out, blocks))
             print(" ".join(f"{key}={rows[-1].get(key, '')}" for key in FIELDS), flush=True)
     return finish(out_dir, rows, hdr, load())
 
 
-def score_block(cond: str, k: int, rc: int, out: str) -> dict[str, str]:
+def clip_blocks(path: Path) -> int:
+    """Blocks the replay of a clip takes (src/mic/main.cpp: its samples, rounded up to blocks)."""
+    with wave.open(str(path), "rb") as w:
+        return (w.getnframes() + BLOCK - 1) // BLOCK
+
+
+def score_block(cond: str, k: int, rc: int, out: str, blocks: dict[str, int] | None = None) -> dict[str, str]:
     if not re.search(rf"^RUN cond={re.escape(cond)} run={k}\s*$", out, re.M) or "== end" not in out:
         row = {f: "err" for fs in CASES.values() for f in fs}
         row.update(run_valid="0", invalid_why="incomplete run", blocks="err", late="err", dropped="err")
+    elif rc != 0:
+        row = {f: "err" for fs in CASES.values() for f in fs}
+        row.update(run_valid="0", invalid_why=f"guest rc {rc}", blocks="err", late="err", dropped="err")
     else:
-        row = score(out, cond)
+        row = score(out, cond, blocks)
     row.update(cond=cond, run=str(k), guest_rc=str(rc))
     return row
 
@@ -445,23 +525,45 @@ def finish(out_dir: Path, rows: list[dict[str, str]], hdr: list[str], load_end: 
             w.writerow({k: r.get(k, "") for k in FIELDS})
     lines = summarize(rows)
     (out_dir / "summary.txt").write_text("\n".join(lines) + "\n")
-    complete = len(rows) == len(CONDITIONS) * RUNS and all(r.get("invalid_why") != "incomplete run" for r in rows)
-    tail = [f"# ended: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}", f"# Mac load average at end: {load_end}",
-            f"# runs: {len(rows)} of {len(CONDITIONS) * RUNS}; valid: {sum(1 for r in rows if r.get('run_valid') == '1')}"]
+    code, line = verdict(rows)
+    tail = [f"# ended: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}", f"# Mac load average at end: {load_end}", line]
     (out_dir / "harness.log").write_text("\n".join(hdr + [""] + lines + [""] + tail) + "\n")
     print("\n".join(lines + tail))
-    return 0 if complete else 1
+    return code
 
 
-def rescore(out_dir: Path) -> int:
+def verdict(rows: list[dict[str, str]]) -> tuple[int, str]:
+    """0 only when every planned run was scored once and every case of every run has a result;
+    a missing run, an invalid run or a case whose input did not happen (err) is never a pass.
+    A detector miss is a result (hit=0), not an err."""
+    planned = sorted((c, str(k)) for c in CONDITIONS for k in range(1, RUNS + 1))
+    have = sorted((r.get("cond", ""), r.get("run", "")) for r in rows)
+    valid = [r for r in rows if r.get("run_valid") == "1"]
+    errs = sum(1 for r in valid for fs in CASES.values() for f in fs if r.get(f) == "err")
+    whole = have == planned
+    line = (f"# runs: {len(rows)} of {len(planned)} planned (each once: {'yes' if whole else 'NO'}); "
+            f"valid: {len(valid)}; case results missing (err) in valid runs: {errs}")
+    return (0 if whole and len(valid) == len(planned) and errs == 0 else 1), line
+
+
+def rescore(out_dir: Path, legacy: bool = False) -> int:
+    """Score a batch's raw.log again, with the clip lengths its harness.log recorded. A batch
+    from before lane PO-ML2 recorded none: it is scored without that check only when asked
+    (`legacy`), never because its harness.log is missing."""
     raw = (out_dir / "raw.log").read_text()
+    head = (out_dir / "harness.log").read_text() if (out_dir / "harness.log").exists() else ""
+    blocks = {n: int(b) for n, b in re.findall(r"^# clip-blocks (\S+) (\d+)$", head, re.M)} or None
+    if blocks is None and not legacy:
+        print("prereg2: refused: harness.log records no clip lengths (a batch from before lane PO-ML2: rescore --legacy)")
+        return 2
     rows = []
     for m in re.finditer(r"^===== (\S+) run (\d+) rc=(\d+)\n(.*?)(?=^===== |\Z)", raw, re.M | re.S):
-        rows.append(score_block(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4)))
+        rows.append(score_block(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4), blocks))
     for r in rows:
         print(" ".join(f"{key}={r.get(key, '')}" for key in FIELDS))
-    print("\n".join(summarize(rows)))
-    return 0
+    code, line = verdict(rows)
+    print("\n".join(summarize(rows) + [line]))
+    return code
 
 
 def audit(out_dir: Path) -> int:
@@ -508,11 +610,18 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[:1] == ["run"]:
         out = ROOT / "evidence" / "prereg-2026-12-11"
-        if len(argv) == 3 and argv[1] == "--out":
-            out = ROOT / argv[2]
+        opts = argv[1:]
+        if len(opts) % 2 or any(k not in ("--out", "--amendment") for k in opts[::2]):
+            print(__doc__)
+            return 2
+        for k, v in zip(opts[::2], opts[1::2]):
+            if k == "--out":
+                out = ROOT / v
+            else:
+                set_amendment(v)
         return run(out)
-    if argv[:1] == ["rescore"] and len(argv) == 2:
-        return rescore(ROOT / argv[1])
+    if argv[:1] == ["rescore"] and len(argv) in (2, 3) and argv[2:] in ([], ["--legacy"]):
+        return rescore(ROOT / argv[1], legacy=argv[2:] == ["--legacy"])
     if argv[:1] == ["audit"] and len(argv) == 2:
         return audit(ROOT / argv[1])
     print(__doc__)

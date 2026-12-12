@@ -1,0 +1,176 @@
+# base = the build with the clamp only (no check); new = each variant
+# --- nh-tune.txt
+=== margin 0 dB
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 272}
+=== margin 3 dB
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 279}
+=== margin 6 dB
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+# --- fd-tune.txt
+=== fd
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 1 warnings in 1/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 1 warnings in 1/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('air_siren_song', 'pos', -6) base {'n': 15, 'early': 3, 'hit': 5} new {'n': 15, 'early': 3, 'hit': 4}
+('air_siren_song', 'pos', 0) base {'n': 15, 'early': 3, 'hit': 5} new {'n': 15, 'early': 3, 'hit': 3}
+('air_song', 'pos', -6) base {'n': 15, 'hit': 8, 'early': 2} new {'n': 15, 'hit': 6, 'early': 2}
+('air_song', 'pos', 0) base {'n': 15, 'hit': 8, 'early': 2} new {'n': 15, 'hit': 6, 'early': 2}
+('siren_song', 'pos', -6) base {'n': 45, 'hit': 17} new {'n': 45, 'hit': 14}
+('siren_song', 'pos', 0) base {'n': 45, 'hit': 18} new {'n': 45, 'hit': 14}
+('siren_song', 'pos', 10) base {'n': 45, 'hit': 19} new {'n': 45, 'hit': 15}
+('song', 'pos', -6) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 25}
+('song', 'pos', 0) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 20}
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 17}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 245}
+=== fdm
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 1 warnings in 1/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 1 warnings in 1/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('air_siren_song', 'pos', -6) base {'n': 15, 'early': 3, 'hit': 5} new {'n': 15, 'early': 3, 'hit': 4}
+('air_siren_song', 'pos', 0) base {'n': 15, 'early': 3, 'hit': 5} new {'n': 15, 'early': 3, 'hit': 3}
+('air_song', 'pos', -6) base {'n': 15, 'hit': 8, 'early': 2} new {'n': 15, 'hit': 6, 'early': 2}
+('air_song', 'pos', 0) base {'n': 15, 'hit': 8, 'early': 2} new {'n': 15, 'hit': 6, 'early': 2}
+('siren_song', 'pos', -6) base {'n': 45, 'hit': 17} new {'n': 45, 'hit': 14}
+('siren_song', 'pos', 0) base {'n': 45, 'hit': 18} new {'n': 45, 'hit': 14}
+('siren_song', 'pos', 10) base {'n': 45, 'hit': 19} new {'n': 45, 'hit': 15}
+('song', 'pos', -6) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 25}
+('song', 'pos', 0) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 20}
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 17}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 245}
+# --- rho-tune.txt
+=== rho0.3
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('air_song', 'pos', 0) base {'n': 15, 'hit': 8, 'early': 2} new {'n': 15, 'hit': 7, 'early': 2}
+('siren_song', 'pos', 10) base {'n': 45, 'hit': 19} new {'n': 45, 'hit': 16}
+('song', 'pos', 0) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 26}
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 20}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 270}
+=== rho0.5
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('air_song', 'pos', 0) base {'n': 15, 'hit': 8, 'early': 2} new {'n': 15, 'hit': 7, 'early': 2}
+('siren_song', 'pos', 0) base {'n': 45, 'hit': 18} new {'n': 45, 'hit': 16}
+('siren_song', 'pos', 10) base {'n': 45, 'hit': 19} new {'n': 45, 'hit': 15}
+('song', 'pos', 0) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 25}
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 17}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 263}
+=== rho0.7
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('air_siren_song', 'pos', 0) base {'n': 15, 'early': 3, 'hit': 5} new {'n': 15, 'early': 3, 'hit': 3}
+('air_song', 'pos', 0) base {'n': 15, 'hit': 8, 'early': 2} new {'n': 15, 'hit': 6, 'early': 2}
+('siren_song', 'pos', 0) base {'n': 45, 'hit': 18} new {'n': 45, 'hit': 15}
+('siren_song', 'pos', 10) base {'n': 45, 'hit': 19} new {'n': 45, 'hit': 15}
+('song', 'pos', -6) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 25}
+('song', 'pos', 0) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 21}
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 17}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 253}
+# --- rho12-tune.txt
+=== rho0.1
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 25}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 280}
+=== rho0.2
+train dsp A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai B car base: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other base: 3 warnings in 3/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+('siren_song', 'pos', 10) base {'n': 45, 'hit': 19} new {'n': 45, 'hit': 17}
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 23}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 276}

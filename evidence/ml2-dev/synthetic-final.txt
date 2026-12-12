@@ -1,0 +1,29 @@
+# Synthetic host cases on the final build 2642890 (detector as of 3b2be42). Codex's review repros (round 4: alarm, stale; round 5: short, false) and the loud-before-siren sweep.
+## round 5 short (modes 0-2: loud noise then a short siren; a reference gap with a quieter song; the same with the stereo restarted)
+mode=0 removed41=8.85 cabin42+=1111101 first=48 offset=6
+mode=1 removed41=7.01 cabin42+=1111101 first=48 offset=6
+mode=2 removed41=7.01 cabin42+=1111101 first=48 offset=6
+## round 5 false (quiet reference for 10 blocks, then loud; microphone is noise only). OPEN: still raises
+seed=2 q=0.0005 candidates12-17=111111 held=6 rawCandidates=0 gain12=28.63 first=17
+seed=15 q=0.0003 candidates12-17=111111 held=6 rawCandidates=0 gain12=39.62 first=17
+seed=17 q=0.0020 candidates12-17=111111 held=6 rawCandidates=0 gain12=41.42 first=17
+seed=43 q=0.0100 candidates12-17=111111 held=5 rawCandidates=0 gain12=10.23 first=17
+seed=44 q=0.0050 candidates12-17=111111 held=6 rawCandidates=0 gain12=24.80 first=17
+## round 4 alarm (song stops in the mic, louder noise and a tone): first SIREN. OPEN: reopened, same as main 8bf2913
+46 candidate=1 removing=1 dB=10.428 SIREN=1
+## round 4 stale
+none
+## loud before siren sweep (ml/alarms-ml2/eval/loud_before_siren.cpp)
+lost 0 of 384
+## the same round 5 false case on main 8bf2913 (main's step signature; 3 of 5 seeds raise). Codex's verified.log shows the same five lines for 1b82ae2
+seed=2 q=0.0005 candidates12-17=011111 held=4 rawCandidates=0 gain12=34.73 first=18
+seed=15 q=0.0003 candidates12-17=001111 held=4 rawCandidates=0 gain12=41.84 first=19
+seed=17 q=0.0020 candidates12-17=001111 held=4 rawCandidates=0 gain12=24.27 first=19
+seed=43 q=0.0100 candidates12-17=010000 held=0 rawCandidates=0 gain12=12.83 first=-1
+seed=44 q=0.0050 candidates12-17=000000 held=6 rawCandidates=0 gain12=27.18 first=-1
+## trial taps (my over-the-air trials, .private/live/tap-t1..t5.bin, po_tapsim --ai): warnings, floor 94269d0 then final
+t1 floor=4 final=4
+t2 floor=1 final=1
+t3 floor=5 final=5
+t4 floor=1 final=1
+t5 floor=1 final=1

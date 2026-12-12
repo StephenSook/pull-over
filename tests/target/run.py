@@ -185,7 +185,11 @@ def redact(text: str) -> str:
 
 
 def code_state() -> str:
-    return "dirty" if git("status", "--porcelain", "--", *CODE_PATHS) else "clean"
+    """"clean" only when git ran and showed no change under CODE_PATHS; a git failure is never clean."""
+    r = subprocess.run(["git", "status", "--porcelain", "--", *CODE_PATHS], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        return f"unknown (git status rc={r.returncode})"
+    return "dirty" if r.stdout.strip() else "clean"
 
 
 def qemu_header() -> str:

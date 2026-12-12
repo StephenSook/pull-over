@@ -107,7 +107,7 @@ export interface ViewOptions {
   sound?: 'fresh' | 'late';
 }
 
-function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
+function labelsOf(source: Source, opts: ViewOptions): string[] {
   const labels: string[] = [];
   if (source === 'REPLAY') {
     labels.push(
@@ -122,8 +122,11 @@ function labelsOf(source: Source, opts: ViewOptions, recall = false): string[] {
     labels.push('MIXED, song mixed in software');
   } else if (source === 'NONE') {
     labels.push('No input');
+  } else if (!opts.placeholder && !opts.replay) {
+    // LIVE: the car's own microphone, on every live frame and on a recalled live alert. Never
+    // on a recording being played (a replay's frames say REPLAY) or on a placeholder.
+    labels.push('LIVE');
   }
-  else if (recall && !opts.placeholder) labels.push('LIVE');
   if (opts.placeholder) labels.push(PLACEHOLDER_LABEL);
   return labels;
 }
@@ -138,7 +141,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
       ? `Last heard: ${wordOf(screen.lastAlert.state)}, ${fmtAge(screen.lastAlert.ageMs)} ago.`
       : null;
     const labels = screen.lastAlert
-      ? labelsOf(screen.lastAlert.source, opts, true)
+      ? labelsOf(screen.lastAlert.source, opts)
       : opts.placeholder ? [PLACEHOLDER_LABEL] : [];
     if (screen.link === 'CONNECTING') {
       return {

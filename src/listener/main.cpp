@@ -80,6 +80,7 @@ struct Listener {
   bool ai_enabled = true;
   std::optional<po::core::ResidualGate> gate;
   bool gate_with_ref = false;
+  std::int32_t gate_writer = 0;   // the stereo writer the gate's song measure belongs to
   std::size_t logged_offset = 0;  // the gate's reference offset last logged, in samples
   po::core::AlertMemory alert;
   std::uint64_t last_seq = 0;
@@ -211,6 +212,13 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   // boot, so an empty or stale ring never counts).
   const std::int32_t ref_writer = g.ref != nullptr ? g.ref->h.writer_pid.load(std::memory_order_relaxed) : 0;
   const bool want_ref = g.refgate && ref_writer != 0;
+  // A different stereo writer, or one procmgr reported dead, is a new song for the gate's
+  // measure of the song removed (the ring and the gate's delay are kept across writers).
+  const std::int32_t writer_now = ref_writer == g.ref_dead_pid ? 0 : ref_writer;
+  if (g.gate && writer_now != g.gate_writer) {
+    g.gate->restart_song();
+  }
+  g.gate_writer = writer_now;
   if (!g.gate || want_ref != g.gate_with_ref) {
     g.gate.emplace(want_ref);
     g.gate_with_ref = want_ref;
@@ -242,7 +250,8 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   const bool hint = g.ai_enabled && g.hint_until > now;
   const auto prior = g.alert.state;
   g.alert = po::core::step(g.alert, &b, now,
-                           {g.last.features.candidate, g.last.candidate_from_cabin, hint, g.last.judged});
+                           {g.last.features.candidate, g.last.candidate_from_cabin, hint, g.last.judged,
+                            g.last.removing});
   if (g.alert.state != prior) {
     char ev[48];
     std::snprintf(ev, sizeof ev, "listener %s", po::core::name(g.alert.state));

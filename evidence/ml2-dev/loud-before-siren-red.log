@@ -1,0 +1,10 @@
+# test_gate with loud_sound_before_siren() at 1b12951 (committed source, new test): exit 1
+tests/host/test_gate.cpp:183: g.removed_db > 0
+tests/host/test_gate.cpp:183: g.removed_db > 0
+tests/host/test_gate.cpp:183: g.removed_db > 0
+Loud sound then siren: song=0.05 first=49
+tests/host/test_gate.cpp:189: false
+tests/host/test_gate.cpp:183: g.removed_db > 0
+tests/host/test_gate.cpp:183: g.removed_db > 0
+Loud sound then siren: song=0.10 first=49
+tests/host/test_gate.cpp:189: false

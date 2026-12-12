@@ -1,0 +1,9 @@
+# review round 5, finding 2 (song level kept over a measure restart). Red: HEAD 933fb6e with the new test. Green: 5152269.
+## red
+Short siren after loud noise (gap=1): first=0 (0 = none)
+tests/host/test_gate.cpp:277: false
+Song after silence, unheard: residual up to 3.2 dB over the microphone
+rc=1
+## green
+Song after silence, unheard: residual up to 3.2 dB over the microphone
+rc=0

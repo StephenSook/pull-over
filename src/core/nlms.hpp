@@ -94,6 +94,13 @@ struct GateResult {
   bool holding = false;   // The filter's taps are held: a siren the song does not explain.
   bool aligned = false;   // A song delay beyond the filter's reach was found and is applied.
   bool explained = false; // The residual's siren-like peak is where the song has one.
+  // How far under the microphone the residual is, tracked over blocks with a playing song and
+  // no siren on the residual (dB). It starts over at 0 after any break: a gap, a missing or
+  // lost reference block, a new delay, a block with no song playing. `removing`: at least
+  // tuning::kSongRemovedDb, the song is in the microphone and the filter is taking it out.
+  // Both are false/0 on every block that is not judged on the residual.
+  double removed_db = 0;
+  bool removing = false;
 };
 
 class ResidualGate {
@@ -103,6 +110,12 @@ class ResidualGate {
   GateResult process(const Block& mic, const Block* reference) noexcept;
   // The reference delay applied before the filter, in samples (0 until one is found).
   std::size_t bulk_delay() const noexcept { return bulk_; }
+  // What the filter removes is measured again, and the song's level learned again: a new
+  // stereo (its writer changed or died), and every break in the filter's history.
+  void restart_song() noexcept {
+    removed_db_ = 0;
+    song_power_ = 0;
+  }
 
  private:
   void store_reference(const Block* reference) noexcept;
@@ -120,6 +133,12 @@ class ResidualGate {
   std::uint64_t ring_written_ = 0;  // samples written (missed blocks are written as zeros)
   std::size_t bulk_ = 0;
   std::size_t hold_ = 0;  // blocks left in which the taps are held
+  double removed_db_ = 0;  // GateResult::removed_db
+  // The song's power in the microphone (mean square per block, summed), tracked over blocks
+  // where the microphone visibly follows the predicted song; 0 until the first one, and again
+  // whenever the measure starts over (restart_song(), a block with no song playing or one the
+  // microphone does not hear).
+  double song_power_ = 0;
   // Working space for process(), kept here and not on the caller's stack.
   Block aligned_{};
   Samples ahead_{};

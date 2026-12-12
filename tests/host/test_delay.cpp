@@ -104,7 +104,7 @@ Outcome run(std::size_t delay, bool siren, unsigned seed, std::size_t missed = k
     }
     const auto g = gate.process(mic, &reference);
     const auto before = alert.state;
-    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged});
+    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
     const bool raised = alert.state == AlertState::SIREN && before != AlertState::SIREN &&
                         before != AlertState::CLEARING;
     if (raised && k < kSirenAt) ++(g.aligned || delay <= tuning::kNlmsLead ? out.song_warnings : out.before_found);

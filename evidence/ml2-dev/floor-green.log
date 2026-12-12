@@ -1,0 +1,3 @@
+# The same test on the detector at 94269d0 (NLMS floor taps x 1e-6): passes.
+Song after silence, unheard: residual up to 3.2 dB over the microphone
+exit 0

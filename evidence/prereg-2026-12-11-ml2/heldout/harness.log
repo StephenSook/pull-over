@@ -1,0 +1,56 @@
+# held-out negatives under docs/PREREG-AMENDMENT-2026-12-11-ml2.md (committed 93d69a9)
+# started: 2026-12-11 23:47:56 EST
+# commit: 26f8e74 (code under test clean); QNX binaries built from it just before the runs
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6795d121763ac4324f7d323564150b54500ce8efe3c8298d914559fdfe4e4cdf
+# label: QNX 8.0 (our image on the 805r1 quickstart) in QEMU under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro shared with other work; recorded audio (REPLAY, MIXED); counts only
+# guest clip folder: /tmp/po/prereg-ml2-26f8e74
+# plan: normal run 1, normal run 2, normal run 3, AI-off run 1, REFGATE=0 run 1
+# binary po_shm_init sha256 0dea08f14fb618072831775d9a1321d6c39b32a21affef09c42f6ea1a17a3842
+# binary pullover sha256 1fbce399d91871c611a856207c78658437dcae47aec0a2a77d47de75940441cb
+# binary listener sha256 ec15889e759179ac0b11f4c25c0e721724319accfc9d5d815f38caf57db80b9a
+# binary mic sha256 f322da6e75e500d20e51385ebded4522b1e3c1a581dabf90ae2e1a89259c7983
+# binary classifier sha256 d82d7307e0ad244da75cb4ab1c575cef087a463bf35488aac1d87b4e619530e4
+# binary tunes sha256 df2fd748bbfb148fbd8cb7c55811fe42d1de2affcee328bcdde4ba0f39204397
+# binary pullctl sha256 234b3898cf63b393715118c8733e0d7a23e21734e74c4827e34c61ddc868ecef
+# binary po_floodgen sha256 58e0f05afc160b6e3998b9f86864a784e3cc2c05cea0b81dd47536beba2ac665
+# script lib.sh sha256 5b62ee3f806f0fbfb286669b3f4bd56afe241183a37d33203dae972926883029
+# script prereg_ml2_run.sh sha256 38edf1d28b6d17e7b6ab7fb645d4009405f70b7279592f4074704a58129dbfb4
+# clip alarm-165257.wav sha256 4f5dce4dcf5a2b188209a856b65ca48494b71df909c4a5f516946b0aa147b0bf
+# clip alarm-207750.wav sha256 e224de55d9f35a478c856ecdf1c11cffceaf2a04874b91cf70a0861bf2607f26
+# clip alarm-209523.wav sha256 b750132960d54456478bbd7403c3e5fa4068536e3764cce09e71ca1549a7c88a
+# clip alarm-369880.wav sha256 9b7bf4a4d591ee603c81ee81be394b059e03cf6db2e77f2270220c0a17bd3db8
+# clip alarm-434055.wav sha256 abd3fbc56e2f4f6bf49271cc6787f52984a8baf97f3ae77bca9c58bd608840ae
+# clip alarm-488549.wav sha256 bbc4dca5103eb11286d6cda1c093f7695d7d27d25325ce5ebf318f1a943c232b
+# clip alarm-534976.wav sha256 f92183fad4ec5613fa5a1af7602c25ad8b950fece33f3070b943e7707665b3ae
+# clip alarm-575557.wav sha256 a24d52baca0125f19c924114659406b42c3195f787e78e4b1f733a4e3cb98838
+# clip alarm-675682.wav sha256 3ada7b4df3468f04193101f7b322debf3feedca77e65e90ba024d38d205e396e
+# clip alarm-680073.wav sha256 3a0bd9ff162e801de51f9d5342cab230e3787cb542582a6013b0e3b16c9158a2
+# clip alarm-807730.wav sha256 1466b2e5af022e542f88112037fb54c0ed19d6a74b90edf00c7244f9f0aba41d
+# clip alarm-878172.wav sha256 56e07d4572daf5992a8489ff7b978bcd4c5866a592d964546174b3763d5cd01b
+# clip alarm-882933.wav sha256 7321ecbec9df3be7235e3463a6596e98285f0a683ab86a05117be774c9adb9a9
+# clip song60.wav sha256 91b177d34a6dc40f6cbcca7ff0f3057bfe274800ca9c3b43bc7545216706efbb
+# clip-blocks 165257 970
+# clip-blocks 207750 227
+# clip-blocks 209523 81
+# clip-blocks 369880 413
+# clip-blocks 434055 403
+# clip-blocks 488549 197
+# clip-blocks 534976 77
+# clip-blocks 575557 970
+# clip-blocks 675682 389
+# clip-blocks 680073 537
+# clip-blocks 807730 314
+# clip-blocks 878172 48
+# clip-blocks 882933 119
+
+# QNX 8.0 (our image on the 805r1 quickstart) in QEMU under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro shared with other work; recorded audio (REPLAY, MIXED); counts only; lane PO-ML2's fresh held-out non-siren alarms (ml/alarms-ml2, split heldout)
+# per pass: false alarms (SIREN raises inside the replay) over valid cases; a = the stereo plays, no song
+# in the clip (REPLAY); b = the stereo's song mixed in (MIXED); car = car alarms, other = other alarms
+normal run 1: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=2 in 2 of 5 clips | a-other: false_alarms=5 in 5 of 8 clips | b-car: false_alarms=4 in 2 of 5 clips | b-other: false_alarms=8 in 7 of 8 clips
+normal run 2: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=2 in 2 of 5 clips | a-other: false_alarms=5 in 5 of 8 clips | b-car: false_alarms=4 in 3 of 5 clips | b-other: false_alarms=10 in 7 of 8 clips
+normal run 3: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=4 in 2 of 5 clips | a-other: false_alarms=5 in 5 of 8 clips | b-car: false_alarms=5 in 2 of 5 clips | b-other: false_alarms=8 in 7 of 8 clips
+AI-off run 1: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=2 in 2 of 5 clips | a-other: false_alarms=6 in 6 of 8 clips | b-car: false_alarms=4 in 2 of 5 clips | b-other: false_alarms=7 in 7 of 8 clips
+REFGATE=0 run 1: planned=26 scored=26 valid=26 missing=0 | a-car: false_alarms=1 in 1 of 5 clips | a-other: false_alarms=4 in 4 of 8 clips | b-car: false_alarms=11 in 5 of 5 clips | b-other: false_alarms=9 in 7 of 8 clips
+# complete=yes (every planned case of every pass scored once); valid=130 of 130 planned
+# ended: 2026-12-12 00:52:42 EST

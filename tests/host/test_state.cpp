@@ -158,6 +158,44 @@ void window_on_the_cabin_residual() {
   CHECK(alert.state == AlertState::SIREN);
 }
 
+// While the gate is not removing a song from the microphone (none in the cabin, or its delay
+// not found yet) a cabin block counts only in a row, as without a stereo: the gaps are then
+// the sound's own (a car alarm's chirps), not the song breaking a siren up. The classifier's
+// lower bar needs the song removed too.
+void window_needs_the_song_removed() {
+  for (const bool removing : {true, false}) {
+    AlertMemory alert;
+    for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
+    std::size_t seq = 8;
+    for (const char c : std::string("PPNPPPP")) {
+      AlertInput in{c == 'P', c == 'P'};
+      in.removing_song = removing;
+      alert = frame(alert, seq++, in);
+    }
+    CHECK(alert.state == (removing ? AlertState::SIREN : AlertState::LISTENING));
+  }
+  // Six cabin blocks in a row still raise with no song removed (the rule without a stereo).
+  AlertMemory alone;
+  for (std::size_t seq = 0; seq < 8; ++seq) alone = frame(alone, seq);
+  AlertInput cabin{true, true};
+  cabin.removing_song = false;
+  for (std::size_t seq = 8; seq < 13; ++seq) alone = frame(alone, seq, cabin);
+  CHECK(alone.state == AlertState::LISTENING);
+  alone = frame(alone, 13, cabin);
+  CHECK(alone.state == AlertState::SIREN);
+  // The hint (2 blocks here) applies only while the song is removed.
+  const AlertConfig config{6, 2, 2};
+  for (const bool removing : {true, false}) {
+    AlertMemory hinted;
+    for (std::size_t seq = 0; seq < 8; ++seq) hinted = frame(hinted, seq);
+    AlertInput in{true, true, true};
+    in.removing_song = removing;
+    hinted = frame(hinted, 8, in, false, config);
+    hinted = frame(hinted, 9, in, false, config);
+    CHECK(hinted.state == (removing ? AlertState::SIREN : AlertState::LISTENING));
+  }
+}
+
 // A block the gate could not judge (its stereo reference was late) is no evidence: a run of
 // siren blocks cannot join across it, and inside a warning it is not a miss either.
 void unjudged_blocks() {
@@ -196,6 +234,7 @@ void unjudged_blocks() {
 
 int main() {
   window_on_the_cabin_residual();
+  window_needs_the_song_removed();
   unjudged_blocks();
   transitions();
   availability();

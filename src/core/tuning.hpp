@@ -41,7 +41,12 @@ inline constexpr std::size_t kDefaultTaps = 256; // 16 ms of reference history c
 inline constexpr std::size_t kMaxTaps = 1024;     // Bound work and storage to one block of taps.
 inline constexpr double kDefaultStep = 0.60;     // Adapt quickly to a new stereo signal.
 inline constexpr double kMaxStep = 1.0;          // Bound adaptation for normalized PCM.
-inline constexpr double kNlmsFloor = 1e-8;       // Avoid division by zero on a quiet reference.
+// The NLMS step is divided by the reference's energy over the taps plus this power per tap
+// (-60 dBFS, the level of kSongPlayingDbfs below which a song is not tracked). A floor far
+// below that (it was 1e-8 in all) let the first samples of a song after silence, or after
+// any restart of the history, move the taps by tens per sample: the filter then put the
+// song back into the residual 20 to 70 dB louder than the microphone, for many blocks.
+inline constexpr double kNlmsFloorPower = 1e-6;
 inline constexpr std::uint64_t kRefGraceBlocks = 2; // Tolerate two misses before reporting LOST.
 
 // Taps held while a siren plays: a fast filter fed a song fits part of a siren with the
@@ -66,6 +71,23 @@ inline constexpr std::size_t kDelayAgreeHops = 2; // Two searches agree within 2
 inline constexpr std::size_t kNlmsLead = 96;      // Put the found delay 96 taps into the filter.
 inline constexpr std::size_t kRefRingSamples = 36 * kBlockSamples; // Lags plus a block and taps.
 static_assert(kRefRingSamples % kBlockSamples == 0);
+
+// The song in the microphone: how much of it the filter removes, tracked over blocks with no
+// siren on the residual. The raise window and the classifier's lower bar are for a siren
+// under a song, so they count only while the song is being removed (none playing in the
+// cabin, or not found yet: the rules for no stereo apply).
+inline constexpr double kSongRemovedDb = 6;       // Removed: the residual this far under the mic.
+inline constexpr double kSongRemovedAlpha = 0.125; // Tracking weight per block (about 0.5 s).
+inline constexpr double kSongPlayingDbfs = -60;   // A quieter reference block is not tracked.
+// Heard: on a block with no siren, the correlation between the microphone and the song the
+// filter predicts is above this. At or below it the microphone does not hear the song (the
+// speaker went quiet while the stereo still writes) and the measure starts over.
+inline constexpr double kSongHeardCorrelation = 0.1;
+// ...unless the microphone is this much louder (power ratio, 6 dB) than the song it last
+// showed: a song under a louder sound could not show in the correlation, so such a block is
+// no evidence either way. It still counts in the measure, which then falls, but it does not
+// start over.
+inline constexpr double kSongDrownedRatio = 3.981;
 
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.

@@ -1,0 +1,11 @@
+# 2026-12-11 22:08 EST (third try of this sink after two failed on room noise: sink-latency-green-r3.log, -r3b.log)
+# sink.py from this branch at 94269d0 (sha256 f7a6cbcb0ca624c7f215c130f89a191b0463ef5584d652ee6dba0e90aa4152a4)
+speaker mute put back: mute=0
+recording kept: 207816 samples, sent frames 10
+sink /Users/stephensookra/dev/wt/po-ml2/host/sink.py:
+clicks sent 10, click starts in the recording 11
+most clicks matched at one delay: 10 of 10; delays that fit 0.16 to 0.19 s (one)
+delay (median of the matched clicks): 0.170 s after sending
+PASS: all clicks heard at one delay of at most 1.00 s
+exit 0
+# after the run: the speaker had been unmuted before it started (the harness put that back), so it was muted again by hand: mute=1

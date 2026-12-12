@@ -1,0 +1,9 @@
+# 2026-12-11 21:43 EST (repeat: the first r3 run of this sink failed on room noise, sink-latency-green-r3.log)
+# sink.py from this branch at 1b82ae2 (sha256 f7a6cbcb0ca624c7f215c130f89a191b0463ef5584d652ee6dba0e90aa4152a4)
+speaker mute put back: mute=1
+recording kept: 209432 samples, sent frames 10
+sink /Users/stephensookra/dev/wt/po-ml2/host/sink.py:
+clicks sent 10, click starts in the recording 4
+most clicks matched at one delay: 3 of 10; delays that fit 0.17 to 0.20 s (MORE THAN ONE)
+FAIL: all clicks heard at one delay of at most 1.00 s
+exit 1

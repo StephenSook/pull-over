@@ -36,7 +36,7 @@ void Nlms::subtract(const Samples& mic, const Block& reference, Samples& residua
     const double error = mic[i] - estimate;
     residual[i] = error;
     if (step > 0) {
-      const double change = step * error / (energy_ + tuning::kNlmsFloor);
+      const double change = step * error / (energy_ + static_cast<double>(taps_) * tuning::kNlmsFloorPower);
       for (std::size_t tap = 0; tap < taps_; ++tap) {
         weights_[tap] += change * delay_line[tap];
       }
@@ -250,6 +250,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     // The delay search's traces restart rather than take silence for the missed time (an edge
     // that is not in the song); the delay found so far stays.
     delay_.reset();
+    restart_song();  // what the filter removes is measured again after any break in its history
   }
   if (gap) {
     raw_.reset();
@@ -262,6 +263,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     ring_written_ = 0;
     delay_.reset();
     hold_ = 0;
+    restart_song();
   }
   if (!have_mic_) {
     last_paired_mic_ns_ = mic.stamp_ns;
@@ -289,6 +291,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
       // path from the stereo to the mic) are still right, so only the history restarts.
       filter_.restart();
       residual_.reset();
+      restart_song();
     }
     missed_ = std::min(missed_ + 1, tuning::kRefGraceBlocks + 1);
     const bool lost = missed_ > tuning::kRefGraceBlocks ||
@@ -313,7 +316,8 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     if (change > tuning::kNlmsLead / 2) {
       bulk_ = target;
       filter_.reset();
-      }
+      restart_song();  // the filter starts over: what it removes is measured again
+    }
   }
   result.aligned = bulk_ > 0;
   aligned_.seq = mic.seq;
@@ -324,6 +328,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     // residual's pattern history restart (they would join across the hole), and the hold ages.
     filter_.restart();
     residual_.reset();
+    restart_song();
     if (hold_ > 0) {
       --hold_;
     }
@@ -353,9 +358,16 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   // (then the only thing to fit is the siren, with the song's few samples).
   double played = 0;
   double left = 0;
+  double heard = 0;      // the microphone block
+  double predicted = 0;  // the song the filter predicts in it
+  double shared = 0;     // the two multiplied, sample by sample
   for (std::size_t i = 0; i < song_.size(); ++i) {
     played += song_[i] * song_[i];
     left += ahead_[i] * ahead_[i];
+    const double p = input[i] - ahead_[i];
+    heard += input[i] * input[i];
+    predicted += p * p;
+    shared += input[i] * p;
   }
   const double held = played * tuning::kHeldQuieter < left ? 0.0 : std::min(tuning::kHeldStep, filter_.step());
   Samples residual;
@@ -368,6 +380,43 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   result.features = result.residual;
   result.explained = result.residual.candidate && explained(result.residual);
   result.candidate_from_cabin = result.residual.candidate && !result.explained;
+  // How much of the song the filter removes, on blocks where a song plays and the residual
+  // shows no siren (a siren is not in the reference, so it would only lower the measure). The
+  // measure starts over on a block with no song playing (nothing is being removed), and on a
+  // block with no siren whose microphone signal does not follow the predicted song
+  // (correlation at most tuning::kSongHeardCorrelation): the microphone does not hear the
+  // song, because the speaker went quiet while the stereo still writes. The correlation does
+  // not depend on how loud the prediction is, so it holds even after the filter has adapted
+  // its prediction down toward a microphone without the song. Each block counts at most
+  // twice the bar, so a few blocks that removed a lot cannot hold the measure up for long.
+  // Not covered: siren-like blocks never update the measure, so while every block between
+  // them still follows the predicted song (a tone at one of the song's own pitches) the
+  // measure stays as it was; main's build raised there too (it had no measure at all).
+  constexpr double kPlayingPower = 1e-6;  // tuning::kSongPlayingDbfs as a mean square
+  static_assert(tuning::kSongPlayingDbfs == -60);
+  // A filter that predicts nothing yet (all taps zero after a reset) gives no evidence.
+  // A microphone far louder than the song it last showed (song_power_, tracked on blocks that
+  // follow the prediction) is no evidence either: a loud sound (before a siren, say) hides a
+  // song still playing under it, and the filter, adapting on that block, predicts wrongly for
+  // a while after it.
+  const bool follows = shared > tuning::kSongHeardCorrelation * std::sqrt(heard * predicted);
+  const double expected = song_power_ > 0 ? song_power_ : predicted;
+  const bool drowned = heard > tuning::kSongDrownedRatio * expected;
+  const bool song_heard = predicted <= 0 || drowned || follows;
+  if (played / static_cast<double>(song_.size()) <= kPlayingPower || (!result.residual.candidate && !song_heard)) {
+    // No song playing, or the microphone does not hear it: the song's level is learned again
+    // too, since the next song (or the speaker coming back) can be louder or quieter.
+    removed_db_ = 0;
+    song_power_ = 0;
+  } else if (!result.residual.candidate) {
+    const double removed = std::min(result.raw.level_dbfs - result.residual.level_dbfs, 2 * tuning::kSongRemovedDb);
+    removed_db_ += tuning::kSongRemovedAlpha * (removed - removed_db_);
+    if (follows && predicted > 0) {
+      song_power_ = song_power_ > 0 ? song_power_ + tuning::kSongRemovedAlpha * (predicted - song_power_) : predicted;
+    }
+  }
+  result.removed_db = removed_db_;
+  result.removing = removed_db_ >= tuning::kSongRemovedDb;
   return result;
 }
 

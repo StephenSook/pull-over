@@ -21,10 +21,12 @@
 // Prints one JSON line: blocks, onset, the first SIREN block, warnings raised, hints.
 // Exit 0, or 2 on a usage or file error.
 #include "classifier/sirennet.hpp"
+#include "sim_classifier.hpp"
 #include "common/wav.h"
 #include "core/nlms.hpp"
 #include "core/state.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -38,59 +40,9 @@ using namespace po::core;
 namespace pc = po::classifier;
 namespace nm = pullover::model;
 
-constexpr std::size_t kFrames = static_cast<std::size_t>(nm::kFrames);
-constexpr std::size_t kHalf = kBlockSamples / 2;
+using po::sim::Classifier;
 constexpr std::int64_t kHintHoldNs = 1'100'000'000;  // listener: kHintHoldNs
 constexpr std::int64_t kHintMinGapNs = 250'000'000;  // classifier and listener: kHintMinGapNs
-
-// The classifier process, block by block (src/classifier/main.cpp on_block() and judge()).
-class Classifier {
- public:
-  explicit Classifier(std::size_t hop) : hop_(hop) {}
-
-  // Returns true when this block completed a window the network calls siren.
-  bool on_block(const std::int16_t* samples) {
-    bool siren = false;
-    if (have_tail_) {
-      std::memcpy(joined_, tail_, sizeof tail_);
-      std::memcpy(joined_ + kHalf, samples, kHalf * sizeof(std::int16_t));
-      push(joined_);
-    }
-    push(samples);
-    std::memcpy(tail_, samples + kHalf, sizeof tail_);
-    have_tail_ = true;
-    if (seen_ >= kFrames && since_ >= hop_) {
-      since_ = 0;
-      for (std::size_t k = 0; k < kFrames; ++k) order_[k] = &frames_[(seen_ - kFrames + k) % kFrames];
-      pc::quantize(order_, input_);
-      net_.forward(input_, logits_);
-      siren = pc::Net::siren(logits_);
-      ++windows_;
-    }
-    return siren;
-  }
-  std::size_t windows() const { return windows_; }
-
- private:
-  void push(const std::int16_t* pcm) {
-    fe_.frame(pcm, frames_[seen_ % kFrames]);
-    ++seen_;
-    ++since_;
-  }
-  std::size_t hop_;
-  pc::FrontEnd fe_;
-  pc::Net net_;
-  std::array<pc::LogMelFrame, kFrames> frames_{};
-  const pc::LogMelFrame* order_[kFrames]{};
-  pc::Input input_{};
-  pc::Logits logits_{};
-  std::int16_t tail_[kHalf]{};
-  std::int16_t joined_[kBlockSamples]{};
-  bool have_tail_ = false;
-  std::size_t seen_ = 0;
-  std::size_t since_ = 0;
-  std::size_t windows_ = 0;
-};
 
 bool active(AlertState s) { return s == AlertState::SIREN || s == AlertState::CLEARING; }
 
@@ -115,7 +67,39 @@ I input_of(const G& g, bool hint) {
   if constexpr (requires(I x, G y) { x.judged = y.judged; }) {
     in.judged = g.judged;
   }
+  if constexpr (requires(I x, G y) { x.removing_song = y.removing; }) {
+    in.removing_song = g.removing;
+  }
   return in;
+}
+
+// The reference block's level in dBFS (-120 for none or digital silence), for --trace.
+double level_of(const Block* b) {
+  if (!b) return -120.0;
+  double sum = 0;
+  for (std::size_t i = 0; i < kBlockSamples; ++i) sum += static_cast<double>(b->samples[i]) * b->samples[i];
+  const double rms = std::sqrt(sum / kBlockSamples) / kPcmFullScale;
+  return rms > 1e-6 ? 20.0 * std::log10(rms) : -120.0;
+}
+
+// The gate's tracked song removal in dB (-1 for a build that has none), for --trace.
+template <typename G>
+double removed_of(const G& g) {
+  if constexpr (requires { g.removed_db; }) {
+    return g.removed_db;
+  } else {
+    return -1.0;
+  }
+}
+
+// Whether the gate judged the block (the base commit's GateResult has no `judged`: always).
+template <typename G>
+int judged_of(const G& g) {
+  if constexpr (requires { g.judged; }) {
+    return g.judged ? 1 : 0;
+  } else {
+    return 1;
+  }
 }
 
 void usage() {
@@ -232,10 +216,10 @@ int main(int argc, char** argv) {
     }
     if (trace) {
       std::printf("{\"k\":%zu,\"state\":\"%s\",\"cand\":%d,\"cabin\":%d,\"hint\":%d,\"ref\":\"%s\",\"score\":%.3f,"
-                  "\"level\":%.1f,\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"peak\":%.0f}\n",
+                  "\"level\":%.1f,\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"peak\":%.0f,\"bulk\":%ld,\"raw_level\":%.1f,\"judged\":%d,\"ref_level\":%.1f,\"removed\":%.1f}\n",
                   k, name(alert.state), g.features.candidate, g.candidate_from_cabin, hint, name(g.ref),
                   g.features.score, g.features.level_dbfs, g.raw.candidate, g.residual.candidate,
-                  g.residual.level_dbfs, g.features.peak_hz);
+                  g.residual.level_dbfs, g.features.peak_hz, bulk_of(gate), g.raw.level_dbfs, judged_of(g), level_of(pref), removed_of(g));
     }
     // The classifier reads the same block after the listener has judged it.
     if (ai && classifier.on_block(b.samples)) {

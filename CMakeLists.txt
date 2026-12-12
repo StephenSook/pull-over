@@ -30,6 +30,11 @@ add_executable(po_sim tools/po_sim.cpp)
 target_include_directories(po_sim PRIVATE ml/export)
 target_link_libraries(po_sim PRIVATE po_core)
 
+# Replays a guest recording made by tests/target/po_tap.cpp through the same decision path.
+add_executable(po_tapsim tools/po_tapsim.cpp)
+target_include_directories(po_tapsim PRIVATE ml/export)
+target_link_libraries(po_tapsim PRIVATE po_core)
+
 # The int8 known-answer test on the host (the same source runs in the guest).
 add_executable(po_kat_host tests/target/po_kat.cpp)
 target_include_directories(po_kat_host PRIVATE ml/export)
