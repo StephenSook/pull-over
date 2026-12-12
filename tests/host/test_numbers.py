@@ -48,3 +48,10 @@ def test_number_drift(tmp_path, path, before, after):
     assert result.returncode == 1
     assert "MISMATCH" in result.stderr and Path(path).name in result.stderr
     assert not result.stdout
+
+
+def test_browser_rows_match_rescored_logs():
+    result = subprocess.run([sys.executable, "-B", "-I", str(ROOT / "tools/site_recounts.py"), "--check"],
+                            text=True, capture_output=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("MATCH ") == 2
