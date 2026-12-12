@@ -12,6 +12,11 @@ named CoreAudio output with ffmpeg's audiotoolbox device, so a headset that is t
 output does not take the sound away from the cabin (Mac only, host/macaudio.py).
 
 Wire format: 8 bytes "POPCM001", 1 byte source, then raw s16le samples.
+
+The player's input pipe is unbuffered, so the speaker plays each block as it arrives (about
+0.25 s after tunes sends it, measured on this Mac). A buffered pipe held 128 KiB before
+passing anything on (Python 3.14's default buffer, 4.1 s of this audio), so the song left the
+speaker more than 4 s after the guest's reference copy of it.
 """
 from __future__ import annotations
 
@@ -65,10 +70,10 @@ def main(argv: list[str]) -> int:
     if a.play and out_index is not None:
         player = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE),
                                    "-ch_layout", "mono", "-i", "-", "-f", "audiotoolbox",
-                                   "-audio_device_index", str(out_index), "-"], stdin=subprocess.PIPE)
+                                   "-audio_device_index", str(out_index), "-"], stdin=subprocess.PIPE, bufsize=0)
     elif a.play:
         player = subprocess.Popen(["ffplay", "-loglevel", "error", "-nodisp", "-autoexit", "-f", "s16le",
-                                   "-ar", str(RATE), "-ch_layout", "mono", "-"], stdin=subprocess.PIPE)
+                                   "-ar", str(RATE), "-ch_layout", "mono", "-"], stdin=subprocess.PIPE, bufsize=0)
     data = bytearray()
     end = time.monotonic() + a.seconds
     conn.settimeout(1.0)

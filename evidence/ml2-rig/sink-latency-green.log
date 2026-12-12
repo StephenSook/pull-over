@@ -1,0 +1,7 @@
+# 2026-12-11 20:31 EST
+# host/sink.py of this branch (sha256 ab91715f29fcebd853cebd9f42a371522a023775143c664f1ce46fe58cf0713b)
+speaker mute put back: mute=1
+sink /Users/stephensookra/dev/wt/po-ml2/host/sink.py: clicks sent 10, loud onsets in the recording 23
+clicks heard at the best delay: 10 of 10; that delay: 0.16 s after sending
+PASS: all clicks heard at one delay of at most 1.00 s
+exit 0
