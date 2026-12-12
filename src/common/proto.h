@@ -262,8 +262,18 @@ struct SideRequest {  // bridge -> pullover: a request, never a command
 // ---- /dev/mic --------------------------------------------------------------------------
 // kMicTcp reads host/stream.py (a "POPCM001" header, then PCM). kMicGate reads raw PCM from
 // the Rust gate (pogate) on loopback: the gate checks each frame and drops its label, so
-// the label comes from MicSource::live.
-enum MicKind : std::uint8_t { kMicNone = 0, kMicWav = 1, kMicTcp = 2, kMicGate = 3 };
+// the label comes from MicSource::live. kMicSnd captures from QNX's sound stack (io-snd,
+// libasound; path is the ALSA device, hw:0,1 for the virtio card's capture): what reaches
+// the sound card can be a microphone or a played file, so its label also comes from
+// MicSource::live.
+enum MicKind : std::uint8_t { kMicNone = 0, kMicWav = 1, kMicTcp = 2, kMicGate = 3, kMicSnd = 4 };
+// The only devices a sound source may name: card 0's capture devices, hw:0,N or plughw:0,N.
+inline bool snd_device_ok(const char* d) noexcept {
+  const char* p = d;
+  if (p[0] == 'p' && p[1] == 'l' && p[2] == 'u' && p[3] == 'g') p += 4;
+  return p[0] == 'h' && p[1] == 'w' && p[2] == ':' && p[3] == '0' && p[4] == ',' && p[5] >= '0' && p[5] <= '9' &&
+         p[6] == '\0';
+}
 // The only address a gate source may read: the gate's own forward port on loopback. The
 // gate source has no frame checks of its own, so any other peer would skip the gate's.
 inline constexpr char kGateHost[] = "127.0.0.1";
@@ -273,7 +283,7 @@ struct MicSource {     // pullctl -> mic
   std::uint8_t kind;   // MicKind
   std::uint8_t mix;    // 1: add the stereo reference into the feed (labelled MIXED)
   std::uint8_t loop;   // 1: repeat the clip until the source changes
-  std::uint8_t live;   // kMicGate only: 1 labels the feed LIVE, 0 (default) REPLAY
+  std::uint8_t live;   // kMicGate and kMicSnd only: 1 labels the feed LIVE, 0 (default) REPLAY
   std::int32_t rc;     // out: 0 or an errno value
   std::uint64_t first_seq;  // out: seq of the clip's first block
   std::uint64_t blocks;     // out: clip length in blocks

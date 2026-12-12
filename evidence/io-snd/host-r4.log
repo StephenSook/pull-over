@@ -1,0 +1,50 @@
+# host tests, round 4: red against commit 1ff8158, green at HEAD
+# date 2026-12-12; HEAD 4ce1a14fb9bd160663e3f52e80bfa66d2c134855; src/tests/CMakeLists.txt changes vs HEAD: none
+# compiler: Apple clang version 21.0.0 (clang-2100.4.1.1)
+# red header: git show 1ff8158:src/common/repeat.h, sha256 cef51a37a9ec7a8cc02082b90a52fbbe698c34b4bb1e6908222d4554b1290414
+
+== red: test_repeat
+$ c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -O1 -DPO_REPEAT_OLD -I$SCRATCH/red4 -Isrc -Itests/host tests/host/test_repeat.cpp -o $SCRATCH/test_repeat-red-r4
+compile rc=0
+tests/host/test_repeat.cpp:362: prefix_of(run.out, fresh)
+tests/host/test_repeat.cpp:363: run.out.size() + kHeld == fresh.size()
+tests/host/test_repeat.cpp:380: p->stale()
+tests/host/test_repeat.cpp:381: run.to_fresh == 0
+tests/host/test_repeat.cpp:382: run.out.size() == before
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:394: p->gap() == kHeld
+tests/host/test_repeat.cpp:405: run.out == want
+tests/host/test_repeat.cpp:406: run.out_when == want_when
+tests/host/test_repeat.cpp:427: all_old
+run rc=1 (want non-zero)
+
+== green: test_repeat
+$ c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -O1 -Isrc -Itests/host tests/host/test_repeat.cpp -o $SCRATCH/test_repeat-green-r4
+compile rc=0
+(no output)
+run rc=0 (want 0)
+
+== red: test_snd_shared
+$ c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -O1 -DPO_SND_OLD -Isrc -Itests/host tests/host/test_snd_shared.cpp -o $SCRATCH/test_snd_shared-red-r4
+compile rc=0
+tests/host/test_snd_shared.cpp:93: n.src == n.raw_src
+tests/host/test_snd_shared.cpp:94: n.src == kLive
+tests/host/test_snd_shared.cpp:104: !n.snd_open
+tests/host/test_snd_shared.cpp:105: n.src == kLive
+tests/host/test_snd_shared.cpp:106: n.size == 7
+run rc=1 (want non-zero)
+
+== green: test_snd_shared
+$ c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -O1 -Isrc -Itests/host tests/host/test_snd_shared.cpp -o $SCRATCH/test_snd_shared-green-r4
+compile rc=0
+(no output)
+run rc=0 (want 0)
+
+VERDICT PASS: each test red on 1ff8158 and green at HEAD (0 wrong)

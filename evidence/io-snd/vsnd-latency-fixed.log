@@ -1,0 +1,14 @@
+# Lane PO-SND step 2: virtio sound driver (fixed build) on QEMU virtio-sound-pci: are returned playback periods counted as errors?
+# date: 2026-12-12 00:39 UTC  guest: po-snd (QNX 8.0 x86_64, QEMU 11.1.4 TCG on a Mac)
+# QEMU sound flags: -audiodev none,id=snd0 -device virtio-sound-pci,audiodev=snd0 (no Mac sound device opened)
+# driver: Midknight56/qnx-virtio-snd at 109716e022f6fabc489b217b2614a41dc83ae62b built by tools/build_vsnd.py 
+# io-snd config: config/snd/io-snd-virtio.conf; guest command: sh /tmp/snd/snd_vsnd_counts.sh /tmp/snd /tmp/snd/vsnd-fixed.so
+driver: /tmp/snd/vsnd-fixed.so sha256 f4ddee01a5af19cee9e034437411efdbfbac50f8fa1dd0d2214d6659cac87b33
+== aplay -D plughw:0,0 (3 s, 1 kHz)
+aplay rc=0
+== driver counters (vsnd-info)
+submitted=189
+returned_ok=189
+returned_error=0
+PASS 189 playback periods returned, 0 counted as errors
+# guest rc=0

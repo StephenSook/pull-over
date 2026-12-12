@@ -1,0 +1,62 @@
+# test: tests/target/snd_check.py on the host (Mac)  mode: acoustic  tag: air
+# started: 2026-12-11 20:10:18 EST
+# commit: e9d7fa5 (code under test dirty)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=dc31d7372d995e29543f30cb88ff7fd0384529816ebd1d615b9171d99a9089d1
+# run: python3 -I tests/target/snd_check.py acoustic --tag air
+# rc: 1
+# host/qemu_dbus_audio.py sha256 ff4d31167132e959f10ba073146b7839d1f4997a8125de214c0b2c1d20a14f1f
+# host/tone_check.py sha256 c8261a5d1954c80f9921bafd07c570f7dac0904c7e3a9dc1f07e637cc96716f9
+# src/qnx/snd.cpp sha256 00ae24f78fd7e001116724c99df03626c4b53fbce062e01dc2872cf332cc74f8
+# tests/target/po_snd.cpp sha256 20e00eb22e9477eba581c4e3b45d5e4803c9b2e2c14aab376ff13a7a5841055c
+# speaker 'MacBook Pro Speakers' (CoreAudio, by name), microphone 'MacBook Pro Microphone' (host/mic16k.swift, by name)
+# speaker before the run: mute=0 volume_scalar=0.437
+# QNX side: /proc/boot/po_snd from the boot image, sha256 b62736936acd23e2b9f81de829f9ec6eaa2497f744e77732e06de550b61aa5f7
+Mac audio lock taken
+speaker for the run: mute=0
+PASS the Mac side connected to QEMU's sound card
+
+== (a) QNX plays 1000 Hz through io-snd to the speaker; QNX captures the microphone through io-snd
+[1] 1617954
+po_snd play device=plughw:0,0 freq_hz=1000 seconds=3 frames=48000 underruns=0 rc=0
+[1]+  Done                       cd /tmp/po-snd && /proc/boot/po_snd capture hw:0,1 8 cap-a.wav > cap-a.txt 2>&1
+po_snd capture device=hw:0,1 channels=2 mixed_to=mono window_s=8 frames=128256 blocks=125 window_blocks=125 overruns=0 peak=9773 wav=cap-a.wav rc=0
+PASS QNX played and captured (both po_snd lines rc=0)
+PASS the capture came back to the Mac
+
+== (b) the Mac plays 700 Hz from the speaker; QNX captures 10 s of the microphone through io-snd
+po_snd capture device=hw:0,1 channels=2 mixed_to=mono window_s=10 frames=160000 blocks=156 window_blocks=156 overruns=0 peak=1440 wav=/tmp/po-snd/cap-b.wav rc=0
+PASS the microphone capture's 64 ms block count matches its 10 s window (within 3): blocks=156 window_blocks=156
+PASS the capture came back to the Mac
+speaker muted after the run: mute=1
+host: dbus-audio: speaker 'MacBook Pro Speakers' (audiotoolbox index 2)
+host: dbus-audio: RegisterInListener ok
+host: dbus-audio: in Init bits=16 is_signed=True is_float=False freq=16000 nchannels=1 bytes_per_frame=2 bytes_per_second=32000 be=False
+host: dbus-audio: in SetEnabled False
+host: dbus-audio: RegisterOutListener ok
+host: dbus-audio: out Init bits=16 is_signed=True is_float=False freq=48000 nchannels=2 bytes_per_frame=4 bytes_per_second=192000 be=False
+host: dbus-audio: out SetEnabled False
+host: dbus-audio: microphone 'MacBook Pro Microphone' (host/mic16k)
+host: mic16k: MacBook Pro Microphone at 48000.0 Hz -> 16000 Hz mono s16le
+host: dbus-audio: in SetEnabled True
+host: dbus-audio: out SetEnabled True
+host: dbus-audio: out SetEnabled False
+host: dbus-audio: in SetEnabled False
+host: dbus-audio: in SetEnabled True
+host: dbus-audio: in SetEnabled False
+host: dbus-audio: in_Init=1 in_Read=2268 in_SetEnabled=5 in_SetVolume=2 in_bytes=578158 mic_bytes=757942 mic_dropped_bytes=147784 out_Init=1 out_SetEnabled=3 out_SetVolume=1 out_Write=275 out_bytes=528000
+host: qemu_dbus_audio.py exit status 0
+PASS the Mac microphone delivered audio (no permission prompt held it): mic_bytes=757942
+Mac audio lock released
+
+== (a) QNX's tone, heard by the microphone, captured in QNX
+capture sha256 92f40a3d3b8512532f654d548553ab3d26841c6b90d48dafbc37a23c4b6b4017 (room audio, kept in .private/snd/)
+tone_check: .private/snd/acoustic-qnx-tone-air.wav rate=16000 window=0.4s+1s rms=904 peak=968Hz (19.2 dB over the background median) want=1000+/-5Hz >= 20 dB: FAIL
+FAIL the capture holds the 1000 Hz tone QNX played through the speaker
+
+== (b) the Mac's tone, heard by the microphone, captured in QNX
+capture sha256 856323ce44bb02aa1ab57e627d984f4f1fedc88ae21ee6fb20f9ce962fb49322 (room audio, kept in .private/snd/)
+tone_check: .private/snd/acoustic-mac-tone-air.wav rate=16000 window=3.6s+1s rms=399 peak=700Hz (76.2 dB over the background median) want=700+/-5Hz >= 20 dB: PASS
+PASS the capture holds the 700 Hz tone the Mac played
+
+VERDICT FAIL (1 failed checks)

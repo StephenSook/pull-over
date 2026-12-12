@@ -4,10 +4,14 @@
 //       Plays a clip into the microphone (labelled REPLAY) and waits until the listener
 //       has judged its last block. Exit codes follow po_replay: 0 match, 1 differs or
 //       error, 2 INCONCLUSIVE/HELD/RESTARTING, 3 no audio or NO SOUND.
-//   pullctl source none|wav <clip>|tcp <host:port>|gate [host:port] [--mix] [--loop] [--live]
-//       gate reads the Rust gate on 127.0.0.1:7072 by default. Its feed is labelled REPLAY
-//       unless --live says a live microphone is on the far side.
-//   pullctl status [--json]       exit 0 live judgment, 2 not judging, 3 NO SOUND, 4 no state
+//   pullctl source none|wav <clip>|tcp <host:port>|gate [host:port]|snd [device] [--mix] [--loop] [--live]
+//       gate reads the Rust gate on 127.0.0.1:7072 by default. snd captures from QNX's sound
+//       stack (io-snd), device hw:0,1 by default. Both are labelled REPLAY unless --live says
+//       a live microphone is on the far side; the line printed names the path, for example
+//       label="LIVE (io-snd)" or label="LIVE (gate)".
+//   pullctl status [--json]       exit 0 live judgment, 2 not judging, 3 NO SOUND, 4 no state.
+//                                 The text line ends with input=<mic's source>: none, wav,
+//                                 tcp, gate or io-snd (the state's source says LIVE for both).
 //   pullctl watch <seconds>       print each state change, and every 500 ms while the state
 //                                 is stale; last line counts SIREN raises
 //
@@ -42,7 +46,7 @@ namespace proto = po::proto;
 int usage() {
   std::fprintf(stderr,
                "usage: pullctl replay <clip.wav> [--expect SIREN|NONE|CLEAR] [--mix]\n"
-               "       pullctl source none|wav <clip>|tcp <host:port>|gate [host:port] [--mix] [--loop] [--live]\n"
+               "       pullctl source none|wav <clip>|tcp <host:port>|gate [host:port]|snd [device] [--mix] [--loop] [--live]\n"
                "       pullctl status [--json] | watch <seconds> | side left|right | doctor\n");
   return 1;
 }
@@ -91,10 +95,32 @@ int set_source(proto::MicSource& s) {
   return e != EOK ? e : s.rc;
 }
 
+const char* input_name(unsigned kind) {
+  switch (kind) {
+    case proto::kMicNone: return "none";
+    case proto::kMicWav: return "wav";
+    case proto::kMicTcp: return "tcp";
+    case proto::kMicGate: return "gate";
+    case proto::kMicSnd: return "io-snd";
+    default: return "unknown";
+  }
+}
+
+// Which source mic is reading (DCMD_MIC_STATUS), or "unknown" when mic does not answer.
+const char* mic_input() {
+  const int fd = po::qnx::open_bounded("/dev/mic", O_RDONLY, kReadBoundNs);
+  if (fd == -1) return "unknown";
+  proto::MicStatus st{};
+  po::qnx::bound_next_call(kReadBoundNs);
+  const int e = devctl(fd, DCMD_MIC_STATUS, &st, sizeof st, nullptr);
+  po::qnx::close_bounded(fd, kReadBoundNs);
+  return e == EOK ? input_name(st.kind) : "unknown";
+}
+
 // Ages are printed only for the states where the age is the message (HELD, NO SOUND,
 // RESTARTING, STATE DOWN). During normal judging the age is a pipeline-latency figure, and
 // QNX licence 4.6(i) keeps those out of public logs.
-void print_view(const proto::StateView& v, const char* tag) {
+void print_view(const proto::StateView& v, const char* tag, const char* input = nullptr) {
   char age[64] = "";
   if (stale_state(v.state)) {
     std::snprintf(age, sizeof age, " age_ms=%llu", static_cast<unsigned long long>(v.age_ms));
@@ -103,13 +129,14 @@ void print_view(const proto::StateView& v, const char* tag) {
   // not timing figures.
   std::printf("%s state=%s block_state=%s%s mic_seq=%llu pattern=%s ref=%s ai=%s source=%s "
               "listener=%d mic=%d pullover=%d classifier=%d tunes=%d hints=%llu blocks=%llu late=%llu "
-              "dropped=%llu\n",
+              "dropped=%llu%s%s\n",
               tag, proto::pub_name(v.state), proto::pub_name(v.block_state), age,
               static_cast<unsigned long long>(v.mic_seq),
               proto::pattern_name(v.pattern), proto::ref_name(v.ref), proto::ai_name(v.ai),
               source_text(v.source), v.pid_listener, v.pid_mic, v.pid_pullover, v.pid_classifier, v.pid_tunes,
               static_cast<unsigned long long>(v.hints), static_cast<unsigned long long>(v.blocks),
-              static_cast<unsigned long long>(v.late), static_cast<unsigned long long>(v.dropped));
+              static_cast<unsigned long long>(v.late), static_cast<unsigned long long>(v.dropped),
+              input ? " input=" : "", input ? input : "");
 }
 
 int status_code(unsigned state) {
@@ -143,7 +170,7 @@ int cmd_status(bool json) {
     po::statejson::format(buf, sizeof buf, v, v.seq, "QNX");
     std::printf("%s\n", buf);
   } else {
-    print_view(v, "status");
+    print_view(v, "status", mic_input());
   }
   return status_code(v.state);
 }
@@ -155,7 +182,7 @@ bool parse_source_flags(int argc, char** argv, int from, proto::MicSource& s) {
       s.mix = 1;
     } else if (a == "--loop") {
       s.loop = 1;
-    } else if (a == "--live" && s.kind == proto::kMicGate) {
+    } else if (a == "--live" && (s.kind == proto::kMicGate || s.kind == proto::kMicSnd)) {
       s.live = 1;
     } else {
       return false;
@@ -188,6 +215,15 @@ int cmd_source(int argc, char** argv) {
     }
     std::snprintf(s.path, sizeof s.path, "%s", local);
     flags_from = addr ? 4 : 3;
+  } else if (kind == "snd") {
+    s.kind = proto::kMicSnd;
+    const bool dev = argc >= 4 && argv[3][0] != '-';
+    std::snprintf(s.path, sizeof s.path, "%s", dev ? argv[3] : "hw:0,1");
+    if (!proto::snd_device_ok(s.path)) {
+      std::fprintf(stderr, "pullctl: a sound source names card 0's capture, hw:0,N or plughw:0,N; refused %s\n", s.path);
+      return 1;
+    }
+    flags_from = dev ? 4 : 3;
   } else {
     return usage();
   }
@@ -198,9 +234,13 @@ int cmd_source(int argc, char** argv) {
   } else if (e != 0) {
     std::fprintf(stderr, "pullctl: mic refused the source: %s\n", std::strerror(e));
   }
-  std::printf("source kind=%.*s mix=%d loop=%d live=%d rc=%d first_seq=%llu blocks=%llu\n",
+  // The label the stream will carry, and the path it comes in on.
+  const char* label = "";
+  if (s.kind == proto::kMicGate) label = s.live ? " label=\"LIVE (gate)\"" : " label=\"REPLAY (gate)\"";
+  if (s.kind == proto::kMicSnd) label = s.live ? " label=\"LIVE (io-snd)\"" : " label=\"REPLAY (io-snd)\"";
+  std::printf("source kind=%.*s mix=%d loop=%d live=%d rc=%d first_seq=%llu blocks=%llu%s\n",
               static_cast<int>(kind.size()), kind.data(), s.mix, s.loop, s.live, e, static_cast<unsigned long long>(s.first_seq),
-              static_cast<unsigned long long>(s.blocks));
+              static_cast<unsigned long long>(s.blocks), e == 0 ? label : "");
   return e == 0 ? 0 : 1;
 }
 

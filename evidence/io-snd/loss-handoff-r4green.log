@@ -1,0 +1,138 @@
+# test: tests/target/snd_loss.py on the host (Mac)  mode: handoff  tag: r4green
+# started: 2026-12-12 00:18:50 EST
+# commit: 4ce1a14 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=5f7021ea3fbdb5bdaf41dd23d8e877b9d007e76cfa34160fa6c65ec2199f809a
+# run: python3 -I tests/target/snd_loss.py handoff --tag r4green
+# rc: 1
+# guest /proc/boot/mic sha256 6b7eff5abf28b35c8d51e7507a7e4755956cd681fc558b9ceb47b9d9d9935eb2
+# Mac side: host/qemu_dbus_audio.py --in-wav (the siren clip siren_alone__sound_668.wav x60, sha256 92425e81a1bb61038f28f62168fb2e3fca6f927dd9cfbfc037d45471916a97e2); no speaker, no microphone
+# src/mic/main.cpp sha256 c2fa2581a3d27a9cc9aa1c852abe5cd5a281caa98c71a412d6ea479a37a26094
+# src/common/repeat.h sha256 7d0e3996fbb6bbe2298a949dcf884783c9e65fa379aa6686ca3e1672e3a65a41
+# src/qnx/snd.cpp sha256 acc76b58d88008a52cc8a05d7144c0f6a92454a1b789bc003727bd21d54f5ab7
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+
+== the stack
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=24582
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=28683 ref=OK
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0: rc=0
+PASS the state stream answers
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+PASS the Mac side connected to QEMU's sound card
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=340 blocks=819
+pullctl_rc=0
+PASS a working source first: source wav (the song, looped), stream REPLAY, input=wav
+
+== 1. source snd: the network thread takes the device the loader checked
+source kind=snd mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0 label="REPLAY (io-snd)"
+pullctl_rc=0
+PASS pullctl source snd is accepted: rc=0
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=5 (Input/output error); reopening
+mic: snd source hw:0,1 opened again after a failure (REPLAY (io-snd))
+PASS mic's network thread took the checked device (one line): 1 lines
+FAIL and did not open the device itself (no second open): 1 lines
+PASS the stream judges the card's input
+
+== 2. source snd again (the same device): it stays open
+source kind=snd mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0 label="REPLAY (io-snd)"
+pullctl_rc=0
+PASS pullctl source snd (again) is accepted: rc=0
+mic: snd source hw:0,1: the same device chosen again: it stays open, the label is now REPLAY (io-snd)
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 first_seq=0 blocks=0
+PASS the device stayed open: no close and no open on the network thread: 0 lines
+PASS mic said the same device was chosen again
+PASS the stream keeps judging the card's input
+
+== 3. the device goes away during the check: io-snd stopped, source snd sent, io-snd killed
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=491 blocks=819
+pullctl_rc=0
+PASS a working source first: source wav, input=wav
+io-snd-run: the capture device is gone; exiting so SLM restarts io-snd
+slm: Component 'po-io-snd' (pid 1986572) terminated unexpectedly
+pullctl: mic refused the source: No such device
+source kind=snd mix=0 loop=0 live=0 rc=19 first_seq=0 blocks=0
+pullctl_rc=1 slayed=1
+PASS io-snd was stopped and then killed (slay killed one process)
+PASS the request was refused (pullctl exit 1): pullctl_rc=1
+status state=LISTENING block_state=LISTENING mic_seq=565 pattern=none ref=OK ai=ON source=REPLAY listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=28683 hints=101 blocks=564 late=0 dropped=0 input=wav
+PASS the WAV source kept running (input=wav)
+PASS the stream still shows REPLAY
+mic: source kind=4 path=hw:0,1 live=0 refused rc=19 (No such device); the current source keeps running
+PASS SLM restarted io-snd
+
+== 4. io-snd killed at 8 points after source snd is sent
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=1241 blocks=819
+pullctl_rc=0
+delay 0.00 s: pullctl rc=1, slay killed 1; input=wav; refused, WAV kept
+mic: source kind=4 path=hw:0,1 live=0 refused rc=3 (No such process); the current source keeps running
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=1971 blocks=819
+pullctl_rc=0
+delay 0.02 s: pullctl rc=1, slay killed 1; input=wav; refused, WAV kept
+mic: source kind=4 path=hw:0,1 live=0 refused rc=19 (No such device); the current source keeps running
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=2717 blocks=819
+pullctl_rc=0
+delay 0.05 s: pullctl rc=0, slay killed 1; input not wav; accepted, checked device taken
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=5 (Input/output error); reopening
+mic: snd source hw:0,1: open failed rc=19 (No such device)
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=2808 blocks=819
+pullctl_rc=0
+delay 0.10 s: pullctl rc=0, slay killed 1; input not wav; accepted, checked device taken
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=3 (No such process); reopening
+mic: snd source hw:0,1: open failed rc=19 (No such device)
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=2907 blocks=819
+pullctl_rc=0
+delay 0.20 s: pullctl rc=0, slay killed 1; input not wav; accepted, checked device taken
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=3 (No such process); reopening
+mic: snd source hw:0,1: open failed rc=19 (No such device)
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3006 blocks=819
+pullctl_rc=0
+delay 0.35 s: pullctl rc=0, slay killed 1; input not wav; accepted, checked device taken
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=3 (No such process); reopening
+mic: snd source hw:0,1: open failed rc=19 (No such device)
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3091 blocks=819
+pullctl_rc=0
+delay 0.50 s: pullctl rc=0, slay killed 1; input not wav; accepted, checked device taken
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=3 (No such process); reopening
+mic: snd source hw:0,1: open failed rc=19 (No such device)
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3196 blocks=819
+pullctl_rc=0
+delay 0.80 s: pullctl rc=0, slay killed 1; input not wav; accepted, checked device taken
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=3 (No such process); reopening
+mic: snd source hw:0,1: open failed rc=19 (No such device)
+outcomes: {'refused, WAV kept': 2, 'accepted, checked device taken': 6, 'bad': 0}
+PASS no request was accepted without the checked device (never accepted and then an open of its own or an open failure first): 0 bad
+PASS every trial ran
+PASS the Mac side exited cleanly when stopped (exit 0): exit 0
+
+== put back
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+
+VERDICT FAIL (1 failed checks)

@@ -1,0 +1,113 @@
+# test: tests/host/test_live_snd_guard.py (host pytest, no pmset run)
+# commit: b877af0
+# harness under test: tests/target/live_snd.py from fa75264 (before the fix), via LIVE_SND_PATH
+# run: LIVE_SND_PATH=<copy of fa75264:tests/target/live_snd.py> python3 -m pytest -q tests/host/test_live_snd_guard.py
+FFF..ss                                                                  [100%]
+=================================== FAILURES ===================================
+____________ test_unreadable_pmset_counts_as_audio_playing[exit 1] _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b36f360>
+case = 'exit 1'
+
+    @pytest.mark.parametrize("case", ["exit 1", "no answer", "raises"])
+    def test_unreadable_pmset_counts_as_audio_playing(monkeypatch, case):
+        if case == "exit 1":
+            fake_pmset(monkeypatch, stdout="", rc=1)
+        elif case == "no answer":
+            fake_pmset(monkeypatch, stdout="something else\n")
+        else:
+            fake_pmset(monkeypatch, raises=OSError("no pmset"))
+        try:
+            _, seen = busy()
+        except OSError:
+            pytest.fail("the guard raised instead of failing closed")
+>       assert seen, "an unreadable pmset must stop the run"
+E       AssertionError: an unreadable pmset must stop the run
+E       assert set()
+
+tests/host/test_live_snd_guard.py:72: AssertionError
+___________ test_unreadable_pmset_counts_as_audio_playing[no answer] ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b36f5c0>
+case = 'no answer'
+
+    @pytest.mark.parametrize("case", ["exit 1", "no answer", "raises"])
+    def test_unreadable_pmset_counts_as_audio_playing(monkeypatch, case):
+        if case == "exit 1":
+            fake_pmset(monkeypatch, stdout="", rc=1)
+        elif case == "no answer":
+            fake_pmset(monkeypatch, stdout="something else\n")
+        else:
+            fake_pmset(monkeypatch, raises=OSError("no pmset"))
+        try:
+            _, seen = busy()
+        except OSError:
+            pytest.fail("the guard raised instead of failing closed")
+>       assert seen, "an unreadable pmset must stop the run"
+E       AssertionError: an unreadable pmset must stop the run
+E       assert set()
+
+tests/host/test_live_snd_guard.py:72: AssertionError
+____________ test_unreadable_pmset_counts_as_audio_playing[raises] _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b3b31d0>
+case = 'raises'
+
+    @pytest.mark.parametrize("case", ["exit 1", "no answer", "raises"])
+    def test_unreadable_pmset_counts_as_audio_playing(monkeypatch, case):
+        if case == "exit 1":
+            fake_pmset(monkeypatch, stdout="", rc=1)
+        elif case == "no answer":
+            fake_pmset(monkeypatch, stdout="something else\n")
+        else:
+            fake_pmset(monkeypatch, raises=OSError("no pmset"))
+        try:
+>           _, seen = busy()
+                      ^^^^^^
+
+tests/host/test_live_snd_guard.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/host/test_live_snd_guard.py:57: in busy
+    return None, L.foreign_audio()
+                 ^^^^^^^^^^^^^^^^^
+live_snd_old.py:90: in foreign_audio
+    out = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, check=False).stdout
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cmd = ['pmset', '-g', 'assertions'], a = ()
+k = {'capture_output': True, 'text': True, 'check': False}
+
+    def run(cmd, *a, **k):
+        assert cmd[:2] == ["pmset", "-g"]
+        if raises:
+>           raise raises
+E           OSError: no pmset
+
+tests/host/test_live_snd_guard.py:45: OSError
+
+During handling of the above exception, another exception occurred:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b3b31d0>
+case = 'raises'
+
+    @pytest.mark.parametrize("case", ["exit 1", "no answer", "raises"])
+    def test_unreadable_pmset_counts_as_audio_playing(monkeypatch, case):
+        if case == "exit 1":
+            fake_pmset(monkeypatch, stdout="", rc=1)
+        elif case == "no answer":
+            fake_pmset(monkeypatch, stdout="something else\n")
+        else:
+            fake_pmset(monkeypatch, raises=OSError("no pmset"))
+        try:
+            _, seen = busy()
+        except OSError:
+>           pytest.fail("the guard raised instead of failing closed")
+E           Failed: the guard raised instead of failing closed
+
+tests/host/test_live_snd_guard.py:71: Failed
+=========================== short test summary info ============================
+FAILED tests/host/test_live_snd_guard.py::test_unreadable_pmset_counts_as_audio_playing[exit 1]
+FAILED tests/host/test_live_snd_guard.py::test_unreadable_pmset_counts_as_audio_playing[no answer]
+FAILED tests/host/test_live_snd_guard.py::test_unreadable_pmset_counts_as_audio_playing[raises]
+3 failed, 2 passed, 2 skipped in 0.03s

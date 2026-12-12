@@ -1,0 +1,95 @@
+# test: tests/target/live_snd.py on the host (Mac)  tag: siren-4  kind: siren
+# started: 2026-12-11 21:31:02 EST
+# commit: f539d03 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=0e3372192ac342d9c061057b650af6d9293efef85f42347e7da4f3c987996f87
+# run: python3 -I tests/target/live_snd.py --tag siren-4 --kind siren --allow-audio-pid 694 --allow-reason Chrome tab muted by the operator, Stephen, 2026-12-11
+# rc: 1
+# Mac load average at start (other work shares this Mac): { 2.72 3.71 5.46 }
+# input: LIVE, the Mac's own microphone through the air, into QNX through io-snd; nothing mixed in software
+# microphone: 'MacBook Pro Microphone'; speaker: 'MacBook Pro Speakers' (both by name)
+# siren clip: siren_alone__sound_668.wav sha256 a602ece07c9aac506f360591ec60fa0868d91cd377f398ca3063402b37785054; played 3 times from the speaker after 20 s
+# stereo: none in the cabin (SLM stereo plays into its reference ring only)
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+# host/mic16k.swift sha256 f9783e9e87514f1b4a6328a156c905fe86404a9d309bb7508ae0b9cd888c182c
+# host/macaudio.py sha256 902a813458085b314712bc71ea1f82f40401ba088966cfbf6cca36a64fa36820
+# src/qnx/snd.cpp sha256 74ff4a2409bed1c27df1f0a2610541dcf8adfd741dd10fac34cacf7f33d2f1a6
+# src/mic/main.cpp sha256 386e1782caf7966cad919e4e4874f81202a8d983f7caa8dc85af171d84e0ab2e
+# src/tunes/main.cpp sha256 4adf81225350a8d402068e155238325d839e3727f0c489a49ae27f847b69a40e
+
+# operator override: --allow-audio-pid 694 (not playing at the start); reason: Chrome tab muted by the operator, Stephen, 2026-12-11
+speaker before the run: mute=1 volume_scalar=0.812
+
+== 1. the stack, as the boot image's SLM started it
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=24582
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=28683 ref=OK
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0 (the alert stack is up under our SLM instance): rc=0
+po-io-snd      /proc/boot/io-snd-run.sh  ACTIVE    INITIALIZED  5267468
+po-mic         /proc/boot/mic            ACTIVE    INITIALIZED  28681
+po-tunes       /proc/boot/tunes          ACTIVE    INITIALIZED  28683
+PASS SLM runs io-snd (po-io-snd ACTIVE)
+status state=NO_SOUND block_state=LISTENING age_ms=<redacted> mic_seq=2560 pattern=none ref=OK ai=ON source=NONE listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=28683 hints=554 blocks=2559 late=0 dropped=0 input=none
+PASS the state stream answers (GET /state on the bridge): 4 objects
+
+== 2. the cabin: lock, speaker, the Mac side, the stereo, then the io-snd source
+Mac audio lock taken
+no other app was playing audio when the run started (pmset assertions; one pid allowed by the operator override above)
+speaker unmuted for the run: mute=0
+PASS the Mac side connected to QEMU's sound card
+source kind=snd mix=0 loop=0 live=1 rc=0 first_seq=0 blocks=0 label="LIVE (io-snd)"
+PASS pullctl source snd --live is accepted (rc=0, label "LIVE (io-snd)"): rc=0
+PASS the stream shows source LIVE and a live judgment: seq=1855 state=LISTENING
+status state=LISTENING block_state=LISTENING mic_seq=2576 pattern=none ref=OK ai=ON source=LIVE listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=28683 hints=554 blocks=2575 late=0 dropped=0 input=io-snd
+PASS mic reads io-snd (pullctl status input=io-snd)
+
+== 3. listen 20 s, no siren played
+stream objects 1856..1876: 21; sources ['LIVE']; states ['CLEARING', 'LISTENING', 'SIREN']; refs ['OK']; NO_SOUND objects while the microphone ran (input gaps) 0
+PASS the stream kept coming while listening (at least one object every 2 s): 21 objects
+PASS no gap in the stream longer than 3 s while listening
+FAIL no SIREN raised while no siren was played (false alarms): 3 raised at seq [1868, 1870, 1876]
+
+== 3b. the siren clip from the speaker, 3 times
+siren played (ffmpeg rc=0) between stream seq 1876 and 1899; SIREN objects 22; raises 0
+PASS every siren play ran (ffmpeg rc=0): rc=0
+FAIL SIREN raised with source LIVE while the siren played: none
+
+== 4. io-snd is killed while the microphone runs; SLM restarts it
+PASS the input was live just before the kill (source LIVE, not NO_SOUND): seq=1899 state=CLEARING
+slayed=1
+PASS io-snd was killed (slay killed one process)
+PASS the stream shows NO_SOUND once io-snd is gone: seq=1902 source=NONE
+PASS SLM restarted io-snd and the stream came back LIVE: seq=1921 state=LISTENING
+PASS the input stays back for 10 s (LIVE, no NO_SOUND): 11 objects, 0 not LIVE or NO_SOUND
+po-io-snd      /proc/boot/io-snd-run.sh  ACTIVE    INITIALIZED  5918732
+slm.20485                  low      0  slm: [START] Component 'po-io-snd'
+slm.20485                  low      0  slm: [WAITFOR] Component 'po-io-snd'
+slm.20485                  low      0  slm: [WAITFOR] Component 'po-io-snd'
+mic.28681                 main      0  snd source hw:0,1 connected (LIVE (io-snd))
+PASS SLM lists po-io-snd ACTIVE after the restart
+status state=LISTENING block_state=LISTENING mic_seq=3251 pattern=none ref=OK ai=ON source=LIVE listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=28683 hints=713 blocks=3250 late=0 dropped=0 input=io-snd
+our counters over the run (listener): blocks=691 late=0 dropped=0
+PASS blocks advanced on the live input (counters read before and after)
+
+== 5. put back (only what this run changed)
+speaker muted: mute=1
+PASS no other app played audio while the speaker was unmuted (pmset, every 2 s): 33 polls
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+PASS the Mac microphone delivered audio to the card: mic_bytes=2079706
+Mac audio lock released
+what QNX played through the card (Mac side copy, private, .private/snd/): sha256 4872b61c768dff943f9e021453d816f06e35adc8edd88ef183301f03e31b94a5 bytes 44
+the room audio QNX was handed (Mac side copy, private, .private/snd/): sha256 922cdc5331e321e6c56101b37c8a45b453009d2d3d3616a992b72b4b979800be bytes 1437156
+saved 87 state objects (order only, no times) to evidence/io-snd-live/live-siren-4-stream.jsonl
+
+VERDICT FAIL (2 failed checks)

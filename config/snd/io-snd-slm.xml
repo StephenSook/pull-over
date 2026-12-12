@@ -1,0 +1,13 @@
+  <!-- QNX's sound server (io-snd) with the virtio sound card: playback /dev/snd/pcmC0D0p,
+       capture /dev/snd/pcmC0D1c. Only in an image that tools/build_ifs_po.py builds with its sound
+       option, which inserts this component here. It starts before the microphone is switched to it
+       (pullctl source snd), but mic does not wait for it: a missing sound card must not stop
+       the warning path, which keeps its other sources. SLM restarts it if it dies
+       (config/snd/io-snd-run.sh stays in the foreground for SLM). -->
+  <SLM:component name="po-io-snd">
+    <SLM:command>/proc/boot/io-snd-run.sh</SLM:command>
+    <SLM:depend>po-pci</SLM:depend>
+    <SLM:waitfor wait="pathname" polltime="100:60000">/dev/snd/pcmC0D1c</SLM:waitfor>
+    <SLM:repair backoff="20">restart</SLM:repair>
+  </SLM:component>
+

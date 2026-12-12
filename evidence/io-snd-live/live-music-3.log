@@ -1,0 +1,52 @@
+# test: tests/target/live_snd.py on the host (Mac)  tag: music-3  kind: music
+# started: 2026-12-11 21:41:27 EST
+# commit: a9f6633 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=0e3372192ac342d9c061057b650af6d9293efef85f42347e7da4f3c987996f87
+# run: python3 -I tests/target/live_snd.py --tag music-3 --kind music --allow-audio-pid 694 --allow-reason Chrome tab muted by the operator, Stephen, 2026-12-11
+# rc: 1
+# Mac load average at start (other work shares this Mac): { 3.96 4.18 4.76 }
+# input: LIVE, the Mac's own microphone through the air, into QNX through io-snd; nothing mixed in software
+# microphone: 'MacBook Pro Microphone'; speaker: 'MacBook Pro Speakers' (both by name)
+# siren clip: siren_alone__sound_668.wav sha256 a602ece07c9aac506f360591ec60fa0868d91cd377f398ca3063402b37785054; not played
+# stereo: /media/tunes/late-drive_take1.wav by tunes with PO_SND=plughw:0,0 (io-snd) to the speaker
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+# host/mic16k.swift sha256 f9783e9e87514f1b4a6328a156c905fe86404a9d309bb7508ae0b9cd888c182c
+# host/macaudio.py sha256 902a813458085b314712bc71ea1f82f40401ba088966cfbf6cca36a64fa36820
+# src/qnx/snd.cpp sha256 74ff4a2409bed1c27df1f0a2610541dcf8adfd741dd10fac34cacf7f33d2f1a6
+# src/mic/main.cpp sha256 386e1782caf7966cad919e4e4874f81202a8d983f7caa8dc85af171d84e0ab2e
+# src/tunes/main.cpp sha256 4adf81225350a8d402068e155238325d839e3727f0c489a49ae27f847b69a40e
+
+# operator override: --allow-audio-pid 694 (not playing at the start); reason: Chrome tab muted by the operator, Stephen, 2026-12-11
+speaker before the run: mute=0 volume_scalar=0.500
+
+== 1. the stack, as the boot image's SLM started it
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=24582
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=11767847 ref=LOST
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0 (the alert stack is up under our SLM instance): rc=0
+po-io-snd      /proc/boot/io-snd-run.sh  ACTIVE    INITIALIZED  11493387
+po-mic         /proc/boot/mic            ACTIVE    INITIALIZED  28681
+po-tunes       /proc/boot/tunes          ACTIVE    INITIALIZED  11767847
+PASS SLM runs io-snd (po-io-snd ACTIVE)
+status state=NO_SOUND block_state=LISTENING age_ms=<redacted> mic_seq=8156 pattern=none ref=LOST ai=ON source=NONE listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=0 hints=1903 blocks=8155 late=0 dropped=0 input=none
+PASS the state stream answers (GET /state on the bridge): 4 objects
+
+== 2. the cabin: lock, speaker, the Mac side, the stereo, then the io-snd source
+FAIL the run completed: FileExistsError: [Errno 17] File exists: '/Users/stephensookra/dev/_locks/mac-audio'
+
+== 5. put back (only what this run changed)
+saved 4 state objects (order only, no times) to evidence/io-snd-live/live-music-3-stream.jsonl
+
+VERDICT FAIL (1 failed checks)
