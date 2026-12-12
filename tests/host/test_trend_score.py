@@ -23,6 +23,9 @@ def clip(t_lo, t_hi, approach_word, recede_word, seconds=40.0):
     return blocks, t_lo, t_hi
 
 
+STEADY_CTL = {"s": [("SIREN", "steady")] * 300}
+
+
 class ScoreTest(unittest.TestCase):
     def test_sides_respect_guard_and_span(self):
         blocks, lo, hi = clip(20.0, 20.5, "closer", "passing")
@@ -32,24 +35,42 @@ class ScoreTest(unittest.TestCase):
         self.assertTrue(abs(len(recede) - (score.SPAN_S - score.GUARD_S) / B) <= 2)
         self.assertEqual(set(approach), {"closer"})
         self.assertEqual(set(recede), {"passing"})
-        # LISTENING blocks are never scored
         quiet = [("LISTENING", w) for _, w in blocks]
         self.assertEqual(score.sides(quiet, lo, hi), ([], []))
 
-    def test_pass_fail_inconclusive(self):
-        good = {f"c{i}": clip(20.0, 20.5, "closer", "passing") for i in range(4)}
-        steady_ctl = {"s": [("SIREN", "steady")] * 300}
-        self.assertEqual(score.score(good, steady_ctl)["verdict"], "PASS")
-        # too few scorable clips: INCONCLUSIVE, never PASS
-        self.assertEqual(score.score(dict(list(good.items())[:3]), steady_ctl)["verdict"], "INCONCLUSIVE")
-        # a backwards trend fails
-        bad = {f"c{i}": clip(20.0, 20.5, "passing", "closer") for i in range(4)}
-        self.assertEqual(score.score(bad, steady_ctl)["verdict"], "FAIL")
-        # a control that says closer fails
-        self.assertEqual(score.score(good, {"s": [("SIREN", "closer")] * 300})["verdict"], "FAIL")
-        # all unknown: no side passes
-        none = {f"c{i}": clip(20.0, 20.5, "unknown", "unknown") for i in range(4)}
-        self.assertEqual(score.score(none, steady_ctl)["verdict"], "FAIL")
+    def test_all_words_pass(self):
+        good = {f"c{i}": clip(20.0, 20.5, "closer", "passing") for i in range(2)}
+        r = score.score(good, STEADY_CTL)
+        self.assertEqual([r[w]["verdict"] for w in ("closer", "passing", "steady")], ["PASS"] * 3)
+
+    def test_each_word_on_its_own(self):
+        # approach reads steady: closer fails, passing still passes, steady fails with closer
+        half = {f"c{i}": clip(20.0, 20.5, "steady", "passing") for i in range(2)}
+        r = score.score(half, STEADY_CTL)
+        self.assertEqual((r["closer"]["verdict"], r["passing"]["verdict"], r["steady"]["verdict"]),
+                         ("FAIL", "PASS", "FAIL"))
+        # one clip only: two sides are needed, so INCONCLUSIVE (a fail for the product)
+        one = {"c0": clip(20.0, 20.5, "closer", "passing")}
+        r = score.score(one, STEADY_CTL)
+        self.assertEqual((r["closer"]["verdict"], r["passing"]["verdict"]), ("INCONCLUSIVE", "INCONCLUSIVE"))
+
+    def test_wrong_side_and_controls(self):
+        backwards = {f"c{i}": clip(20.0, 20.5, "passing", "closer") for i in range(2)}
+        r = score.score(backwards, STEADY_CTL)
+        self.assertEqual((r["closer"]["verdict"], r["passing"]["verdict"]), ("FAIL", "FAIL"))
+        good = {f"c{i}": clip(20.0, 20.5, "closer", "passing") for i in range(2)}
+        loud_ctl = {"s": [("SIREN", "steady")] * 280 + [("SIREN", "closer")] * 20, "t": [("SIREN", "closer")] * 10}
+        r = score.score(good, loud_ctl)
+        self.assertEqual(r["closer"]["controls_over"], ["t"])
+        self.assertEqual(r["closer"]["verdict"], "FAIL")
+        self.assertEqual(r["passing"]["verdict"], "PASS")
+        # a pass-by side with the word in only half its blocks does not pass
+        mixed = {}
+        for i in range(2):
+            blocks, lo, hi = clip(20.0, 20.5, "closer", "passing")
+            blocks = [(s, "steady" if w == "closer" and k % 2 else w) for k, (s, w) in enumerate(blocks)]
+            mixed[f"c{i}"] = (blocks, lo, hi)
+        self.assertEqual(score.score(mixed, STEADY_CTL)["closer"]["verdict"], "FAIL")
 
 
 if __name__ == "__main__":
