@@ -185,7 +185,15 @@
     "evidence/live/live-room-green-stream.jsonl": "dd43bdbff20e6367a844f523331e0adaad93672805a1a361a7bc9de539b75f14",
     "evidence/live/live-room-green.log": "374de05168aebdeb978929818a133207fa78d58097d68bb317d6423847c0fcd7",
     "evidence/live/live-room-red-stream.jsonl": "66c713f6fd89ed9c916e9757eaa9309d21389ee9f15fb3c066151f2bb2485ab6",
-    "evidence/live/live-room-red.log": "e7da2bdeed634256db38a0be447ca573c83cd89e6b0c92b56a2e7a12a167185f"
+    "evidence/live/live-room-red.log": "e7da2bdeed634256db38a0be447ca573c83cd89e6b0c92b56a2e7a12a167185f",
+    "evidence/live/ffmpeg-capture/live-music-green-stream.jsonl": "d7441dd0cc8cb1e43e6c6e67fe353a3f52d34b912b353ed66406dd1be0d3e3b5",
+    "evidence/live/ffmpeg-capture/live-music-green.log": "e329bafb15b2c8fa86b7703f0615133c6b3bffcb670809bcfc7ef62c9791c371",
+    "evidence/live/ffmpeg-capture/live-music-red-stream.jsonl": "01ff9df27d63dd9837b88da3515d2b1599c52a969d92463ac205f458ae620600",
+    "evidence/live/ffmpeg-capture/live-music-red.log": "e0864cbc6e1965804300ee7ed0acdcefc9e842d091c8b4da5b26f362c98546bb",
+    "evidence/live/ffmpeg-capture/live-room-green-stream.jsonl": "de300e3a11834860180dc8eb518f260d56f8b923494969313f4b8ca7f8e67af8",
+    "evidence/live/ffmpeg-capture/live-room-green.log": "bf6c40633ae49462a06f8a232af426328b9f4878ebcef0841bd18dbcaa7e31a9",
+    "evidence/live/ffmpeg-capture/live-room-red-stream.jsonl": "65a24ad5f03c22042aa70b05046737555eaf626b13438fdc35bd1b98f4063906",
+    "evidence/live/ffmpeg-capture/live-room-red.log": "9b1a05040e894be1b8e894682b97f05226c8f67379a86f80fa90e18bf7e45b25"
   },
   "host": {
     "evidence/ml/fresh-2026-12-11/results.csv": "5a87d097bf9f50995b53fddc54abea8b1f47ea4cc2c0bacc4ae0041805f5b3e3"
@@ -202,6 +210,7 @@
     "evidence/replay-long/replay_long-red-2.log": "48c1e66dce59c6ba1fc5ede04fbabdb3d3a9d46da66decd053a3e2b9ba0e8bb9",
     "evidence/replay-long/replay_long-red-3.log": "b3afaaf71b844da02d86a8ae733b7f69abe8a9de02a4d354463adc6f898d1bf5",
     "evidence/replay-long/replay_long-red-4.log": "5edc62a5f01b722bbc1cce9815f39a14f8933660ac6414fb37b8e8eec1534ee8",
-    "evidence/target/doctor-green.log": "c24c1907ef41c1f06e0c77858dd19e34ec09fc2e1d22884074a0a313ab944e3d"
+    "evidence/target/doctor-green.log": "c24c1907ef41c1f06e0c77858dd19e34ec09fc2e1d22884074a0a313ab944e3d",
+    "evidence/po-secboot/po_q2_secboot-red.log": "36f6bbd3b96a366a6f1e15e0233d024cf3848b524ecb7fbeeb4c75392a6c6570"
   }
 }

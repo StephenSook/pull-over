@@ -58,7 +58,7 @@ def project(root):
     facts, runs = recount(root, "mac")
     for i, r in enumerate(runs):
         group(f"mac{i}", [[r["tag"], r["hit"] or 0, r["false_alarms"]]],
-              [facts[i]["hit"] or 0, facts[i]["false_alarms"]])
+              [facts["mic16k"][i]["hit"] or 0, facts["mic16k"][i]["false_alarms"]])
 
     rows = (json.dumps(data, separators=(",", ":")) + "\n").encode()
     manifest = dict(sha256=hashlib.sha256(rows).hexdigest(), totals=totals)

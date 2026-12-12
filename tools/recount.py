@@ -287,9 +287,12 @@ def bench(e):
     duck = (e / "po-q2/po_q2_duck.log").read_text()
     segments = re.findall(r"^seg blocks=(\d+) duck=(\d) .* rms_db=(-?[\d.]+)$", duck, re.M)
     require([s[1] for s in segments] == ["0", "1", "0"], "duck segments")
+    red = (e / "po-secboot/po_q2_secboot-red.log").read_text()
+    failed_checks = len(re.findall(r"^FAIL ", red, re.M))
+    require(failed_checks == int(match(r"^PO_Q2_SECBOOT failed_checks=(\d+)$", red)), "boot checks")
     doctor = (e / "target/doctor-green.log").read_text()
     priorities = dict(re.findall(r"^ +\d+ +1 +(\w+) +\d+ +(\d+)[fr]$", doctor, re.M))
-    return dict(replay_failures=failures, frames=len(states), no_sound=states.count("NO_SOUND"),
+    return dict(boot_red_failures=failed_checks, replay_failures=failures, frames=len(states), no_sound=states.count("NO_SOUND"),
                 siren=states.count("SIREN"), heartbeats=sum("event: heartbeat" in b for b in events),
                 silent=int(silent[1]), media=int(silent[0]), tone=sum(int(s[0]) for s in segments),
                 duck=int(segments[1][0]), levels=[s[2] for s in segments], processes=len(priorities),
@@ -326,9 +329,12 @@ def recount(root, name):
         rows = [sound(e / "io-snd-live", i) for i in range(1, 4)]
         return [sound_counts(group) for group in rows], rows
     if name == "mac":
-        rows = [live_run(e / "live", f"{cabin}-{colour}", colour == "green")
-                for cabin in ("room", "music") for colour in ("red", "green")]
-        return rows, rows
+        folder = e / "live"
+        tags = [f"{cabin}-{colour}" for cabin in ("room", "music") for colour in ("red", "green")]
+        rows = [live_run(folder, tag, tag.endswith("-green")) for tag in tags]
+        # Earlier captures used a different microphone reader. Keep them separate.
+        first = [live_run(folder / "ffmpeg-capture", tag, tag.endswith("-green")) for tag in tags]
+        return {"mic16k": rows, "ffmpeg": first}, rows
     if name == "host":
         return host(e / "ml/fresh-2026-12-11"), []
     if name == "bench":

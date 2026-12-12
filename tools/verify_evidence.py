@@ -267,18 +267,40 @@ def report(results):
     for name, facts in results.items():
         if name == "prereg":
             lines.extend(facts)
+        elif name == "mac":
+            for source, rows in facts.items():
+                for row in rows:
+                    hit = {None: "n/a", 0: "miss", 1: "hit"}[row["hit"]]
+                    lines.append(f"mac {source} {row['tag']}: {hit}, false alarms={row['false_alarms']}, "
+                                 f"NO_SOUND on stop={row['recovery']}")
+        elif name == "live":
+            for i, build in enumerate(facts, 1):
+                for cabin, r in build.items():
+                    lines.append(f"live build {i} {cabin}: {r['hits']}/{r['runs']} hits, "
+                                 f"{r['fa']} false alarms in {r['affected']} runs")
         else:
             if name in ("software", "mixed"):
                 lines.append("Order: normal / AI off / gate off / both off")
             if name == "alarms":
                 lines.append("False alarms: normal 1-3 / AI off / gate off")
+            if name == "io-snd":
+                lines.append("False alarms: siren = before playback, quiet and music = separate runs")
+            if name == "software":
+                lines.append("C1 = siren alone, C3 = under song, R1 = cut before onset, R2 = cut during warning")
             labels = {"software": ["build 1", "build 2", "build 3"],
-                      "live": ["build 1", "build 2", "build 3"],
                       "io-snd": ["set 1", "set 2", "set 3"],
                       "host": ["base AI off", "new AI off", "base AI on", "new AI on"]}
             for i, row in enumerate(facts if isinstance(facts, list) else [facts]):
                 label = " " + labels[name][i] if name in labels else ""
-                lines.append(f"{name}{label}: " + " ".join(f"{k}={v}" for k, v in row.items()))
+                fields = [f"{k}={v}" for k, v in row.items()]
+                if name == "software":
+                    lines.append(f"{name}{label}: " + " ".join(fields[:7]))
+                    lines.append("  " + " ".join(fields[7:14]))
+                    lines.append("  " + " ".join(fields[14:]))
+                else:
+                    lines.append(f"{name}{label}: " + " ".join(fields))
+            if name == "bench":
+                lines.append("CANNOT RECOMPUTE duck medians. Only the three logged levels can be checked.")
         lines.append(f"{name} MATCH")
     return lines
 

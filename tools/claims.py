@@ -145,6 +145,9 @@ def check(root, name, facts):
                 expect(path, table(label, [f[key] for f in facts]))
     elif name == "mac":
         page = evidence / "live/README.md"
+        old = facts["ffmpeg"]
+        expect(page, f"music runs FAIL with false alarms ({old[2]['false_alarms']} and {old[3]['false_alarms']})")
+        facts = facts["mic16k"]
         for f in facts:
             line = next((s for s in page.read_text().splitlines() if s.startswith(f"| `live-{f['tag']}` |")), "")
             cells = line.split("|")
@@ -152,7 +155,10 @@ def check(root, name, facts):
                     and cells[5].strip() == {None: "n/a", 1: "yes", 0: "no"}[f["hit"]], f"{page}: {f['tag']}")
         require(facts[0]["false_alarms"] == 0 and facts[1]["hit"] == 1 and facts[2]["false_alarms"] > 0,
                 "Mac microphone result")
-        expect(readme, "45 s of room sound with no siren raised none")
+        red = (page.parent / "live-room-red.log").read_text()
+        seconds = re.search(r"--listen-seconds (\d+)", red)
+        require(seconds, "missing room recording length")
+        expect(readme, f"{seconds[1]} s of room sound with no siren raised none")
     elif name == "host":
         base, lane, base_ai, lane_ai = facts
         expect(readme, f"({lane['items']} items, stereo gate on)", f"within {k} blocks of onset in {lane['hits']} of {lane['items']} "
@@ -168,6 +174,8 @@ def check(root, name, facts):
         before, after = facts["replay_failures"]
         a, b, c = facts["levels"]
         expect(readme, f"makes {word(facts['processes'])}, and all {word(facts['processes'])}",
+               f"listed all {word(facts['processes'])} with their priorities",
+               f"no policy in force, {facts['boot_red_failures']} checks fail",
                "ran at {}, {} and {}".format(*facts["priorities"]),
                f"in {before} of 4 runs before the fix, and in {after} of 4 after",
                f"silent ({facts['silent']} of {facts['media']} blocks)",
