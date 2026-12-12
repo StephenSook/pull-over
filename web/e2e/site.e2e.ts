@@ -24,8 +24,9 @@ for (const [name, path] of PAGES) {
   });
 }
 
-test('the /how/ legend explains only the status words its pieces show', async ({ page }) => {
+test('the /how/ legend explains only the status words its pieces show', async ({ page }, info) => {
   await page.goto('/how/');
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-loading'), null, { timeout: 15_000 });
   const pieces = page.locator('#qnx-list .status');
   await expect(pieces.first()).toBeVisible();
   const shown = new Set(await pieces.allTextContents());
@@ -34,4 +35,7 @@ test('the /how/ legend explains only the status words its pieces show', async ({
   expect(new Set(listed)).toEqual(shown);
   expect(listed.length).toBe(shown.size);
   await expect(page.locator('#qnx-legend')).not.toContainText('PLANNED');
+  await page.locator('#qnx-h').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1600);
+  await still(page, info, 'site-how-legend');
 });
