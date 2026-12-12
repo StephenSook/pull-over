@@ -292,7 +292,7 @@ def iosnd_back(timeout: float = 90) -> bool:
     """True once a process named io-snd runs again (SLM's restart), plus 3 s for it to set up."""
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        rc, out = snd_check.guest("sudo -n pidin -f an | grep -cE 'io-snd$'")
+        rc, out = snd_check.guest("sudo -n pidin -f an | grep -cE 'io-snd *$'")
         if rc == 0 and out.strip().splitlines()[-1:] == ["1"]:
             time.sleep(3)
             return True
