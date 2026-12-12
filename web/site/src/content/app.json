@@ -1,5 +1,5 @@
 {
-  "note": "The one file to edit when an app is published. Android: set apk.url to the GitHub Release asset (https://github.com/StephenSook/pull-over/releases/download/<tag>/<file>.apk), apk.sha256 to the SHA-256 of that file (64 lower-case hex), apk.file to its name, apk.version to its version and apk.release to the release page. iPhone: set store.url to the App Store page (https://apps.apple.com/...). Leave a value empty until it exists: the page then says the download is coming. An APK link is shown only with its SHA-256.",
+  "note": "The one file to edit when an app is published. Android: set apk.url to the GitHub Release asset (https://github.com/StephenSook/pull-over/releases/download/<tag>/<file>.apk), apk.sha256 to the SHA-256 of that file (64 lower-case hex), apk.file to its name, apk.version to its version and apk.release to the release page. iPhone: set store.url to the App Store page (https://apps.apple.com/...). Leave a value empty until it exists: the page then says the download is coming. An APK link is shown only with its SHA-256. The QR short links in web/vercel.json follow this file: /get/android/ goes to apk.release and /get/ios/ goes to store.url once it is set (tests/get-links.test.ts fails until both match).",
   "android": {
     "name": "Android",
     "apk": {

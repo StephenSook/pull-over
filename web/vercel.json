@@ -4,6 +4,18 @@
   "buildCommand": "npm run build:bundles",
   "outputDirectory": "site/dist",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/get/android{/}?",
+      "destination": "https://github.com/StephenSook/pull-over/releases/tag/android-v0.1",
+      "permanent": false
+    },
+    {
+      "source": "/get/ios{/}?",
+      "destination": "/app/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
