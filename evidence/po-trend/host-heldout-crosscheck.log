@@ -1,0 +1,53 @@
+# host cross-check, NOT counted (docs/PREREG-AMENDMENT-2026-12-12-trend.md: host replay never counts)
+# commit 9c5fb52; python3 -I ml/trend/host_eval.py build-host/po_trend held-out; 2026-12-12 15:12 EST
+{
+ "clips": {
+  "pass-607782.wav": {
+   "approach_blocks": 140,
+   "approach_closer": 87,
+   "approach_passing": 53,
+   "approach_steady": 0,
+   "recede_blocks": 30,
+   "recede_passing": 20,
+   "recede_closer": 10,
+   "recede_steady": 0
+  },
+  "pass-71712.wav": {
+   "approach_blocks": 0,
+   "approach_closer": 0,
+   "approach_passing": 0,
+   "approach_steady": 0,
+   "recede_blocks": 0,
+   "recede_passing": 0,
+   "recede_closer": 0,
+   "recede_steady": 0
+  }
+ },
+ "controls": {},
+ "closer": {
+  "scorable_sides": 1,
+  "passing_sides": 1,
+  "wrong_blocks": 10,
+  "other_side_blocks": 30,
+  "control_blocks": 0,
+  "control_siren_blocks": 0,
+  "controls_over": [],
+  "verdict": "INCONCLUSIVE"
+ },
+ "passing": {
+  "scorable_sides": 1,
+  "passing_sides": 1,
+  "wrong_blocks": 53,
+  "other_side_blocks": 140,
+  "control_blocks": 0,
+  "control_siren_blocks": 0,
+  "controls_over": [],
+  "verdict": "INCONCLUSIVE"
+ },
+ "steady": {
+  "control_steady_blocks": 0,
+  "control_siren_blocks": 0,
+  "verdict": "FAIL"
+ }
+}
+rc=0
