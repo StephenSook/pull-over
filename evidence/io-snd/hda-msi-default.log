@@ -1,0 +1,33 @@
+# Lane PO-SND step 1a: QNX's own Intel HDA driver against QEMU ich9-intel-hda (MSI as QEMU sets it)
+# date: 2026-12-12 00:32 UTC  guest: po-snd (QNX 8.0 x86_64, QEMU 11.1.4 TCG on a Mac)
+# boot image: ifs-po.bin sha256 baba7363c3bd857101e832aa1049dc18a3f8b690c8020e6593eaeeb86d628355 (tools/build_ifs_po.py --gate-port 7373)
+# QEMU sound flags: -audiodev coreaudio,id=snd0 -device ich9-intel-hda,id=hda0 -device hda-duplex,audiodev=snd0,bus=hda0.0
+# QEMU printed at start: qemu-system-x86_64: -device hda-duplex,audiodev=snd0,bus=hda0.0: audio: Can not open `adc' (no host audio driver)
+# io-snd, sndrv-ctrl-intel_hda.so, io_snd_hda.conf: from the installed SDP (sound.io_snd, sound.intel), staged to /tmp/snd; libpci.so copied from /proc/boot/libpci.so.3.0 (io-snd dlopens the unversioned name)
+# guest command: sh /tmp/snd/snd_card.sh /tmp/snd io_snd_hda.conf
+== sound PCI devices (class 04, multimedia)
+B000:D06:F00 @ idx 8 vid/did 8086/293e class 04/03/00
+== io-snd -c io_snd_hda.conf
+io-snd rc=0
+== io-snd log (this start only, time stamps removed)
+io_snd.2076709 [1] ado_load_swmix(59): Opening snd-swmix-pro.so ...
+io_snd.2076709 [1] ado_load_swmix(63): Unable to open snd-swmix-pro.so, opening snd-swmix.so ...
+io_snd.2076709 [1] main(1047): [global]
+io_snd.2076709 [1] mount_card(2911): [intel_hda] []
+io_snd.2076709 [1] init_card_int(2347):
+io_snd.2076709 [1] ado_insert_dev(309): Insert ctrl device 0:0
+io_snd.2076709 [1] ado_insert_dev(309): Insert state device 0:0
+io_snd.2076709 [1] card_dll_init(858): hda
+io_snd.2076709 [1] ado_pci_device(218): ado_pci_device(vid=8086,did=293e):
+io_snd.2076709 [1] ado_pci_device(388): Unable to read MSI capabilities, err: 420
+io_snd.2076709 [1] card_dll_init(1070): Audio controller is not supported
+io_snd.2076709 [1] init_card_int(2678): Unable to init dll sndrv-ctrl-intel_hda.so
+io_snd.2076709 [1] mount_card(2999): Failed to initialize card intel_hda
+io_snd.2076709 [2] ctrl_pulse_thread(147): got CTRL_PULSE_THREAD_EXIT, unblocking all ctrl devices
+io_snd.2076709 [1] exit_cleanup(879): io-snd exit
+(56 lines for PCI ids QEMU does not give this guest left out)
+== result
+io-snd processes: 0
+ls: /dev/snd: No such file or directory 
+FAIL io-snd has no playback and capture device
+# guest rc=1
