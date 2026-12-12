@@ -136,15 +136,19 @@ def sound_seconds(path: Path) -> list[bool]:
     return out
 
 
-def song_played(seconds: list[bool], listen_seconds: int, start_within: int = 10) -> tuple[bool, str]:
-    """The sink's recording runs from the stereo's start to its stop after the run: the song
-    must start within `start_within` s and then sound in every second to the end, for at least
-    `listen_seconds` s."""
+def song_played(seconds: list[bool], listen_seconds: int, start_within: int = 10,
+                lasted: int = 0) -> tuple[bool, str]:
+    """The sink's recording holds what the stereo sent from its connection to its stop: the
+    song must start within `start_within` s and then sound in every second to the end, for at
+    least `listen_seconds` s, and the recording must last at least `lasted` s (the time the
+    run needed the song, from the stereo's start to the last siren play: a stereo that stopped
+    sending early leaves a shorter recording)."""
     first = seconds.index(True) if True in seconds else -1
     gaps = sum(1 for v in seconds[first:] if not v) if first >= 0 else 0
     heard = sum(seconds)
-    ok = 0 <= first <= start_within and gaps == 0 and heard >= listen_seconds
-    return ok, f"sound in {heard} of {len(seconds)} s, first at {first} s, silent seconds after it {gaps}"
+    ok = 0 <= first <= start_within and gaps == 0 and heard >= listen_seconds and len(seconds) >= lasted
+    return ok, (f"sound in {heard} of {len(seconds)} s (needed {lasted} s), first at {first} s, "
+                f"silent seconds after it {gaps}")
 
 
 def counters(text: str) -> tuple[int, int, int] | None:
@@ -282,6 +286,7 @@ def main(argv: list[str]) -> int:
     stream.start()
     procs: dict[str, subprocess.Popen] = {}
     restarted_tunes = False
+    song_from = song_until = None  # monotonic times: the stereo connected, the last siren play ended
     stack_tunes: str | None = None
     completed = False
     try:
@@ -323,6 +328,7 @@ def main(argv: list[str]) -> int:
                             "> /tmp/po/log/tunes-live.log 2>&1 & sleep 4; cat /tmp/po/log/tunes-live.log; "
                             "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
             say(out)
+            song_from = time.monotonic()  # the sink connected before this (the command waits 4 s after the start)
             check("tunes plays the song to the Mac speaker (sink connected)", "sink 10.0.2.2" in out and "connected" in out)
             check("tunes loaded the song (songs=1)", re.search(r"^tunes pid=\d+ .*\bsongs=1 ", out, re.M) is not None)
         # Every Pull Over guest's gate dials the same host port: accept only this guest's QEMU.
@@ -375,6 +381,7 @@ def main(argv: list[str]) -> int:
             say("\n== 4. no siren in this run")
 
         say("\n== 5. the microphone sender stops")
+        song_until = time.monotonic()
         n0 = stream.last_seq()
         before_stop = stream.between(n0 - 1, n0)
         check("the input was live just before the stop (source LIVE, not NO_SOUND)",
@@ -433,9 +440,11 @@ def main(argv: list[str]) -> int:
         if music:
             check("the stereo reached the speaker (sink player exit status 0)",
                   "sink: player exit status 0" in " ".join(texts.get("sink", [])))
-            ok, note = song_played(sound_seconds(PRIV / f"sink-{a.tag}.wav"), a.listen_seconds)
+            lasted = int((song_until or time.monotonic()) - song_from) if song_from is not None else 0
+            ok, note = song_played(sound_seconds(PRIV / f"sink-{a.tag}.wav"), a.listen_seconds, lasted=lasted)
             check(f"the sink received the song (above {SOUND_DBFS} dBFS from its first 10 s to the stereo's stop, "
-                  f"no silent second, at least the listening time)", ok, note)
+                  f"no silent second, at least the listening time, recorded to the end of the siren plays)",
+                  ok and song_from is not None, note)
         for cmd, what in ((f"sudo -n {P} source none", "source none"),):
             try:
                 rc, out = guest(cmd)
