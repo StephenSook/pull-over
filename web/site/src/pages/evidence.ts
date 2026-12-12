@@ -504,11 +504,13 @@ async function showReplays(): Promise<void> {
     list.append(h('li', 'card', 'No replay file is listed.'));
     return;
   }
-  // The first file is the one the home page and the dash play. Older ones stay listed, folded.
+  // The first file is the one the home page and the dash play. Older ones stay
+  // listed, folded into a short bar under it.
   const [first, ...older] = index;
   list.append(await replayCard(first!));
   for (const entry of older) {
     const card = await replayCard(entry);
+    card.classList.add('card--bar');
     const fold = h('details', 'fold');
     fold.append(h('summary', '', `Kept for the record: ${entry.title}`));
     fold.append(...Array.from(card.childNodes));

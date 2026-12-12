@@ -294,6 +294,10 @@
 .fold[open] summary {
   margin-bottom: 1rem;
 }
+/* An older replay file: a short bar under the one the site plays. */
+.card--bar {
+  padding-block: 0.9rem;
+}
 
 /* The runs arrive after the page: hold a window's height for them, so the
    sections below do not jump when they do. */
