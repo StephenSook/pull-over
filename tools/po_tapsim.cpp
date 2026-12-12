@@ -161,18 +161,18 @@ int main(int argc, char** argv) {
     const GateResult g = gate->process(b, pref);
     const bool hint = ai && hint_until > now;
     const AlertState before = alert.state;
-    alert = step(alert, &b, now, {g.features.candidate, g.candidate_from_cabin, hint, g.judged});
+    alert = step(alert, &b, now, {g.features.candidate, g.candidate_from_cabin, hint, g.judged, g.removing});
     const bool raised = alert.state == AlertState::SIREN && !active(before);
     warnings += raised;
     ++blocks;
     if (trace) {
       std::printf("{\"k\":%ld,\"seq\":%llu,\"src\":\"%s\",\"state\":\"%s\",\"raise\":%d,\"cand\":%d,\"cabin\":%d,"
                   "\"hint\":%d,\"ref\":\"%s\",\"judged\":%d,\"ref_ok\":%u,\"score\":%.3f,\"level\":%.1f,"
-                  "\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"explained\":%d,\"bulk\":%zu,\"raw_level\":%.1f,\"ref_level\":%.1f}\n",
+                  "\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"explained\":%d,\"bulk\":%zu,\"raw_level\":%.1f,\"ref_level\":%.1f,\"removed\":%.1f}\n",
                   k, static_cast<unsigned long long>(rec.seq), source_name(rec.source), name(alert.state), raised,
                   g.features.candidate, g.candidate_from_cabin, hint, name(g.ref), g.judged, rec.ref_ok,
                   g.features.score, g.raw.level_dbfs, g.raw.candidate, g.residual.candidate,
-                  g.residual.level_dbfs, g.explained, gate->bulk_delay(), g.raw.level_dbfs, level_of(pref));
+                  g.residual.level_dbfs, g.explained, gate->bulk_delay(), g.raw.level_dbfs, level_of(pref), g.removed_db);
     }
     if (ai && classifier->on_block(b.samples)) pending.push_back(k + 1);
   }

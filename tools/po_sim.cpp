@@ -67,6 +67,9 @@ I input_of(const G& g, bool hint) {
   if constexpr (requires(I x, G y) { x.judged = y.judged; }) {
     in.judged = g.judged;
   }
+  if constexpr (requires(I x, G y) { x.removing_song = y.removing; }) {
+    in.removing_song = g.removing;
+  }
   return in;
 }
 
@@ -77,6 +80,16 @@ double level_of(const Block* b) {
   for (std::size_t i = 0; i < kBlockSamples; ++i) sum += static_cast<double>(b->samples[i]) * b->samples[i];
   const double rms = std::sqrt(sum / kBlockSamples) / kPcmFullScale;
   return rms > 1e-6 ? 20.0 * std::log10(rms) : -120.0;
+}
+
+// The gate's tracked song removal in dB (-1 for a build that has none), for --trace.
+template <typename G>
+double removed_of(const G& g) {
+  if constexpr (requires { g.removed_db; }) {
+    return g.removed_db;
+  } else {
+    return -1.0;
+  }
 }
 
 // Whether the gate judged the block (the base commit's GateResult has no `judged`: always).
@@ -203,10 +216,10 @@ int main(int argc, char** argv) {
     }
     if (trace) {
       std::printf("{\"k\":%zu,\"state\":\"%s\",\"cand\":%d,\"cabin\":%d,\"hint\":%d,\"ref\":\"%s\",\"score\":%.3f,"
-                  "\"level\":%.1f,\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"peak\":%.0f,\"bulk\":%ld,\"raw_level\":%.1f,\"judged\":%d,\"ref_level\":%.1f}\n",
+                  "\"level\":%.1f,\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"peak\":%.0f,\"bulk\":%ld,\"raw_level\":%.1f,\"judged\":%d,\"ref_level\":%.1f,\"removed\":%.1f}\n",
                   k, name(alert.state), g.features.candidate, g.candidate_from_cabin, hint, name(g.ref),
                   g.features.score, g.features.level_dbfs, g.raw.candidate, g.residual.candidate,
-                  g.residual.level_dbfs, g.features.peak_hz, bulk_of(gate), g.raw.level_dbfs, judged_of(g), level_of(pref));
+                  g.residual.level_dbfs, g.features.peak_hz, bulk_of(gate), g.raw.level_dbfs, judged_of(g), level_of(pref), removed_of(g));
     }
     // The classifier reads the same block after the listener has judged it.
     if (ai && classifier.on_block(b.samples)) {
