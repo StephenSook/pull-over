@@ -256,6 +256,8 @@ def main(argv: list[str]) -> int:
         check("pullctl doctor exits 0 (the alert stack is up under our SLM instance)", rc == 0, f"rc={rc}")
         # Which binaries the stack runs: the boot image's (/proc/boot) or a pushed build (/tmp/po/bin).
         rc, out = guest("sudo -n pidin -p listener arguments; sudo -n pidin -p classifier arguments; "
+                        "for n in listener classifier; do for p in $(sudo -n pidin -p $n -f a 2>/dev/null | tail -n +2); "
+                        "do echo \"running $n $(sudo -n cat /proc/$p/exefile 2>/dev/null | tr -d '\\000')\"; done; done; "
                         "python3 -c 'import hashlib,sys,os;[print(f, hashlib.sha256(open(f,\"rb\").read()).hexdigest()) "
                         "for f in sys.argv[1:] if os.path.exists(f)]' /proc/boot/listener /tmp/po/bin/listener "
                         "/proc/boot/classifier /tmp/po/bin/classifier")
