@@ -42,6 +42,12 @@ class Classifier {
     return siren;
   }
   std::size_t windows() const { return windows_; }
+  // The classifier's reset_frontend(): after a missed block the next window starts afresh.
+  void reset() {
+    have_tail_ = false;
+    seen_ = 0;
+    since_ = 0;
+  }
 
  private:
   void push(const std::int16_t* pcm) {

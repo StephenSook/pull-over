@@ -105,8 +105,15 @@ int main(int argc, char** argv) {
   }
   std::vector<Record> recs;
   Record r{};
-  while (std::fread(&r, sizeof r, 1, f) == 1) recs.push_back(r);
+  std::size_t got = 0;
+  while ((got = std::fread(&r, 1, sizeof r, f)) == sizeof r) recs.push_back(r);
+  const bool read_error = std::ferror(f) != 0;
   std::fclose(f);
+  if (read_error || got != 0) {
+    std::fprintf(stderr, "%s: %s after %zu whole records\n", tap,
+                 read_error ? "read error" : "a partial record at the end", recs.size());
+    return 2;
+  }
 
   static std::optional<ResidualGate> gate;
   static std::optional<po::sim::Classifier> classifier;
@@ -114,6 +121,8 @@ int main(int argc, char** argv) {
   static Block b;
   static Block ref;
   std::uint32_t epoch = 0;
+  bool with_ref = false;
+  std::uint64_t last_seq = 0;
   bool started = from == nullptr;
   long warnings = 0, hints = 0, blocks = 0, ref_missing = 0;
   std::int64_t hint_until = 0, last_hint = -kHintMinGapNs;
@@ -125,20 +134,31 @@ int main(int argc, char** argv) {
       started = true;
     }
     ++k;
+    // The listener's judge(): the gate expects a reference only while the stereo's ring has a
+    // writer, and is made afresh when that changes.
+    const bool want_ref = !no_ref && rec.ref_writer != 0;
     if (!gate || rec.epoch != epoch) {
       // The listener's drain(): a new stream gets fresh detectors and state.
       epoch = rec.epoch;
-      gate.emplace(!no_ref, cfg);
+      gate.emplace(want_ref, cfg);
+      with_ref = want_ref;
       classifier.emplace(hop);
       alert = AlertMemory{};
       hint_until = 0;
       pending.clear();
+    } else {
+      if (want_ref != with_ref) {
+        gate.emplace(want_ref, cfg);
+        with_ref = want_ref;
+      }
+      if (rec.seq != last_seq + 1) classifier->reset();  // the classifier missed a block
     }
+    last_seq = rec.seq;
     b.seq = rec.seq;
     b.stamp_ns = rec.stamp_ns;
     std::memcpy(b.samples, rec.mic, sizeof b.samples);
     const Block* pref = nullptr;
-    if (!no_ref && rec.ref_ok) {
+    if (want_ref && rec.ref_ok) {
       ref.seq = rec.seq;
       ref.stamp_ns = rec.stamp_ns;
       std::memcpy(ref.samples, rec.ref, sizeof ref.samples);
@@ -171,7 +191,7 @@ int main(int argc, char** argv) {
                   "\"raw_cand\":%d,\"res_cand\":%d,\"res_level\":%.1f,\"explained\":%d,\"bulk\":%zu,\"raw_level\":%.1f,\"ref_level\":%.1f,\"removed\":%.1f}\n",
                   k, static_cast<unsigned long long>(rec.seq), source_name(rec.source), name(alert.state), raised,
                   g.features.candidate, g.candidate_from_cabin, hint, name(g.ref), g.judged, rec.ref_ok,
-                  g.features.score, g.raw.level_dbfs, g.raw.candidate, g.residual.candidate,
+                  g.features.score, g.features.level_dbfs, g.raw.candidate, g.residual.candidate,
                   g.residual.level_dbfs, g.explained, gate->bulk_delay(), g.raw.level_dbfs, level_of(pref), g.removed_db);
     }
     if (ai && classifier->on_block(b.samples)) pending.push_back(k + 1);
