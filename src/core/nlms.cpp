@@ -36,7 +36,7 @@ void Nlms::subtract(const Samples& mic, const Block& reference, Samples& residua
     const double error = mic[i] - estimate;
     residual[i] = error;
     if (step > 0) {
-      const double change = step * error / (energy_ + tuning::kNlmsFloor);
+      const double change = step * error / (energy_ + static_cast<double>(taps_) * tuning::kNlmsFloorPower);
       for (std::size_t tap = 0; tap < taps_; ++tap) {
         weights_[tap] += change * delay_line[tap];
       }

@@ -41,7 +41,12 @@ inline constexpr std::size_t kDefaultTaps = 256; // 16 ms of reference history c
 inline constexpr std::size_t kMaxTaps = 1024;     // Bound work and storage to one block of taps.
 inline constexpr double kDefaultStep = 0.60;     // Adapt quickly to a new stereo signal.
 inline constexpr double kMaxStep = 1.0;          // Bound adaptation for normalized PCM.
-inline constexpr double kNlmsFloor = 1e-8;       // Avoid division by zero on a quiet reference.
+// The NLMS step is divided by the reference's energy over the taps plus this power per tap
+// (-60 dBFS, the level of kSongPlayingDbfs below which a song is not tracked). A floor far
+// below that (it was 1e-8 in all) let the first samples of a song after silence, or after
+// any restart of the history, move the taps by tens per sample: the filter then put the
+// song back into the residual 20 to 70 dB louder than the microphone, for many blocks.
+inline constexpr double kNlmsFloorPower = 1e-6;
 inline constexpr std::uint64_t kRefGraceBlocks = 2; // Tolerate two misses before reporting LOST.
 
 // Taps held while a siren plays: a fast filter fed a song fits part of a siren with the

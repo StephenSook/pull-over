@@ -247,6 +247,38 @@ void quieter_song_after_a_pause() {
   }
 }
 
+// The stereo starts a song after silence and writes it to the reference, but the microphone
+// hears only the room (the stereo's speaker is off). The filter's first steps on the song's
+// quiet first samples must not blow its taps up: the residual stays about as loud as the
+// microphone (within the filter's normal misadjustment on noise; a blow-up is 20 dB and
+// more), and nothing raises.
+void song_starts_after_silence_unheard() {
+  ResidualGate gate;
+  std::mt19937 rng(23);
+  AlertMemory alert;
+  double worst = -1e9;
+  for (std::size_t k = 0; k < 60; ++k) {
+    auto mic = new_block(k);
+    auto reference = mic;
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      const auto tick = k * kBlockSamples + i;
+      const double fade = k < 2 ? 0.0 : std::min(1.0, static_cast<double>(tick - 2 * kBlockSamples) / 512);
+      reference.samples[i] = pcm(0.5 * fade * chord(tick));
+      mic.samples[i] = pcm(0.03 * uniform(rng));
+    }
+    const auto g = gate.process(mic, &reference);
+    worst = std::max(worst, g.residual.level_dbfs - g.raw.level_dbfs);
+    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
+    if (alert.state == AlertState::SIREN) {
+      std::fprintf(stderr, "Song after silence, unheard: raised at %zu\n", k);
+      CHECK(false);
+      break;
+    }
+  }
+  std::fprintf(stderr, "Song after silence, unheard: residual up to %.1f dB over the microphone\n", worst);
+  CHECK(worst <= 6);
+}
+
 void configured_filter() {
   Nlms filter({17, 0.35});
   std::mt19937 rng(55);
@@ -278,6 +310,7 @@ int main() {
   loud_sound_before_siren();
   song_stops_under_a_louder_sound();
   quieter_song_after_a_pause();
+  song_starts_after_silence_unheard();
   for (const std::size_t delay : {0, 17, 50, 75, 100}) {
     for (const double gain : {0.5, 0.75, 1.0}) {
       song_case(delay, gain, false);
