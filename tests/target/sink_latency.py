@@ -75,6 +75,10 @@ def main(argv: list[str]) -> int:
         with wave.open(str(Path(a.rescore) / "room.wav"), "rb") as w:
             x = struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))
         sent = [int(v) for v in (Path(a.rescore) / "sent.txt").read_text().split()]
+        bad = sent_mismatch(sent)
+        if bad:
+            print(f"recording {a.rescore}: refused: sent.txt {bad}")
+            return 2
         print(f"recording {a.rescore}:")
         return report(score(x, sent), a.max_delay)
     pcm = click_stream()
@@ -134,6 +138,20 @@ def main(argv: list[str]) -> int:
         print(f"recording kept: {n} samples, sent frames {len(sent)}")
     print(f"sink {a.sink}:")
     return report(score(x, sent), a.max_delay)
+
+
+def sent_mismatch(sent: list[int]) -> str:
+    """Why a kept sent.txt cannot be this harness's click times ("" if it can): one frame per
+    click, spaced as CLICKS are (to a frame), starting at or after the recording's start."""
+    if len(sent) != len(CLICKS):
+        return f"holds {len(sent)} frames, not {len(CLICKS)}"
+    if sent[0] < 0:
+        return "starts before the recording"
+    want = [round((t - CLICKS[0]) * 100) for t in CLICKS]
+    got = [v - sent[0] for v in sent]
+    if any(abs(g - w) > 1 for g, w in zip(got, want)):
+        return "spacing is not the clicks' spacing"
+    return ""
 
 
 def score(x: "list[int] | tuple[int, ...]", sent: list[int]) -> dict:
