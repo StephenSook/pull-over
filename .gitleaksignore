@@ -1,0 +1,6 @@
+# Hand-checked gitleaks false positives (2026-12-11).
+# apksigner --print-certs output: the release certificate's PUBLIC key digests.
+# They are public by design (anyone can read them from the signed APK). Not secrets.
+33543193d39b270435141303a83f1264477cc109:evidence/android/release-signed/signature.log:generic-api-key:16
+33543193d39b270435141303a83f1264477cc109:evidence/android/release-signed/signature.log:generic-api-key:17
+33543193d39b270435141303a83f1264477cc109:evidence/android/release-signed/signature.log:generic-api-key:18
