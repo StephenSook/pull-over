@@ -389,15 +389,28 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   // not depend on how loud the prediction is, so it holds even after the filter has adapted
   // its prediction down toward a microphone without the song. Each block counts at most
   // twice the bar, so a few blocks that removed a lot cannot hold the measure up for long.
+  // Not covered: siren-like blocks never update the measure, so while every block between
+  // them still follows the predicted song (a tone at one of the song's own pitches) the
+  // measure stays as it was; main's build raised there too (it had no measure at all).
   constexpr double kPlayingPower = 1e-6;  // tuning::kSongPlayingDbfs as a mean square
   static_assert(tuning::kSongPlayingDbfs == -60);
   // A filter that predicts nothing yet (all taps zero after a reset) gives no evidence.
-  const bool song_heard = predicted <= 0 || shared > tuning::kSongHeardCorrelation * std::sqrt(heard * predicted);
+  // A microphone far louder than the song it last showed (song_power_, tracked on blocks that
+  // follow the prediction) is no evidence either: a loud sound (before a siren, say) hides a
+  // song still playing under it, and the filter, adapting on that block, predicts wrongly for
+  // a while after it.
+  const bool follows = shared > tuning::kSongHeardCorrelation * std::sqrt(heard * predicted);
+  const double expected = song_power_ > 0 ? song_power_ : predicted;
+  const bool drowned = heard > tuning::kSongDrownedRatio * expected;
+  const bool song_heard = predicted <= 0 || drowned || follows;
   if (played / static_cast<double>(song_.size()) <= kPlayingPower || (!result.residual.candidate && !song_heard)) {
     removed_db_ = 0;
   } else if (!result.residual.candidate) {
     const double removed = std::min(result.raw.level_dbfs - result.residual.level_dbfs, 2 * tuning::kSongRemovedDb);
     removed_db_ += tuning::kSongRemovedAlpha * (removed - removed_db_);
+    if (follows && predicted > 0) {
+      song_power_ = song_power_ > 0 ? song_power_ + tuning::kSongRemovedAlpha * (predicted - song_power_) : predicted;
+    }
   }
   result.removed_db = removed_db_;
   result.removing = removed_db_ >= tuning::kSongRemovedDb;

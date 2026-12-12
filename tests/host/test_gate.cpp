@@ -157,6 +157,40 @@ void removal_starts_over() {
   }
 }
 
+// A loud sound that is not a siren (two blocks of noise) comes just before a siren, with the
+// song still playing under both. The filter adapts on the loud blocks and predicts wrongly for
+// a while after, so the microphone does not follow its prediction; that must not start the
+// measure over (the microphone is far louder than the song it last showed), or the window
+// would wait and the siren would be found late.
+void loud_sound_before_siren() {
+  for (const double song_gain : {0.05, 0.1}) {
+    ResidualGate gate;
+    std::mt19937 rng(11);
+    Siren siren{Shape::Sweep, 4.0, 925, 1500, 0.6};
+    AlertMemory alert;
+    std::size_t first = 0;
+    for (std::size_t k = 0; k < 60; ++k) {
+      auto mic = new_block(k);
+      auto reference = mic;
+      for (std::size_t i = 0; i < kBlockSamples; ++i) {
+        const auto tick = k * kBlockSamples + i;
+        reference.samples[i] = pcm(0.4 * chord(tick));
+        const double loud = k >= 42 ? siren.next() : (k >= 40 ? 0.6 * uniform(rng) : 0.0);
+        mic.samples[i] = pcm(song_gain * chord(tick) + 0.002 * uniform(rng) + loud);
+      }
+      const auto g = gate.process(mic, &reference);
+      if (k == 39) CHECK(g.removing);
+      if (k >= 40 && first == 0) CHECK(g.removed_db > 0);
+      alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
+      if (alert.state == AlertState::SIREN && first == 0) first = k;
+    }
+    if (first < 40 || first > 48) {
+      std::fprintf(stderr, "Loud sound then siren: song=%.2f first=%zu\n", song_gain, first);
+      CHECK(false);
+    }
+  }
+}
+
 void configured_filter() {
   Nlms filter({17, 0.35});
   std::mt19937 rng(55);
@@ -185,6 +219,7 @@ void configured_filter() {
 int main() {
   configured_filter();
   removal_starts_over();
+  loud_sound_before_siren();
   for (const std::size_t delay : {0, 17, 50, 75, 100}) {
     for (const double gain : {0.5, 0.75, 1.0}) {
       song_case(delay, gain, false);

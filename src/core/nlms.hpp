@@ -111,7 +111,10 @@ class ResidualGate {
   // The reference delay applied before the filter, in samples (0 until one is found).
   std::size_t bulk_delay() const noexcept { return bulk_; }
   // A new stereo (its writer changed or died): what the filter removes is measured again.
-  void restart_song() noexcept { removed_db_ = 0; }
+  void restart_song() noexcept {
+    removed_db_ = 0;
+    song_power_ = 0;
+  }
 
  private:
   void store_reference(const Block* reference) noexcept;
@@ -130,6 +133,9 @@ class ResidualGate {
   std::size_t bulk_ = 0;
   std::size_t hold_ = 0;  // blocks left in which the taps are held
   double removed_db_ = 0;  // GateResult::removed_db
+  // The song's power in the microphone (mean square per block, summed), tracked over blocks
+  // where the microphone visibly follows the predicted song; 0 until the first one.
+  double song_power_ = 0;
   // Working space for process(), kept here and not on the caller's stack.
   Block aligned_{};
   Samples ahead_{};

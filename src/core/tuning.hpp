@@ -78,6 +78,11 @@ inline constexpr double kSongPlayingDbfs = -60;   // A quieter reference block i
 // filter predicts is above this. At or below it the microphone does not hear the song (the
 // speaker went quiet while the stereo still writes) and the measure starts over.
 inline constexpr double kSongHeardCorrelation = 0.1;
+// ...unless the microphone is this much louder (power ratio, 6 dB) than the song it last
+// showed: a song under a louder sound could not show in the correlation, so such a block is
+// no evidence either way. It still counts in the measure, which then falls, but it does not
+// start over.
+inline constexpr double kSongDrownedRatio = 3.981;
 
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
