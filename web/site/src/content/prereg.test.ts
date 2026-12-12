@@ -52,7 +52,9 @@ describe('the bench numbers on the site match the PREREG results', () => {
     expect(misses.every((r) => Number(r.c3_lead) > 0)).toBe(true);
     const line = `the warning came inside the test window in ${normal.c3_hits} of ${normal.runs}. In the other ${misses.length} it came late.`;
     expect(home).toContain(line);
-    expect(how).toContain(`inside the test window in ${normal.c3_hits} of ${normal.runs} runs`);
+    // /how/ keeps two lines per step and leaves the counts to home and /evidence/.
+    // If it shows this count again, it must be this one.
+    if (how.includes('inside the test window in')) expect(how).toContain(`inside the test window in ${normal.c3_hits} of ${normal.runs} runs`);
   });
 
   it('song with a siren in it: false alarms with the filter on and off, each count next to its own number of runs', () => {
@@ -60,7 +62,9 @@ describe('the bench numbers on the site match the PREREG results', () => {
     const s2 = gateOff.c2_false_alarms === 1 ? '' : 's';
     expect(home).toContain(`<span class="duel__n">${fa}</span><span class="duel__of">false alarm${s1} across ${faRuns} runs</span>`);
     expect(home).toContain(`<span class="duel__n">${gateOff.c2_false_alarms}</span><span class="duel__of">false alarm${s2} across ${gateOff.runs} runs</span>`);
-    expect(how).toContain(`${fa} false alarm${s1} across ${faRuns} runs with the filter on, and ${gateOff.c2_false_alarms} false alarm${s2} across ${gateOff.runs} runs with it off`);
+    if (/false alarms? across/.test(how)) {
+      expect(how).toContain(`${fa} false alarm${s1} across ${faRuns} runs with the filter on, and ${gateOff.c2_false_alarms} false alarm${s2} across ${gateOff.runs} runs with it off`);
+    }
     // Unequal run counts are never written as "N in M runs" side by side.
     for (const page of [home, how]) expect(page).not.toMatch(/\d+ in \d+ runs/);
   });
