@@ -96,7 +96,8 @@ void removal_starts_over() {
   std::mt19937 rng(7);
   std::uint64_t seq = 0;
   std::int64_t stamp = 0;
-  auto block = [&](bool playing, bool supply, std::int64_t periods = 1) {
+  Block last{};
+  auto block = [&](bool playing, bool supply, std::int64_t periods = 1, bool heard = true, double tone_amp = 0) {
     stamp += periods * kBlockPeriodNs;
     auto mic = new_block(seq++);
     mic.stamp_ns = stamp;
@@ -105,8 +106,11 @@ void removal_starts_over() {
       reference.samples[i] = playing ? pcm(0.4 * chord(mic.seq * kBlockSamples + i)) : 0;
       // The song as the microphone hears it, over cabin noise about 24 dB under it: the
       // filter can remove about that much, and one block after a break measures little.
-      mic.samples[i] = pcm(0.8 * reference.samples[i] / kPcmFullScale + 0.01 * uniform(rng));
+      const double song = heard ? 0.8 * reference.samples[i] / kPcmFullScale : 0.0;
+      const double tone = tone_amp * std::sin(kTau * 1250.0 * static_cast<double>(mic.seq * kBlockSamples + i) / kSampleRate);
+      mic.samples[i] = pcm(song + tone + 0.01 * uniform(rng));
     }
+    last = mic;
     return gate.process(mic, supply ? &reference : nullptr);
   };
   auto settle = [&] {
@@ -128,6 +132,25 @@ void removal_starts_over() {
   g = block(true, true);
   CHECK(!g.removing);
   settle();
+  // The speaker goes quiet while the stereo still writes its song: the first block with no
+  // siren starts the measure over (the microphone does not follow the predicted song).
+  g = block(true, true, 1, false);
+  CHECK(!g.removing && g.removed_db == 0);
+  // The same, with a tone in the cabin for three blocks out of four, at two levels: the tone
+  // blocks keep the measure, the first block without the tone starts it over, and the window
+  // (6 cabin blocks among 8) never fills, so no warning. At the lower level the filter does
+  // not hold on the first tone block and adapts its prediction down toward the quiet
+  // microphone; the check still holds because it looks at correlation, not level.
+  for (const double level : {0.05, 0.2}) {
+    settle();
+    AlertMemory alert;
+    for (int k = 0; k < 40; ++k) {
+      g = block(true, true, 1, false, k % 4 < 3 ? level : 0.0);
+      if (k >= 3) CHECK(!g.removing);
+      alert = step(alert, &last, last.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
+      CHECK(alert.state != AlertState::SIREN);
+    }
+  }
 }
 
 void configured_filter() {

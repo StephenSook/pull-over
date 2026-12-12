@@ -358,9 +358,16 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   // (then the only thing to fit is the siren, with the song's few samples).
   double played = 0;
   double left = 0;
+  double heard = 0;      // the microphone block
+  double predicted = 0;  // the song the filter predicts in it
+  double shared = 0;     // the two multiplied, sample by sample
   for (std::size_t i = 0; i < song_.size(); ++i) {
     played += song_[i] * song_[i];
     left += ahead_[i] * ahead_[i];
+    const double p = input[i] - ahead_[i];
+    heard += input[i] * input[i];
+    predicted += p * p;
+    shared += input[i] * p;
   }
   const double held = played * tuning::kHeldQuieter < left ? 0.0 : std::min(tuning::kHeldStep, filter_.step());
   Samples residual;
@@ -374,15 +381,23 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
   result.explained = result.residual.candidate && explained(result.residual);
   result.candidate_from_cabin = result.residual.candidate && !result.explained;
   // How much of the song the filter removes, on blocks where a song plays and the residual
-  // shows no siren (a siren is not in the reference, so it would only lower the measure). A
-  // block with no song playing starts the measure over: nothing is being removed.
+  // shows no siren (a siren is not in the reference, so it would only lower the measure). The
+  // measure starts over on a block with no song playing (nothing is being removed), and on a
+  // block with no siren whose microphone signal does not follow the predicted song
+  // (correlation at most tuning::kSongHeardCorrelation): the microphone does not hear the
+  // song, because the speaker went quiet while the stereo still writes. The correlation does
+  // not depend on how loud the prediction is, so it holds even after the filter has adapted
+  // its prediction down toward a microphone without the song. Each block counts at most
+  // twice the bar, so a few blocks that removed a lot cannot hold the measure up for long.
   constexpr double kPlayingPower = 1e-6;  // tuning::kSongPlayingDbfs as a mean square
   static_assert(tuning::kSongPlayingDbfs == -60);
-  if (played / static_cast<double>(song_.size()) <= kPlayingPower) {
+  // A filter that predicts nothing yet (all taps zero after a reset) gives no evidence.
+  const bool song_heard = predicted <= 0 || shared > tuning::kSongHeardCorrelation * std::sqrt(heard * predicted);
+  if (played / static_cast<double>(song_.size()) <= kPlayingPower || (!result.residual.candidate && !song_heard)) {
     removed_db_ = 0;
   } else if (!result.residual.candidate) {
-    removed_db_ += tuning::kSongRemovedAlpha *
-        ((result.raw.level_dbfs - result.residual.level_dbfs) - removed_db_);
+    const double removed = std::min(result.raw.level_dbfs - result.residual.level_dbfs, 2 * tuning::kSongRemovedDb);
+    removed_db_ += tuning::kSongRemovedAlpha * (removed - removed_db_);
   }
   result.removed_db = removed_db_;
   result.removing = removed_db_ >= tuning::kSongRemovedDb;

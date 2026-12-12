@@ -74,6 +74,10 @@ static_assert(kRefRingSamples % kBlockSamples == 0);
 inline constexpr double kSongRemovedDb = 6;       // Removed: the residual this far under the mic.
 inline constexpr double kSongRemovedAlpha = 0.125; // Tracking weight per block (about 0.5 s).
 inline constexpr double kSongPlayingDbfs = -60;   // A quieter reference block is not tracked.
+// Heard: on a block with no siren, the correlation between the microphone and the song the
+// filter predicts is above this. At or below it the microphone does not hear the song (the
+// speaker went quiet while the stereo still writes) and the measure starts over.
+inline constexpr double kSongHeardCorrelation = 0.1;
 
 inline constexpr std::size_t kWarmupBlocks = 8;   // Fill enough history for the first alert decision.
 inline constexpr std::size_t kRaiseBlocks = 6;    // Reject brief transients.
