@@ -250,7 +250,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     // The delay search's traces restart rather than take silence for the missed time (an edge
     // that is not in the song); the delay found so far stays.
     delay_.reset();
-    removed_db_ = 0;  // what the filter removes is measured again after any break in its history
+    restart_song();  // what the filter removes is measured again after any break in its history
   }
   if (gap) {
     raw_.reset();
@@ -263,7 +263,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     ring_written_ = 0;
     delay_.reset();
     hold_ = 0;
-    removed_db_ = 0;
+    restart_song();
   }
   if (!have_mic_) {
     last_paired_mic_ns_ = mic.stamp_ns;
@@ -291,7 +291,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
       // path from the stereo to the mic) are still right, so only the history restarts.
       filter_.restart();
       residual_.reset();
-      removed_db_ = 0;
+      restart_song();
     }
     missed_ = std::min(missed_ + 1, tuning::kRefGraceBlocks + 1);
     const bool lost = missed_ > tuning::kRefGraceBlocks ||
@@ -316,7 +316,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     if (change > tuning::kNlmsLead / 2) {
       bulk_ = target;
       filter_.reset();
-      removed_db_ = 0;  // the filter starts over: what it removes is measured again
+      restart_song();  // the filter starts over: what it removes is measured again
     }
   }
   result.aligned = bulk_ > 0;
@@ -328,7 +328,7 @@ GateResult ResidualGate::process(const Block& mic, const Block* reference) noexc
     // residual's pattern history restart (they would join across the hole), and the hold ages.
     filter_.restart();
     residual_.reset();
-    removed_db_ = 0;
+    restart_song();
     if (hold_ > 0) {
       --hold_;
     }

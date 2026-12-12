@@ -247,6 +247,37 @@ void quieter_song_after_a_pause() {
   }
 }
 
+// Review round 5: the song keeps playing, two louder noise blocks, then a short siren (10
+// blocks). The noise blocks must not start the measure over (the filter predicts wrongly after
+// adapting on them; that is not the song stopping). With `gap`, a louder song first, then one
+// reference block missing, then a quieter song: the old song's level must be forgotten at the
+// gap, or the quieter song's blocks look like a song that stopped.
+void short_siren_after_loud_noise(bool gap) {
+  ResidualGate gate;
+  std::mt19937 rng(1);
+  AlertMemory alert;
+  Siren sweep{Shape::Sweep, 0.5, 925, 1500, gap ? 0.05 : 0.03, 0.3};
+  std::size_t first = 0;
+  for (std::size_t k = 0; k < 66; ++k) {
+    auto mic = new_block(k);
+    auto reference = mic;
+    const bool before = gap && k < 27;
+    for (std::size_t i = 0; i < kBlockSamples; ++i) {
+      const double song = chord(k * kBlockSamples + i);
+      reference.samples[i] = pcm((before ? 0.8 : 0.4) * song);
+      const double extra = k >= 42 ? (k < 52 ? sweep.next() : 0.0) : (k >= 40 ? (gap ? 0.20 : 0.12) * uniform(rng) : 0.0);
+      mic.samples[i] = pcm((before ? 0.2 : 0.05) * song + 0.002 * uniform(rng) + extra);
+    }
+    const auto g = gate.process(mic, gap && k == 27 ? nullptr : &reference);
+    alert = step(alert, &mic, mic.stamp_ns, {g.features.candidate, g.candidate_from_cabin, false, g.judged, g.removing});
+    if (alert.state == AlertState::SIREN && first == 0) first = k;
+  }
+  if (first < 42 || first > 50) {
+    std::fprintf(stderr, "Short siren after loud noise (gap=%d): first=%zu (0 = none)\n", gap ? 1 : 0, first);
+    CHECK(false);
+  }
+}
+
 // The stereo starts a song after silence and writes it to the reference, but the microphone
 // hears only the room (the stereo's speaker is off). The filter's first steps on the song's
 // quiet first samples must not blow its taps up: the residual stays about as loud as the
@@ -310,6 +341,7 @@ int main() {
   loud_sound_before_siren();
   song_stops_under_a_louder_sound();
   quieter_song_after_a_pause();
+  short_siren_after_loud_noise(true);
   song_starts_after_silence_unheard();
   for (const std::size_t delay : {0, 17, 50, 75, 100}) {
     for (const double gain : {0.5, 0.75, 1.0}) {

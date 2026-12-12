@@ -110,7 +110,8 @@ class ResidualGate {
   GateResult process(const Block& mic, const Block* reference) noexcept;
   // The reference delay applied before the filter, in samples (0 until one is found).
   std::size_t bulk_delay() const noexcept { return bulk_; }
-  // A new stereo (its writer changed or died): what the filter removes is measured again.
+  // What the filter removes is measured again, and the song's level learned again: a new
+  // stereo (its writer changed or died), and every break in the filter's history.
   void restart_song() noexcept {
     removed_db_ = 0;
     song_power_ = 0;
@@ -135,7 +136,8 @@ class ResidualGate {
   double removed_db_ = 0;  // GateResult::removed_db
   // The song's power in the microphone (mean square per block, summed), tracked over blocks
   // where the microphone visibly follows the predicted song; 0 until the first one, and again
-  // after a block with no song playing or one the microphone does not hear.
+  // whenever the measure starts over (restart_song(), a block with no song playing or one the
+  // microphone does not hear).
   double song_power_ = 0;
   // Working space for process(), kept here and not on the caller's stack.
   Block aligned_{};
