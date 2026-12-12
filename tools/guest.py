@@ -64,8 +64,27 @@ def _clean(raw: bytes) -> str:
     return ANSI.sub("", raw.decode("utf-8", "replace")).replace("\r", "")
 
 
-def run(sock_path: str, command: str, timeout: float) -> tuple[int, str]:
-    """Run one shell command in the guest. Returns (rc, output)."""
+def new_lines(text: str, begin: str, end_re: re.Pattern, done: int) -> list[str]:
+    """The command's complete output lines after the first `done` of them, as the console has
+    printed so far: after the line that is exactly `begin`, before the end marker. The last
+    piece of `text` may still be growing, so it is left for a later call."""
+    lines = text.split("\n")[:-1]
+    start = next((i + 1 for i, ln in enumerate(lines) if ln.strip() == begin), None)
+    if start is None:
+        return []
+    body = []
+    for ln in lines[start:]:
+        if end_re.match(ln):
+            break
+        body.append(ln)
+    return body[done:]
+
+
+def run(sock_path: str, command: str, timeout: float, on_line=None) -> tuple[int, str]:
+    """Run one shell command in the guest. Returns (rc, output).
+
+    With on_line, each complete output line is also passed to on_line(line) as soon as the
+    console prints it (a film take shows a helper's lines as they happen)."""
     if not os.path.exists(sock_path):
         raise HarnessError(f"serial socket not found: {sock_path}")
     tag = uuid.uuid4().hex[:10]
@@ -81,6 +100,7 @@ def run(sock_path: str, command: str, timeout: float) -> tuple[int, str]:
             pass
         s.sendall(f"echo {begin}; {command}; echo E{tag} rc=$?\r".encode())
         buf = b""
+        shown = 0
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -90,6 +110,10 @@ def run(sock_path: str, command: str, timeout: float) -> tuple[int, str]:
             if not chunk:
                 break
             buf += chunk
+            if on_line is not None:
+                for ln in new_lines(_clean(buf), begin, end_re, shown):
+                    on_line(ln)
+                    shown += 1
             if end_re.search(_clean(buf)):
                 break
         text = _clean(buf)
