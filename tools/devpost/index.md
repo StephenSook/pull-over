@@ -11,11 +11,19 @@ Put the film first. Follow it with the numbered gallery images in order. [captio
 ## Read the evidence
 
 - The dash comes from [the deployed replay](https://pull-over-web.vercel.app/dash/?replay=1). The builder checks the replay against the index and [original stream](../../evidence/target/wow-final-stream.jsonl). It captures the dash at double pixel density. The Pixel image is a crop of the [USB bench test](../../evidence/android/README.md). Both omit the sound age.
-- Slide 5 separates the dash replay from the counted stereo cuts. The replay shows a new warning after the cut. The r2 tests stopped the stereo during an alert. The disk test on slide 6 stopped the driver before replaying the siren. Slide 8 is a separate restart test.
+- Slide 5 separates the dash replay from the [build 3 stereo cuts](../../evidence/prereg-2026-12-11-ml2/software/README.md). The replay shows a new warning after the cut. In r2, I stopped the stereo during an alert. The disk test on slide 6 stopped the driver before replaying the siren. Slide 8 is a separate restart test.
 - Slide 7 shows the same siren alone before and after I stopped the AI helper. See the [classifier log](../../evidence/target/classifier-green.log).
-- For the [counted tests](../PREREG-AMENDMENT-2026-12-11-ml.md), a hit means the detector met the recorded test rule. A miss can still produce a warning. The paired chart sums the hit field for siren clips only, by stereo filter and AI setting. All bars start at zero and use the same scale.
-- The scorecard compares the same mixes, with AI on both times, stereo filter on and off. It counts r2 holds with the stereo filter on across both AI settings. The phone counts come from the drive log and Android vibration records in the separate USB test.
-- Slide 13 counts r1 hits across both AI settings with the stereo filter on. A different song stayed in the clip after the stereo stopped. The car alarm count uses normal settings. The speaker tests used music through the air. A run can have several false alarms. The [filmed miss](../../evidence/film/README.md) used a different siren under music.
+- Slide 10 and inline 3 show the optional [io-snd path](../QNX-MAP.md). I used [Midknight56/qnx-virtio-snd](https://github.com/Midknight56/qnx-virtio-snd) with a local fix. On the Mac, QEMU connects the microphone and speaker to the guest. The live tests through the Rust gate used a separate path.
+- Slide 11 and inline 4 use the [build 2 mixes](../../evidence/prereg-2026-12-11-ml/mixed/README.md). I did not run that set on build 3. Each bar counts hits on the same siren clips under music. Song-only cases stay out. All bars start at zero and use the same scale.
+- Slide 12 and inline 5 compare those build 2 mixes with AI on. The build 3 r2 count covers both AI settings with the stereo filter on. The phone counts come from the drive log and Android vibration records in the separate USB test.
+
+### Slide 13
+
+- I used build 3, the current build. The [music runs](../../evidence/prereg-2026-12-11-ml2/live/README.md) used the Mac speaker and microphone through the air. I changed both the playback setup and the build. These runs cannot separate their effects.
+- The [fresh held-out alarms](../../evidence/prereg-2026-12-11-ml2/heldout/README.md) had to raise no warnings. Every pass failed. A valid run can have several false alarms. The gate-on passes used AI on first, then AI off. Gate here means the stereo filter.
+- I had tested car alarm B before. I compared each gate-on AI setting separately with [build 1](../../evidence/prereg-2026-12-11/software/README.md). The counts matched across AI settings within each build.
+- In r1 a different song stayed in the clip after the cut. I counted both AI settings with the filter on. The lead counts input blocks from the labelled siren onset. K is the last block that counts as a hit. The separate [filmed miss](../../evidence/film/README.md) used a different siren under music with AI off.
+- The [io-snd sets](../../evidence/io-snd-live/README.md) have per-run tables and logs. Only set 3 appears here. I counted quiet runs, the part before siren playback and music runs separately. The room recordings are private.
 
 ## Rebuild
 
@@ -24,12 +32,12 @@ Run from the repository root with Python 3.12, Playwright for Python and Pillow.
 ```sh
 python3 -m pip install playwright==1.58.0 Pillow==12.2.0
 python3 -m playwright install chromium
-python3 -B tools/devpost/build.py --inter inter.woff2 --mermaid mermaid.min.js
+python3 -B tools/devpost/build.py --inter inter.woff2 --mermaid mermaid.min.js --require-final
 ```
 
 Use `--chromium PATH` for an existing Chromium executable. The build needs network access to the deployed site. It reads the site's signal yellow and navy and uses Inter for board text. The captures keep the product fonts. The two Mermaid sources are in [docs/diagrams](../diagrams/). The builder draws them in Chromium at double pixel density.
 
-The default evidence set is `evidence/prereg-2026-12-11-ml`. Use `--results-dir` with a repository path for a replacement set with the same CSV schema. Check the affected boards listed by `PENDING` in [results.py](../../tools/devpost/results.py) when new audio or detection records arrive. Update the sources and labels before clearing each flag. The normal build renders the current evidence. Add `--require-final` to refuse export while any flag remains. Edit [index.md](../../tools/devpost/index.md) to change this page.
+The current folder is `evidence/prereg-2026-12-11-ml2`. The build labels depend on the folders in [results.py](../../tools/devpost/results.py). Update the readers and labels together when the evidence changes. The `--require-final` flag stops export while any board is in `PENDING`. Edit [index.md](../../tools/devpost/index.md) to change this page.
 
 ## Cover and video thumbnail brief
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from html import escape
 
 from capture import require
-from results import excerpt, results
+from results import BUILD1, BUILD2, CURRENT, SOUND, excerpt, results
 
 DASH = "pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl"
 PHONE = "evidence/android/live-siren-2.png and live-bridge-phone.json"
@@ -61,6 +61,17 @@ def diagram(name):
     return f'<div class="diagram" data-name="{name}"></div>'
 
 
+def architecture():
+    return f"""<div class="architecture">
+        <div class="sound">
+        <div><b>QEMU</b><br>virtio-sound-pci</div><span>↔</span>
+        <div><b>Midknight56/qnx-virtio-snd</b><br>Driver with a local fix</div><span>↔</span>
+        <div><b>io-snd</b></div><span>↔</span>
+        <div><b>libasound</b></div><span>↔</span>
+        <div><b>mic</b> records<br><b>tunes</b> plays</div>
+        </div>{diagram("architecture")}</div>"""
+
+
 def chart(hits, total, strip=False):
     parts = [
         '<div class="chart"><div class="legend"><b>Stereo filter on</b><b class="off">Stereo filter off</b></div>'
@@ -91,12 +102,18 @@ def scorecard(cards):
 
 
 def boards(root, folder):
-    rel = folder.relative_to(root).as_posix()
-    software = rel + "/software/runs.csv"
-    mixed = rel + "/mixed/runs.csv"
-    total, hits, held, cuts, limits = results(folder)
+    require(folder == root / CURRENT, "Use the build 3 folder for current results")
+    software = CURRENT + "/software/runs.csv"
+    mixed = BUILD2 + "/mixed/runs.csv"
+    first = results(root / BUILD1)
+    total, hits = results(root / BUILD2)["mixed"]
+    current = results(folder)
+    held, cuts = current["held"], current["cuts"]
+    sound = results(root / SOUND)[3]
     host = r"^# (QNX [0-9.]+) .*? in (QEMU under TCG), (\d+ vCPU), (\d+ GB), on a (MacBook Pro .+?) shared with"
-    version, emulator, cpu, ram, mac = excerpt(folder / "mixed/summary.txt", host)
+    version, emulator, cpu, ram, mac = excerpt(
+        root / BUILD2 / "mixed/summary.txt", host
+    )
     require(
         excerpt(folder / "software/summary.txt", host)
         == (version, emulator, cpu, ram, mac),
@@ -185,15 +202,15 @@ def boards(root, folder):
     yield Board(
         "gallery-05-stereo",
         "The warning stays up when the stereo stops.",
-        "I stopped the stereo on purpose while the recorded siren warning was on.",
+        "On build 3, I stopped the stereo during a recorded siren warning.",
         f"""
         <div class="pair statement center"><div>{shot("lost")}
         <p class="note">Separate dash replay. A new warning appears with the stereo reference lost.</p></div>
         <div><div class="big rule">{held} of {cuts}</div><h2>warnings held</h2>
         <p>In the stereo cut tests, the warning stayed up through the rest of the clip.</p>
         <p>These runs used the stereo filter, with the AI check both on and off.</p></div></div>""",
-        "r2 · QNX 8.0 in QEMU · software/runs.csv and wow-final-stream.jsonl",
-        "I cut the stereo during an alert. The warning stayed up. A separate dash replay shows the stereo signal lost.",
+        "r2 · QNX 8.0 in QEMU on my Mac · software/runs.csv and wow-final-stream.jsonl",
+        "I stopped the stereo during a build 3 alert. The warning stayed up. The dash shows a separate replay.",
         detail=software + " (r2 with filter on) and " + DASH,
     )
     disk_lines = [
@@ -263,43 +280,44 @@ def boards(root, folder):
         "docs/diagrams/loop.mmd · docs/STATE-PROTOCOL.md · evidence/android",
         "My prototype gives the driver a visible cue on the dash and a buzz on the phone.",
     )
+    arch_detail = "docs/diagrams/architecture.mmd · docs/QNX-MAP.md · tools/build_vsnd.py · src/qnx/snd.cpp · src/mic/main.cpp · src/tunes/main.cpp"
     yield Board(
         "gallery-10-architecture",
         "How the warning travels through QNX 8.0.",
-        "The replay runs in QEMU on my Mac. The listener makes the decision.",
-        f"""
-        <div>{diagram("architecture")}<p class="note">mic sends a pulse for each audio block. The listener writes the decision with devctl.</p></div>""",
-        "docs/diagrams/architecture.mmd · src/ · config/slm/pullover.xml",
-        "In my QNX prototype, the listener decides when to warn. The bridge sends that decision to the dash and phone.",
+        "I used the sound image in QEMU on my Mac to record and play sound through io-snd.",
+        f'<div>{architecture()}<p class="note">The listener writes its decision to /dev/pullover with devctl.</p></div>',
+        "docs/QNX-MAP.md · src/qnx/snd.cpp · tools/build_vsnd.py",
+        "I used io-snd for the mic and stereo in QEMU on my Mac. The listener decides when to warn the dash and phone.",
+        detail=arch_detail,
     )
-    subtitle = f"I mixed recorded sirens with music in software. Each bar counts hits on the same {total} mixes."
+    subtitle = f"On build 2, I tested each setting on the same {total} mixes of recorded sirens and music."
     yield Board(
         "gallery-11-results",
         "More hits with the stereo filter on.",
         subtitle,
         chart(hits, total),
         "mixed/runs.csv · " + platform,
-        "With or without the AI check, I got more hits on the same mixes when I turned on the stereo filter.",
+        "On build 2, I got more hits with the stereo filter on. That held with the AI check on or off.",
         detail=mixed,
     )
-    title = "What the driver gets on the bench."
-    label = "Same mixes, AI on both times, stereo filter on and off. A hit means the warning came in the test window."
+    title = "What I saw on the bench."
+    label = "I tested the same siren and music mixes with AI on. A hit means a warning in the test window."
     cards = [
         (
             f"{hits[0]} of {total}",
-            "siren and music mixes scored a hit with the stereo filter on",
+            "hits with the stereo filter on (build 2)",
         ),
         (
             f"{hits[1]} of {total}",
-            "siren and music mixes scored a hit with the stereo filter off",
+            "hits with the stereo filter off (build 2)",
         ),
         (
             f"{held} of {cuts}",
-            "warnings stayed up when I stopped the stereo with the filter on",
+            "warnings held after I cut the stereo with the filter on (build 3)",
         ),
         (
             f"{len(buzzes)} of {alerts}",
-            "alerts made the phone buzz in a separate USB test",
+            "alerts made my phone buzz in a separate USB test",
         ),
     ]
     sources = "mixed/runs.csv · software/runs.csv · live-bridge-phone.json"
@@ -310,7 +328,7 @@ def boards(root, folder):
         label,
         scorecard(cards),
         sources,
-        "On my bench, the warning stayed up when the stereo stopped. In a separate test, the phone buzzed for each alert.",
+        "I tested mixes on build 2 and stereo cuts on build 3. In a separate USB test, my phone buzzed for each alert.",
         detail=detail,
     )
     excerpt(
@@ -333,39 +351,41 @@ def boards(root, folder):
         and not any(f.get("state") == "SIREN" for f in frames),
         "Review the filmed AI-off miss",
     )
-    limits.append("With AI off, a different siren under music gave no warning on film.")
+    alarms, runs = current["music"]
+    valid, planned, gate_on, gate_off = current["heldout"]
     scope = [
         (
-            "Real",
-            "QNX 8.0 ran in QEMU on my Mac. My Pixel 10 received the alert over USB. Android logged the buzz.",
+            "Music over the air",
+            f"<b>{alarms} false alarms in {runs} runs</b> from my Mac speaker to the mic on build 3.",
         ),
         (
-            "Planted",
-            "I stopped the stereo, its disk driver and the AI helper in separate tests.",
+            "New alarm clips",
+            f"<b>FAIL</b> · {valid} of {planned} valid · per pass <b>{min(gate_on)} to {max(gate_on)}</b> false alarms gate on, <b>{gate_off}</b> off",
         ),
         (
-            "Replayed",
-            "The sirens were recordings. I mixed music in software and also tested sound from a speaker through the air.",
+            "Car alarm B",
+            f"Already tested · <b>{current['alarm']} false alarms on build 3</b> vs <b>{first['alarm']} on build 1</b> · gate on",
         ),
         (
-            "Not solved yet",
-            "<br>".join(limits),
+            "Stereo cut",
+            f"Music on · <b>{current['hits']} hits in {current['replays']} runs</b> · each warned {current['lead']} blocks in, window is {current['window']}",
         ),
         (
-            "Not done",
-            "I have never fitted Pull Over to a vehicle or tested it on the road.",
+            "Sound via io-snd",
+            f"Set 3 false alarms · <b>{sound['quiet']}</b> quiet · <b>{sound['siren']}</b> before the siren · <b>{sound['music']}</b> with music",
         ),
     ]
     yield Board(
         "gallery-13-scope",
-        "What I tested on the bench.",
-        "The warning is advisory.",
+        "Where I still get false alarms and misses.",
+        "I tested build 3, the current build, in QEMU on my Mac. The io-snd runs were a separate test.",
         '<div class="scope">'
         + "".join(f"<div><h2>{a}</h2><p>{b}</p></div>" for a, b in scope)
+        + "<div><h2>Bench only</h2><p>I used recorded sirens. I have never fitted Pull Over to a vehicle.</p></div>"
         + "</div>",
-        "evidence/android · po-q2-merge · target · film · " + folder.name,
-        "I saw late warnings after stereo signal loss, false alarms from music and a car alarm, and a filmed miss with the AI off.",
-        detail=f"{software} · {rel}/live/live-runs.csv · {MISS}/console.txt, stream.jsonl and take.json · {PHONE_LOG} · evidence/android/README.md",
+        "live/live-runs.csv · heldout/runs.csv · software/runs.csv · io-snd-live logs",
+        "I saw false alarms with no siren playing. When the stereo signal cut out but music played on, every warning came late.",
+        detail=f"{CURRENT}/live/live-runs.csv · {CURRENT}/heldout/runs.csv · {software} · {BUILD1}/software/runs.csv · {SOUND}/README.md and live-set3-*.log",
     )
     frames = [
         ("listening", "Listening"),
@@ -398,11 +418,12 @@ def boards(root, folder):
     yield Board(
         "inline-3-architecture",
         "Inside the QNX 8.0 guest.",
-        "The recorded clip goes to mic. The listener decides.",
-        diagram("architecture"),
-        "QEMU on my Mac · docs/diagrams/architecture.mmd",
+        "On the sound image, mic records and tunes plays through io-snd. The listener decides when to warn.",
+        architecture(),
+        "QEMU on my Mac · docs/QNX-MAP.md · src/qnx/snd.cpp",
         height=664,
         style="strip arch",
+        detail=arch_detail,
     )
     yield Board(
         "inline-4-results",
