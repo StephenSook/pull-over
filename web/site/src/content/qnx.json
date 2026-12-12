@@ -280,7 +280,7 @@
     {
       "id": "secpol-boot",
       "name": "Security policy from boot (opt-in image)",
-      "sentence": "On an opt-in image the policy loads before the system's SLM starts, and every program it starts gets a type. After a cold boot, the AI check's type reached the listener and a recorded siren raised SIREN, while the stereo's type and a login user's path attach were refused. The system's own services keep what they had with no policy, and the default image does not load it at boot.",
+      "sentence": "On an opt-in image the policy loads before the system's SLM starts, and every program it starts gets a type. After a cold boot, the AI check's type reached the listener and a recorded siren raised SIREN, while the stereo's type and a login user's path attach were refused. The system's own services keep what they had with no policy, and may also register a path without root. The default image does not load it at boot.",
       "status": "WIRED",
       "evidence": [
         {
