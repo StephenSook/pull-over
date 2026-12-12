@@ -85,12 +85,16 @@ def render(browser, work, spec, captures):
     )
     node = page.locator(".diagram")
     if node.count():
-        source = ROOT / "docs/diagrams" / (node.get_attribute("data-name") + ".mmd")
+        name = node.get_attribute("data-name")
+        source = (ROOT / "docs/diagrams" / (name + ".mmd")).read_text()
+        if name == "architecture":
+            # The gallery also shows the optional live sound path.
+            label = "Recorded audio<br/>MsgSendPulse"
+            require(source.count(label) == 1, "Check the mic label in the diagram")
+            source = source.replace(label, "Live or recorded<br/>MsgSendPulse")
         page.add_script_tag(path=work / "mermaid.min.js")
-        page.evaluate(DRAW, source.read_text())
-        require(
-            page.locator(".node").count() == source.read_text().count("<b>"), source
-        )
+        page.evaluate(DRAW, source)
+        require(page.locator(".node").count() == source.count("<b>"), name)
     issues, text = page.evaluate(CHECK)
     for key in page.locator("img").evaluate_all("els=>els.map(e=>e.alt)"):
         text += " " + captures[key]
@@ -114,7 +118,7 @@ def main():
     parser.add_argument(
         "--results-dir",
         default=CURRENT,
-        help="Repo-relative directory of compatible trials",
+        help="Repo-relative build 3 directory. The chart also requires build 2.",
     )
     parser.add_argument(
         "--require-final", action="store_true", help="Fail if evidence is pending"

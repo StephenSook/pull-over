@@ -3,13 +3,13 @@
   "gallery-02-problem": "I wanted a driver who can't hear a siren to know when to pull over.",
   "gallery-03-dash": "When I replay the siren, the dash turns red and the arrow shows which side to pull over on.",
   "gallery-04-phone": "My Pixel showed the pull-over arrow and logged a buzz for each alert in this USB bench test.",
-  "gallery-05-stereo": "I cut the stereo during an alert. The warning stayed up. A separate dash replay shows the stereo signal lost.",
+  "gallery-05-stereo": "I stopped the stereo during a build 3 alert. The warning stayed up. The dash shows a separate replay.",
   "gallery-06-disk": "With the stereo's disk driver still down, I replayed a siren and got a warning.",
   "gallery-07-ai": "I stopped the AI helper on purpose. The same recorded siren still raised a warning without music.",
   "gallery-08-restart": "After I stopped the stereo, SLM restarted it. The warning programs kept their process IDs.",
   "gallery-09-loop": "My prototype gives the driver a visible cue on the dash and a buzz on the phone.",
-  "gallery-10-architecture": "In my QNX prototype, the listener decides when to warn. The bridge sends that decision to the dash and phone.",
-  "gallery-11-results": "With or without the AI check, I got more hits on the same mixes when I turned on the stereo filter.",
-  "gallery-12-scorecard": "On my bench, the warning stayed up when the stereo stopped. In a separate test, the phone buzzed for each alert.",
-  "gallery-13-scope": "I saw late warnings after stereo signal loss, false alarms from music and a car alarm, and a filmed miss with the AI off."
+  "gallery-10-architecture": "I used io-snd for the mic and stereo in QEMU on my Mac. The listener decides when to warn the dash and phone.",
+  "gallery-11-results": "On build 2, I got more hits with the stereo filter on. That held with the AI check on or off.",
+  "gallery-12-scorecard": "I tested mixes on build 2 and stereo cuts on build 3. In a separate USB test, my phone buzzed for each alert.",
+  "gallery-13-scope": "I saw false alarms with no siren playing. When the stereo signal cut out but music played on, every warning came late."
 }

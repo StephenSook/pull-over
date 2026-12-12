@@ -55,6 +55,12 @@ img{display:block;border-radius:17px;width:100%;box-shadow:0 0 0 1px #0a16331a,0
 .diagram{height:410px}
 .diagram b{font-weight:800;color:var(--ink)}
 .diagram+.note{text-align:center;margin:15px 0 0;font-size:22px}
+.architecture+.note{text-align:center;margin:12px 0 0;padding-top:14px}
+.architecture .diagram{height:370px}
+.sound{display:grid;grid-template-columns:1fr auto 1.7fr auto .7fr auto .85fr auto 1fr;gap:10px;align-items:center;text-align:center;font-size:19px;margin-bottom:12px}
+.sound div{background:var(--ink);color:white;border-radius:12px;padding:11px 6px;align-content:center;height:100%}
+.sound b{color:var(--signal)}
+.sound span{font-size:26px}
 .chart .legend{display:flex;gap:40px;align-items:center;margin:0 0 22px 212px}
 .legend b:before{content:"";display:inline-block;width:24px;height:16px;border-radius:4px;background:var(--signal);margin-right:10px}
 .legend .off:before,.bar.off{background:#c4ccd9}
@@ -69,16 +75,16 @@ img{display:block;border-radius:17px;width:100%;box-shadow:0 0 0 1px #0a16331a,0
 .cards .big{font-size:83px}
 .cards p{font-size:24px;max-width:465px;color:var(--ink);margin-top:8px}
 .scope{height:100%;display:grid;align-content:space-between}
-.scope>div{border-top:2px solid var(--line);display:grid;grid-template-columns:240px 1fr;padding:15px 0;align-items:baseline}
-.scope h2{font-size:30px}
-.scope p{font-size:21px;line-height:1.48;color:var(--ink)}
-.scope>div:last-child{background:var(--signal);border:none;border-radius:12px;padding:20px 22px;grid-template-columns:218px 1fr}
+.scope>div{border-top:2px solid var(--line);display:grid;grid-template-columns:260px 1fr;padding:18px 0;align-items:baseline}
+.scope h2{font-size:25px}
+.scope p{font-size:20px;color:var(--ink);white-space:nowrap}
+.scope>div:last-child{background:var(--signal);border:none;border-radius:12px;padding:20px 22px;grid-template-columns:238px 1fr}
 .strip{padding:32px 40px 22px}
 .strip h1{font-size:33px}
 .strip header:before{height:5px;margin-bottom:12px}
 .strip header p{margin-top:7px;font-size:19px}
 .strip .diagram{height:310px}
-.strip.arch .diagram{height:448px}
+.strip.arch .diagram{height:360px}
 .strip .group{padding:17px 0}
 .strip .bar{height:27px}
 .strip .legend{margin-bottom:15px;font-size:19px}
