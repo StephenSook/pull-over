@@ -190,7 +190,8 @@ describe('what the site says about killing the AI check matches the logs', () =>
 describe('what the site says about live sound and the stereo cut matches the counted runs', () => {
   // evidence/prereg-2026-12-11*/live: a siren through the air raised SIREN, our song through the
   // air raised 24 false alarms in 5 runs on each detector. evidence/prereg-2026-12-11*/software:
-  // with the song still in the mic after the cut, every run was late (r1). The first runs' cut
+  // with a song mixed into the clip itself, so music stayed in the mic after the cut, every gate-on
+  // run was late (r1). The first runs' cut
   // (C4, 5 of 5 and 15 of 15) took the song away with the stereo.
   const read = (...p: string[]) => readFileSync(join(WEB, 'site', ...p), 'utf8');
   const how = read('how', 'index.html');
@@ -210,7 +211,7 @@ describe('what the site says about live sound and the stereo cut matches the cou
 
   it('/how/ says the song was gone in the stereo-kill runs, and late when it stayed', () => {
     expect(how).toContain("In those runs the stereo's song stopped with it.");
-    expect(how).toContain('the warning came late, outside the test window, in every counted run');
+    expect(how).toContain('the warning came late, outside the test window, in every counted run with the stereo gate on');
   });
 
   it('the evidence page says the first stereo cut was a siren alone, gives the live limit, and pins its links', () => {

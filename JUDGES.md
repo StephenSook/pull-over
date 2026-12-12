@@ -30,7 +30,7 @@ REFGATE=0 | 5 | 5/0/0 | 10 | 1/4/0 | 5/0/0 | n/a | 4665/0/0
 stereo-kill | 5 | 5/0/0 | 0 | 5/0/0 | n/a | n/a | 4113/0/0
 ```
 
-C1 is the siren alone. C2 is a song with a siren effect. C3 adds a recorded siren to the song. C4 kills the stereo process about 1 s into the clip's 2 s silent lead-in. This removes both its reference and its song from the software mix, so C4's siren arrives without the song. A later counted case kept the song in the microphone after the cut, and there the warning came 10 blocks after the onset, 2 past the hit window, in every run. In `stereo-kill` the stereo is already down for C3, so C4 is skipped. [Test setup and deviations](evidence/prereg/README.md)
+C1 is the siren alone. C2 is a song with a siren effect. C3 adds a recorded siren to the song. C4 kills the stereo process about 1 s into the clip's 2 s silent lead-in. This removes both its reference and its song from the software mix, so C4's siren arrives without the song. A later counted case mixed a different song into the siren clip itself, so music stayed in the microphone after the cut. There the warning came 10 blocks after the onset, 2 past the hit window, in every valid run. In `stereo-kill` the stereo is already down for C3, so C4 is skipped. [Test setup and deviations](evidence/prereg/README.md)
 
 ## 2:00 to 3:00 | Follow the warning
 
