@@ -3,7 +3,7 @@
 
     python3 -I host/qemu_dbus_audio.py --qmp <guest dir>/qmp.sock \\
         [--mic "MacBook Pro Microphone" | --in-wav clip.wav] \\
-        [--speaker "MacBook Pro Speakers"] [--out-wav played.wav] [--seconds N]
+        [--speaker "MacBook Pro Speakers"] [--out-wav played.wav] [--in-copy fed.wav] [--seconds N]
 
 Why: QEMU 11's coreaudio backend has no input at all (audio/coreaudio.m sets max_voices_in to 0)
 and always plays to whatever output macOS has as its default. Its dbus backend instead hands
@@ -371,6 +371,7 @@ class Input:
         self.t0: float | None = None
         self.given = 0
         self.paced = True  # False only for a red control run (--unpaced)
+        self.copy: wave.Wave_write | None = None  # --in-copy: every byte handed to QEMU
 
     def enable(self, on: bool) -> None:
         """The guest started or stopped its capture: the clock restarts, and microphone audio
@@ -416,6 +417,12 @@ class Input:
             self.stats.add("mic_bytes", len(chunk))
 
     def read(self, size: int) -> bytes:
+        data = self._read(size)
+        if self.copy:
+            self.copy.writeframes(data)
+        return data
+
+    def _read(self, size: int) -> bytes:
         size -= size & 1
         if self.live:
             with self.lock:
@@ -440,6 +447,9 @@ class Input:
                 self.proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
+        copy, self.copy = self.copy, None
+        if copy:
+            copy.close()
 
 
 class Output:
@@ -571,6 +581,8 @@ def main(argv: list[str]) -> int:
     src.add_argument("--in-wav", help="a 16 kHz mono 16-bit WAV the guest records once, then silence")
     ap.add_argument("--speaker", help="the Mac output the guest plays through, by exact name")
     ap.add_argument("--out-wav", help="write everything the guest plays to this WAV")
+    ap.add_argument("--in-copy", help="write everything handed to the guest's capture to this WAV "
+                                      "(16 kHz mono; room audio: keep it private)")
     ap.add_argument("--seconds", type=float, default=0, help="stop after this long (0: until a signal)")
     ap.add_argument("--unpaced", action="store_true",
                     help="red control only: hand a clip or silence out as fast as QEMU reads it (QEMU's own "
@@ -598,6 +610,11 @@ def main(argv: list[str]) -> int:
             inp.clip = w.readframes(w.getnframes())
         print(f"dbus-audio: input {a.in_wav} ({len(inp.clip) // 2} samples, then silence)", flush=True)
     out = Output(stats, a.out_wav, speaker_index)
+    if a.in_copy:
+        inp.copy = wave.open(a.in_copy, "wb")
+        inp.copy.setnchannels(1)
+        inp.copy.setsampwidth(2)
+        inp.copy.setframerate(16000)
 
     qmp = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     qmp.connect(a.qmp)

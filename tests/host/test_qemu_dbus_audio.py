@@ -140,3 +140,22 @@ def test_input_paces_a_clip_by_the_wall_clock(monkeypatch):
     live.enable(True)
     assert live.read(4000) == b""  # audio that waited while nobody recorded is dropped
 
+
+def test_in_copy_holds_exactly_what_the_guest_was_handed(tmp_path):
+    """--in-copy writes every byte a Read returned, in order, and nothing a Read did not."""
+    import wave
+
+    inp = q.Input(q.Stats())
+    inp.live = True
+    path = tmp_path / "fed.wav"
+    inp.copy = wave.open(str(path), "wb")
+    inp.copy.setnchannels(1)
+    inp.copy.setsampwidth(2)
+    inp.copy.setframerate(16000)
+    inp.buf += bytes(range(256)) * 4
+    handed = inp.read(300) + inp.read(5000) + inp.read(100)
+    assert len(handed) == 1024
+    inp.stop()
+    assert inp.copy is None
+    with wave.open(str(path), "rb") as w:
+        assert w.readframes(w.getnframes()) == handed
