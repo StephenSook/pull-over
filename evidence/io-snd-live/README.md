@@ -63,8 +63,10 @@ read alone, queued samples could still become blocks, the checked device was ope
 guest `po-snd`, boot image sha256 `665a2ad6dcda...` (in each log; build record
 `evidence/io-snd/round2-build.md`), harness commit `9669ae5`, clean tree. Every run used
 `--allow-audio-pid 694 --allow-audio-app "Google Chrome"` with the same reason; at each start `ps`
-showed pid 694 running Google Chrome, playing audio, and the sampled assertion checks (at the start
-and every 2 s) reported no other app playing audio in any run. The same pass rules as the first set.
+showed pid 694 running Google Chrome. Chrome was playing audio at the start of 10 of the 11 runs;
+at the start of `set2-music-3` it was not (its log says so). The sampled assertion checks (at the
+start and every 2 s) reported no other app playing audio in any run. The same pass rules as the
+first set. (Correction, round 4: this paragraph first said Chrome was playing audio at every start.)
 
 | Run | Valid? | False alarms | Siren hit | Input loss (NO_SOUND, back LIVE, held 10 s, SLM ACTIVE) | Blocks late / dropped |
 |---|---|---|---|---|---|
