@@ -201,6 +201,7 @@ export async function startHome(chrome: Chrome): Promise<void> {
   requestAnimationFrame(tick);
 
   bar.hidden = false;
+  playBtn.hidden = false;
   byId('drive-key').hidden = false;
   draw();
   chrome.refresh();

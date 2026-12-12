@@ -44,24 +44,26 @@
               <li class="chip" id="drive-origin">QNX 8.0 in QEMU. Recorded sound, not a live mic</li>
             </ul>
           </div>
-          <p class="lede">One recorded QNX run on the real dash screen. Jump to a moment, or play it step by step.</p>
-          <ol class="chapters" id="drive-chapters" aria-label="Jump to a moment in the run" hidden></ol>
+          <p class="lede">One recorded QNX run on the real dash screen.</p>
+          <div class="drive__controls">
+            <button type="button" class="btn btn--signal" id="drive-play" hidden>Play from the start</button>
+            <ol class="chapters" id="drive-chapters" aria-label="Jump to a moment in the run" hidden></ol>
+          </div>
           <div class="drive__stage">
             <div class="bezel">
               <div class="bezel__screen" id="drive-screen">
                 <p class="bezel__wait">The replay needs JavaScript.</p>
               </div>
             </div>
-            <p class="drive__note" id="drive-note" aria-live="polite"></p>
           </div>
           <div class="player" id="drive-player" hidden>
-            <button type="button" class="btn btn--signal" id="drive-play">Play from the start</button>
             <div class="timeline">
               <div class="timeline__track" id="drive-track" aria-hidden="true"></div>
               <input class="timeline__seek" id="drive-seek" type="range" min="0" max="0" step="100" value="0" aria-label="Position in the replay" />
             </div>
             <p class="player__pos" id="drive-pos"></p>
           </div>
+          <p class="drive__note" id="drive-note" aria-live="polite"></p>
           <dl class="key" id="drive-key" hidden>
             <div><dt>Sound</dt><dd>Fresh, or late when the newest block of sound is old, as when nothing is playing.</dd></div>
             <div><dt>Stereo ref</dt><dd>The stereo's own signal, used by the filter: OK, LOST, or NONE when none has been reported yet.</dd></div>
