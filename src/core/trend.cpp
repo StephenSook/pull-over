@@ -15,6 +15,17 @@ const char* name(Trend trend) noexcept {
   return "unknown";
 }
 
+Trend publishable(Trend trend, bool all_words) noexcept {
+  if (all_words) return trend;
+  switch (trend) {
+    case Trend::CLOSER: return tuning::kTrendShowCloser ? trend : Trend::UNKNOWN;
+    case Trend::PASSING: return tuning::kTrendShowPassing ? trend : Trend::UNKNOWN;
+    case Trend::STEADY: return tuning::kTrendShowSteady ? trend : Trend::UNKNOWN;
+    case Trend::UNKNOWN: return Trend::UNKNOWN;
+  }
+  return Trend::UNKNOWN;
+}
+
 TrendEstimator::TrendEstimator(TrendConfig config) noexcept : config_(config) {
   config_.window_blocks = std::clamp<std::size_t>(config_.window_blocks, 2, tuning::kTrendWindowBlocks);
   config_.min_samples = std::clamp<std::size_t>(config_.min_samples, 2, config_.window_blocks);

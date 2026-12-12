@@ -3,7 +3,7 @@
 // ramp or a generated siren whose amplitude is ramped), never evidence of how well the trend
 // reads a real vehicle: that is the counted runs of docs/PREREG-AMENDMENT-2026-12-12-trend.md.
 //
-// 1. words(): the protocol's four words.
+// 1. words(): the protocol's four words, and which of them may be published.
 // 2. ramps(): a rising level reads closer, a falling one passing, a flat one steady.
 // 3. gated(): outside SIREN and CLEARING it is unknown, and a new warning starts from unknown.
 // 4. thin(): with too few siren blocks in the window there is no word; non-siren blocks are
@@ -55,6 +55,16 @@ void words() {
   CHECK(std::strcmp(name(Trend::CLOSER), "closer") == 0);
   CHECK(std::strcmp(name(Trend::PASSING), "passing") == 0);
   CHECK(std::strcmp(name(Trend::STEADY), "steady") == 0);
+  // A measurement run publishes every word; otherwise only the words tuning lets be shown.
+  for (const Trend t : {Trend::UNKNOWN, Trend::CLOSER, Trend::PASSING, Trend::STEADY}) {
+    CHECK(publishable(t, true) == t);
+  }
+  CHECK(publishable(Trend::UNKNOWN, false) == Trend::UNKNOWN);
+  CHECK(publishable(Trend::CLOSER, false) == (tuning::kTrendShowCloser ? Trend::CLOSER : Trend::UNKNOWN));
+  CHECK(publishable(Trend::PASSING, false) == (tuning::kTrendShowPassing ? Trend::PASSING : Trend::UNKNOWN));
+  CHECK(publishable(Trend::STEADY, false) == (tuning::kTrendShowSteady ? Trend::STEADY : Trend::UNKNOWN));
+  CHECK(any_trend_shown() ==
+        (tuning::kTrendShowCloser || tuning::kTrendShowPassing || tuning::kTrendShowSteady));
 }
 
 void ramps() {

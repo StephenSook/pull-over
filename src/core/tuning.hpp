@@ -111,9 +111,11 @@ inline constexpr double kTrendEnterDb = 3.0;          // Fitted change over the 
                                                       // (rise) or passing (fall).
 inline constexpr double kTrendSteadyDb = 1.5;         // Under this change it says steady.
 inline constexpr std::size_t kTrendDwellBlocks = 8;   // A new word holds this many blocks first.
-// Whether the listener runs the trend when PO_TREND is not set. Off until the pre-registered
-// test (docs/PREREG-AMENDMENT-2026-12-12-trend.md) passes; a fail keeps it off and the dash
-// shows no trend word.
-inline constexpr bool kTrendOnByDefault = false;
+// Which trend words the listener publishes when PO_TREND is not set. Each stays off until its
+// own part of the pre-registered test passes (docs/PREREG-AMENDMENT-2026-12-12-trend.md); a word
+// that is off is published as unknown, and the dash shows nothing for it.
+inline constexpr bool kTrendShowCloser = false;
+inline constexpr bool kTrendShowPassing = false;
+inline constexpr bool kTrendShowSteady = false;
 
 } // namespace po::core::tuning

@@ -24,9 +24,10 @@
 // so a stopped pullover can never hold the warning path.
 //
 // REFGATE=0 turns the residual gate off (detection on the raw microphone only).
-// PO_TREND=1 runs the trend, PO_TREND=0 does not (every update says unknown); unset, the
-// default is core::tuning::kTrendOnByDefault. The trend reads each block's features and the
-// state step() already chose; nothing step() reads comes from it.
+// PO_TREND=1 runs the trend and publishes every word (a measurement run); PO_TREND=0 runs none
+// (every update says unknown); unset, it runs only if core::tuning lets a word be shown, and
+// publishes only those words (core::publishable). The trend reads each block's features and
+// the state step() already chose; nothing step() reads comes from it.
 //
 // Starts as root: opens the root-owned /po_dir for writing, then drops to the warning-path uid.
 #include "common/priorities.h"
@@ -93,6 +94,7 @@ struct Listener {
   std::size_t logged_offset = 0;  // the gate's reference offset last logged, in samples
   po::core::AlertMemory alert;
   bool trend_enabled = false;
+  bool trend_all_words = false;
   po::core::TrendEstimator trend;
   po::core::Trend trend_now = po::core::Trend::UNKNOWN;
   std::uint64_t last_seq = 0;
@@ -156,7 +158,7 @@ void publish(bool from_block, std::int64_t now) noexcept {
   u.source = static_cast<std::uint8_t>(g.source);
   u.refgate = g.refgate;
   u.from_block = from_block;
-  u.trend = static_cast<std::uint8_t>(g.trend_now);
+  u.trend = static_cast<std::uint8_t>(po::core::publishable(g.trend_now, g.trend_all_words));
   u.mic_seq = g.last_seq;
   u.last_block_ns = g.last_block_ns;
   u.age_ms = g.alert.age_ms;
@@ -486,7 +488,8 @@ int main() {
   const char* ai = std::getenv("PO_AI");
   g.ai_enabled = !(ai && std::strcmp(ai, "0") == 0);
   const char* tr = std::getenv("PO_TREND");
-  g.trend_enabled = tr ? std::strcmp(tr, "1") == 0 : po::core::tuning::kTrendOnByDefault;
+  g.trend_all_words = tr && std::strcmp(tr, "1") == 0;
+  g.trend_enabled = tr ? g.trend_all_words : po::core::any_trend_shown();
   const bool fixed = po::prio::fixed_channel();
   const int ce = po::qnx::make_channel(
       g.ch, (fixed ? _NTO_CHF_FIXED_PRIORITY : 0u) | _NTO_CHF_DISCONNECT, proto::kListenerName);
@@ -516,8 +519,10 @@ int main() {
     g.log.error("privilege drop failed rc=%d", dr);
     return 1;
   }
-  g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d fixed_priority=%d refgate=%d ai=%d trend=%d",
-             getpid(), prio, pe, getuid(), g.ch.chid, fixed, g.refgate, g.ai_enabled, g.trend_enabled);
+  g.log.info("listener pid=%d prio=%d set_fifo=%d uid=%d chid=%d fixed_priority=%d refgate=%d ai=%d trend=%d "
+             "all_words=%d",
+             getpid(), prio, pe, getuid(), g.ch.chid, fixed, g.refgate, g.ai_enabled, g.trend_enabled,
+             g.trend_all_words);
   publish(false, po::qnx::now_ns());
   const int te = g.tick.arm(g.ch.self_coid, proto::kPulseTick, prio, kBlockPeriodNs);
   if (te != 0) {

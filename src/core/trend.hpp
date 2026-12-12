@@ -16,6 +16,14 @@ enum class Trend : std::uint8_t { UNKNOWN = 0, CLOSER = 1, PASSING = 2, STEADY =
 // The protocol's words: "unknown", "closer", "passing", "steady".
 const char* name(Trend trend) noexcept;
 
+// The word to publish: every word when all_words (a measurement run, PO_TREND=1); otherwise only
+// the words tuning::kTrendShow* allows, and unknown for the rest.
+Trend publishable(Trend trend, bool all_words) noexcept;
+// Whether any word may be published by default (so the listener runs the trend at all).
+constexpr bool any_trend_shown() noexcept {
+  return tuning::kTrendShowCloser || tuning::kTrendShowPassing || tuning::kTrendShowSteady;
+}
+
 struct TrendConfig {
   std::size_t window_blocks = tuning::kTrendWindowBlocks;  // 2..kTrendWindowBlocks
   std::size_t min_samples = tuning::kTrendMinSamples;
