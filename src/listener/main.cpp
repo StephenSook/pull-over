@@ -121,6 +121,9 @@ struct Listener {
   std::int64_t last_hint = 0;
   // counters (PREREG definitions: late = judged more than two block periods after its stamp)
   std::uint64_t blocks = 0, late = 0, dropped = 0, hints = 0, stale = 0;
+  // Numbers the block lines this listener logs (state changes and trend changes), so a reader
+  // of the log can prove no line was lost (tests/target/trend.py).
+  std::uint64_t block_lines = 0;
   std::int32_t ref_dead_pid = 0;  // the stereo writer procmgr reported dead (and it is gone)
   std::int32_t pending_stereo = 0;  // a death report for the stereo not yet confirmed
   int pending_stereo_ticks = 0;
@@ -287,15 +290,16 @@ void judge(const Block& b, std::uint32_t source) noexcept {
   ++g.blocks;
   if (now - b.stamp_ns > kLateNs) ++g.late;
   if (g.alert.state != prior) {
-    g.log.info("seq=%llu %s -> %s score=%.3f pattern=%s ref=%s hint=%d source=%s",
+    g.log.info("seq=%llu %s -> %s score=%.3f pattern=%s ref=%s hint=%d source=%s line=%llu",
                static_cast<unsigned long long>(b.seq), po::core::name(prior), po::core::name(g.alert.state),
                g.last.features.score, po::core::name(g.last.features.pattern), po::core::name(g.last.ref), hint,
-               proto::source_name(source));
+               proto::source_name(source), static_cast<unsigned long long>(++g.block_lines));
   }
   publish(true, now);
   // The trend's log line only after the block's warning state is published.
   if (g.trend_now != prior_trend) {
-    g.log.info("seq=%llu trend=%s", static_cast<unsigned long long>(b.seq), po::core::name(g.trend_now));
+    g.log.info("seq=%llu trend=%s line=%llu", static_cast<unsigned long long>(b.seq), po::core::name(g.trend_now),
+               static_cast<unsigned long long>(++g.block_lines));
   }
 }
 

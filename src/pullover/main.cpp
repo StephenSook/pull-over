@@ -250,6 +250,14 @@ int io_read(resmgr_context_t* ctp, io_read_t* msg, RESMGR_OCB_T* ocb) {
   return _RESMGR_NPARTS(1);
 }
 
+// A closed open forgets its JSON generation, so a later open at the same address starts clean.
+int io_close_ocb(resmgr_context_t* ctp, void* reserved, RESMGR_OCB_T* ocb) {
+  for (auto& r : g.readers) {
+    if (r.ocb == ocb) r = {};
+  }
+  return iofunc_close_ocb_default(ctp, reserved, ocb);
+}
+
 int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
   int status = iofunc_devctl_default(ctp, msg, ocb);
   if (status != _RESMGR_DEFAULT) return status;
@@ -375,6 +383,7 @@ int main() {
   ra.msg_max_size = 2048;
   iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &g_connect, _RESMGR_IO_NFUNCS, &g_io);
   g_io.read = io_read;
+  g_io.close_ocb = io_close_ocb;
   g_io.devctl = io_devctl;
   // Writable by the warning-path uid (state updates, accepted only from the bound listener)
   // and by group 1000 (the bridge's side requests, accepted only from the bridge's pid).
