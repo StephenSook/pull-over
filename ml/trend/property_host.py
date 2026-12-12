@@ -8,7 +8,9 @@ trend on and with --off and compares the two runs' state of every block. They mu
 byte-identical. Prints one line per clip and a total; exit 0 only when every clip matched and
 at least one clip ran. Before the clips, the comparison itself is checked: two lists that
 differ in one block must be reported as different (so a pass is not a comparison that cannot
-fail). The QNX twin of this check, with a planted mutant, is tests/target/trend_property.sh.
+fail). A clip whose run printed no block, or blocks out of order, fails. The total also gives
+the number of distinct clips (the same clip can sit in two pin files). The QNX twin of this
+check, with a planted mutant, is tests/target/trend.py.
 Prototype, not for real-world use.
 """
 import hashlib, os, subprocess, sys
@@ -40,6 +42,7 @@ def main():
         print("FAIL the comparison cannot see a difference")
         return 1
     clips = same = 0
+    digests = set()
     for item in sets:
         pins, folder = item.split("=", 1)
         for line in open(pins):
@@ -50,13 +53,15 @@ def main():
                 return 1
             on, off = states(binary, wav, False), states(binary, wav, True)
             clips += 1
-            ok = identical(on, off)
+            digests.add(digest)
+            seqs = [int(r.split()[0]) for r in on]
+            ok = identical(on, off) and len(on) > 0 and seqs == list(range(seqs[0], seqs[0] + len(seqs)))
             same += ok
             t = transitions(on)
             raises = sum(1 for x in t if x.endswith(" SIREN"))
             print(f"{'same' if ok else 'DIFFERENT'} {os.path.basename(pins)} {name} blocks={len(on)} "
                   f"state_changes={len(t)} siren_raises={raises}")
-    print(f"total clips={clips} identical={same}")
+    print(f"total clips={clips} distinct={len(digests)} identical={same}")
     return 0 if clips > 0 and same == clips else 1
 
 

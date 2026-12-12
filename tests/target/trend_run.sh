@@ -1,5 +1,5 @@
-# One pass of the trend's runs (docs/PREREG-AMENDMENT-2026-12-12-trend.md):
-#   trend_run.sh <mode> <clip> [<clip> ...]
+# One pass of the trend's runs (docs/PREREG-AMENDMENT-2026-12-12-trend.md and -trend-2.md):
+#   trend_run.sh <mode> <primer clip> <clip> [<clip> ...]
 # Modes (the listener's trend switch; every mode: AI hints ignored (PO_AI=0), no stereo, no
 # classifier, so the listener's input is the clip alone and two passes can be compared block
 # by block):
@@ -7,27 +7,28 @@
 #   off    PO_TREND=0 (no trend)
 #   leak   PO_TREND=1 with listener_trendleak, the planted mutant (Makefile.qnx): the safety
 #          comparison must find a difference
-# Clips are in /tmp/po/trend/ (pinned in tests/target/trend_clips.sha256 or
-# tests/target/prereg2_clips.sha256). After each clip, this listener's slog2 lines (block seq,
-# state changes and trend changes only, times stripped) are printed; tests/target/trend.py
-# keeps the lines of each clip's own blocks.
+# Clips are in /tmp/po/trend/. The primer is played first and never scored, so every counted
+# clip starts with a listener that has already judged a block. After each clip: the replay's
+# own output, the pull-over side, and this listener's log lines from the clip's first block on
+# (times stripped); tests/target/trend.py checks and scores them.
 . /tmp/po/tests/lib.sh
 
 mode=$1
-shift
+primer=$2
+shift 2
 P=$B/pullctl
 D=/tmp/po/trend
 LBIN=$B/listener
 case $mode in
     on|leak) LENV="PO_AI=0 PO_TREND=1" ;;
     off) LENV="PO_AI=0 PO_TREND=0" ;;
-    *) echo "unknown mode $mode"; exit 2 ;;
+    *) echo "FAIL unknown mode $mode"; exit 2 ;;
 esac
 if [ "$mode" = leak ]; then
     # Same process name as the real listener, so po_stop and slog2 find it.
-    mkdir -p /tmp/po/leak
-    cp $B/listener_trendleak /tmp/po/leak/listener
-    chmod 755 /tmp/po/leak/listener
+    mkdir -p /tmp/po/leak || { echo "FAIL mkdir /tmp/po/leak"; exit 2; }
+    cp $B/listener_trendleak /tmp/po/leak/listener || { echo "FAIL copy of the mutant"; exit 2; }
+    chmod 755 /tmp/po/leak/listener || { echo "FAIL chmod of the mutant"; exit 2; }
     LBIN=/tmp/po/leak/listener
 fi
 
@@ -46,15 +47,25 @@ sleep 2
 echo "LISTENER $(grep -h 'listener pid=' $L/listener.log)"
 echo "LISTENER_SHA256 $(openssl dgst -sha256 $LBIN | sed 's/.*= //')"
 lp=$(sed -n 's/.*listener pid=\([0-9]*\).*/\1/p' $L/listener.log | head -1)
+[ -n "$lp" ] || { echo "FAIL the listener did not start"; exit 2; }
 
-for c in "$@"; do
+play() {
     sudo -n $P source none > /dev/null
     sleep 1
-    echo "== clip $c"
-    sudo -n $P replay $D/$c > $L/trend-replay.log 2>&1
+    sudo -n $P replay $D/$1 > $L/trend-replay.log 2>&1
     echo "replay_rc=$?" >> $L/trend-replay.log
     cat $L/trend-replay.log
-    echo "SIDE $($P status --json | sed -n 's/.*"side":"\([a-z]*\)".*/\1/p')"
+}
+
+echo "== prime $primer"
+play $primer
+echo "== end prime $primer"
+for c in "$@"; do
+    echo "== clip $c"
+    play $c
+    side=$($P status --json)
+    echo "SIDE_RC $?"
+    echo "SIDE $(echo "$side" | sed -n 's/.*"side":"\([a-z]*\)".*/\1/p')"
     fs=$(sed -n 's/.* first_seq=\([0-9]*\) .*/\1/p' $L/trend-replay.log)
     echo "== listener lines pid=$lp from=${fs:-none}"
     sudo -n slog2info -b listener 2> /dev/null | grep "listener\.$lp " |
@@ -62,5 +73,9 @@ for c in "$@"; do
         awk -v f="${fs:-0}" '{ s = $1; sub(/^seq=/, "", s); if (s + 0 >= f + 0) print }'
     echo "== end clip $c"
 done
+if [ "$mode" = on ]; then
+    bp=$(sed -n 's/.*bridge pid=\([0-9]*\).*/\1/p' $L/bridge.log | head -1)
+    echo "BRIDGE_END $([ -n "$bp" ] && sudo -n kill -0 $bp 2> /dev/null && echo 1 || echo 0)"
+fi
 echo "== end"
 po_stop

@@ -1,35 +1,43 @@
 #!/usr/bin/env python3
-"""Lane PO-TREND's runs on QNX (docs/PREREG-AMENDMENT-2026-12-12-trend.md).
+"""Lane PO-TREND's runs on QNX (docs/PREREG-AMENDMENT-2026-12-12-trend.md and -trend-2.md).
 
   python3 -I tests/target/trend.py run <out dir> --sock <guest serial.sock>
   python3 -I tests/target/trend.py score <out dir>
 
-`run` refuses unless the amendment is committed and unchanged, the code under test is clean,
-every clip matches its pin and <out dir> is new. It builds the QNX binaries from `git archive`
-of HEAD in the qnx-dev container (all, plus the mutant listener_trendleak), pushes them, the
-scripts and the clips to the guest, and runs tests/target/trend_run.sh three times with the
-same clips in the same order:
+`run` refuses unless both amendments are committed, the code under test is clean, every clip
+matches its pin and <out dir> is new. From `git archive` of HEAD it builds the QNX binaries in
+the qnx-dev container (all, plus the mutant listener_trendleak) and takes the guest scripts
+and the policy file, pushes them and the clips to the guest, and runs
+tests/target/trend_run.sh three times with the same primer and clips in the same order:
   on    PO_TREND=1; the bridge's state frames are read on the Mac the whole pass (frames.jsonl)
   off   PO_TREND=0
   leak  the planted mutant with PO_TREND=1 (the red run of the safety comparison)
-Each pass's output is kept in raw-<mode>.log as soon as it ends (ages redacted).
+Each pass's output is kept in raw-<mode>.log as soon as it ends (times redacted), and
+header.txt records the commit, the binaries, the scripts, the clips and the files `score`
+reads, each with its SHA-256.
 
-`score` reads those logs only (no guest): each clip's state and trend on every block, from the
-listener's own lines (block seq), scored with ml/trend/score.py on the held-out pass-bys and
-the controls; the safety comparison (on against off: the same state changes at the same blocks
-and the same side, on every clip; leak against off must differ on at least one clip, or the
-comparison proved nothing); and the frames (no frame shows a trend word outside SIREN and
-CLEARING). Writes clips.csv and summary.txt. Counts only, no timings (QNX licence 4.6(i)).
-Prototype, not for real-world use.
+`score` reads those files only (no guest) and refuses if a file it reads differs from the
+header. It checks that the run is valid (every pinned clip once per pass, in order; the right
+listener binary and settings per pass; per clip: the replay's header and verdict, every block
+judged with none dropped, complete listener lines that account for every state change, the
+replay's final state, every state and trend pullctl printed, and the side), then scores the
+on pass with ml/trend/score.py on the held-out pass-bys and the controls, compares on against
+off on every clip (state-change lines and side must be byte-identical), requires the leak pass
+to differ after a "passing" word, and checks the frames. Writes clips.csv and summary.txt.
+Exit 0 only if the run is valid and the safety and frame checks pass. Counts only, no timings
+(QNX licence 4.6(i)). Prototype, not for real-world use.
 """
 from __future__ import annotations
 
 import csv
 import hashlib
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
+import tempfile
 import threading
 import time
 import urllib.request
@@ -42,19 +50,35 @@ sys.path.insert(0, str(ROOT / "ml" / "trend"))
 import run as harness  # noqa: E402
 import score as scorer  # noqa: E402
 
-AMENDMENT = "docs/PREREG-AMENDMENT-2026-12-12-trend.md"
+AMENDMENTS = ["docs/PREREG-AMENDMENT-2026-12-12-trend.md", "docs/PREREG-AMENDMENT-2026-12-12-trend-2.md"]
 TREND_PINS = ROOT / "tests" / "target" / "trend_clips.sha256"
 TREND_DIR = ROOT / "ml" / "data" / "trend" / "clips"
 P2_PINS = ROOT / "tests" / "target" / "prereg2_clips.sha256"
 P2_DIR = Path.home() / "dev" / "pull-over" / ".private" / "prereg2"
 TRUTH = ROOT / "ml" / "trend" / "truth.csv"
 BINS = ["po_shm_init", "pullover", "listener", "listener_trendleak", "mic", "pullctl", "bridge"]
-SCRIPTS = ["lib.sh", "trend_run.sh"]
+# Pushed from the same git archive as the binaries: (path in the repo, path on the guest).
+ARCHIVED = [("tests/target/lib.sh", "/tmp/po/tests/lib.sh"),
+            ("tests/target/trend_run.sh", "/tmp/po/tests/trend_run.sh"),
+            ("config/secpol/slm-types.txt", "/tmp/po/cfg/slm-types.txt")]
+# What `score` reads; their hashes are in the header and must still match.
+SCORED = ["ml/trend/score.py", "ml/trend/truth.csv", "tests/target/trend.py"]
+PRIMER = "car-alarm-a.wav"  # played first in every pass and never scored
 MODES = ["on", "off", "leak"]
-CODE_PATHS = ["src", "tests/target", "ml/trend", "Makefile.qnx", "CMakeLists.txt", AMENDMENT]
+CODE_PATHS = ["src", "tests/target", "ml/trend", "Makefile.qnx", "CMakeLists.txt", "tools/guest.py",
+              "config/secpol", *AMENDMENTS]
 BRIDGE_URL = "http://127.0.0.1:8092/state"  # guest po-b's 8080
+STATES = {"INCONCLUSIVE", "LISTENING", "SIREN", "CLEARING", "NO_SOUND", "HELD"}
+PUB_STATES = STATES | {"RESTARTING", "STATE_DOWN"}
+WORDS = {"unknown", "closer", "passing", "steady"}
 LABEL = ("QNX 8.0 (the 805r1 quickstart image with our processes) in QEMU under TCG, 2 vCPU, 2 GB, on a MacBook "
          "Pro shared with other work; recorded audio (REPLAY); counts only")
+# Listener lines that report a block's age are timings of a run on QNX (licence 4.6(i)).
+REDACT = re.compile(r"\bolder than -?\d+ ms\b")
+
+
+def redact(text: str) -> str:
+    return REDACT.sub("older than <redacted> ms", harness.redact(text))
 
 
 def git(*args: str) -> str:
@@ -65,20 +89,16 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def pinned() -> dict[str, Path]:
-    """name -> local file, every one checked against its pin. Order: held-out pass-bys,
-    controls, dev pass-bys, then the 2026-12-11 set's clips not already in the trend set."""
+def expected_clips() -> list[str]:
+    """The pinned clips in run order: held-out pass-bys, controls, dev pass-bys, then the
+    2026-12-11 set's clips not already in the trend set."""
     truth = {r["clip"]: r for r in csv.DictReader(TRUTH.open())}
-    files: dict[str, Path] = {}
-    for pins, folder in ((TREND_PINS, TREND_DIR), (P2_PINS, P2_DIR)):
+    names: list[str] = []
+    for pins in (TREND_PINS, P2_PINS):
         for line in pins.read_text().splitlines():
-            digest, name = line.split()
-            if name in files:
-                continue
-            p = folder / name
-            if not p.exists() or sha(p) != digest:
-                raise SystemExit(f"refused: {name} is missing or differs from {pins.name}")
-            files[name] = p
+            name = line.split()[1]
+            if name not in names:
+                names.append(name)
 
     def rank(name: str) -> tuple[int, str]:
         r = truth.get(name)
@@ -90,7 +110,27 @@ def pinned() -> dict[str, Path]:
             return (2, name)
         return (3, name)
 
-    return {n: files[n] for n in sorted(files, key=rank)}
+    return sorted(names, key=rank)
+
+
+def pinned() -> dict[str, Path]:
+    """name -> local file for every expected clip, each checked against its pin (a clip in
+    both pin files must have the same digest in both)."""
+    digests: dict[str, str] = {}
+    files: dict[str, Path] = {}
+    for pins, folder in ((TREND_PINS, TREND_DIR), (P2_PINS, P2_DIR)):
+        for line in pins.read_text().splitlines():
+            digest, name = line.split()
+            if name in digests and digests[name] != digest:
+                raise SystemExit(f"refused: {name} has two different pins")
+            digests[name] = digest
+            p = folder / name
+            if name not in files and p.exists() and sha(p) == digest:
+                files[name] = p
+    missing = [n for n in expected_clips() if n not in files]
+    if missing:
+        raise SystemExit(f"refused: missing or differing from their pins: {missing}")
+    return {n: files[n] for n in expected_clips()}
 
 
 def blocks_of(path: Path) -> int:
@@ -104,13 +144,12 @@ def guest(sock: str, *args: str, timeout: int = 600) -> tuple[int, str]:
     return p.returncode, p.stdout + p.stderr
 
 
-def build() -> tuple[int, str, Path]:
-    """git archive of HEAD, built in the qnx-dev container (all, plus the mutant)."""
+def build(commit: str) -> tuple[int, str, Path]:
+    """git archive of the commit, built in the qnx-dev container (all, plus the mutant)."""
     import shutil
 
     tag = hashlib.sha256(str(ROOT).encode()).hexdigest()[:12]
     cdir = f"/tmp/po-build-{tag}"
-    commit = git("rev-parse", "HEAD")
     tar = subprocess.Popen(["git", "-C", str(ROOT), "archive", "--format=tar", commit], stdout=subprocess.PIPE)
     p = subprocess.Popen(["docker", "exec", "-i", "qnx-dev", "bash", "-c",
                           f"rm -rf {cdir} && mkdir -p {cdir} && tar -C {cdir} -xf - && "
@@ -128,41 +167,71 @@ def build() -> tuple[int, str, Path]:
     return cp.returncode, f"built commit {commit}\n{out}{cp.stdout}{cp.stderr}", dst
 
 
+def archived(commit: str, into: Path) -> dict[str, Path]:
+    """The guest scripts and the policy file as they are in the commit (not the working tree)."""
+    raw = subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", commit, *[a for a, _ in ARCHIVED]],
+                         capture_output=True, check=True).stdout
+    out = {}
+    with tarfile.open(fileobj=io.BytesIO(raw)) as t:
+        for name, _ in ARCHIVED:
+            data = t.extractfile(name).read()
+            dst = into / name.replace("/", "__")
+            dst.write_bytes(data)
+            out[name] = dst
+    return out
+
+
 class Frames(threading.Thread):
-    """The bridge's state frames on the Mac, as they arrive, numbered in order."""
+    """The bridge's state stream on the Mac. Only `event: state` frames are kept, numbered in
+    order. `connections` counts the connections that delivered a state frame: a reader that
+    lost the stream mid-pass and came back counts two (the bridge sends the current state on
+    every new connection). The stream ending when the pass stops the bridge is expected."""
 
     def __init__(self, path: Path):
         super().__init__(daemon=True)
-        self.path, self.stop, self.count, self.errors = path, threading.Event(), 0, 0
+        self.path, self.stop = path, threading.Event()
+        self.count = self.heartbeats = self.connections = 0
 
     def run(self) -> None:
         with self.path.open("a") as f:
             while not self.stop.is_set():
+                event, delivered = "", False
                 try:
-                    with urllib.request.urlopen(BRIDGE_URL, timeout=5) as r:
+                    with urllib.request.urlopen(BRIDGE_URL, timeout=10) as r:
                         for raw in r:
                             if self.stop.is_set():
                                 return
-                            line = raw.decode("utf-8", "replace").strip()
-                            if line.startswith("data: "):
-                                self.count += 1
-                                obj = json.loads(line[6:])
-                                obj.pop("since_ms", None)
-                                obj.pop("age_ms", None)
-                                f.write(json.dumps({"n": self.count, "frame": obj}) + "\n")
-                                f.flush()
+                            line = raw.decode("utf-8", "replace").rstrip("\r\n")
+                            if line.startswith("event: "):
+                                event = line[7:]
+                            elif line.startswith("data: "):
+                                if event == "state":
+                                    if not delivered:
+                                        delivered = True
+                                        self.connections += 1
+                                    self.count += 1
+                                    obj = json.loads(line[6:])
+                                    obj.pop("since_ms", None)
+                                    obj.pop("age_ms", None)
+                                    f.write(json.dumps({"n": self.count, "frame": obj}) + "\n")
+                                    f.flush()
+                                elif event == "heartbeat":
+                                    self.heartbeats += 1
+                            elif line == "":
+                                event = ""
                 except (OSError, ValueError):
-                    self.errors += 1
-                    time.sleep(1)
+                    pass
+                if self.stop.is_set():
+                    return
+                time.sleep(1)
 
 
 def preflight() -> str | None:
-    if not (ROOT / AMENDMENT).exists():
-        return f"{AMENDMENT} is missing"
-    if not git("log", "--format=%h", "-1", "--", AMENDMENT):
-        return f"{AMENDMENT} is not committed"
+    for a in AMENDMENTS:
+        if not (ROOT / a).exists() or not git("log", "--format=%h", "-1", "--", a):
+            return f"{a} is missing or not committed"
     if git("status", "--porcelain", "--", *CODE_PATHS):
-        return "the code under test or the amendment has changes that are not committed"
+        return "the code under test or an amendment has changes that are not committed"
     return None
 
 
@@ -175,38 +244,41 @@ def run(out_dir: Path, sock: str) -> int:
         print(f"refused: {out_dir} already holds files; runs go to a new folder")
         return 2
     clips = pinned()  # the console login comes from .private/guest.env (tools/guest.py reads it)
-    head = git("rev-parse", "--short", "HEAD")
-    brc, bout, bins = build()
+    commit = git("rev-parse", "HEAD")
+    brc, bout, bins = build(commit)
     if brc != 0:
         print(bout[-3000:])
-        print(f"refused: the QNX build at {head} failed rc={brc}")
+        print(f"refused: the QNX build at {commit[:7]} failed rc={brc}")
         return 2
-    if git("rev-parse", "--short", "HEAD") != head or git("status", "--porcelain", "--", *CODE_PATHS):
+    if git("rev-parse", "HEAD") != commit or git("status", "--porcelain", "--", *CODE_PATHS):
         print("refused: HEAD or the code changed during the build")
         return 2
+    tmp = Path(tempfile.mkdtemp(prefix="po-trend-"))
+    scripts = archived(commit, tmp)
     out_dir.mkdir(parents=True, exist_ok=True)
     gdir = Path(sock).parent
     qemu = subprocess.run(["ps", "-o", "command=", "-p", (gdir / "qemu.pid").read_text().strip()],
                           capture_output=True, text=True).stdout.strip()
     kernel = qemu.split()[qemu.split().index("-kernel") + 1] if "-kernel" in qemu else ""
-    hdr = [f"# runs under {AMENDMENT} (committed {git('log', '--format=%h', '-1', '--', AMENDMENT)})",
+    hdr = [f"# runs under {', '.join(AMENDMENTS)} (committed "
+           f"{', '.join(git('log', '--format=%h', '-1', '--', a) for a in AMENDMENTS)})",
            f"# started: {time.strftime('%Y-%m-%d %H:%M %Z')}",
-           f"# commit: {head}; QNX binaries built from it (git archive) just before the runs",
+           f"# commit: {commit}; QNX binaries, guest scripts and policy file from its git archive",
            f"# guest: {gdir.name}; qemu_cmd: {qemu}",
            f"# boot image: {kernel} sha256={sha(gdir / kernel) if kernel else 'unknown'}",
-           f"# label: {LABEL}"]
+           f"# label: {LABEL}", f"# primer: {PRIMER}"]
     hdr += [f"# binary {b} sha256 {sha(bins / b)}" for b in BINS]
-    hdr += [f"# script {n} sha256 {sha(ROOT / 'tests' / 'target' / n)}" for n in SCRIPTS]
+    hdr += [f"# script {n} sha256 {sha(p)}" for n, p in scripts.items()]
+    hdr += [f"# scored {n} sha256 {sha(ROOT / n)}" for n in SCORED]
     hdr += [f"# clip {n} sha256 {sha(p)} blocks {blocks_of(p)}" for n, p in clips.items()]
     (out_dir / "header.txt").write_text("\n".join(hdr) + "\n")
-    print("\n".join(hdr[:6]), flush=True)
+    print("\n".join(hdr[:7]), flush=True)
     rc, out = guest(sock, "run", "--", "mkdir -p /tmp/po/bin /tmp/po/tests /tmp/po/cfg /tmp/po/trend /tmp/po/log; echo ok")
     if rc != 0:
         print(out)
         return 2
     items = [(bins / b, f"/tmp/po/bin/{b}", True) for b in BINS]
-    items += [(ROOT / "tests" / "target" / n, f"/tmp/po/tests/{n}", False) for n in SCRIPTS]
-    items += [(ROOT / "config" / "secpol" / "slm-types.txt", "/tmp/po/cfg/slm-types.txt", False)]
+    items += [(scripts[n], dst, False) for n, dst in ARCHIVED]
     items += [(p, f"/tmp/po/trend/{n}", False) for n, p in clips.items()]
     for src, dst, exe in items:
         rc, out = guest(sock, "push", str(src), dst, *(["--exec"] if exe else []))
@@ -216,59 +288,96 @@ def run(out_dir: Path, sock: str) -> int:
             return 2
     print(f"pushed {len(items)} files (each hash checked by tools/guest.py)", flush=True)
     names = " ".join(clips)
-    seconds = sum(blocks_of(p) for p in clips.values()) * 1024 // 16000
+    seconds = (sum(blocks_of(p) for p in clips.values()) + blocks_of(clips[PRIMER])) * 1024 // 16000
     for mode in MODES:
         frames = Frames(out_dir / "frames.jsonl") if mode == "on" else None
         if frames:
             frames.start()
         timeout = seconds * 3 + 600
-        rc, out = guest(sock, "run", "--timeout", str(timeout), "--", f"sh /tmp/po/tests/trend_run.sh {mode} {names}",
-                        timeout=timeout)
+        rc, out = guest(sock, "run", "--timeout", str(timeout), "--",
+                        f"sh /tmp/po/tests/trend_run.sh {mode} {PRIMER} {names}", timeout=timeout)
+        extra = ""
         if frames:
             frames.stop.set()
-            frames.join(timeout=10)
-        out = harness.redact(out)
-        (out_dir / f"raw-{mode}.log").write_text(f"===== mode {mode} guest_rc={rc}\n{out}\n")
-        extra = f" frames={frames.count} frame_read_errors={frames.errors}" if frames else ""
+            frames.join(timeout=15)
+            extra = f"\nFRAMES count={frames.count} heartbeats={frames.heartbeats} connections={frames.connections}"
+        (out_dir / f"raw-{mode}.log").write_text(f"===== mode {mode} guest_rc={rc}\n{redact(out)}{extra}\n")
         print(f"pass {mode} guest_rc={rc}{extra}", flush=True)
     return score(out_dir)
 
 
-TR = re.compile(r"^seq=(\d+) (([A-Z_]+) -> ([A-Z_]+)\b.*)$")
+TR = re.compile(r"^seq=(\d+) (([A-Z_]+) -> ([A-Z_]+) score=-?\d+\.\d{3} pattern=[A-Z_]+ ref=[A-Z_]+ hint=[01] "
+                r"source=[A-Z_+]+)$")
 TRD = re.compile(r"^seq=(\d+) trend=([a-z]+)$")
+EVT = re.compile(r"^event seq=(\d+) state=([A-Z_]+) ")
+PTR = re.compile(r"^trend seq=(\d+) trend=([a-z]+)$")
+FINAL = re.compile(r"^replay final state=\S+ block_state=([A-Z_]+) .* blocks=(\d+) late=\d+ dropped=(\d+) trend=")
 
 
-def clip_sections(raw: str) -> dict[str, str]:
-    out = {}
-    for m in re.finditer(r"^== clip (\S+)\n(.*?)^== end clip \1$", raw, re.M | re.S):
-        out[m.group(1)] = m.group(2)
-    return out
+def sections(raw: str, kind: str) -> list[tuple[str, str]]:
+    """Every `== <kind> <name>` ... `== end <kind> <name>` section, in order (repeats kept)."""
+    return [(m.group(1), m.group(2)) for m in
+            re.finditer(rf"^== {kind} (\S+)\n(.*?)^== end {kind} \1$", raw, re.M | re.S)]
 
 
-def per_block(text: str) -> dict:
-    """The clip's replay header, side, and its own blocks' (state, trend), or a reason it is invalid."""
-    m = re.search(r"^replay \S+ source=REPLAY first_seq=(\d+) blocks=(\d+)$", text, re.M)
-    rc = re.search(r"^replay_rc=(\d+)$", text, re.M)
-    side = re.search(r"^SIDE ([a-z]*)$", text, re.M)
-    if not m or not rc:
-        return {"invalid": "no replay header or rc"}
-    first, n = int(m.group(1)), int(m.group(2))
-    if rc.group(1) == "3":
-        return {"invalid": "replay rc 3 (no audio reached the listener)"}
+def final_counts(text: str) -> tuple[str, int, int] | None:
+    m = [FINAL.match(x) for x in text.splitlines()]
+    m = [x for x in m if x]
+    return (m[-1].group(1), int(m[-1].group(2)), int(m[-1].group(3))) if len(m) == 1 else None
+
+
+def per_block(text: str, blocks_expected: int, prev: tuple[int, int] | None) -> dict:
+    """One clip's run: its blocks' (state, trend) and change lines, or why it is invalid.
+    prev: the judged and dropped counts after the previous replay in this pass."""
+    hdr = re.findall(r"^replay \S+ source=REPLAY first_seq=(\d+) blocks=(\d+)$", text, re.M)
+    if len(hdr) != 1:
+        return {"invalid": "no single replay header"}
+    first, n = int(hdr[0][0]), int(hdr[0][1])
+    if n != blocks_expected:
+        return {"invalid": f"replay played {n} blocks, the pinned clip has {blocks_expected}"}
+    if not re.search(r"^replay verdict expect=- final=\S+ rc=0$", text, re.M) or \
+            not re.search(r"^replay_rc=0$", text, re.M):
+        return {"invalid": "the replay did not finish with rc 0"}
+    fc = final_counts(text)
+    if fc is None or prev is None:
+        return {"invalid": "no single final replay line, or no count before the clip"}
+    final_state, judged, dropped = fc
+    if judged - prev[0] != n or dropped != prev[1]:
+        return {"invalid": f"judged {judged - prev[0]} of {n} blocks, dropped {dropped - prev[1]}"}
+    if not re.search(r"^SIDE_RC 0$", text, re.M):
+        return {"invalid": "the side read failed"}
+    side = re.findall(r"^SIDE (left|right)$", text, re.M)
+    if len(side) != 1:
+        return {"invalid": "no single side"}
+    body = text.split("\n== listener lines ", 1)
+    if len(body) != 2:
+        return {"invalid": "no listener lines"}
     changes: dict[int, tuple[str, str, str]] = {}
     trends: dict[int, str] = {}
-    for line in text.splitlines():
-        t = TR.match(line)
-        if t and first <= int(t.group(1)) < first + n:
-            changes[int(t.group(1)) - first] = (t.group(3), t.group(4), t.group(2))
-        d = TRD.match(line)
-        if d and first <= int(d.group(1)) < first + n:
-            trends[int(d.group(1)) - first] = d.group(2)
+    for line in body[1].splitlines()[1:]:
+        if not line.startswith("seq="):
+            return {"invalid": f"unexpected line: {line[:60]}"}
+        seq = int(line.split()[0][4:])
+        if seq < first:
+            continue
+        if seq >= first + n:
+            return {"invalid": "a listener line after the clip's last block"}
+        k = seq - first
+        t, d = TR.match(line), TRD.match(line)
+        if t:
+            if k in changes:
+                return {"invalid": f"two state changes at block {k}"}
+            changes[k] = (t.group(3), t.group(4), t.group(2))
+        elif d and d.group(2) in WORDS:
+            if k in trends:
+                return {"invalid": f"two trend lines at block {k}"}
+            trends[k] = d.group(2)
+        else:
+            return {"invalid": f"incomplete or unknown listener line: {line[:60]}"}
     if not changes:
-        return {"invalid": "no listener line inside the clip"}
-    # Before the clip's first change the state is that change's "from" (the listener logs
-    # every change it makes on a block; a change made with no block is not in these lines,
-    # so a mismatch below makes the clip invalid rather than guessed).
+        return {"invalid": "no state change in the clip"}
+    if any(a not in STATES or b not in STATES for a, b, _ in changes.values()):
+        return {"invalid": "unknown state name"}
     state, trend, blocks = changes[min(changes)][0], "unknown", []
     for k in range(n):
         if k in changes:
@@ -278,88 +387,170 @@ def per_block(text: str) -> dict:
         if k in trends:
             trend = trends[k]
         blocks.append((state, trend))
-    # The whole logged line (state change, score, pattern, reference, hint, source) at its
-    # block of the clip: the safety comparison needs these to be byte-identical.
-    seq_changes = [f"{k} {line}" for k, (_, _, line) in sorted(changes.items())]
-    return {"blocks": blocks, "changes": seq_changes, "side": side.group(1) if side else "", "n": n}
+    if blocks[-1][0] != final_state:
+        return {"invalid": f"last state {blocks[-1][0]} but the replay ended on {final_state}"}
+    for m in map(EVT.match, text.splitlines()):
+        if m and first <= int(m.group(1)) < first + n and blocks[int(m.group(1)) - first][0] != m.group(2):
+            return {"invalid": f"pullctl saw {m.group(2)} at block {int(m.group(1)) - first}"}
+    for m in map(PTR.match, text.splitlines()):
+        if not m or not first <= int(m.group(1)) < first + n:
+            continue
+        st, tr = blocks[int(m.group(1)) - first]
+        shown = tr if st in ("SIREN", "CLEARING") else "unknown"
+        if m.group(2) != shown:
+            return {"invalid": f"pullctl saw trend {m.group(2)} at block {int(m.group(1)) - first}, listener {shown}"}
+    return {"blocks": blocks, "changes": [f"{k} {line}" for k, (_, _, line) in sorted(changes.items())],
+            "trend_changes": sorted(trends.items()), "side": side[0], "n": n, "counts": (judged, dropped)}
+
+
+def read_header(out_dir: Path) -> dict:
+    h = {"binary": {}, "scored": {}, "clip_blocks": {}}
+    for line in (out_dir / "header.txt").read_text().splitlines():
+        p = line.split()
+        if line.startswith("# binary "):
+            h["binary"][p[2]] = p[4]
+        elif line.startswith("# scored "):
+            h["scored"][p[2]] = p[4]
+        elif line.startswith("# clip "):
+            h["clip_blocks"][p[2]] = int(p[6])
+    return h
+
+
+def check_pass(mode: str, raw: str, hdr: dict, names: list[str]) -> tuple[list[str], dict]:
+    """(reasons the pass is invalid, clip -> parse)."""
+    bad = []
+    if not re.search(r"^===== mode \S+ guest_rc=0$", raw, re.M):
+        bad.append("guest rc not 0")
+    if not re.search(r"^== end$", raw, re.M):
+        bad.append("no end marker")
+    if re.search(r"^FAIL ", raw, re.M):
+        bad.append("a FAIL line")
+    want_bin = hdr["binary"].get("listener_trendleak" if mode == "leak" else "listener")
+    got = re.findall(r"^LISTENER_SHA256 ([0-9a-f]{64})$", raw, re.M)
+    if got != [want_bin]:
+        bad.append(f"listener binary {got} is not the built {'mutant' if mode == 'leak' else 'listener'}")
+    start = re.findall(r"^LISTENER listener pid=\d+ .* ai=(\d) trend=(\d) all_words=(\d)$", raw, re.M)
+    if start != [("0", "0" if mode == "off" else "1", "0" if mode == "off" else "1")]:
+        bad.append(f"listener settings {start}")
+    prime = sections(raw, "prime")
+    clips = sections(raw, "clip")
+    if [c for c, _ in clips] != names:
+        bad.append("the clips played are not the pinned list in order, once each")
+    prev = final_counts(prime[0][1]) if len(prime) == 1 else None
+    if prev is None:
+        bad.append("no primer replay")
+    parsed = {}
+    for c, text in clips:
+        p = per_block(text, hdr["clip_blocks"].get(c, -1), prev[1:] if prev else None)
+        parsed[c] = p
+        if "invalid" in p:
+            bad.append(f"{c}: {p['invalid']}")
+            prev = None
+        else:
+            prev = (None, *p["counts"])
+    return bad, parsed
 
 
 def score(out_dir: Path) -> int:
+    hdr = read_header(out_dir)
+    for n in SCORED:
+        if hdr["scored"].get(n) != sha(ROOT / n):
+            print(f"refused: {n} differs from the file this run recorded")
+            return 2
+    names = expected_clips()
     truth = {r["clip"]: r for r in csv.DictReader(TRUTH.open())}
-    raws = {mode: (out_dir / f"raw-{mode}.log").read_text() for mode in MODES if (out_dir / f"raw-{mode}.log").exists()}
-    if set(raws) != set(MODES):
-        print(f"missing raw logs: {sorted(set(MODES) - set(raws))}")
-        return 2
-    parsed = {mode: {c: per_block(t) for c, t in clip_sections(raw).items()} for mode, raw in raws.items()}
-    names = list(parsed["on"])
     lines = [f"# scored {time.strftime('%Y-%m-%d %H:%M %Z')} from {out_dir.name}; counts only", ""]
-    invalid = [(m, c, p["invalid"]) for m in MODES for c, p in parsed[m].items() if "invalid" in p]
-    missing = [(m, c) for m in MODES for c in names if c not in parsed[m]]
-    # Safety comparison.
-    same = differ = leak_differ = 0
+    parsed, invalid = {}, []
+    for mode in MODES:
+        path = out_dir / f"raw-{mode}.log"
+        if not path.exists():
+            invalid.append(f"{mode}: no raw log")
+            parsed[mode] = {}
+            continue
+        bad, parsed[mode] = check_pass(mode, path.read_text(), hdr, names)
+        invalid += [f"{mode}: {b}" for b in bad]
+    valid = not invalid
+    lines += ["## Validity", f"clips per pass: {len(names)} pinned, primer {PRIMER} (not scored)",
+              f"problems: {len(invalid)}"] + [f"- {x}" for x in invalid] + [""]
+    # Safety.
+    same = leak_detected = 0
     rows = []
     for c in names:
-        on, off, leak = parsed["on"].get(c, {}), parsed["off"].get(c, {}), parsed["leak"].get(c, {})
+        on, off, leak = (parsed[m].get(c, {}) for m in MODES)
         ok = all("blocks" in x for x in (on, off))
-        eq = ok and on["changes"] == off["changes"] and on["side"] == off["side"] and on["n"] == off["n"]
+        eq = ok and on["changes"] == off["changes"] and on["side"] == off["side"]
         same += eq
-        differ += ok and not eq
-        ld = "blocks" in leak and "blocks" in off and leak["changes"] != off["changes"]
-        leak_differ += ld
+        det = False
+        if "blocks" in leak and "blocks" in off and leak["changes"] != off["changes"]:
+            i = next(i for i, (a, b) in enumerate(zip(leak["changes"] + [""], off["changes"] + [""])) if a != b)
+            k = min(int(x.split()[0]) for x in (leak["changes"] + [""])[i:i + 1] + (off["changes"] + [""])[i:i + 1]
+                    if x)
+            det = any(w == "passing" and kk <= k for kk, w in leak["trend_changes"])
+        leak_detected += det
         raises = sum(1 for x in on.get("changes", [])
                      if (m := re.match(r"\d+ ([A-Z_]+) -> SIREN\b", x)) and m.group(1) not in ("CLEARING", "SIREN"))
-        rows.append({"clip": c, "on_equals_off": int(eq), "leak_differs": int(ld), "state_changes_on": len(on.get("changes", [])),
-                     "siren_raises_on": raises, "side_on": on.get("side", ""), "side_off": off.get("side", "")})
+        rows.append({"clip": c, "on_equals_off": int(eq), "leak_differs_after_passing": int(det),
+                     "state_changes_on": len(on.get("changes", [])), "siren_raises_on": raises,
+                     "side_on": on.get("side", ""), "side_off": off.get("side", "")})
+    safety_ok = valid and same == len(names) and leak_detected >= 1
     lines += ["## Safety: the trend on and off (same clips, same order)",
-              f"clips={len(names)} identical={same} different={differ}",
-              f"red run (planted mutant against off): clips that differ={leak_differ} (must be at least 1)",
-              f"invalid clip runs: {len(invalid)} {invalid}", f"missing clip runs: {missing}", ""]
-    safety_ok = len(names) > 0 and same == len(names) and leak_differ >= 1 and not invalid and not missing
-    # Counted: held-out pass-bys and controls, from the "on" pass.
+              f"clips={len(names)} identical={same} different_or_missing={len(names) - same}",
+              f"red run (planted mutant against off): clips that differ after a passing word={leak_detected} "
+              "(must be at least 1)", ""]
+    # Counted words.
     pass_by, controls, dev = {}, {}, {}
     for c in names:
         r, p = truth.get(c), parsed["on"].get(c, {})
-        if "blocks" not in p:
+        if "blocks" not in p or not r:
             continue
-        if r and r["kind"] == "pass-by" and r["accepted"] == "yes":
-            item = (p["blocks"], float(r["t_lo"]), float(r["t_hi"]))
-            (pass_by if r["split"] == "held-out" else dev)[c] = item
-        elif r and r["kind"] != "pass-by":
+        if r["kind"] == "pass-by" and r["accepted"] == "yes":
+            (pass_by if r["split"] == "held-out" else dev)[c] = (p["blocks"], float(r["t_lo"]), float(r["t_hi"]))
+        elif r["kind"] != "pass-by":
             controls[c] = p["blocks"]
     counted = scorer.score(pass_by, controls)
     dev_res = scorer.score(dev, controls)
-    lines += ["## Counted (held-out pass-bys and controls, the on pass)",
+    lines += ["## Words (held-out pass-bys and controls, the on pass)" + ("" if valid else " -- RUN INVALID, not counted"),
               f"held-out pass-bys: {sorted(pass_by)}; controls: {sorted(controls)}"]
-    for c, v in counted["clips"].items():
-        lines.append(f"{c}: " + " ".join(f"{k}={x}" for k, x in v.items()))
-    for c, v in counted["controls"].items():
-        lines.append(f"{c}: " + " ".join(f"{k}={x}" for k, x in v.items()))
+    lines += [f"{c}: " + " ".join(f"{k}={x}" for k, x in v.items()) for c, v in counted["clips"].items()]
+    lines += [f"{c}: " + " ".join(f"{k}={x}" for k, x in v.items()) for c, v in counted["controls"].items()]
     for w in ("closer", "passing", "steady"):
         lines.append(f"WORD {w}: " + " ".join(f"{k}={x}" for k, x in counted[w].items()))
     lines += ["", "## Dev pass-bys (not counted; their recordists were used to choose the settings)"]
-    for c, v in dev_res["clips"].items():
-        lines.append(f"{c}: " + " ".join(f"{k}={x}" for k, x in v.items()))
+    lines += [f"{c}: " + " ".join(f"{k}={x}" for k, x in v.items()) for c, v in dev_res["clips"].items()]
     # Frames.
+    raw_on = (out_dir / "raw-on.log").read_text() if (out_dir / "raw-on.log").exists() else ""
+    fl = re.findall(r"^FRAMES count=(\d+) heartbeats=(\d+) connections=(\d+)$", raw_on, re.M)
+    bridge_end = re.findall(r"^BRIDGE_END (\d+)$", raw_on, re.M)
     fpath = out_dir / "frames.jsonl"
     frames = [json.loads(x)["frame"] for x in fpath.read_text().splitlines()] if fpath.exists() else []
-    by = {}
-    bad = 0
+    sides = {p["side"] for p in parsed["on"].values() if "side" in p}
+    by, bad_frames, siren_word = {}, 0, 0
     for f in frames:
-        key = f"{f.get('state')}/{f.get('trend')}"
-        by[key] = by.get(key, 0) + 1
-        bad += f.get("trend") != "unknown" and f.get("state") not in ("SIREN", "CLEARING")
-    lines += ["", "## Bridge frames (the on pass, read on the Mac)", f"frames={len(frames)} trend_outside_warning={bad}",
+        st, tr, sd = f.get("state"), f.get("trend"), f.get("side")
+        by[f"{st}/{tr}"] = by.get(f"{st}/{tr}", 0) + 1
+        if st not in PUB_STATES or tr not in WORDS or len(sides) != 1 or sd not in sides or \
+                (tr != "unknown" and st not in ("SIREN", "CLEARING")):
+            bad_frames += 1
+        siren_word += st == "SIREN" and tr not in ("unknown", None)
+    # One connection carried every frame, the bridge was still running when the last clip
+    # ended, every frame is well formed, and the trend reached the stream at least once.
+    frames_ok = (len(fl) == 1 and int(fl[0][0]) == len(frames) and int(fl[0][2]) == 1 and len(frames) > 0
+                 and bridge_end == ["1"] and bad_frames == 0 and siren_word > 0)
+    lines += ["", "## Bridge frames (the on pass, read on the Mac; event: state only)",
+              f"frames={len(frames)} bad={bad_frames} siren_with_word={siren_word} reader={fl[0] if fl else 'none'} "
+              f"bridge_running_at_end={bridge_end}",
               "by state/trend: " + " ".join(f"{k}={v}" for k, v in sorted(by.items()))]
-    lines += ["", f"SAFETY {'PASS' if safety_ok else 'FAIL'}",
-              f"FRAMES {'PASS' if frames and bad == 0 else 'FAIL'}"]
-    lines += [f"RESULT {w} {counted[w]['verdict']}" for w in ("closer", "passing", "steady")]
+    lines += ["", f"RUN {'VALID' if valid else 'INVALID'}", f"SAFETY {'PASS' if safety_ok else 'FAIL'}",
+              f"FRAMES {'PASS' if frames_ok else 'FAIL'}"]
+    lines += [f"RESULT {w} {counted[w]['verdict'] if valid else 'NOT COUNTED (run invalid)'}"
+              for w in ("closer", "passing", "steady")]
     with (out_dir / "clips.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["clip"])
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
     (out_dir / "summary.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
-    return 0 if safety_ok else 1
+    return 0 if valid and safety_ok and frames_ok else 1
 
 
 def main(argv: list[str]) -> int:

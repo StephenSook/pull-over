@@ -26,7 +26,8 @@ src/core/tuning.hpp kTrendShow*):
            passing.
   steady   only if closer and passing both pass, and control SIREN blocks reading steady are
            at least STEADY_MIN pooled.
-A side is scorable with at least MIN_BLOCKS blocks. Fewer than MIN_SIDES scorable sides is
+A side is scorable with at least MIN_BLOCKS blocks. Fewer than MIN_SIDES scorable sides, or no
+scored block on the other side or in the controls (a share of nothing proves nothing), is
 INCONCLUSIVE for that word, which counts as a fail.
 Prototype, not for real-world use.
 """
@@ -71,7 +72,7 @@ def _word(word, own, other, controls):
     out = {"scorable_sides": len(scorable), "passing_sides": passed, "wrong_blocks": wrong,
            "other_side_blocks": scored_other, "control_blocks": c_word, "control_siren_blocks": c_all,
            "controls_over": c_over}
-    if len(scorable) < MIN_SIDES:
+    if len(scorable) < MIN_SIDES or scored_other == 0 or c_all == 0:
         out["verdict"] = "INCONCLUSIVE"
     elif (passed == len(scorable) and wrong <= WRONG_MAX * scored_other
           and c_word <= CONTROL_MAX * c_all and not c_over):

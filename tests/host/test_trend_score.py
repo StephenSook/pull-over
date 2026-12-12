@@ -54,6 +54,20 @@ class ScoreTest(unittest.TestCase):
         r = score.score(one, STEADY_CTL)
         self.assertEqual((r["closer"]["verdict"], r["passing"]["verdict"]), ("INCONCLUSIVE", "INCONCLUSIVE"))
 
+    def test_empty_denominators_prove_nothing(self):
+        # approach sides only (no recede block) and no control SIREN block: INCONCLUSIVE, never PASS
+        only = {}
+        for i in range(2):
+            blocks, lo, hi = clip(20.0, 20.5, "closer", "passing", seconds=20.0)
+            only[f"c{i}"] = (blocks, lo, hi)
+        r = score.score(only, STEADY_CTL)
+        self.assertEqual(r["closer"]["other_side_blocks"], 0)
+        self.assertEqual(r["closer"]["verdict"], "INCONCLUSIVE")
+        good = {f"c{i}": clip(20.0, 20.5, "closer", "passing") for i in range(2)}
+        r = score.score(good, {"quiet": [("LISTENING", "unknown")] * 50})
+        self.assertEqual((r["closer"]["verdict"], r["passing"]["verdict"], r["steady"]["verdict"]),
+                         ("INCONCLUSIVE", "INCONCLUSIVE", "FAIL"))
+
     def test_wrong_side_and_controls(self):
         backwards = {f"c{i}": clip(20.0, 20.5, "passing", "closer") for i in range(2)}
         r = score.score(backwards, STEADY_CTL)
