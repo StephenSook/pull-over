@@ -169,3 +169,23 @@ def test_missing_counters_or_load_make_the_run_invalid():
 def test_an_incomplete_run_is_a_row_of_errors():
     row = prereg2.score_block("normal", 1, 124, GOOD.split("== listener transitions")[0])
     assert row["run_valid"] == "0" and row["invalid_why"] == "incomplete run" and row["guest_rc"] == "124"
+
+
+def test_a_guest_failure_or_a_wrong_clip_is_never_a_result():
+    row = prereg2.score_block("normal", 1, 1, GOOD.replace("RUN cond=normal run=1", "RUN cond=normal run=1"))
+    assert row["run_valid"] == "0" and row["invalid_why"] == "guest rc 1"
+    assert prereg2.score_block("normal", 1, 0, GOOD)["run_valid"] == "1"
+    # A case that played another clip than its own has no result.
+    row = prereg2.score(GOOD.replace("replay /tmp/po/prereg2/car-alarm-b.wav", "replay /tmp/po/prereg2/car-alarm-a.wav"),
+                        "normal")
+    assert row["cb_false_alarms"] == "err" and row["ca_false_alarms"] == "0"
+
+
+def test_the_verdict_needs_every_planned_run_once_with_every_case():
+    good = {f: "0" for fs in prereg2.CASES.values() for f in fs} | {"run_valid": "1"}
+    rows = [dict(good, cond=c, run=str(k)) for c in prereg2.CONDITIONS for k in range(1, prereg2.RUNS + 1)]
+    assert prereg2.verdict(rows)[0] == 0
+    assert prereg2.verdict(rows[:-1])[0] == 1
+    assert prereg2.verdict(rows + rows[-1:])[0] == 1
+    assert prereg2.verdict([dict(rows[0], c1_hit="err")] + rows[1:])[0] == 1
+    assert prereg2.verdict([dict(rows[0], run_valid="0")] + rows[1:])[0] == 1

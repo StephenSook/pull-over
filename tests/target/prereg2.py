@@ -139,7 +139,16 @@ def pins() -> dict[str, str]:
 
 
 def git(*args: str) -> str:
-    return harness.git(*args)
+    """git's output; a git that fails stops the harness (an empty answer is never taken for "nothing")."""
+    p = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise SystemExit(f"prereg2: git {' '.join(args)} failed rc={p.returncode}: {p.stderr.strip()[:300]}")
+    return p.stdout.strip()
+
+
+# The clip each replayed case must play (tests/target/prereg2_run.sh).
+CASE_CLIP = {"c1": "siren-lead.wav", "c3": "siren-lead.wav", "r1": "baked.wav", "r2": "siren-long.wav",
+             "ca": "car-alarm-a.wav", "cb": "car-alarm-b.wav"}
 
 
 # ---- scoring (host side, one function for every run) ----
@@ -263,6 +272,8 @@ def score(raw: str, cond: str) -> dict[str, str]:
         win = replay_window(text)
         if win is None or "replay verdict" not in text or not tunes_ok(raw, {"cb": "ca"}.get(name, name)):
             return None
+        if field(text, r"^replay (\S+) source=") != f"/tmp/po/prereg2/{CASE_CLIP[name]}":
+            return None
         sources = set(re.findall(r"^event seq=\d+ state=\S+ pattern=\S+ ref=\S+ source=(\S+)", text, re.M))
         if mixed and "MIXED" not in sources:
             return None
@@ -382,24 +393,23 @@ def set_amendment(path: str) -> None:
 
 def build() -> tuple[int, str]:
     """The QNX binaries from this checkout, built in the qnx-dev container into build-qnx/po.
-    The files git tracks (the code under test is clean, so they are HEAD's) are copied into a
-    folder of the container named for this checkout and built there; the container's own mount
-    of the main checkout is not used, so a worktree builds its own code."""
+    The commit's own tree (git archive of HEAD, never the working files, so an edit made while
+    the build runs cannot reach it) is unpacked into a folder of the container named for this
+    checkout and built there; the container's own mount of the main checkout is not used, so a
+    worktree builds its own code. The commit it built is returned in the output's first line."""
     import shutil
 
     tag = hashlib.sha256(str(ROOT).encode()).hexdigest()[:12]
     cdir = f"/tmp/po-build-{tag}"
-    files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True).stdout
-    tar = subprocess.Popen(["tar", "-C", str(ROOT), "--null", "-T", "-", "-cf", "-"], stdin=subprocess.PIPE,
-                           stdout=subprocess.PIPE)
+    commit = git("rev-parse", "HEAD")
+    tar = subprocess.Popen(["git", "-C", str(ROOT), "archive", "--format=tar", commit], stdout=subprocess.PIPE)
     p = subprocess.Popen(["docker", "exec", "-i", "qnx-dev", "bash", "-c",
                           f"rm -rf {cdir} && mkdir -p {cdir} && tar -C {cdir} -xf - && "
                           f"source ~/qnx800/qnxsdp-env.sh > /dev/null && make -C {cdir} -f Makefile.qnx -j8"],
                          stdin=tar.stdout, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     tar.stdout.close()
-    tar.stdin.write(files)
-    tar.stdin.close()
     out, _ = p.communicate(timeout=1800)
+    out = f"built commit {commit}\n{out}"
     trc = tar.wait()
     if trc != 0 or p.returncode != 0:
         return (p.returncode or trc), out
@@ -467,6 +477,9 @@ def score_block(cond: str, k: int, rc: int, out: str) -> dict[str, str]:
     if not re.search(rf"^RUN cond={re.escape(cond)} run={k}\s*$", out, re.M) or "== end" not in out:
         row = {f: "err" for fs in CASES.values() for f in fs}
         row.update(run_valid="0", invalid_why="incomplete run", blocks="err", late="err", dropped="err")
+    elif rc != 0:
+        row = {f: "err" for fs in CASES.values() for f in fs}
+        row.update(run_valid="0", invalid_why=f"guest rc {rc}", blocks="err", late="err", dropped="err")
     else:
         row = score(out, cond)
     row.update(cond=cond, run=str(k), guest_rc=str(rc))
@@ -481,12 +494,25 @@ def finish(out_dir: Path, rows: list[dict[str, str]], hdr: list[str], load_end: 
             w.writerow({k: r.get(k, "") for k in FIELDS})
     lines = summarize(rows)
     (out_dir / "summary.txt").write_text("\n".join(lines) + "\n")
-    complete = len(rows) == len(CONDITIONS) * RUNS and all(r.get("invalid_why") != "incomplete run" for r in rows)
-    tail = [f"# ended: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}", f"# Mac load average at end: {load_end}",
-            f"# runs: {len(rows)} of {len(CONDITIONS) * RUNS}; valid: {sum(1 for r in rows if r.get('run_valid') == '1')}"]
+    code, line = verdict(rows)
+    tail = [f"# ended: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}", f"# Mac load average at end: {load_end}", line]
     (out_dir / "harness.log").write_text("\n".join(hdr + [""] + lines + [""] + tail) + "\n")
     print("\n".join(lines + tail))
-    return 0 if complete else 1
+    return code
+
+
+def verdict(rows: list[dict[str, str]]) -> tuple[int, str]:
+    """0 only when every planned run was scored once and every case of every run has a result;
+    a missing run, an invalid run or a case whose input did not happen (err) is never a pass.
+    A detector miss is a result (hit=0), not an err."""
+    planned = sorted((c, str(k)) for c in CONDITIONS for k in range(1, RUNS + 1))
+    have = sorted((r.get("cond", ""), r.get("run", "")) for r in rows)
+    valid = [r for r in rows if r.get("run_valid") == "1"]
+    errs = sum(1 for r in valid for fs in CASES.values() for f in fs if r.get(f) == "err")
+    whole = have == planned
+    line = (f"# runs: {len(rows)} of {len(planned)} planned (each once: {'yes' if whole else 'NO'}); "
+            f"valid: {len(valid)}; case results missing (err) in valid runs: {errs}")
+    return (0 if whole and len(valid) == len(planned) and errs == 0 else 1), line
 
 
 def rescore(out_dir: Path) -> int:
@@ -496,8 +522,9 @@ def rescore(out_dir: Path) -> int:
         rows.append(score_block(m.group(1), int(m.group(2)), int(m.group(3)), m.group(4)))
     for r in rows:
         print(" ".join(f"{key}={r.get(key, '')}" for key in FIELDS))
-    print("\n".join(summarize(rows)))
-    return 0
+    code, line = verdict(rows)
+    print("\n".join(summarize(rows) + [line]))
+    return code
 
 
 def audit(out_dir: Path) -> int:
