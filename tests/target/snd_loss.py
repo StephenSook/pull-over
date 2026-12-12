@@ -23,9 +23,9 @@ iosnd-loss  With the stereo (SLM's po-tunes) running, `pullctl source snd --mix`
             keeps making MIXED blocks from the stereo's reference after the capture stops,
             so NO_SOUND never shows.
 refuse      A working source first (`source wav <song> --loop`), then `source snd [device]`:
-            on an image without the sound stack (no libasound) or with a device that does not
-            exist (--device hw:0,7), mic must refuse (pullctl exit 1, the error named) and
-            keep the WAV source. Red: a mic that answers before opening the device says rc=0
+            on the image without io-snd (it keeps libasound: ENODEV) or with a device name
+            that does not exist (--device hw:0,7: ENOENT), mic must refuse (pullctl exit 1,
+            the error named) and keep the WAV source. Red: a mic that answers before opening the device says rc=0
             and drops the working source.
 
 Counts and states only (QNX licence 4.6(i)); the saved log holds no stream arrival times.
@@ -207,7 +207,11 @@ def refuse(stream: live.Stream, device: str | None) -> None:
     rc, out = source(f"snd {device}" if device else "snd")
     check("mic refuses the sound source (pullctl exit 1, rc not 0)", rc == 1 and " rc=0 " not in out, f"rc={rc}")
     if not device:
-        check("the error is ENOENT (no libasound in this image)", "No such file or directory" in out)
+        # This image keeps libasound (part of the quickstart) but has no io-snd, so the open
+        # fails with ENODEV; an image without libasound would give ENOENT.
+        check("the error names the cause (ENODEV: io-snd is not in this image)", "No such device" in out)
+    else:
+        check("the error names the cause (ENOENT: no such device name)", "No such file or directory" in out)
     time.sleep(3)
     out = status()
     check("the WAV source keeps running (input=wav)", "input=wav" in out)
