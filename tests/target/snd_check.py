@@ -97,7 +97,7 @@ def guest_dir() -> Path:
 def make_guest_dir() -> str:
     """A new folder only this run uses, in the guest (mode 0700), so no file another user
     placed there (a symlink, say) can catch a capture."""
-    rc, out = guest("python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix=\"po-snd-\"))'")
+    rc, out = guest("python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix=\"po-snd-\", dir=\"/tmp\"))'")
     d = out.strip().splitlines()[-1] if rc == 0 and out.strip() else ""
     if not re.fullmatch(r"/tmp/po-snd-[A-Za-z0-9_]+", d):
         raise RuntimeError(f"no private folder in the guest (rc={rc})")
