@@ -1,0 +1,56 @@
+# test: tests/target/snd_check.py on the host (Mac)  mode: devices  tag: no-card
+# started: 2026-12-11 20:08:50 EST
+# commit: e9d7fa5 (code under test dirty)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=dc31d7372d995e29543f30cb88ff7fd0384529816ebd1d615b9171d99a9089d1
+# run: python3 -I tests/target/snd_check.py devices --tag no-card
+# rc: 1
+# host/qemu_dbus_audio.py sha256 ff4d31167132e959f10ba073146b7839d1f4997a8125de214c0b2c1d20a14f1f
+# host/tone_check.py sha256 c8261a5d1954c80f9921bafd07c570f7dac0904c7e3a9dc1f07e637cc96716f9
+# src/qnx/snd.cpp sha256 00ae24f78fd7e001116724c99df03626c4b53fbce062e01dc2872cf332cc74f8
+# tests/target/po_snd.cpp sha256 20e00eb22e9477eba581c4e3b45d5e4803c9b2e2c14aab376ff13a7a5841055c
+
+== the sound stack, as the boot image's SLM started it
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=28678
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=28683 ref=NONE
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0 (the warning path is up): rc=0
+aplay
+arecord
+io-snd
+io-snd-run.sh
+io-snd-virtio.conf
+libasound.so.5
+libpci.so
+snd-swmix.so
+sndrv-ctrl-virtio_snd.so
+virtio-snd-LICENSE
+virtio-snd-NOTICE
+
+FAIL io-snd runs from the boot image with our config, under SLM's wrapper (io-snd-run.sh): io-snd 0, wrapper 0
+SLM's log lines for po-io-snd, counted (time stamps removed):
+1 slm.20485                  low      0  slm: Component 'po-io-snd': Mark active
+      1 slm.20485                  low      0  slm: [DEATH] Component 'po-io-snd'
+    150 slm.20485                  low      0  slm: [START] Component 'po-io-snd'
+      1 slm.20485                  low      0  slm: [STOP] Component 'po-io-snd'
+    202 slm.20485                  low      0  slm: [WAITFOR] Component 'po-io-snd'
+      1 slm.20485                 high*     0  slm: Component 'po-io-snd' (pid 40972) terminated unexpectedly
+PASS SLM did not give up on po-io-snd (no 'Mark inactive')
+ls: /dev/snd: No such file or directory
+FAIL the card's playback and capture devices are listed (/dev/snd/pcmC0D0p, /dev/snd/pcmC0D1c)
+aplay: device_list:289: no soundcards found...
+arecord: device_list:289: no soundcards found...
+FAIL aplay -l and arecord -l list card 0 with a playback and a capture device
+
+VERDICT FAIL (3 failed checks)
