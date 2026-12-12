@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { STATUS_MEANING, type PieceStatus } from '../legend';
 import { repoBlob, repoCommit } from '../links';
 import content from './qnx.json';
 
@@ -56,9 +57,10 @@ describe('the QNX pieces on /how/', () => {
   });
 
   it('explains every status word a piece uses in the legend on the page', () => {
-    const how = readFileSync(new URL('../../how/index.html', import.meta.url), 'utf8');
+    // The legend is drawn from the pieces (site/src/legend.ts): one entry per word shown.
     for (const status of new Set(content.pieces.map((p) => p.status))) {
-      expect(how, status).toContain(`status--${status.toLowerCase()}">${status}</span>`);
+      expect(['WIRED', 'PLANNED', 'CUT'], status).toContain(status);
+      expect(STATUS_MEANING[status as PieceStatus], status).not.toBe('');
     }
   });
 
