@@ -46,7 +46,7 @@
       <section class="sheet sheet--paper" aria-labelledby="since-h">
         <div class="wrap wrap--narrow">
           <h2 id="since-h" class="display display--m">Later tests</h2>
-          <p class="lede" id="live-runs">MATCH means the counts agree. The fresh alarm test still got a <strong>FAIL.</strong> We have not built a detector that can tell these alarms from sirens.</p>
+          <p class="lede" id="live-runs">MATCH means the counts agree. Fresh alarm test result. <strong>FAIL.</strong> We have not built a detector that can tell these alarms from sirens.</p>
           <div id="later-runs" aria-live="polite"><p class="notice">Checking the run rows.</p></div>
           <p>The first stereo cut was a siren alone, because the song stopped with the stereo. Later tests kept music in the microphone.</p>
           <p>Build 3 changed both playback and the detector. These runs cannot tell us which change helped.</p>
@@ -55,7 +55,7 @@
             <ul class="plain">
               <li><a class="link" href="/evidence/later.json" data-plain>Result rows</a></li>
               <li><a class="link" href="https://github.com/StephenSook/pull-over/blob/d03ae090384c61fdaf41c4424e9fd746e4c2baab/evidence/prereg-2026-12-11-ml2/live/README.md" rel="noopener">Build 3 live runs</a></li>
-              <li><a class="link" href="https://github.com/StephenSook/pull-over/blob/d03ae090384c61fdaf41c4424e9fd746e4c2baab/evidence/ml2-rig/README.md" rel="noopener">fixed the song playback delay</a></li>
+              <li><a class="link" href="https://github.com/StephenSook/pull-over/blob/d03ae090384c61fdaf41c4424e9fd746e4c2baab/evidence/ml2-rig/README.md" rel="noopener">Song playback fix</a></li>
               <li><a class="link" href="https://github.com/StephenSook/pull-over/blob/d03ae090384c61fdaf41c4424e9fd746e4c2baab/evidence/prereg-2026-12-11-ml2/software/README.md" rel="noopener">Build 3 software replay</a></li>
               <li><a class="link" href="https://github.com/StephenSook/pull-over/blob/d03ae090384c61fdaf41c4424e9fd746e4c2baab/evidence/prereg-2026-12-11-ml2/heldout/README.md" rel="noopener">Fresh held-out alarms</a></li>
               <li><a class="link" href="https://github.com/StephenSook/pull-over/blob/8bf291355573035fc8ecf7f8777a9bee680761a7/evidence/prereg-2026-12-11/software/README.md" rel="noopener">Earlier detector</a></li>
@@ -68,7 +68,7 @@
               <li><a class="link" href="https://github.com/StephenSook/pull-over/blob/199d12a089f16a4a3384da4c8046f713ef535bc5/evidence/live/README.md" rel="noopener">First Mac tests</a></li>
             </ul>
           </details>
-          <p>Use the command line for raw logs, host scores and bench checks.</p>
+          <p>The command line also checks the raw logs, earlier ffmpeg tests, host scores and bench results.</p>
           <code>python3 -B -I tools/verify_evidence.py --all</code>
         </div>
       </section>

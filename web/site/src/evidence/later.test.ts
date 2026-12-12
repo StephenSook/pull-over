@@ -19,6 +19,7 @@ it('recounts each set from the shipped rows', () => {
   expect(t.mac3).toEqual([1, 1, 5]);
   expect(sections(t)[0]?.rows.map((r) => r[1])).toEqual([
     '130 of 130', '19 / 21 / 22 false alarms', '19 false alarms', '25 false alarms',
+    '4 of 8 non-car alarms triggered SIREN',
   ]);
 });
 
@@ -51,6 +52,7 @@ it('shows MATCH only after a successful fetch, digest and recount', async () => 
   expect(document.querySelectorAll('summary')).toHaveLength(6);
   expect(document.body.textContent.match(/· MATCH/g)).toHaveLength(6);
   expect(document.body.textContent).toContain('31 of 52 hits');
+  expect(document.body.textContent).toContain('0 of 9 mixed hits. 27 song-only false alarms.');
   await showLater();
   expect(document.body.textContent).toContain('MISMATCH');
   expect(document.querySelector('table')).toBeNull();

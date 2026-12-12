@@ -42,6 +42,10 @@ def project(root):
                              for r in runs if (r["cond"], int(r["run"])) == p],
               [facts["planned"] // len(prereg_ml2.PLAN), facts["passes"][i]])
 
+    group("otherAlarms", [[r["case"], int(int(r["false_alarms"]) > 0)] for r in runs
+                          if r["cond"] == "REFGATE=0" and r["situation"] == "a" and r["kind"] == "other"],
+          [facts["other_raised"]])
+
     facts, runs = recount(root, "mixed")
     for i, c in enumerate(CONDITIONS):
         group(f"mixed{i}", [[r["case"], int(r["hit"] or 0), int(bool(r["siren"])),
