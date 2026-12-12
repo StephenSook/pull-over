@@ -1,0 +1,55 @@
+# test: tests/target/snd_loss.py on the host (Mac)  mode: refuse  tag: r4green-nosound
+# started: 2026-12-12 00:34:51 EST
+# commit: d815229 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=fefd2483808e78a89890c2376459f9d38abe7fe97e18b154789ba12ff5fa5c0a
+# run: python3 -I tests/target/snd_loss.py refuse --tag r4green-nosound
+# rc: 0
+# guest /proc/boot/mic sha256 ecaae211748ae86976356a8b830498067c5b52c8d7b30092975bff04fa77b9f3
+# src/mic/main.cpp sha256 c2fa2581a3d27a9cc9aa1c852abe5cd5a281caa98c71a412d6ea479a37a26094
+# src/common/repeat.h sha256 7d0e3996fbb6bbe2298a949dcf884783c9e65fa379aa6686ca3e1672e3a65a41
+# src/qnx/snd.cpp sha256 acc76b58d88008a52cc8a05d7144c0f6a92454a1b789bc003727bd21d54f5ab7
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+
+== the stack
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=24582
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=28683 ref=NONE
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0: rc=0
+PASS the state stream answers
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=1 blocks=819
+pullctl_rc=0
+PASS a working source first: source wav (the song, looped) is accepted: rc=0
+PASS the stream shows the WAV source (REPLAY)
+status state=LISTENING block_state=LISTENING mic_seq=10 pattern=none ref=OK ai=ON source=REPLAY listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=28683 hints=0 blocks=9 late=0 dropped=0 input=wav
+PASS pullctl status input=wav
+
+== source snd
+pullctl: mic refused the source: No such device
+source kind=snd mix=0 loop=0 live=0 rc=19 first_seq=0 blocks=0
+pullctl_rc=1
+PASS mic refuses the sound source (pullctl exit 1, rc not 0): rc=1
+PASS the error names the cause (ENODEV: io-snd is not in this image)
+status state=LISTENING block_state=LISTENING mic_seq=71 pattern=none ref=OK ai=ON source=REPLAY listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=28683 hints=0 blocks=70 late=0 dropped=0 input=wav
+PASS the WAV source keeps running (input=wav)
+PASS the stream still shows REPLAY
+mic: source kind=4 path=hw:0,1 live=0 refused rc=19 (No such device); the current source keeps running
+
+== put back
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+
+VERDICT PASS (0 failed checks)

@@ -1,0 +1,10 @@
+# Our sound files for a boot image built with tools/build_ifs_po.py --sound (lane PO-SND).
+# name in /proc/boot          path in this repo (build-qnx/ is built, never committed)  perms
+sndrv-ctrl-virtio_snd.so      build-qnx/snd/sndrv-ctrl-virtio_snd.so      0555
+vsnd-info                     build-qnx/snd/vsnd-info                     0555
+virtio-snd-LICENSE            build-qnx/snd/virtio-snd-LICENSE            0444
+virtio-snd-NOTICE             build-qnx/snd/virtio-snd-NOTICE             0444
+io-snd-virtio.conf            config/snd/io-snd-virtio.conf               0444
+io-snd-run.sh                 config/snd/io-snd-run.sh                    0555
+# Our own libasound code's check (tests/target/po_snd.cpp: a tone out, a counted capture in).
+po_snd                        build-qnx/po/po_snd                         0555

@@ -1,0 +1,8 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, sans-serif","fontSize":"23px","primaryColor":"#ffffff","primaryBorderColor":"#bfc8d5","primaryTextColor":"#0a1633","lineColor":"#778499"},"flowchart":{"htmlLabels":true,"nodeSpacing":25,"rankSpacing":45,"padding":22,"wrappingWidth":260},"themeCSS":".node rect{rx:15px;ry:15px;stroke-width:2px} .s{color:#495972;font-size:20px;font-weight:500} .accent rect{fill:#ffd400 !important;stroke:#ffd400 !important} .accent .s{color:#0a1633} .flowchart-link{stroke-width:2px}"}}%%
+flowchart LR
+  sound("<b>A siren plays</b><br/><span class='s'>I replay a recording</span>")
+  dash("<b>On the dash</b><br/><span class='s'>A red screen and an arrow</span>")
+  phone("<b>On the phone</b><br/><span class='s'>A buzz and the same arrow</span>")
+  driver("<b>For the driver</b><br/><span class='s'>A cue to pull over</span>"):::accent
+  sound --> dash --> driver
+  sound --> phone --> driver

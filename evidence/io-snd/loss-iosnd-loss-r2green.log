@@ -1,0 +1,71 @@
+# test: tests/target/snd_loss.py on the host (Mac)  mode: iosnd-loss  tag: r2green
+# started: 2026-12-11 23:23:44 EST
+# commit: cbb37a5 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 2 -cpu max -m 2G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2227-:22,hostfwd=tcp:127.0.0.1:8095-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:05 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid -display dbus,p2p=yes,audiodev=snd0 -qmp unix:qmp.sock,server=on,wait=off -audiodev dbus,id=snd0,in.frequency=16000,in.channels=1,in.format=s16,out.frequency=48000,out.channels=2,out.format=s16 -device virtio-sound-pci,audiodev=snd0
+# boot image: ifs-po.bin sha256=665a2ad6dcdab03fbe35fa1a425b91c5aa327b5a11713409c90cc602b6b99d29
+# run: python3 -I tests/target/snd_loss.py iosnd-loss --tag r2green
+# rc: 0
+# guest /proc/boot/mic sha256 cdf0850aee184750b6348ce2a78b7f2b60fb5fa2f7801c5aeeef78342827cf94
+# Mac side: host/qemu_dbus_audio.py --in-wav (the siren clip siren_alone__sound_668.wav x60, sha256 92425e81a1bb61038f28f62168fb2e3fca6f927dd9cfbfc037d45471916a97e2); no speaker, no microphone
+# src/mic/main.cpp sha256 26b9d4097de43c8367754516b5fbcf5b80ac57c64e40d78045460a4879c6b93a
+# src/common/repeat.h sha256 cef51a37a9ec7a8cc02082b90a52fbbe698c34b4bb1e6908222d4554b1290414
+# src/qnx/snd.cpp sha256 acc76b58d88008a52cc8a05d7144c0f6a92454a1b789bc003727bd21d54f5ab7
+# host/qemu_dbus_audio.py sha256 504ef8c360f448f3a11fa7e912abbf9c74e6c50bb0c12e2d1a0b16fe40ddb07f
+
+== the stack
+PASS our SLM instance runs: /dev/slm-po
+PASS pullover serves its path: /dev/pullover
+PASS mic serves its path: /dev/mic
+PASS the listener's channel has its name: /dev/name/local/po_listener
+PASS shared memory object: /dev/shmem/po_mic
+PASS shared memory object: /dev/shmem/po_ref
+PASS shared memory object: /dev/shmem/po_dir
+PASS pullover answers a bounded read
+PASS the state comes from a running listener: state=NO_SOUND source=NONE
+PASS listener, mic and pullover are running: listener=28679 mic=28681 pullover=24582
+INFO the AI check (optional): running pid=28682
+INFO the stereo (optional): running ring_writer=28683 ref=OK
+PASS the dash stream (bridge) accepts connections: 127.0.0.1:8080
+DOCTOR failed_checks=0
+PASS pullctl doctor exits 0: rc=0
+PASS the state stream answers
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+po-io-snd      /proc/boot/io-snd-run.sh  ACTIVE    INITIALIZED  9621519
+po-tunes       /proc/boot/tunes          ACTIVE    INITIALIZED  28683
+PASS the stereo runs (po-tunes ACTIVE) and SLM runs io-snd (po-io-snd ACTIVE)
+PASS the Mac side connected to QEMU's sound card
+
+== source snd --mix (must be refused; the current source, none, stays)
+pullctl: mic refused the source: Invalid argument
+source kind=snd mix=1 loop=0 live=0 rc=22 first_seq=0 blocks=0
+pullctl_rc=1
+PASS pullctl source snd --mix is refused (exit 1): rc=1
+status state=NO_SOUND block_state=SIREN age_ms=<redacted> mic_seq=2748 pattern=yelp ref=OK ai=ON source=NONE listener=28679 mic=28681 pullover=24582 classifier=28682 tunes=28683 hints=162 blocks=2747 late=0 dropped=0 input=none
+PASS the source did not change (input=none)
+source kind=snd mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0 label="REPLAY (io-snd)"
+pullctl_rc=0
+PASS pullctl source snd is accepted: rc=0
+PASS the stream judges the card's input: seq=1893 state=SIREN source=REPLAY
+
+== io-snd is killed with the stereo running
+slayed=1
+PASS io-snd was killed (slay killed one process)
+PASS the stream shows NO_SOUND once io-snd is gone: seq=1915 source=NONE
+PASS SLM restarted io-snd and the input came back: seq=1935 state=LISTENING
+PASS the input stays back for 10 s (no NO_SOUND): 46 objects, 0 NO_SOUND
+po-io-snd      /proc/boot/io-snd-run.sh  ACTIVE    INITIALIZED  10383372
+PASS SLM lists po-io-snd ACTIVE after the restart
+mic: source kind=4 path=hw:0,1 live=0 refused rc=22 (bad address or flag)
+mic: source kind=4 mix=0 loop=0 live=0 path=hw:0,1 rc=0 (the device opened and gave audio; that open device goes to the network thread)
+mic: snd source hw:0,1 took the device the loader checked (no second open) (REPLAY (io-snd))
+mic: snd source hw:0,1: read failed rc=3 (No such process); reopening
+mic: snd source hw:0,1: open failed rc=19 (No such device)
+mic: snd source hw:0,1 opened again after a failure (REPLAY (io-snd))
+PASS the Mac side exited cleanly when stopped (exit 0): exit 0
+
+== put back
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+pullctl_rc=0
+
+VERDICT PASS (0 failed checks)

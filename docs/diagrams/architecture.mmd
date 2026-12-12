@@ -1,0 +1,12 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, sans-serif","fontSize":"24px","primaryColor":"#ffffff","primaryBorderColor":"#bfc8d5","primaryTextColor":"#0a1633","lineColor":"#778499"},"flowchart":{"htmlLabels":true,"nodeSpacing":23,"rankSpacing":40,"padding":17,"wrappingWidth":227},"themeCSS":".node rect{rx:14px;ry:14px;stroke-width:2px} .s{color:#495972;font-size:20px;font-weight:500} .accent rect{fill:#ffd400 !important;stroke:#ffd400 !important} .accent .s{color:#0a1633} .flowchart-link{stroke-width:2px}"}}%%
+flowchart LR
+  mic("<b>mic</b><br/><span class='s'>Recorded audio<br/>MsgSendPulse</span>")
+  tunes("<b>tunes</b><br/><span class='s'>Stereo reference</span>")
+  classifier("<b>classifier</b><br/><span class='s'>Optional AI hint</span>")
+  listener("<b>listener</b><br/><span class='s'>Decides when to<br/>raise a warning</span>"):::accent
+  pullover("<b>pullover</b><br/><span class='s'>Stores the state<br/>/dev/pullover</span>")
+  bridge("<b>bridge</b><br/><span class='s'>Sends the state to<br/>dash and phone<br/>GET /state</span>")
+  mic --> listener
+  tunes --> listener
+  classifier --> listener
+  listener --> pullover --> bridge

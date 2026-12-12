@@ -1,0 +1,42 @@
+# Lane PO-SND step 1b: QNX's own Intel HDA driver against QEMU ich9-intel-hda with MSI off
+# date: 2026-12-12 00:33 UTC  guest: po-snd (QNX 8.0 x86_64, QEMU 11.1.4 TCG on a Mac), fresh boot
+# boot image: ifs-po.bin sha256 baba7363c3bd857101e832aa1049dc18a3f8b690c8020e6593eaeeb86d628355
+# QEMU sound flags: -audiodev coreaudio,id=snd0 -device ich9-intel-hda,id=hda0,msi=off -device hda-duplex,audiodev=snd0,bus=hda0.0
+# QEMU printed at start: qemu-system-x86_64: -device hda-duplex,audiodev=snd0,bus=hda0.0: audio: Can not open `adc' (no host audio driver)
+# staged as in hda-msi-default.log; guest command: sh /tmp/snd/snd_card.sh /tmp/snd io_snd_hda.conf
+== sound PCI devices (class 04, multimedia)
+B000:D06:F00 @ idx 8 vid/did 8086/293e class 04/03/00
+== io-snd -c io_snd_hda.conf
+io-snd rc=0
+== io-snd log (this start only, time stamps removed)
+io_snd.872485 [1] ado_load_swmix(59): Opening snd-swmix-pro.so ...
+io_snd.872485 [1] ado_load_swmix(63): Unable to open snd-swmix-pro.so, opening snd-swmix.so ...
+io_snd.872485 [1] main(1047): [global]
+io_snd.872485 [1] mount_card(2911): [intel_hda] []
+io_snd.872485 [1] init_card_int(2347):
+io_snd.872485 [1] ado_insert_dev(309): Insert ctrl device 0:0
+io_snd.872485 [1] ado_insert_dev(309): Insert state device 0:0
+io_snd.872485 [1] card_dll_init(858): hda
+io_snd.872485 [1] ado_pci_device(218): ado_pci_device(vid=8086,did=293e):
+io_snd.872485 [1] ado_pci_device(552): Checking if command reg bits 0/1/2 for address space are set to the expected value of 2
+io_snd.872485 [1] ado_pci_device(564): Current value of PCI command register address space bits is not set correctly (103), setting to 106.
+io_snd.872485 [1] ado_pci_device(586): PCI device attached -- vend=8086 dev=293e index=0
+io_snd.872485 [1] attach_interrupt(125): channel id 3, connect id 1073741828 created for irq 10
+io_snd.872485 [3] ado_interrupt_thread(78): Attached interrupt event for irq 10 to channel id 1073741828
+io_snd.872485 [1] attach_interrupt(158): thread id 3 created for irq 10
+io_snd.872485 [1] card_dll_init(1134): STATESTS = 0x0, Codec count = 0
+io_snd.872485 [1] card_dll_init(1167): Unable to create mixer for any codecs - Resource busy
+io_snd.872485 [1] card_dll_destroy(1302): HDA
+io_snd.872485 [1] ado_pci_release(632):
+io_snd.872485 [1] init_card_int(2678): Unable to init dll sndrv-ctrl-intel_hda.so
+io_snd.872485 [1] detach_interrupt(206): stopping interrupt thread id 3
+io_snd.872485 [3] ado_interrupt_thread(88): Thread for irq 10 is exiting
+io_snd.872485 [1] mount_card(2999): Failed to initialize card intel_hda
+io_snd.872485 [2] ctrl_pulse_thread(147): got CTRL_PULSE_THREAD_EXIT, unblocking all ctrl devices
+io_snd.872485 [1] exit_cleanup(879): io-snd exit
+(6 lines for PCI ids QEMU does not give this guest left out)
+== result
+io-snd processes: 0
+ls: /dev/snd: No such file or directory 
+FAIL io-snd has no playback and capture device
+# guest rc=1
