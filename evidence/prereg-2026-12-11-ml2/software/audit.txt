@@ -1,0 +1,21 @@
+normal run 1: ok
+normal run 2: ok
+normal run 3: ok
+normal run 4: ok
+normal run 5: ok
+AI-off run 1: ok
+AI-off run 2: ok
+AI-off run 3: ok
+AI-off run 4: ok
+AI-off run 5: ok
+REFGATE=0 run 1: r2:source['MIXED', 'REPLAY']
+REFGATE=0 run 2: r2:source['MIXED', 'REPLAY']
+REFGATE=0 run 3: r2:source['MIXED', 'REPLAY']
+REFGATE=0 run 4: r2:source['MIXED', 'REPLAY']
+REFGATE=0 run 5: r2:source['MIXED', 'REPLAY']
+AI-off+REFGATE=0 run 1: r2:source['MIXED', 'REPLAY']
+AI-off+REFGATE=0 run 2: r2:source['MIXED', 'REPLAY']
+AI-off+REFGATE=0 run 3: r2:source['MIXED', 'REPLAY']
+AI-off+REFGATE=0 run 4: r2:source['MIXED', 'REPLAY']
+AI-off+REFGATE=0 run 5: r2:source['MIXED', 'REPLAY']
+runs with a note: 10
