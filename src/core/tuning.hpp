@@ -99,12 +99,21 @@ inline constexpr std::size_t kSilentBlocks = 16;  // About one second of exact d
 inline constexpr std::uint64_t kNoBlockPeriods = 3; // Treat a 192 ms gap as unavailable input.
 
 // The trend (src/core/trend.hpp): is the siren getting louder or quieter while a warning is up?
-// It reads only the siren band's level on siren blocks, and only after step() has decided.
-inline constexpr std::size_t kTrendWindowBlocks = 48; // Fit the level over the last 48 blocks.
+// It reads only siren blocks' band level and pitch, and only after step() has decided. A
+// horn and a microphone are louder at some pitches than others, and a wail sweeps its pitch,
+// so the level is compared only between blocks at the same pitch.
+inline constexpr std::size_t kTrendWindowBlocks = 64; // Siren blocks kept and compared.
 inline constexpr std::size_t kTrendMinSamples = 16;   // Siren blocks in the window before any word.
+inline constexpr std::size_t kTrendMinPairs = 24;     // ...and same-pitch pairs among them.
+inline constexpr std::size_t kTrendMinGapBlocks = 4;  // A pair is at least this many blocks apart.
+inline constexpr double kTrendPitchMatch = 0.03;      // Same pitch: within 3 % (log2 0.0426).
 inline constexpr double kTrendEnterDb = 3.0;          // Fitted change over the window to say closer
                                                       // (rise) or passing (fall).
 inline constexpr double kTrendSteadyDb = 1.5;         // Under this change it says steady.
 inline constexpr std::size_t kTrendDwellBlocks = 8;   // A new word holds this many blocks first.
+// Whether the listener runs the trend when PO_TREND is not set. Off until the pre-registered
+// test (docs/PREREG-AMENDMENT-2026-12-12-trend.md) passes; a fail keeps it off and the dash
+// shows no trend word.
+inline constexpr bool kTrendOnByDefault = false;
 
 } // namespace po::core::tuning

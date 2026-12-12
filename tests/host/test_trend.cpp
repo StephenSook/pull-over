@@ -8,9 +8,10 @@
 // 3. gated(): outside SIREN and CLEARING it is unknown, and a new warning starts from unknown.
 // 4. thin(): with too few siren blocks in the window there is no word; non-siren blocks are
 //    not read however loud.
-// 5. no_flicker(): a level that wobbles around a flat line never changes the word more than
+// 5. pitch(): a wail whose level follows its pitch reads steady; on a real rise, closer.
+// 6. no_flicker(): a level that wobbles around a flat line never changes the word more than
 //    once per dwell.
-// 6. observer(): a generated siren that gets louder then quieter, through the real gate and
+// 7. observer(): a generated siren that gets louder then quieter, through the real gate and
 //    step(). The state of every block is the same with the trend running and without it; a
 //    planted leak (the trend fed back into step's input) changes it, so the comparison can
 //    fail. The trend reads closer while louder and passing while quieter.
@@ -20,8 +21,9 @@
 #include "core/state.hpp"
 #include "core/trend.hpp"
 
+#include <cmath>
 #include <cstring>
-#include <string>
+#include <random>
 #include <vector>
 
 using namespace po::core;
@@ -29,11 +31,12 @@ using namespace po::test;
 
 namespace {
 
-SirenFeatures siren_block(double band_dbfs, bool candidate = true) {
+SirenFeatures siren_block(double band_dbfs, bool candidate = true, double peak_hz = 1000) {
   SirenFeatures f;
   f.candidate = candidate;
   f.band_dbfs = band_dbfs;
   f.level_dbfs = band_dbfs;
+  f.peak_hz = peak_hz;
   return f;
 }
 
@@ -55,7 +58,7 @@ void words() {
 }
 
 void ramps() {
-  // 0.2 dB a block is 9.4 dB over the 48-block window: well past the 3 dB bar.
+  // 0.2 dB a block is 12.6 dB over the 64-block window: well past the 3 dB bar.
   {
     TrendEstimator trend;
     std::uint64_t seq = 100;
@@ -79,7 +82,7 @@ void ramps() {
     // Between the bars (2 dB over the window): no word yet, so still unknown.
     TrendEstimator trend;
     std::uint64_t seq = 100;
-    const auto out = feed(trend, seq, 60, -25, 2.0 / 47);
+    const auto out = feed(trend, seq, 80, -25, 2.0 / (tuning::kTrendWindowBlocks - 1));
     CHECK(out.back() == Trend::UNKNOWN);
   }
   {
@@ -130,9 +133,9 @@ void gated() {
 void thin() {
   TrendEstimator trend;
   std::uint64_t seq = 0;
-  // Only every fourth block is a siren block: 12 of 48 in the window, under the 16 needed.
+  // Only every fifth block is a siren block: 13 of 64 in the window, under the 16 needed.
   for (std::size_t i = 0; i < 120; ++i) {
-    const bool siren = i % 4 == 0;
+    const bool siren = i % 5 == 0;
     CHECK(trend.update(seq++, siren_block(-40 + 0.3 * static_cast<double>(i), siren), AlertState::SIREN) ==
           Trend::UNKNOWN);
   }
@@ -144,6 +147,37 @@ void thin() {
     steady.update(seq++, siren_block(siren ? -25 : -5 + 0.5 * static_cast<double>(i), siren), AlertState::SIREN);
   }
   CHECK(steady.current() == Trend::STEADY);
+}
+
+// A wail whose level follows its pitch (a horn louder at some pitches): the level swings 16 dB
+// every cycle with no change in distance. Compared only at the same pitch it reads steady;
+// with 0.1 dB a block more on top it reads closer.
+std::vector<Trend> wail(double db_per_block) {
+  TrendEstimator trend;
+  std::vector<Trend> out;
+  for (std::uint64_t seq = 0; seq < 400; ++seq) {
+    const double phase = static_cast<double>(seq) / 70.0;
+    const double sweep = 0.5 - 0.5 * std::cos(kTau * phase);
+    const double hz = 650 + 850 * sweep;
+    const double level = -30 + 16 * sweep + db_per_block * static_cast<double>(seq);
+    out.push_back(trend.update(seq, siren_block(level, true, hz), AlertState::SIREN));
+  }
+  return out;
+}
+
+void pitch() {
+  const auto flat = wail(0);
+  std::size_t steady = 0;
+  for (std::size_t i = 150; i < flat.size(); ++i) {
+    CHECK(flat[i] != Trend::CLOSER);
+    CHECK(flat[i] != Trend::PASSING);
+    steady += flat[i] == Trend::STEADY;
+  }
+  CHECK(steady > 200);
+  const auto rising = wail(0.1);
+  CHECK(rising.back() == Trend::CLOSER);
+  const auto falling = wail(-0.1);
+  CHECK(falling.back() == Trend::PASSING);
 }
 
 void no_flicker() {
@@ -246,6 +280,7 @@ int main() {
   ramps();
   gated();
   thin();
+  pitch();
   no_flicker();
   observer();
   return result();

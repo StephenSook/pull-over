@@ -26,6 +26,10 @@ target_compile_options(po_core PRIVATE -fno-exceptions -fno-rtti)
 add_executable(po_replay tools/po_replay.cpp)
 target_link_libraries(po_replay PRIVATE po_core)
 
+# The trend's host evaluation: one line per block with the trend (ml/trend/host_eval.py).
+add_executable(po_trend tools/po_trend.cpp)
+target_link_libraries(po_trend PRIVATE po_core)
+
 # Host model of the listener and the classifier, for offline evaluation (ml/sim_eval.py).
 add_executable(po_sim tools/po_sim.cpp)
 target_include_directories(po_sim PRIVATE ml/export)
