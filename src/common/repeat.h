@@ -10,9 +10,9 @@
 //  - Every 32-sample window is compared with every window of the last 4096 samples (by a
 //    64-bit hash, kept in a table). A window that occurred earlier is a repeat.
 //  - When at least 384 of the last 512 samples end a repeated window, the input is stale.
-//  - Samples are released only after 640 newer samples have been checked, so no sample of a
-//    contiguous loop is released before the loop is found (it is found at most 415 samples
-//    after the loop's first repetition starts).
+//  - Samples are released only after 640 newer samples have been checked, so no sample of an
+//    exact, contiguous loop is released before the loop is found (it is found at most 415
+//    samples after the loop's first repetition starts, given enough matching history before it).
 //  - Once stale, input is fresh again only after 2048 samples in a row whose windows occur
 //    neither in the last 4096 samples nor in the stale stretch (all the windows in the history
 //    when it went stale, and the repeated windows seen since, as long as the table has room: it
@@ -23,8 +23,10 @@
 //    after the gap (none spans it), and a stale input starts its 2048-sample count again. So a
 //    released sample always has 640 checked samples after it with no gap among them.
 //
-// Known limits: a loop that skips samples is not detected unless each skip is reported as a gap,
-// and a loop whose samples change in every 32-sample window is not detected at all. Three such
+// Known limits: a loop that skips samples may not be detected unless each skip is reported as a
+// gap (some are: cases 3 and 4), and a loop whose samples change in every 32-sample window is not
+// detected at all. A reported gap drops what is held, but samples already released stay queued,
+// so one block can span the gap and carry some replay before the loop is found. Three such
 // streams are host test cases 11, 12 and 19: 64-sample reads that each skip one sample, after
 // fresh audio, are never found stale; 16-sample reads that each skip one sample, after a stale
 // stretch, are judged fresh again; a change in every window is judged fresh again.
