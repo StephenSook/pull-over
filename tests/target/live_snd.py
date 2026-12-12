@@ -136,6 +136,8 @@ def main(argv: list[str]) -> int:
     jsonl = out_dir / f"live-{a.tag}-stream.jsonl"
     out_wav = PRIV / f"live-{a.tag}-card-out.wav"  # what QNX played (private)
     fed_wav = PRIV / f"live-{a.tag}-mic-in.wav"  # the room audio QNX was handed (private)
+    for f in (out_wav, fed_wav):
+        f.unlink(missing_ok=True)  # the Mac side only writes a new file (mode 0600)
 
     say(f"# test: tests/target/live_snd.py on the host (Mac)  tag: {a.tag}  kind: {a.kind}")
     say(f"# started: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}")

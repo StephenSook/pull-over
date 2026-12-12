@@ -213,6 +213,7 @@ def digital(a: argparse.Namespace) -> None:
     clip = PRIV / f"in700-{a.tag}.wav"
     tone(clip, 700, 30)
     out_wav = PRIV / f"digital-out-{a.tag}.wav"
+    out_wav.unlink(missing_ok=True)  # the Mac side only writes a new file
     cap = PRIV / f"digital-cap-{a.tag}.wav"
     say(f"# Mac side: host/qemu_dbus_audio.py --in-wav (700 Hz, 30 s, sha256 {sha(clip)}) --out-wav"
         f"{' --unpaced' if a.unpaced else ''}; no speaker, no microphone")

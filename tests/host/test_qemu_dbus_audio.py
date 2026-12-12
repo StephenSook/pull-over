@@ -159,3 +159,50 @@ def test_in_copy_holds_exactly_what_the_guest_was_handed(tmp_path):
     assert inp.copy is None
     with wave.open(str(path), "rb") as w:
         assert w.readframes(w.getnframes()) == handed
+
+
+@pytest.mark.parametrize("which", ["out-wav", "in-copy"])
+def test_recordings_are_private_new_files(tmp_path, which):
+    """--out-wav and --in-copy hold room audio: each is a new file, mode 0600, and an existing
+    path or a symlink is refused (never overwritten, never followed)."""
+    import os
+    import stat
+
+    def open_it(path):
+        if which == "out-wav":
+            out = q.Output(q.Stats(), str(path), None)
+            out.init({"nchannels": 2, "freq": 48000})
+            out.close()
+        else:
+            inp = q.Input(q.Stats())
+            inp.open_copy(str(path))
+            inp.stop()
+
+    fresh = tmp_path / "fresh.wav"
+    open_it(fresh)
+    assert stat.S_IMODE(fresh.stat().st_mode) == 0o600
+    existing = tmp_path / "existing.wav"
+    existing.write_bytes(b"keep")
+    with pytest.raises(FileExistsError):
+        open_it(existing)
+    assert existing.read_bytes() == b"keep"
+    target = tmp_path / "elsewhere.wav"
+    link = tmp_path / "link.wav"
+    os.symlink(target, link)
+    with pytest.raises(OSError):
+        open_it(link)
+    assert not target.exists()
+
+
+@pytest.mark.parametrize("flag", ["--out-wav", "--in-copy"])
+def test_main_refuses_an_existing_recording_path_before_connecting(tmp_path, flag):
+    import os
+
+    existing = tmp_path / "existing.wav"
+    existing.write_bytes(b"keep")
+    link = tmp_path / "link.wav"
+    os.symlink(tmp_path / "elsewhere.wav", link)
+    for path in (existing, link):
+        assert q.main(["--qmp", str(tmp_path / "no-qmp.sock"), flag, str(path)]) == 2
+    assert existing.read_bytes() == b"keep"
+    assert not (tmp_path / "elsewhere.wav").exists()
