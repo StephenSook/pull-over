@@ -1,0 +1,9 @@
+# ml/alarms-ml2/eval/alone_detail.py on the dev alone group: base = main 8bf2913, new = the final build 2642890; each set with the stereo writing an unheard song, then with the stereo off (noref).
+tune stereo writes an unheard song base: n=90 hit 0..8=61 late 9..16=12 late >16=14 none=3
+tune stereo writes an unheard song new: n=90 hit 0..8=32 late 9..16=19 late >16=25 none=14
+tune stereo off base: n=90 hit 0..8=36 late 9..16=19 late >16=23 none=12
+tune stereo off new: n=90 hit 0..8=36 late 9..16=19 late >16=23 none=12
+check stereo writes an unheard song base: n=75 hit 0..8=47 late 9..16=13 late >16=9 none=6
+check stereo writes an unheard song new: n=75 hit 0..8=23 late 9..16=12 late >16=11 none=29
+check stereo off base: n=75 hit 0..8=23 late 9..16=15 late >16=11 none=26
+check stereo off new: n=75 hit 0..8=23 late 9..16=15 late >16=11 none=26

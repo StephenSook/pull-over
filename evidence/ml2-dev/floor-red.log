@@ -1,0 +1,6 @@
+# tests/host/test_gate.cpp song_starts_after_silence_unheard() on the detector at cc61c20 (NLMS floor 1e-8): fails. Exit code at the end.
+Song after silence, unheard: raised at 10
+tests/host/test_gate.cpp:274: false
+Song after silence, unheard: residual up to 20.6 dB over the microphone
+tests/host/test_gate.cpp:279: worst <= 6
+exit 1

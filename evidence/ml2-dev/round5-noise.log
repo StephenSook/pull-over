@@ -1,0 +1,31 @@
+# review round 5, finding 1 (the round-4 missing-song check starts the measure over during loud noise). Red: 5152269 (check kept). Green: the check taken out.
+## red
+Short siren after loud noise (gap=0): first=0 (0 = none)
+tests/host/test_gate.cpp:249: false
+Song after silence, unheard: residual up to 3.2 dB over the microphone
+rc=1
+## green
+Song after silence, unheard: residual up to 3.2 dB over the microphone
+rc=0
+## green ctest
+ 1/13 Test  #1: fft ..............................   Passed    0.06 sec
+ 2/13 Test  #2: siren ............................   Passed    0.13 sec
+ 3/13 Test  #3: gate .............................   Passed    1.39 sec
+ 4/13 Test  #4: state ............................   Passed    0.05 sec
+ 5/13 Test  #5: state_flicker ....................   Passed    0.08 sec
+ 6/13 Test  #6: fusion ...........................   Passed    0.99 sec
+ 7/13 Test  #7: allocations ......................   Passed    0.11 sec
+ 8/13 Test  #8: replay ...........................   Passed    0.06 sec
+ 9/13 Test  #9: lease ............................   Passed    0.04 sec
+10/13 Test #10: wav_stream .......................   Passed    0.04 sec
+11/13 Test #11: delay ............................   Passed    1.70 sec
+12/13 Test #12: double_talk ......................   Passed    0.42 sec
+13/13 Test #13: kat_host .........................   Passed    0.07 sec
+100% tests passed out of 13
+## reopened: the round-4 case (song stops in the mic, louder noise plus a 1250 Hz tone on 3 blocks of 4), on the green build
+tests/host/test_gate.cpp:212: !g.removing
+Song stopped, louder sound and tone: raised at 46
+tests/host/test_gate.cpp:216: false
+Song after silence, unheard: residual up to 3.2 dB over the microphone
+## the same case on main 8bf2913 (Codex round-4 repro, main's step signature): first SIREN
+46 candidate=1 SIREN=1

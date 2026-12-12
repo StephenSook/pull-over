@@ -1,0 +1,31 @@
+# Review round 4: the missing-song check on a louder block, at 2, 3 and 4 standard deviations (sgN), each with the song level learned again after a reset, against the round-3 build (r3, src at 5615531)
+== synthetic: ml/alarms-ml2/eval/loud_before_siren.cpp (misses of 384), and the reviewer's two cases
+sg2 sweep: lost 0 of 384; song stops under a louder sound, first SIREN: (none if empty); stale song level search: none
+sg3 sweep: lost 0 of 384; song stops under a louder sound, first SIREN: (none if empty); stale song level search: none
+sg4 sweep: lost 0 of 384; song stops under a louder sound, first SIREN: (none if empty); stale song level search: none
+r3 sweep: lost 0 of 384 (round 3); song stops under a louder sound, first SIREN: 46; stale song level search: seed=11 gain=0.05 start=28 amp=0.3 actual=49 xx0c-cccccc clear=48 xxxCxCCCCC
+== train alarms
+train dsp A car r3: 1 warnings in 1/5 | sg2: 1 warnings in 1/5 | sg3: 1 warnings in 1/5 | sg4: 1 warnings in 1/5
+train dsp A other r3: 2 warnings in 2/8 | sg2: 2 warnings in 2/8 | sg3: 2 warnings in 2/8 | sg4: 2 warnings in 2/8
+train dsp B car r3: 2 warnings in 2/5 | sg2: 2 warnings in 2/5 | sg3: 2 warnings in 2/5 | sg4: 2 warnings in 2/5
+train dsp B other r3: 2 warnings in 2/8 | sg2: 2 warnings in 2/8 | sg3: 2 warnings in 2/8 | sg4: 2 warnings in 2/8
+train dsp C car r3: 0 warnings in 0/5 | sg2: 0 warnings in 0/5 | sg3: 0 warnings in 0/5 | sg4: 0 warnings in 0/5
+train dsp C other r3: 2 warnings in 2/8 | sg2: 2 warnings in 2/8 | sg3: 2 warnings in 2/8 | sg4: 2 warnings in 2/8
+train ai A car r3: 1 warnings in 1/5 | sg2: 1 warnings in 1/5 | sg3: 1 warnings in 1/5 | sg4: 1 warnings in 1/5
+train ai A other r3: 2 warnings in 2/8 | sg2: 2 warnings in 2/8 | sg3: 2 warnings in 2/8 | sg4: 2 warnings in 2/8
+train ai B car r3: 2 warnings in 2/5 | sg2: 2 warnings in 2/5 | sg3: 2 warnings in 2/5 | sg4: 2 warnings in 2/5
+train ai B other r3: 3 warnings in 3/8 | sg2: 3 warnings in 3/8 | sg3: 3 warnings in 3/8 | sg4: 3 warnings in 3/8
+train ai C car r3: 0 warnings in 0/5 | sg2: 0 warnings in 0/5 | sg3: 0 warnings in 0/5 | sg4: 0 warnings in 0/5
+train ai C other r3: 2 warnings in 2/8 | sg2: 2 warnings in 2/8 | sg3: 2 warnings in 2/8 | sg4: 2 warnings in 2/8
+== dev mixes tune, AI on: r3 (base) against sg2 (new)
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 26}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 281}
+== dev mixes tune, AI on: r3 (base) against sg3 (new)
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 26}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 281}
+== dev mixes tune, AI on: r3 (base) against sg4 (new)
+('song', 'pos', 10) base {'n': 45, 'hit': 27} new {'n': 45, 'hit': 26}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 281}

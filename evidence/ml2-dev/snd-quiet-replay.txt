@@ -1,0 +1,25 @@
+# Host replay (po_sim) of lane PO-SND's three counted quiet-room microphone recordings (branch lane/po-snd fc2a4f1, evidence/io-snd-live/live-quiet-{1,2,3}.log).
+# Exploratory, NOT pre-registered and NOT counted. The recordings stay private in that lane (.private/snd/); only their hashes and counts are here.
+# On the guest those runs raised SIREN 9, 14 and 6 times (29), with the stereo writing its song into the reference ring only (ref=OK) and nothing played through the speaker.
+# po_sim cannot reproduce the guest's ring timing; 'reference=song' feeds the song below from block 0, 'reference=none' runs with no stereo.
+# Builds: main = 8bf2913 (the detector PO-SND ran), r4 = cc61c20 (round-4 fixes), new = 94269d0 (NLMS step floor). warnings = raises into SIREN over the whole recording.
+# recording quiet-1 sha256 e766bb8d23c9fb1fa61ee9a2ec94c659caf4fcc9758890efefc81f56f96101ed
+# recording quiet-2 sha256 118525b9c5bb6f3e87654bac32ed2600e2b8229df1345946ac79618eb1592e9b
+# recording quiet-3 sha256 c6d4f1b67112b8a3c6c04cecf19c0cbbdc7cb6dc0cb1be805de969fc77b1913e
+# song in the reference: late-drive_take1.wav sha256 91b177d34a6dc40f6cbcca7ff0f3057bfe274800ca9c3b43bc7545216706efbb
+reference=none build=main ai=off quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=main ai=on quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=r4 ai=off quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=r4 ai=on quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=new ai=off quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=none build=new ai=on quiet-1=0 quiet-2=0 quiet-3=1 total=1
+reference=song build=main ai=off quiet-1=1 quiet-2=3 quiet-3=2 total=6
+reference=song build=main ai=on quiet-1=1 quiet-2=3 quiet-3=3 total=7
+reference=song build=r4 ai=off quiet-1=1 quiet-2=2 quiet-3=2 total=5
+reference=song build=r4 ai=on quiet-1=1 quiet-2=2 quiet-3=2 total=5
+reference=song build=new ai=off quiet-1=1 quiet-2=1 quiet-3=2 total=4
+reference=song build=new ai=on quiet-1=1 quiet-2=1 quiet-3=2 total=4
+# How loud the residual is against the microphone, quiet-2, reference=song, AI off (po_sim --trace residual level minus the recording's own block level, dB):
+build=main blocks 839 median 47.7 90th-percentile 61.1 max 78.1 blocks over +6 dB 811
+build=r4 blocks 839 median 47.7 90th-percentile 61.1 max 78.1 blocks over +6 dB 811
+build=new blocks 839 median 0.1 90th-percentile 5.1 max 30.1 blocks over +6 dB 61

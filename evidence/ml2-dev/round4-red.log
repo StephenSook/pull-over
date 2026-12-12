@@ -1,0 +1,7 @@
+# tests/host/test_gate.cpp on the detector at 1b82ae2 (before the round-4 fixes): song_stops_under_a_louder_sound() and quieter_song_after_a_pause() fail. Built with clang++ -std=c++20 -O2 from git archive of that commit; exit code at the end.
+tests/host/test_gate.cpp:212: !g.removing
+Song stopped, louder sound and tone: raised at 46
+tests/host/test_gate.cpp:216: false
+Quieter song after a pause, loud sound, siren: first=49
+tests/host/test_gate.cpp:246: false
+exit 1

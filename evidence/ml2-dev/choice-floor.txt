@@ -1,0 +1,43 @@
+# NLMS step floor: taps x 1e-6 (-60 dBFS per tap, kSongPlayingDbfs) in place of 1e-8 in all. r4 = round 4 (cc61c20), new = this change, main = 8bf2913
+== synthetic
+new sweep (ml/alarms-ml2/eval/loud_before_siren.cpp): lost 0 of 384
+new round-4 reviewer case, song stops under a louder sound, first SIREN: (none if empty); stale song level search: none
+== train alarms
+train dsp A car main: 3 warnings in 3/5 | r4: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train dsp A other main: 2 warnings in 2/8 | r4: 2 warnings in 2/8 | new: 1 warnings in 1/8
+train dsp B car main: 3 warnings in 3/5 | r4: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train dsp B other main: 2 warnings in 2/8 | r4: 2 warnings in 2/8 | new: 1 warnings in 1/8
+train dsp C car main: 0 warnings in 0/5 | r4: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other main: 2 warnings in 2/8 | r4: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car main: 3 warnings in 3/5 | r4: 1 warnings in 1/5 | new: 1 warnings in 1/5
+train ai A other main: 4 warnings in 3/8 | r4: 2 warnings in 2/8 | new: 1 warnings in 1/8
+train ai B car main: 4 warnings in 3/5 | r4: 2 warnings in 2/5 | new: 2 warnings in 2/5
+train ai B other main: 4 warnings in 4/8 | r4: 3 warnings in 3/8 | new: 2 warnings in 2/8
+train ai C car main: 0 warnings in 0/5 | r4: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other main: 2 warnings in 2/8 | r4: 2 warnings in 2/8 | new: 2 warnings in 2/8
+== dev mixes tune, AI on: r4 (base) against new
+('siren_song', 'pos', -12) base {'n': 45, 'hit': 17} new {'n': 45, 'hit': 18}
+('siren_song', 'pos', -18) base {'n': 45, 'hit': 18} new {'n': 45, 'hit': 19}
+('siren_song', 'pos', -6) base {'n': 45, 'hit': 17} new {'n': 45, 'hit': 18}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 281}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 284}
+== dev mixes tune, AI off: r4 (base) against new
+('siren_song', 'pos', -12) base {'n': 45, 'hit': 17} new {'n': 45, 'hit': 18}
+('siren_song', 'pos', -18) base {'n': 45, 'hit': 18} new {'n': 45, 'hit': 19}
+('siren_song', 'pos', -6) base {'n': 45, 'hit': 17} new {'n': 45, 'hit': 18}
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 281}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 284}
+== dev mixes check, AI on: r4 (base) against new
+('air_song', 'pos', -6) base {'n': 12, 'hit': 3, 'early': 2} new {'n': 12, 'hit': 4, 'early': 1}
+('air_song', 'pos', 0) base {'n': 12, 'hit': 3, 'early': 2} new {'n': 12, 'hit': 4, 'early': 1}
+('song', 'pos', -12) base {'n': 37, 'early': 1, 'hit': 19} new {'n': 37, 'hit': 20, 'early': 1}
+('song', 'pos', -6) base {'n': 37, 'early': 1, 'hit': 18} new {'n': 37, 'hit': 19, 'early': 1}
+TOTAL base {'neg_n': 23, 'neg_warn': 1, 'neg_items_fa': 1, 'n': 500, 'hit': 190, 'early': 11, 'near': 4}
+TOTAL new  {'neg_n': 23, 'neg_warn': 1, 'neg_items_fa': 1, 'n': 500, 'hit': 194, 'early': 9, 'near': 4}
+== dev mixes check, AI off: r4 (base) against new
+('air_song', 'pos', -6) base {'n': 12, 'hit': 3, 'early': 2} new {'n': 12, 'hit': 4, 'early': 1}
+('air_song', 'pos', 0) base {'n': 12, 'hit': 3, 'early': 2} new {'n': 12, 'hit': 4, 'early': 1}
+('song', 'pos', -12) base {'n': 37, 'hit': 15} new {'n': 37, 'hit': 16}
+('song', 'pos', -6) base {'n': 37, 'hit': 16} new {'n': 37, 'hit': 17}
+TOTAL base {'neg_n': 23, 'neg_warn': 1, 'neg_items_fa': 1, 'n': 500, 'hit': 176, 'early': 8, 'near': 4}
+TOTAL new  {'neg_n': 23, 'neg_warn': 1, 'neg_items_fa': 1, 'n': 500, 'hit': 180, 'early': 6, 'near': 4}

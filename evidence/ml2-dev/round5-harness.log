@@ -1,0 +1,34 @@
+# review round 5, harness findings. Red: HEAD's tests/target with the new tests. Green: this commit.
+## red
+E       AssertionError: assert '1' == 'err'
+E         
+E         - err
+E         + 1
+E       AssertionError: assert 1 == 2
+E        +  where 1 = <function rescore at 0x10abb0ca0>(PosixPath('<pytest tmp>/test_a_batch_without_clip_leng0'))
+E        +    where <function rescore at 0x10abb0ca0> = prereg2.rescore
+E       assert 'start time' in "spacing is not the clicks' spacing"
+E        +  where "spacing is not the clicks' spacing" = <function sent_mismatch at 0x10ac7b690>(([37, 141, 268, 354, 508] + [643, 782, 870, 1019, 1104]))
+E        +    where <function sent_mismatch at 0x10ac7b690> = sink_latency.sent_mismatch
+E       AssertionError: assert 'start time' in ''
+E        +  where '' = <function sent_mismatch at 0x10ac7b690>(([1] + [105, 233, 319, 473, 568, 707, ...]))
+E        +    where <function sent_mismatch at 0x10ac7b690> = sink_latency.sent_mismatch
+E       TypeError: song_played() got an unexpected keyword argument 'lasted'
+FAILED tests/host/test_prereg2_score.py::test_the_replay_must_end_on_its_source_and_show_listener_lines
+FAILED tests/host/test_prereg2_score.py::test_a_batch_without_clip_lengths_is_rescored_only_as_legacy
+FAILED tests/host/test_sink_latency_sent.py::test_only_the_clicks_spacing_is_accepted
+FAILED tests/host/test_sink_latency_sent.py::test_every_frame_must_round_from_one_start
+FAILED tests/host/test_live_song_played.py::test_the_recording_must_last_until_the_sirens_were_played
+5 failed, 13 passed in 0.05s
+## green
+18 passed in 0.02s
+## the two earlier software batches, rescored by the new scorer (--legacy: they record no clip lengths), against their own summary.txt
+evidence/prereg-2026-12-11/software without --legacy: rc=2 prereg2: refused: harness.log records no clip lengths (a batch from before lane PO-ML2: rescore --legacy)
+evidence/prereg-2026-12-11/software --legacy: rc=1; summary lines not reproduced: 0
+evidence/prereg-2026-12-11-ml/software without --legacy: rc=2 prereg2: refused: harness.log records no clip lengths (a batch from before lane PO-ML2: rescore --legacy)
+evidence/prereg-2026-12-11-ml/software --legacy: rc=0; summary lines not reproduced: 0
+## the kept latency recordings, rescored with the stricter sent.txt check
+latency-r3-red rc=1 FAIL: all clicks heard at one delay of at most 1.00 s
+latency-r3-green rc=1 FAIL: all clicks heard at one delay of at most 1.00 s
+latency-r3b-green rc=1 FAIL: all clicks heard at one delay of at most 1.00 s
+latency-r3c-green rc=0 PASS: all clicks heard at one delay of at most 1.00 s
