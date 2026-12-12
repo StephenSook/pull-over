@@ -4,7 +4,7 @@
 //   po_snd play <device> <freq_hz> <seconds>
 //       Plays a sine tone (16 kHz mono, 16-bit, about -10 dBFS) to <device> (plughw:0,0 is
 //       the virtio card's playback). Prints "po_snd play ... written=all underruns=U rc=0".
-//   po_snd capture <device> <seconds> [<out.wav>]
+//   po_snd capture <device> <seconds> [<out.wav> [mixed]]
 //       Captures 16 kHz stereo 16-bit from <device> (hw:0,1 is the virtio card's capture)
 //       for a window of <seconds> from the first frame, mixes it to mono and counts it in
 //       64 ms blocks of 1,024 samples, the blocks mic makes. Prints the block count beside
@@ -13,7 +13,10 @@
 //       4.6(i)). Also the number of reads that returned audio and how many different sizes
 //       they had (each read takes whatever is there, up to 256 frames, as mic's does). With
 //       <out.wav>, writes the mono capture to a new file (mode 0600; an existing path or a
-//       symlink is refused). Exit 0 when the count passes.
+//       symlink is refused). With `mixed`, the reads ask for 256, 17, 64, 1, 200, 16, 100 and
+//       255 frames in turn and wait at most 100 ms each, as mic's do (pieces of the sizes in
+//       tests/host/test_repeat.cpp), so a check of the capture sees reads of many sizes
+//       joined. Exit 0 when the count passes.
 //
 // Exit 0 pass, 1 fail, 2 usage or open error.
 #include "qnx/qnx.hpp"
@@ -39,7 +42,7 @@ constexpr std::size_t kBlock = 1024;  // mic's block: 64 ms at 16 kHz
 int usage() {
   std::fprintf(stderr,
                "usage: po_snd play <device> <freq_hz> <seconds>\n"
-               "       po_snd capture <device> <seconds> [<out.wav>]\n");
+               "       po_snd capture <device> <seconds> [<out.wav> [mixed]]\n");
   return 2;
 }
 
@@ -96,7 +99,8 @@ int play(const char* dev, double freq, int seconds) {
   return rc == 0 && done == total ? 0 : 1;
 }
 
-int capture(const char* dev, int seconds, const char* wav) {
+int capture(const char* dev, int seconds, const char* wav, bool mixed) {
+  static constexpr std::size_t kSizes[] = {256, 17, 64, 1, 200, 16, 100, 255};
   po::qnx::SndPcm pcm;
   if (const int e = pcm.open(dev, true, 2, kRate, 100'000)) {
     std::printf("po_snd capture device=%s rc=%d (%s)\n", dev, e, po::qnx::SndPcm::error_text(e));
@@ -112,13 +116,13 @@ int capture(const char* dev, int seconds, const char* wav) {
   std::size_t reads = 0;
   bool size_seen[257] = {};
   for (;;) {
-    const long n = pcm.read(buf, 256, 500);
+    const long n = mixed ? pcm.read(buf, kSizes[reads % 8], 100) : pcm.read(buf, 256, 500);
     if (n < 0) {
       rc = static_cast<int>(-n);
       break;
     }
     if (n == 0) {
-      if (++empty >= 10) {  // 5 s with nothing: the capture stalled
+      if (++empty >= (mixed ? 50 : 10)) {  // 5 s with nothing: the capture stalled
         rc = ETIMEDOUT;
         break;
       }
@@ -160,10 +164,11 @@ int main(int argc, char** argv) {
     if (freq <= 0 || freq >= kRate / 2 || seconds <= 0 || seconds > 600) return usage();
     return play(argv[2], freq, seconds);
   }
-  if (cmd == "capture" && (argc == 4 || argc == 5)) {
+  if (cmd == "capture" && argc >= 4 && argc <= 6) {
     const int seconds = std::atoi(argv[3]);
-    if (seconds <= 0 || seconds > 600) return usage();
-    return capture(argv[2], seconds, argc == 5 ? argv[4] : nullptr);
+    const bool mixed = argc == 6 && std::string_view(argv[5]) == "mixed";
+    if (seconds <= 0 || seconds > 600 || (argc == 6 && !mixed)) return usage();
+    return capture(argv[2], seconds, argc >= 5 ? argv[4] : nullptr, mixed);
   }
   return usage();
 }
