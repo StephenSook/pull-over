@@ -8,6 +8,23 @@ The third set was run on the round 4 fixes under `docs/PREREG-AMENDMENT-2026-12-
 committed after the second set and before the third. Harness: `tests/target/live_snd.py`. Counts and
 states of our own software only. The three sets are reported side by side and never pooled.
 
+## Limits (from the final review, Codex round 4)
+
+- Bench prototype in QEMU on a Mac. Never fitted to a vehicle.
+- The recorded replay after the Mac side was killed kept a 480-frame period with no overrun.
+  It is not bit-exact: 115 of 228,084 compared samples differ by 1
+  (`evidence/io-snd/loss-replay-capture-r4b.log`). The detector found that loop at every read
+  size tried.
+- The replay check needs exact repeated 32-sample windows. A loop that skips samples without a
+  reported overrun, or that changes in most windows, can get past it (host cases 11, 12, 19).
+- A reported overrun drops held samples, but samples already queued stay. One block can span the
+  gap and carry some replay before the loop is found.
+- A working input can read as NO SOUND: exact silence, a constant or clipped signal, or audio that
+  repeats sample for sample.
+- The 256 ms age check looks at the oldest queued sample. Two reads close together can let a block
+  carry a few samples older than 256 ms.
+- The table of repeated windows keeps at most 6,144 keys.
+
 ## First set (history)
 
 Its program sources are the same as at `fc2a4f1`, the commit the second review read and the red
