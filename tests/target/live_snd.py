@@ -2,6 +2,7 @@
 """Live sound through QNX's own sound stack: the Mac's microphone, through io-snd, labelled LIVE.
 
   python3 -I tests/target/live_snd.py --tag T --kind siren|quiet|music [--trial]
+        [--allow-audio-pid PID --allow-reason TEXT]
 
 One run on the sound guest (.private/guest.env), as its boot image started it: an image built
 with tools/build_ifs_po.py --sound, booted with QEMU's virtio sound card on QEMU's D-Bus
@@ -44,6 +45,26 @@ the guest goes on recording old audio from QEMU's input buffer (a trial run show
 again and again after the Mac side stopped). The Mac side therefore stops only after mic has
 stopped capturing.
 
+Safety and validity rules of the harness itself:
+  - Another app playing audio (macOS "Playing audio" assertions, pmset -g assertions) stops the
+    run before anything is written, and is checked every 2 s while the speaker is unmuted.
+    The check fails closed: a pmset failure, an unreadable answer or a watcher that died
+    counts as audio playing. --allow-audio-pid PID (with --allow-reason) lets exactly one
+    assertion through: that pid, under the app name it had when the run started; the same app
+    under a new pid, or another app, still stops the run. The override and its reason go in
+    the log.
+  - A log or stream file that already exists for the tag stops the run before anything runs
+    (evidence is written once, as new files). The private recordings of an earlier run with
+    the same tag are removed only after the audio check and the lock have passed.
+  - If the Mac audio lock cannot be taken, the run stops and changes nothing: the speaker and
+    mic's source are put back only by the run that changed them.
+  - While listening, the stream must have no gap longer than 3 s (pass or fail only).
+  - kind music: the tunes started for this run (a pid no earlier log line had) must log
+    "snd plughw:0,0 open", still run at the end of the window, and the card's output must
+    have grown during the window (the Mac side's out_bytes).
+  - After io-snd is killed and SLM restarts it, the input must stay back (no NO_SOUND) for
+    10 s, and SLM must list po-io-snd ACTIVE.
+
 Counts only: our own processes' block counters and the state stream's objects in order. Ages
 are redacted and the saved stream keeps no arrival times (QNX licence 4.6(i)). Exit 0 only
 when every check passes.
@@ -52,6 +73,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import signal
 import subprocess
@@ -76,35 +98,97 @@ PRIV = ROOT / ".private" / "snd"
 P = "/proc/boot/pullctl"
 SLM = 'sudo -n slmctl -n /dev/slm-po'
 QUIET_S, LEAD_S, PLAYS = 40, 20, 3
+HOLD_S, MAX_GAP_S = 10, 3.0
 LINES: list[str] = []
 BAD = 0
 
 
 PLAYING = re.compile(r'pid (\d+)\(([^)]*)\):.*named: "Playing audio"')
+UNREADABLE = "pmset gave no readable answer"
 
 
-def foreign_audio() -> set[str]:
-    """Other apps playing audio right now, from macOS's own record (pmset -g assertions: an app
-    that plays media holds a "Playing audio" assertion). The speaker is unmuted only for a run,
-    so anything else playing then would be heard in the room and by the microphone."""
-    out = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, check=False).stdout
-    return {f"{name} (pid {pid})" for pid, name in PLAYING.findall(out)}
+def playing_now() -> set[tuple[int, str]] | None:
+    """Every (pid, app) holding a macOS "Playing audio" assertion now (pmset -g assertions: an
+    app that plays media holds one), or None when pmset fails or its answer is not the one we
+    know how to read. The speaker is unmuted only for a run, so anything playing then would be
+    heard in the room and by the microphone."""
+    try:
+        p = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, check=False, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if p.returncode != 0 or "Assertion status system-wide:" not in p.stdout:
+        return None
+    return {(int(pid), name) for pid, name in PLAYING.findall(p.stdout)}
+
+
+class Allow:
+    """--allow-audio-pid: one pid, under the app name it held at the start, and nothing else."""
+
+    def __init__(self, pid: int | None, reason: str | None) -> None:
+        self.pid, self.reason, self.name = pid, reason, None
+
+    def foreign(self, now: set[tuple[int, str]] | None) -> set[str]:
+        """What stops the run: every other holder, by name and pid (fails closed on None)."""
+        if now is None:
+            return {UNREADABLE}
+        out = set()
+        for pid, name in now:
+            if self.pid is not None and pid == self.pid:
+                if self.name is None:
+                    self.name = name  # the first sight fixes the app name for this pid
+                if name == self.name:
+                    continue
+            out.add(f"{name} (pid {pid})")
+        return out
 
 
 class AudioWatch(threading.Thread):
-    """foreign_audio() every 2 s while the speaker is unmuted."""
+    """The audio check every 2 s while the speaker is unmuted. A watcher that dies counts as
+    audio playing (`error`)."""
 
-    def __init__(self) -> None:
+    def __init__(self, allow: Allow) -> None:
         super().__init__(daemon=True)
+        self.allow = allow
         self.seen: set[str] = set()
         self.polls = 0
+        self.error = ""
         self.halt = threading.Event()
 
     def run(self) -> None:
-        while not self.halt.is_set():
-            self.seen |= foreign_audio()
-            self.polls += 1
-            self.halt.wait(2)
+        try:
+            while not self.halt.is_set():
+                self.seen |= self.allow.foreign(playing_now())
+                self.polls += 1
+                self.halt.wait(2)
+        except BaseException as e:  # noqa: BLE001 - reported by the final check
+            self.error = f"{type(e).__name__}: {e}"
+
+
+class GapWatch(threading.Thread):
+    """The longest time with no new stream object, sampled every 0.25 s (only its pass or fail
+    against MAX_GAP_S is written)."""
+
+    def __init__(self, stream: live.Stream) -> None:
+        super().__init__(daemon=True)
+        self.stream, self.longest, self.halt = stream, 0.0, threading.Event()
+
+    def run(self) -> None:
+        last, since = self.stream.last_seq(), time.monotonic()
+        while not self.halt.wait(0.25):
+            seq, now = self.stream.last_seq(), time.monotonic()
+            if seq != last:
+                last, since = seq, now
+            self.longest = max(self.longest, now - since)
+
+
+def tunes_pids() -> set[str]:
+    rc, out = snd_check.guest("sudo -n slog2info 2>/dev/null | grep -oE 'tunes\\.[0-9]+' | sort -u")
+    return set(re.findall(r"tunes\.(\d+)", out))
+
+
+def out_bytes(peer: snd_check.Peer) -> int:
+    found = re.findall(r"\bout_bytes=(\d+)", " ".join(peer.lines))
+    return int(found[-1]) if found else 0
 
 
 def say(text: str = "") -> None:
@@ -125,9 +209,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--tag", required=True)
     ap.add_argument("--kind", required=True, choices=("siren", "quiet", "music"))
     ap.add_argument("--trial", action="store_true", help="write the log to .private/snd/ (not evidence)")
+    ap.add_argument("--allow-audio-pid", type=int, help="the one pid whose 'Playing audio' assertion may stay "
+                    "(an operator-muted tab); needs --allow-reason")
+    ap.add_argument("--allow-reason", help="why that pid is allowed, written in the log")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[a-z0-9-]+", a.tag):
         ap.error("bad --tag")
+    if (a.allow_audio_pid is None) != (a.allow_reason is None) or (a.allow_reason is not None and not a.allow_reason.strip()):
+        ap.error("--allow-audio-pid and --allow-reason go together")
     PRIV.mkdir(parents=True, exist_ok=True)
     PRIV.chmod(0o700)
     out_dir = PRIV if a.trial else OUT
@@ -136,8 +225,12 @@ def main(argv: list[str]) -> int:
     jsonl = out_dir / f"live-{a.tag}-stream.jsonl"
     out_wav = PRIV / f"live-{a.tag}-card-out.wav"  # what QNX played (private)
     fed_wav = PRIV / f"live-{a.tag}-mic-in.wav"  # the room audio QNX was handed (private)
-    for f in (out_wav, fed_wav):
-        f.unlink(missing_ok=True)  # the Mac side only writes a new file (mode 0600)
+    for f in (log, jsonl):
+        if os.path.lexists(f):
+            print(f"live_snd: not started: {f.relative_to(ROOT)} exists; evidence is never overwritten. Nothing was "
+                  "written.")
+            return 2
+    allow = Allow(a.allow_audio_pid, a.allow_reason)
 
     say(f"# test: tests/target/live_snd.py on the host (Mac)  tag: {a.tag}  kind: {a.kind}")
     say(f"# started: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}")
@@ -158,11 +251,17 @@ def main(argv: list[str]) -> int:
         say(f"# {f} sha256 {snd_check.sha(ROOT / f)}")
     say()
 
-    busy = foreign_audio()
+    now = playing_now()
+    busy = allow.foreign(now)
     if busy:
-        print(f"live_snd: not started: another app is playing audio ({', '.join(sorted(busy))}); "
-              "unmuting the speaker would play it in the room. Nothing was written; try again later.")
+        print(f"live_snd: not started: another app is playing audio, or the check could not tell "
+              f"({', '.join(sorted(busy))}); unmuting the speaker would play it in the room. Nothing was written; "
+              "try again later.")
         return 3
+    if allow.pid is not None:
+        held = sorted(name for pid, name in now or set() if pid == allow.pid)
+        say(f"# operator override: --allow-audio-pid {allow.pid} ({', '.join(held) or 'not playing at the start'}); "
+            f"reason: {allow.reason}")
     spk = macaudio.coreaudio_device(SPEAKER)
     index = macaudio.output_index(SPEAKER)
     macaudio.input_spec(MIC)
@@ -172,10 +271,13 @@ def main(argv: list[str]) -> int:
     stream = live.Stream()
     stream.start()
     peer = None
-    watch = AudioWatch()
+    watch = AudioWatch(allow)
+    watching = False
     stopped_tunes = False
     completed = False
     locked = False
+    unmuted = False
+    source_set = False
     try:
         say("\n== 1. the stack, as the boot image's SLM started it")
         rc, out = snd_check.guest(f"{P} doctor")
@@ -195,22 +297,36 @@ def main(argv: list[str]) -> int:
         snd_check.take_lock(f"tests/target/live_snd.py {a.kind} {a.tag}")
         locked = True
         say("Mac audio lock taken")
-        say("no other app was playing audio when the run started (pmset assertions)")
+        say("no other app was playing audio when the run started (pmset assertions"
+            f"{'; one pid allowed by the operator override above' if allow.pid is not None else ''})")
+        for f in (out_wav, fed_wav):
+            f.unlink(missing_ok=True)  # an earlier run's private copies; the Mac side writes new files only
         watch.start()
+        watching = True
+        unmuted = True  # set first: a failure inside the call must still be put back
         macaudio.output_mute(spk, False)
         say(f"speaker unmuted for the run: mute={int(macaudio.output_mute(spk))}")
         peer = snd_check.Peer(["--mic", MIC, "--speaker", SPEAKER, "--out-wav", str(out_wav),
                                "--in-copy", str(fed_wav)])
         check("the Mac side connected to QEMU's sound card", peer.ready.wait(30) and peer.proc.poll() is None)
+        tunes_pid = None
         if a.kind == "music":
+            before = tunes_pids()
             stopped_tunes = True  # set before the guest call: it stops SLM's stereo first
             rc, out = snd_check.guest(
                 f'{SLM} "stop po-tunes"; sleep 1; nohup sudo -n env PO_SND=plughw:0,0 /proc/boot/tunes --stream '
-                f"/media/tunes/{SONG} > /tmp/po-snd/tunes-snd.log 2>&1 & sleep 4; "
-                "sudo -n slog2info 2>/dev/null | grep -E 'tunes.*(snd|tunes pid)' | tail -3 "
-                "| sed -E 's/^[A-Z][a-z]{2} [0-9]+ [0-9:.]+ +//'")
-            say(out)
-            check("tunes plays the song through io-snd (snd plughw:0,0 open)", "snd plughw:0,0 open" in out)
+                f"/media/tunes/{SONG} > /dev/null 2>&1 & sleep 4; "
+                "sudo -n slog2info 2>/dev/null | sed -E 's/^[A-Z][a-z]{2} [0-9]+ [0-9:.]+ +//' "
+                "| grep -E '^tunes\\.[0-9]+ ' | tail -40")
+            new = sorted(set(re.findall(r"^tunes\.(\d+) ", out, re.M)) - before)
+            mine = [line for line in out.splitlines() if new and line.startswith(f"tunes.{new[-1]} ")]
+            for line in mine:
+                say(re.sub(r"^tunes\.\d+ +\S+ +\d+ +", "tunes (this run): ", line))
+            tunes_pid = new[-1] if len(new) == 1 else None
+            check("one new tunes was started for this run", len(new) == 1, f"new pids {len(new)}")
+            check("this run's tunes plays the song through io-snd (snd plughw:0,0 open)",
+                  any("snd plughw:0,0 open" in line for line in mine))
+        source_set = True  # set first: whatever the answer, the put-back sets source none
         rc, out = snd_check.guest(f"sudo -n {P} source snd --live")
         say(out)
         check('pullctl source snd --live is accepted (rc=0, label "LIVE (io-snd)")',
@@ -227,7 +343,12 @@ def main(argv: list[str]) -> int:
         say(f"\n== 3. listen {window} s, no siren played" + (" (the song playing through io-snd)" if a.kind == "music" else ""))
         q0 = stream.last_seq()
         prev = stream.between(q0 - 1, q0)
+        ob0 = out_bytes(peer)
+        gapw = GapWatch(stream)
+        gapw.start()
         time.sleep(window)
+        gapw.halt.set()
+        gapw.join(2)
         q1 = stream.last_seq()
         quiet = stream.between(q0, q1)
         fa = live.raises(quiet, prev[-1] if prev else None)
@@ -237,6 +358,11 @@ def main(argv: list[str]) -> int:
             f"NO_SOUND objects while the microphone ran (input gaps) {gaps}")
         check("the stream kept coming while listening (at least one object every 2 s)",
               len(quiet) >= window // 2 and not stream.error, f"{len(quiet)} objects")
+        check(f"no gap in the stream longer than {MAX_GAP_S:.0f} s while listening", gapw.longest <= MAX_GAP_S)
+        if a.kind == "music":
+            rc, out = snd_check.guest(f"pidin -p {tunes_pid} -f a 2>/dev/null | grep -c tunes" if tunes_pid else "echo 0")
+            check("this run's tunes still runs at the end of the window", tunes_pid is not None and out.strip()[-1:] == "1")
+            check("the card's output grew during the window (the Mac side's out_bytes)", out_bytes(peer) > ob0)
         check("no SIREN raised while no siren was played (false alarms)", not fa,
               f"{len(fa)} raised" + (f" at seq {[s['seq'] for s in fa]}" if fa else ""))
         if a.kind == "siren":
@@ -271,10 +397,17 @@ def main(argv: list[str]) -> int:
                                nos["seq"] if nos else n0, 90)
         check("SLM restarted io-snd and the stream came back LIVE", back is not None,
               f"seq={back['seq']} state={back['state']}" if back else "not within 90 s")
+        if back:
+            time.sleep(HOLD_S)
+            held = stream.between(back["seq"], stream.last_seq())
+            lost = [s for s in held if s["state"] == "NO_SOUND" or s["source"] != "LIVE"]
+            check(f"the input stays back for {HOLD_S} s (LIVE, no NO_SOUND)", len(held) >= HOLD_S // 2 and not lost,
+                  f"{len(held)} objects, {len(lost)} not LIVE or NO_SOUND")
         rc, out = snd_check.guest(
             f'{SLM} "active -v" | grep po-io-snd; sudo -n slog2info 2>/dev/null '
             "| grep -E 'io-snd-run|po-io-snd|snd source' | tail -4 | sed -E 's/^[A-Z][a-z]{2} [0-9]+ [0-9:.]+ +//'")
         say(out)
+        check("SLM lists po-io-snd ACTIVE after the restart", re.search(r"po-io-snd\s+\S+\s+ACTIVE", out) is not None)
         rc, out = snd_check.guest(f"{P} status")
         say(out)
         c1 = live.counters(out)
@@ -286,22 +419,26 @@ def main(argv: list[str]) -> int:
     except BaseException as e:  # noqa: BLE001 - recorded as a failure; the put-back below still runs
         check("the run completed", False, f"{type(e).__name__}: {e}")
     finally:
-        say("\n== 5. put back")
-        try:
-            macaudio.output_mute(spk, True)
-            say(f"speaker muted: mute={int(macaudio.output_mute(spk))}")
-        except OSError as e:
-            check("speaker muted", False, str(e))
-        if watch.is_alive():
+        say("\n== 5. put back (only what this run changed)")
+        if unmuted:
+            try:
+                macaudio.output_mute(spk, True)
+                say(f"speaker muted: mute={int(macaudio.output_mute(spk))}")
+            except OSError as e:
+                check("speaker muted", False, str(e))
+        if watching:
             watch.halt.set()
             watch.join(5)
-            check("no other app played audio while the speaker was unmuted (pmset, every 2 s)", not watch.seen,
-                  f"{watch.polls} polls" + (f"; seen: {', '.join(sorted(watch.seen))}" if watch.seen else ""))
-        try:
-            rc, out = snd_check.guest(f"sudo -n {P} source none")
-            say(out)
-        except (OSError, subprocess.SubprocessError) as e:
-            check("put back: source none", False, type(e).__name__)
+            ok_watch = not watch.seen and not watch.error and watch.polls > 0 and not watch.is_alive()
+            check("no other app played audio while the speaker was unmuted (pmset, every 2 s)", ok_watch,
+                  f"{watch.polls} polls" + (f"; seen: {', '.join(sorted(watch.seen))}" if watch.seen else "")
+                  + (f"; watcher failed: {watch.error}" if watch.error else ""))
+        if source_set:
+            try:
+                rc, out = snd_check.guest(f"sudo -n {P} source none")
+                say(out)
+            except (OSError, subprocess.SubprocessError) as e:
+                check("put back: source none", False, type(e).__name__)
         if peer:
             peer.stop()
             peer.report()
@@ -327,14 +464,12 @@ def main(argv: list[str]) -> int:
                 say(f"{what} (Mac side copy, private, .private/snd/): sha256 {snd_check.sha(f)} bytes {f.stat().st_size}")
         with stream.lock:
             rows = list(stream.states)
-        with jsonl.open("w") as f:
-            for st in rows:
-                f.write(json.dumps({k: st[k] for k in live.KEEP if k in st}) + "\n")
+        snd_check.write_new(jsonl, "".join(json.dumps({k: st[k] for k in live.KEEP if k in st}) + "\n" for st in rows))
         say(f"saved {len(rows)} state objects (order only, no times) to {jsonl.relative_to(ROOT)}")
         ok = BAD == 0 and completed
         say(f"\nVERDICT {'PASS' if ok else 'FAIL'} ({BAD} failed checks)")
         LINES.insert(rc_line, f"# rc: {0 if ok else 1}")
-        log.write_text("\n".join(LINES) + "\n")
+        snd_check.write_new(log, "\n".join(LINES) + "\n")
         print(f"log: {log.relative_to(ROOT)}")
     return 0 if BAD == 0 and completed else 1
 
