@@ -42,6 +42,7 @@ struct Record {
 #pragma pack(pop)
 
 constexpr std::int64_t kHintHoldNs = 1'100'000'000;  // listener: kHintHoldNs
+constexpr std::uint64_t kHintMaxLagBlocks = 16;  // listener: kHintMaxLagBlocks
 constexpr std::int64_t kHintMinGapNs = 250'000'000;  // classifier and listener: kHintMinGapNs
 
 const char* source_name(std::uint32_t s) {
@@ -126,7 +127,16 @@ int main(int argc, char** argv) {
   bool started = from == nullptr;
   long warnings = 0, hints = 0, blocks = 0, ref_missing = 0;
   std::int64_t hint_until = 0, last_hint = -kHintMinGapNs;
-  std::vector<long> pending;
+  // A hint waiting for delivery: the record index it reaches the listener at, and the seq of
+  // the newest block of its window (the listener drops a hint more than kHintMaxLagBlocks
+  // behind the newest block it judged).
+  struct Hint {
+    long at;
+    std::uint64_t seq;
+  };
+  std::vector<Hint> pending;
+  std::int32_t writer = 0;
+  std::uint64_t judged_seq = 0;
   long k = -1;
   for (const Record& rec : recs) {
     if (!started) {
@@ -150,9 +160,12 @@ int main(int argc, char** argv) {
       if (want_ref != with_ref) {
         gate.emplace(want_ref, cfg);
         with_ref = want_ref;
+      } else if (rec.ref_writer != writer) {
+        gate->restart_song();  // a different stereo writer (the listener's judge())
       }
       if (rec.seq != last_seq + 1) classifier->reset();  // the classifier missed a block
     }
+    writer = rec.ref_writer;
     last_seq = rec.seq;
     b.seq = rec.seq;
     b.stamp_ns = rec.stamp_ns;
@@ -167,8 +180,8 @@ int main(int argc, char** argv) {
     ref_missing += rec.ref_ok ? 0 : 1;
     const std::int64_t now = rec.stamp_ns + 1'000'000;
     for (auto it = pending.begin(); it != pending.end();) {
-      if (*it <= k) {
-        if (now - last_hint >= kHintMinGapNs) {
+      if (it->at <= k) {
+        if (it->seq + kHintMaxLagBlocks >= judged_seq && now - last_hint >= kHintMinGapNs) {
           last_hint = now;
           hint_until = now + kHintHoldNs;
           ++hints;
@@ -179,6 +192,7 @@ int main(int argc, char** argv) {
       }
     }
     const GateResult g = gate->process(b, pref);
+    judged_seq = rec.seq;
     const bool hint = ai && hint_until > now;
     const AlertState before = alert.state;
     alert = step(alert, &b, now, {g.features.candidate, g.candidate_from_cabin, hint, g.judged, g.removing});
@@ -194,7 +208,7 @@ int main(int argc, char** argv) {
                   g.features.score, g.features.level_dbfs, g.raw.candidate, g.residual.candidate,
                   g.residual.level_dbfs, g.explained, gate->bulk_delay(), g.raw.level_dbfs, level_of(pref), g.removed_db);
     }
-    if (ai && classifier->on_block(b.samples)) pending.push_back(k + 1);
+    if (ai && classifier->on_block(b.samples)) pending.push_back({k + 1, rec.seq});
   }
   std::printf("{\"blocks\":%ld,\"warnings\":%ld,\"hints\":%ld,\"ref_missing\":%ld,\"bulk\":%zu,\"taps\":%zu,"
               "\"step\":%.3f}\n",
