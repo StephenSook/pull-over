@@ -8,8 +8,9 @@ so its driver (devb-ahci) is a different process from the system disk's (devb-ei
 bus). The boot image starts devb-ahci from /proc/boot, which mounts the disk at /media, and
 `tunes --stream /media/tunes` reads each block of a song from it as it plays.
 
-The songs are our own (Suno via kie.ai, in the gitignored ml/data/clean/own-music/ of the main
-checkout); they go into the image only, never into the repo. The file system is made in the
+The songs are our own (Suno V6 via kie.ai). Their MP3s are in git under ml/own-music/audio/;
+`python3 -I ml/install_songs.py` then `ml/prepare_data.py` make the 16 kHz WAVs this script reads
+from ml/data/clean/own-music/ of this checkout (or --songs-dir). The file system is made in the
 build container with the SDP's mkqnx6fsimg (nothing from QNX is in this repo; licence 4.6(g)).
 Exit 0 when the image was written and its file list matches the songs.
 """
@@ -25,7 +26,7 @@ import uuid
 from pathlib import Path
 
 CONTAINER = "qnx-dev"
-SONGS_DIR = Path.home() / "dev" / "pull-over" / "ml" / "data" / "clean" / "own-music"
+SONGS_DIR = Path(__file__).resolve().parents[1] / "ml" / "data" / "clean" / "own-music"
 # No song with a siren sound in it (city-lights-siren): the media disk is the stereo's
 # ordinary music, so a warning during a media test comes only from the test's own siren.
 SONGS = ("late-drive_take1.wav", "windows-down_take1.wav")
@@ -44,17 +45,21 @@ def sh(cmd: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, type=Path, help="where to write media.img")
+    ap.add_argument("--songs-dir", type=Path, default=SONGS_DIR,
+                    help="folder with the 16 kHz song WAVs (default: ml/data/clean/own-music/ here)")
     a = ap.parse_args()
-    missing = [s for s in SONGS if not (SONGS_DIR / s).is_file()]
+    songs_dir = a.songs_dir
+    missing = [s for s in SONGS if not (songs_dir / s).is_file()]
     if missing:
-        raise SystemExit(f"build_media_po: songs not found in {SONGS_DIR}: {missing}")
+        raise SystemExit(f"build_media_po: songs not found in {songs_dir}: {missing} "
+                         "(run ml/install_songs.py, then ml/prepare_data.py)")
     work = f"/tmp/po-media-{uuid.uuid4().hex[:8]}"
     build = [f"[num_sectors={SECTORS}]", "[uid=0 gid=0 dperms=0555 perms=0444]"]
     build += [f"tunes/{s}={work}/{s}" for s in SONGS]
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         for s in SONGS:
-            tar.add(SONGS_DIR / s, arcname=s)
+            tar.add(songs_dir / s, arcname=s)
         data = ("\n".join(build) + "\n").encode()
         info = tarfile.TarInfo("media.build")
         info.size = len(data)

@@ -1,6 +1,6 @@
 # Data card: Pull Over siren classifier
 
-Written 2026-12-10, before any training. Audio files are not in this repo (`ml/data/` is gitignored); this card, `ml/heldout.sha256` and the scripts let anyone rebuild them.
+Written 2026-12-10, before any training. The downloaded datasets are not in this repo (`ml/data/` is gitignored); this card, `ml/heldout.sha256` and the scripts let anyone rebuild them. Our own songs' MP3s are in git under `ml/own-music/audio/` (added 2026-12-12).
 
 The classifier is a helper. It can only make the hand-built DSP detector raise sooner. It never raises a warning alone.
 
@@ -31,7 +31,7 @@ We treat ambulance, firetruck and police as `siren`, and traffic as `not_siren`.
 - The paper says 100 of its 900 siren files and 110 of its 900 road files came from online datasets; the rest were recorded in Karachi.
 
 ### 3. Music: our own generated songs (added 2026-12-10, after the first pin, before any training on them)
-- Provenance: generated for this project on 2026-12-10 with Suno V6 through kie.ai on Stephen's account, from prompts and lyrics we wrote. No third-party music. Each song folder in `ml/data/raw/own-music/` holds the generation record (`record.json`: task id, model, style prompt, both takes).
+- Provenance: generated for this project on 2026-12-10 with Suno V6 through kie.ai on Stephen's account, from prompts and lyrics we wrote. No third-party music. Each song folder in `ml/data/raw/own-music/` held the generation record (`record.json`: task id, model, style prompt, both takes); the request and pins are committed as `ml/own-music/<song>.json`, and the eight MP3 takes as `ml/own-music/audio/` (2026-12-12, rights note in `ml/own-music/README.md`).
 - Four songs, two takes each (8 MP3 files, 48 kHz stereo):
 
 | song | style prompt (from record.json) | vocals | take 1 | take 2 | siren sound inside |

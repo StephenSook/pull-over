@@ -146,7 +146,7 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
    python3 -I tools/build_ifs_po.py --out <guest folder>/ifs-po.bin
    ```
 
-4. Build the stereo's media disk. Without it the stereo is silent, because it plays only from `/media`. The script makes a QNX6 file system in the `qnx-dev` container. It needs the generated songs, which are not in this repo (`ml/README.md`, row 1b); it reads them from `~/dev/pull-over/ml/data/clean/own-music/`.
+4. Build the stereo's media disk. Without it the stereo is silent, because it plays only from `/media`. The script makes a QNX6 file system in the `qnx-dev` container. It needs our generated songs. Their MP3s are in this repo (`ml/own-music/audio/`, rights note in `ml/own-music/README.md`). Put them in place with `python3 -I ml/install_songs.py`, then make the WAVs with `ml/prepare_data.py` (`ml/README.md`, steps 1b and 2). The script reads them from `ml/data/clean/own-music/` in this checkout.
 
    ```sh
    python3 -I tools/build_media_po.py --out <guest folder>/media.img
