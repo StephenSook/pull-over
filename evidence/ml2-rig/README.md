@@ -33,6 +33,19 @@ clicks delayed 0.25, 0.99, 1.02 and 4.2 s, and 1 kHz bursts every 100 ms that ar
 
 Both runs held the shared Mac audio lock; the speaker was muted again after each.
 
+A second-model review then found two scorer faults on made-up recordings: extra click starts
+40 ms before six clicks moved the reported delay from 1.02 s to 0.98 s (a false pass), and the
+median of an even count took the upper middle value. The scorer now matches every click at
+the middle of the delays that fit, fails when a second start lies within 20 ms of it, and
+averages the two middle values. `sink-latency-selftest-r2.log` adds both cases (every verdict
+as expected). The two logs above came from the earlier scorer; the room measurement was
+repeated with this one, under the same lock:
+
+| Log | sink.py | Delay (median of matched clicks) | Clicks at it | Result |
+|---|---|---|---|---|
+| `sink-latency-red-r2.log` | origin/main 8bf2913 | 4.265 s | 10 of 10 | FAIL (exit 1) |
+| `sink-latency-green-r2.log` | this branch | 0.160 s | 10 of 10 | PASS (exit 0) |
+
 ## What it means for the earlier counted runs
 
 Every earlier over-the-air run with music (`evidence/live/`,
