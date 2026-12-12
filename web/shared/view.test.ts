@@ -133,8 +133,17 @@ describe('SIREN', () => {
 });
 
 describe('labels and notices', () => {
-  it('shows no source label for LIVE', () => {
-    expect(viewOf(stateScreen({ source: 'LIVE' })).labels).toEqual([]);
+  it('labels LIVE input on every live state', () => {
+    for (const state of WARNING_STATES) {
+      expect(viewOf(stateScreen({ state, source: 'LIVE' })).labels).toEqual(['LIVE']);
+    }
+  });
+  it('never labels LIVE on a replay or a placeholder', () => {
+    expect(viewOf(stateScreen({ source: 'LIVE' }), { replay: true })).toMatchObject({ labels: [] });
+    expect(viewOf(stateScreen({ source: 'LIVE' }), { placeholder: true }).labels).toEqual(['PLACEHOLDER, not a QNX run']);
+    for (const source of ['REPLAY', 'MIXED', 'NONE'] as const) {
+      expect(viewOf(stateScreen({ source })).labels).not.toContain('LIVE');
+    }
   });
   it('labels REPLAY and MIXED on the frame', () => {
     expect(viewOf(stateScreen({ source: 'REPLAY' })).labels).toEqual(['REPLAY']);
@@ -162,7 +171,7 @@ describe('labels and notices', () => {
     }
   });
   it('never shows an origin on a live frame', () => {
-    expect(viewOf(stateScreen({ source: 'LIVE' }), { origin: 'QNX 8.0 in QEMU' }).labels).toEqual([]);
+    expect(viewOf(stateScreen({ source: 'LIVE' }), { origin: 'QNX 8.0 in QEMU' }).labels).toEqual(['LIVE']);
   });
   it('shows the AI OFFLINE line in the words the protocol gives', () => {
     expect(AI_OFFLINE_NOTICE).toBe('AI check offline. The audio detector runs without it');
