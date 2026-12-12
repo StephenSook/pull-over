@@ -1,0 +1,60 @@
+=== X3 (against base 8bf2913)
+train dsp A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 3 warnings in 3/5 | new: 3 warnings in 3/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train ai A other base: 4 warnings in 3/8 | new: 2 warnings in 2/8
+train ai B car base: 4 warnings in 3/5 | new: 4 warnings in 3/5
+train ai B other base: 4 warnings in 4/8 | new: 3 warnings in 3/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 30, 'hit': 300}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 283}
+=== X6 (against base 8bf2913)
+train dsp A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 3 warnings in 3/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train ai A other base: 4 warnings in 3/8 | new: 2 warnings in 2/8
+train ai B car base: 4 warnings in 3/5 | new: 2 warnings in 2/5
+train ai B other base: 4 warnings in 4/8 | new: 2 warnings in 2/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 30, 'hit': 300}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+=== X10 (against base 8bf2913)
+train dsp A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 3 warnings in 3/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train ai A other base: 4 warnings in 3/8 | new: 2 warnings in 2/8
+train ai B car base: 4 warnings in 3/5 | new: 2 warnings in 2/5
+train ai B other base: 4 warnings in 4/8 | new: 2 warnings in 2/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 30, 'hit': 300}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 282}
+=== varB (against base 8bf2913)
+train dsp A car base: 3 warnings in 3/5 | new: 1 warnings in 1/5
+train dsp A other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp B car base: 3 warnings in 3/5 | new: 2 warnings in 2/5
+train dsp B other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train dsp C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train dsp C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+train ai A car base: 3 warnings in 3/5 | new: 2 warnings in 2/5
+train ai A other base: 4 warnings in 3/8 | new: 4 warnings in 3/8
+train ai B car base: 4 warnings in 3/5 | new: 3 warnings in 3/5
+train ai B other base: 4 warnings in 4/8 | new: 4 warnings in 4/8
+train ai C car base: 0 warnings in 0/5 | new: 0 warnings in 0/5
+train ai C other base: 2 warnings in 2/8 | new: 2 warnings in 2/8
+TOTAL base {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 30, 'hit': 300}
+TOTAL new  {'neg_n': 23, 'neg_warn': 0, 'neg_items_fa': 0, 'n': 600, 'early': 10, 'hit': 311}
