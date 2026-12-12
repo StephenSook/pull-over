@@ -1,7 +1,7 @@
 {
   "note": "The picture on /how/. Every name, number and arrow here is checked against the code by arch.test.ts: each proof is a file in the repository and a pattern that must be found in it, and each priority must equal the constant in src/common/priorities.h (pogate: config/slm/pullover.xml) and the pidin line in evidence/target/doctor-green.log. Priorities are ranks, not times. To change a box, edit its entry; a box with nothing in the code behind it fails the test.",
   "priorityLog": "evidence/target/doctor-green.log",
-  "priorityCommit": "97adaa01e5226f250a732f15ea1db7ac10ff56c6",
+  "priorityCommit": "080519aaaa1ca15ff28158d9aab4f342253c7530",
   "zones": [
     {
       "id": "mac",

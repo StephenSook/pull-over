@@ -46,6 +46,18 @@ Since then the detector changed. Scored once offline on the host (not on QNX) on
 
 Later counted QNX runs, under rules written before them, covered both detectors. With the stereo gate on, a recorded siren under the song was a hit in 10 of 10 runs on each. On the changed detector, with the gate and the AI check on, 32 of 52 fresh clips under two songs raised in time (31 with the AI check off), and no song alone raised a warning with the gate on. With the gate off, 4 and 5 of 52 raised in time, and two songs raised false alarms on their own. Car alarm B raised false alarms. [Earlier detector](evidence/prereg-2026-12-11/software/README.md) · [Changed detector](evidence/prereg-2026-12-11-ml/software/README.md) · [Fresh clips](evidence/prereg-2026-12-11-ml/mixed/README.md)
 
-Live sound: a recorded siren played from the Mac's speaker, heard by the Mac's microphone and sent into QNX labelled LIVE, raised SIREN in 10 of 10 counted runs on the earlier detector and 9 of 10 on the changed one. Over the air, our song raised 24 false alarms in 5 runs on each, so music played over the air does not work yet. With no song, room sound alone also raised false alarms: 12 in 5 runs on the earlier detector and 5 on the changed one. One room, one Mac. [Live runs](evidence/prereg-2026-12-11/live/README.md) · [First live runs](evidence/live/README.md)
+Live sound through the Rust gate: a recorded siren played from the Mac's speaker, heard by the Mac's microphone and sent into QNX labelled LIVE, raised SIREN in 10 of 10 counted runs on the earlier detector and 9 of 10 on the changed one. Over the air, our song raised 24 false alarms in 5 runs on each, so music played over the air does not work yet. With no song, room sound alone also raised false alarms: 12 in 5 runs on the earlier detector and 5 on the changed one. One room, one Mac. [Live runs](evidence/prereg-2026-12-11/live/README.md) · [First live runs](evidence/live/README.md)
+
+In QEMU on a Mac, the stereo plays and the microphone records through QNX's own io-snd sound stack. We used the driver from [Midknight56/qnx-virtio-snd](https://github.com/Midknight56/qnx-virtio-snd) with one local fix. The table shows the three counted live room sets side by side, never pooled. False alarms occurred with no siren playing, so we do not claim "no siren, no warning". See [Limits](evidence/io-snd-live/README.md#limits-from-the-final-review-codex-round-4).
+
+| Live room results through io-snd | Set 1 | Set 2 | Set 3 |
+|---|---:|---:|---:|
+| Siren hits | 4 of 5 | 5 of 5 | 5 of 5 |
+| False alarms before the siren played | 17 | 14 | 4 |
+| False alarms in quiet runs | 29 | 27 | 8 |
+| False alarms in music runs | 10 | 14 | 0 |
+| Input loss and recovery checks passed | 11 of 11 | 11 of 11 | 11 of 11 |
+| Late blocks | 0 | 0 | 0 |
+| Dropped blocks | 0 | 0 | 0 |
 
 On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. The iPhone app has read the QNX stream only in the iOS Simulator. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/live-bridge/README.md)
