@@ -1,0 +1,11 @@
+set3-music-1: commit 16d1bbf; raises named by the log: none; LIVE objects 54, SIREN objects 0 (patterns -); reference while LIVE ['OK']; AI hints counter 418 -> 418 -> 519
+set3-music-2: commit 16d1bbf; raises named by the log: none; LIVE objects 55, SIREN objects 0 (patterns -); reference while LIVE ['OK']; AI hints counter 519 -> 519 -> 553
+set3-music-3: commit 16d1bbf; raises named by the log: none; LIVE objects 54, SIREN objects 0 (patterns -); reference while LIVE ['OK']; AI hints counter 553 -> 553 -> 620
+set3-quiet-1: commit 16d1bbf; raises named by the log: 1796, 1808, 1811; LIVE objects 62, SIREN objects 7 (patterns ['none', 'wail']); reference while LIVE ['OK']; AI hints counter 295 -> 295 -> 319
+set3-quiet-2: commit 16d1bbf; raises named by the log: 1879, 1883, 1886, 1890, 1894; LIVE objects 64, SIREN objects 8 (patterns ['none', 'wail']); reference while LIVE ['OK']; AI hints counter 320 -> 320 -> 366
+set3-quiet-3: commit 16d1bbf; raises named by the log: none; LIVE objects 52, SIREN objects 0 (patterns -); reference while LIVE ['OK']; AI hints counter 366 -> 366 -> 418
+set3-siren-1: commit 16d1bbf; raises named by the log: 1289, 1297; LIVE objects 87, SIREN objects 49 (patterns ['none', 'wail', 'yelp']); reference while LIVE ['OK']; AI hints counter 0 -> 0 -> 107
+set3-siren-2: commit 16d1bbf; raises named by the log: 1407, 1409; LIVE objects 78, SIREN objects 43 (patterns ['none', 'wail', 'yelp']); reference while LIVE ['OK']; AI hints counter 107 -> 107 -> 172
+set3-siren-3: commit 16d1bbf; raises named by the log: none; LIVE objects 71, SIREN objects 37 (patterns ['none', 'wail', 'yelp']); reference while LIVE ['OK']; AI hints counter 172 -> 172 -> 214
+set3-siren-4: commit 16d1bbf; raises named by the log: none; LIVE objects 72, SIREN objects 37 (patterns ['none', 'wail', 'yelp']); reference while LIVE ['OK']; AI hints counter 214 -> 214 -> 251
+set3-siren-5: commit 16d1bbf; raises named by the log: none; LIVE objects 72, SIREN objects 34 (patterns ['none', 'wail', 'yelp']); reference while LIVE ['OK']; AI hints counter 251 -> 251 -> 295
