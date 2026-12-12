@@ -4,8 +4,9 @@ Prototype, not for real-world use. Protocol: `docs/PREREG-AMENDMENT-2026-12-11-s
 before the counted runs by `docs/PREREG-AMENDMENT-2026-12-11-snd-2.md` and, after `music-1`, by
 `docs/PREREG-AMENDMENT-2026-12-11-snd-3.md`. The second set was run again on fixed code under
 `docs/PREREG-AMENDMENT-2026-12-11-snd-4.md`, committed after the first set and before the second.
-Harness: `tests/target/live_snd.py`. Counts and states of our own software only. The two sets are
-reported side by side and never pooled.
+The third set was run on the round 4 fixes under `docs/PREREG-AMENDMENT-2026-12-12-snd-5.md`,
+committed after the second set and before the third. Harness: `tests/target/live_snd.py`. Counts and
+states of our own software only. The three sets are reported side by side and never pooled.
 
 ## First set (history)
 
@@ -99,11 +100,60 @@ nothing through the card during the quiet and siren runs (the private copy of th
 an empty WAV, 44 bytes). The sets differ in code, image and time of day, so the difference between
 them is not a measured effect of the fixes.
 
+## Third set (code at `4ce1a14`)
+
+Run after a third review found faults on the live path (the repeat check missed a loop that skips
+samples; held samples were stamped when released; the open state and the label were not published
+together). All on guest `po-snd`, boot image sha256 `5f7021ea3fbd...` (in each log; build record
+`evidence/io-snd/round4-build.md`), built from a clean archive of `4ce1a14`; harness and amendment
+commit `16d1bbf`, clean tree. Every run used `--allow-audio-pid 694 --allow-audio-app "Google
+Chrome"` with the same reason; at each start `ps` showed pid 694 running Google Chrome, not playing
+audio at the start of any of the 11 runs, and the sampled assertion checks (at the start and every
+2 s) reported no other app playing audio in any run. The same pass rules as the first set.
+
+| Run | Valid? | False alarms | Siren hit | Input loss (NO_SOUND, back LIVE, held 10 s, SLM ACTIVE) | Blocks late / dropped |
+|---|---|---|---|---|---|
+| `set3-siren-1` | yes | 2 | yes | pass | 0 / 0 |
+| `set3-siren-2` | yes | 2 | yes | pass | 0 / 0 |
+| `set3-siren-3` | yes | 0 | yes | pass | 0 / 0 |
+| `set3-siren-4` | yes | 0 | yes | pass | 0 / 0 |
+| `set3-siren-5` | yes | 0 | yes | pass | 0 / 0 |
+| `set3-quiet-1` | yes | 3 | | pass | 0 / 0 |
+| `set3-quiet-2` | yes | 5 | | pass | 0 / 0 |
+| `set3-quiet-3` | yes | 0 | | pass | 0 / 0 |
+| `set3-music-1` | yes | 0 | | pass | 0 / 0 |
+| `set3-music-2` | yes | 0 | | pass | 0 / 0 |
+| `set3-music-3` | yes | 0 | | pass | 0 / 0 |
+
+Totals over valid runs (11 of 11; no replacement runs):
+
+- **Siren** (5 runs): hits 5 of 5; false alarms in the 20 s windows with no siren 4; runs that pass
+  (a hit and no false alarm) 3 of 5 (`set3-siren-3`, `-4`, `-5`).
+- **Quiet** (3 runs): false alarms 8 (3, 5, 0); runs that pass 1 of 3 (`set3-quiet-3`).
+- **Music** (3 runs): false alarms 0 (0, 0, 0).
+- **Input loss**: 11 of 11 valid runs showed NO_SOUND once io-snd was killed, came back LIVE after
+  SLM restarted it, stayed LIVE for 10 s with new stream objects, and SLM listed po-io-snd ACTIVE.
+
+Side by side (first / second / third set): siren hits 4 of 5 / 5 of 5 / 5 of 5; false alarms in
+siren quiet windows 17 / 14 / 4; quiet runs 29 / 27 / 8; music runs 10 / 14 / 0; input loss 11 of 11
+in each. Room sound with no siren played still raised SIREN in two of three quiet runs and in two of
+five siren quiet windows, so "no siren raises nothing" does not hold through io-snd in this room in
+the third set either. QNX played nothing through the card during the quiet and siren runs (the
+private copy of the card's output is an empty WAV, 44 bytes). The sets differ in code, image, time
+of day and room (Chrome was playing audio at most second-set starts and at no third-set start), so
+the difference between them is not a measured effect of the fixes: the round 4 fixes change what
+happens at a capture overrun, a stall or a source change, and the logs do not show how often any of
+those occurred during these runs.
+
 ## Planted tests for the loss paths
 
 `evidence/io-snd/loss-*.log`, from `tests/target/snd_loss.py`: red on images built before the fix,
-green after it. Round 1 is listed in the second amendment, round 2 in `docs/lanes/po-snd.md`. One
-round 2 test (`loss-peer-loss-live-r2green.log`) opened the Mac's microphone; none used the speaker.
+green after it. Round 1 is listed in the second amendment, rounds 2 and 4 in `docs/lanes/po-snd.md`.
+One round 2 test (`loss-peer-loss-live-r2green.log`) opened the Mac's microphone; none used the
+speaker. Round 4 adds `loss-replay-capture-r4b.log`: what the guest records of QEMU's replay when the
+Mac side is killed (the 480-sample period holds to the end, not bit-exact). The repeat check's known
+limits: a loop that skips samples is not detected unless each skip comes with a capture overrun, and
+a loop whose samples change in every 32-sample window is not detected (host test cases 11, 12, 19).
 
 ## Trial runs (not counted), `trials/`
 
