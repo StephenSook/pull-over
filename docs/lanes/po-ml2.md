@@ -88,3 +88,11 @@ Harness, all fixed with host tests and red logs at the commit before (`round5-ha
 | A quiet tone at one of the song's pitches between siren-like blocks under the song (round 3) | Not found a fix that kept dev hits | Open; main raises at the same block |
 | A strict "DSP-only SIREN implies AI-on SIREN" counterexample through the clearing hold (round 1) | Present on main too; the active-warning inclusion holds (`tests/host/test_fusion.cpp`) | Open, pre-existing |
 | PO-SND's 29 guest raises in quiet rooms (no sound played, stereo writing into the ring) | Host replays of their three recordings with the song in the reference: the floor removes the song blow-up (residual median 47.7 dB to 0.1 dB over the microphone; raises 6 on main, 4 on this build, AI off). With no reference the recordings raise once on every build (quiet-3). The host cannot reproduce the guest's ring timing | Partly covered, host only, not verified on the guest; the room sound alone still raises once on every build, and 3 host raises with the song in the reference are unexplained |
+
+## Process notes
+
+- The Mac's speaker and microphone are shared with lane PO-SND through a lock folder. Once, a chained command of this lane released the lock while PO-SND held it; it was put back at once. Every sound this lane played was under its own lock, with the speaker muted afterwards. After the third latency check the speaker was found unmuted (the check puts back the state it found, which was unmuted) and was muted by hand; the log says so.
+- One second-model review (round 3) was started with a shell `&` instead of the tool's background mode; it ran to the end and its report was read in full.
+- The latency check through the real speaker failed twice on room noise (8, then 4 of the 10 clicks found, all at 0.17 to 0.20 s) before it passed at 0.170 s with 10 of 10. All three logs are published (`evidence/ml2-rig/`).
+- The first start of the counted software set stopped before any run: the push of `pullover` to `/tmp/po/bin` failed with "Resource busy", because this lane's live trials had left part of the stack running from that folder. Nothing was written to the output folder. The stack was restarted from the boot image (`tests/target/stack.sh boot`), and the set was started again with nothing else changed. The same restart runs before the held-out and live sets.
+
