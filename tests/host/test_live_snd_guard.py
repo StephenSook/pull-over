@@ -2,8 +2,10 @@
 
 tests/target/live_snd.py unmutes the Mac speaker only when no other app plays audio (macOS
 "Playing audio" assertions from `pmset -g assertions`). A guard that cannot read pmset must count
-that as audio playing, and --allow-audio-pid must let exactly one pid through, under the app name
-it had when the run started. No pmset is run here: subprocess.run is replaced.
+that as audio playing (a "Playing audio" row it cannot parse too), and --allow-audio-pid with
+--allow-audio-app must let exactly one pid through, under the app name bound before the run
+starts (ps), even when that pid is not playing at the start. No pmset and no ps run here:
+subprocess.run and app_of are replaced.
 
 LIVE_SND_PATH=<file> runs the same checks against another copy of the harness (the red run uses
 the copy from before the fix).
@@ -11,6 +13,7 @@ the copy from before the fix).
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import os
 import subprocess
 import sys
@@ -36,6 +39,8 @@ L = load()
 HEADER = "2026-12-11 21:00:00 -0500 \nAssertion status system-wide:\n   UserIsActive 1\nListed by owning process:\n"
 CHROME = '   pid 694(Google Chrome): [0x1] 00:01:15 NoIdleSleepAssertion named: "Playing audio"  \n'
 MUSIC = '   pid 812(Music): [0x2] 00:00:05 NoIdleSleepAssertion named: "Playing audio"  \n'
+PARENS = '   pid 900(Foo (Bar)): [0x3] 00:00:02 NoIdleSleepAssertion named: "Playing audio"  \n'
+GARBLED = '   something else entirely named: "Playing audio"  \n'
 
 
 def fake_pmset(monkeypatch, stdout="", rc=0, raises=None):
@@ -48,10 +53,27 @@ def fake_pmset(monkeypatch, stdout="", rc=0, raises=None):
     monkeypatch.setattr(L.subprocess, "run", run)
 
 
-def busy(allow_pid=None):
+def make_allow(monkeypatch, pid, app_now="Google Chrome"):
+    """An override for `pid` and Google Chrome, as the harness builds it at the start, with ps
+    saying the pid runs `app_now`. Returns (allow, started): started is False when the harness
+    would refuse to start. Works on the version before the fix too (no app name, no binding)."""
+    if hasattr(L, "app_of"):
+        monkeypatch.setattr(L, "app_of", lambda p: app_now if p == pid else None)
+    if "app" in inspect.signature(L.Allow).parameters:
+        allow = L.Allow(pid, "test", "Google Chrome")
+    else:
+        allow = L.Allow(pid, "test")
+    started = not allow.bind() if hasattr(allow, "bind") else True
+    return allow, started
+
+
+def busy(monkeypatch=None, allow_pid=None):
     """What the harness's start check sees as other audio playing (works on both versions)."""
     if hasattr(L, "Allow"):
-        allow = L.Allow(allow_pid, "test" if allow_pid is not None else None)
+        if allow_pid is None:
+            allow = L.Allow(None, None)
+        else:
+            allow, _ = make_allow(monkeypatch, allow_pid)
         return allow, allow.foreign(L.playing_now())
     assert allow_pid is None
     return None, L.foreign_audio()
@@ -84,11 +106,45 @@ def test_nothing_playing_lets_the_run_start(monkeypatch):
     assert seen == set()
 
 
+def test_a_row_that_does_not_parse_fails_closed(monkeypatch):
+    fake_pmset(monkeypatch, HEADER + GARBLED)
+    _, seen = busy()
+    assert seen, "a Playing audio row the guard cannot read must stop the run"
+
+
+def test_an_app_name_with_parentheses_is_seen(monkeypatch):
+    fake_pmset(monkeypatch, HEADER + PARENS)
+    _, seen = busy()
+    assert seen == {"Foo (Bar) (pid 900)"}
+
+
+def test_override_binds_the_app_before_the_run_even_when_not_playing(monkeypatch):
+    if not hasattr(L, "Allow"):
+        pytest.skip("this version has no override")
+    fake_pmset(monkeypatch, HEADER)  # pid 694 is not playing at the start
+    allow, started = make_allow(monkeypatch, 694)
+    assert started
+    assert allow.foreign(L.playing_now()) == set()  # the start check
+    # Later another app plays under that pid: it must stop the run, not be bound as the app.
+    assert allow.foreign({(694, "Safari")}) == {"Safari (pid 694)"}
+    assert allow.foreign({(694, "Google Chrome")}) == set()
+
+
+def test_override_refuses_to_start_when_the_pid_runs_another_app(monkeypatch):
+    if not hasattr(L, "Allow"):
+        pytest.skip("this version has no override")
+    fake_pmset(monkeypatch, HEADER)
+    _, started = make_allow(monkeypatch, 694, app_now="Safari")
+    assert not started, "the pid runs Safari, not Google Chrome: the run must not start"
+    _, started = make_allow(monkeypatch, 694, app_now=None)
+    assert not started, "no process with that pid: the run must not start"
+
+
 def test_override_lets_only_that_pid_and_app_through(monkeypatch):
     if not hasattr(L, "Allow"):
         pytest.skip("this version has no override")
     fake_pmset(monkeypatch, HEADER + CHROME)
-    allow, seen = busy(694)
+    allow, seen = busy(monkeypatch, 694)
     assert seen == set()
     assert allow.foreign({(694, "Google Chrome"), (812, "Music")}) == {"Music (pid 812)"}
     assert allow.foreign({(695, "Google Chrome")}) == {"Google Chrome (pid 695)"}  # a new pid

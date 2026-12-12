@@ -2,7 +2,7 @@
 """Live sound through QNX's own sound stack: the Mac's microphone, through io-snd, labelled LIVE.
 
   python3 -I tests/target/live_snd.py --tag T --kind siren|quiet|music [--trial]
-        [--allow-audio-pid PID --allow-reason TEXT]
+        [--allow-audio-pid PID --allow-audio-app NAME --allow-reason TEXT]
 
 One run on the sound guest (.private/guest.env), as its boot image started it: an image built
 with tools/build_ifs_po.py --sound, booted with QEMU's virtio sound card on QEMU's D-Bus
@@ -48,11 +48,14 @@ stopped capturing.
 Safety and validity rules of the harness itself:
   - Another app playing audio (macOS "Playing audio" assertions, pmset -g assertions) stops the
     run before anything is written, and is checked every 2 s while the speaker is unmuted.
-    The check fails closed: a pmset failure, an unreadable answer or a watcher that died
-    counts as audio playing. --allow-audio-pid PID (with --allow-reason) lets exactly one
-    assertion through: that pid, under the app name it had when the run started; the same app
-    under a new pid, or another app, still stops the run. The override and its reason go in
-    the log.
+    The check fails closed: a pmset failure, an unreadable answer, a "Playing audio" row it
+    cannot parse or a watcher that died counts as audio playing. It samples (at the start and
+    every 2 s), so it reports what those samples saw. --allow-audio-pid PID with
+    --allow-audio-app NAME (and --allow-reason) lets exactly one assertion through: that pid
+    under that app name. Before anything runs, the pid must be running that app (ps), whether
+    or not it plays audio then; otherwise the run does not start. Another app under that pid,
+    the same app under a new pid, or any other app still stops the run. The override and its
+    reason go in the log.
   - A log or stream file that already exists for the tag stops the run before anything runs
     (evidence is written once, as new files). The private recordings of an earlier run with
     the same tag are removed only after the audio check and the lock have passed.
@@ -63,7 +66,10 @@ Safety and validity rules of the harness itself:
     "snd plughw:0,0 open", still run at the end of the window, and the card's output must
     have grown during the window (the Mac side's out_bytes).
   - After io-snd is killed and SLM restarts it, the input must stay back (no NO_SOUND) for
-    10 s, and SLM must list po-io-snd ACTIVE.
+    10 s, with new stream objects across the whole 10 s (no gap over 3 s), and SLM must list
+    po-io-snd ACTIVE.
+  - The Mac side must still run when the run stops it, and exit 0 (it exits 1 by itself when
+    QEMU drops its listener).
 
 Counts only: our own processes' block counters and the state stream's objects in order. Ages
 are redacted and the saved stream keeps no arrival times (QNX licence 4.6(i)). Exit 0 only
@@ -103,43 +109,66 @@ LINES: list[str] = []
 BAD = 0
 
 
-PLAYING = re.compile(r'pid (\d+)\(([^)]*)\):.*named: "Playing audio"')
+# One "Playing audio" row: `pid 694(Google Chrome): [0x...] ... named: "Playing audio"`. The app
+# name is everything up to the last "): [" (an app name may hold parentheses).
+ROW = re.compile(r"^\s*pid (\d+)\((.*)\): \[")
 UNREADABLE = "pmset gave no readable answer"
 
 
 def playing_now() -> set[tuple[int, str]] | None:
     """Every (pid, app) holding a macOS "Playing audio" assertion now (pmset -g assertions: an
-    app that plays media holds one), or None when pmset fails or its answer is not the one we
-    know how to read. The speaker is unmuted only for a run, so anything playing then would be
-    heard in the room and by the microphone."""
+    app that plays media holds one), or None when pmset fails, its answer is not the one we know
+    how to read, or a "Playing audio" row does not parse. The speaker is unmuted only for a run,
+    so anything playing then would be heard in the room and by the microphone."""
     try:
         p = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, check=False, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
     if p.returncode != 0 or "Assertion status system-wide:" not in p.stdout:
         return None
-    return {(int(pid), name) for pid, name in PLAYING.findall(p.stdout)}
+    out = set()
+    for line in p.stdout.splitlines():
+        if '"Playing audio"' not in line:
+            continue
+        m = ROW.match(line)
+        if not m:
+            return None  # a row we cannot read could be anything: fail closed
+        out.add((int(m.group(1)), m.group(2)))
+    return out
+
+
+def app_of(pid: int) -> str | None:
+    """The app a pid runs now (the last part of ps's command path), or None."""
+    try:
+        p = subprocess.run(["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True, check=False, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    name = p.stdout.strip()
+    return os.path.basename(name) if p.returncode == 0 and name else None
 
 
 class Allow:
-    """--allow-audio-pid: one pid, under the app name it held at the start, and nothing else."""
+    """--allow-audio-pid with --allow-audio-app: that pid under that app name, nothing else."""
 
-    def __init__(self, pid: int | None, reason: str | None) -> None:
-        self.pid, self.reason, self.name = pid, reason, None
+    def __init__(self, pid: int | None, reason: str | None, app: str | None = None) -> None:
+        self.pid, self.reason, self.name = pid, reason, app
+
+    def bind(self) -> str:
+        """At the start, before anything runs: the pid must run the named app now (playing or
+        not). '' when it does, else why not (the run then does not start)."""
+        if self.pid is None:
+            return ""
+        if not self.name:
+            return "no app name given"
+        now = app_of(self.pid)
+        return "" if now == self.name else f"pid {self.pid} runs {now or 'nothing'}, not {self.name}"
 
     def foreign(self, now: set[tuple[int, str]] | None) -> set[str]:
         """What stops the run: every other holder, by name and pid (fails closed on None)."""
         if now is None:
             return {UNREADABLE}
-        out = set()
-        for pid, name in now:
-            if self.pid is not None and pid == self.pid:
-                if self.name is None:
-                    self.name = name  # the first sight fixes the app name for this pid
-                if name == self.name:
-                    continue
-            out.add(f"{name} (pid {pid})")
-        return out
+        return {f"{name} (pid {pid})" for pid, name in now
+                if not (self.pid is not None and pid == self.pid and name == self.name)}
 
 
 class AudioWatch(threading.Thread):
@@ -210,13 +239,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--kind", required=True, choices=("siren", "quiet", "music"))
     ap.add_argument("--trial", action="store_true", help="write the log to .private/snd/ (not evidence)")
     ap.add_argument("--allow-audio-pid", type=int, help="the one pid whose 'Playing audio' assertion may stay "
-                    "(an operator-muted tab); needs --allow-reason")
+                    "(an operator-muted tab); needs --allow-audio-app and --allow-reason")
+    ap.add_argument("--allow-audio-app", help="the app that pid must run (ps), e.g. 'Google Chrome'")
     ap.add_argument("--allow-reason", help="why that pid is allowed, written in the log")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[a-z0-9-]+", a.tag):
         ap.error("bad --tag")
-    if (a.allow_audio_pid is None) != (a.allow_reason is None) or (a.allow_reason is not None and not a.allow_reason.strip()):
-        ap.error("--allow-audio-pid and --allow-reason go together")
+    given = (a.allow_audio_pid is not None, a.allow_audio_app is not None, a.allow_reason is not None)
+    if any(given) and not all(given) or (a.allow_reason is not None and not a.allow_reason.strip()):
+        ap.error("--allow-audio-pid, --allow-audio-app and --allow-reason go together")
     PRIV.mkdir(parents=True, exist_ok=True)
     PRIV.chmod(0o700)
     out_dir = PRIV if a.trial else OUT
@@ -230,7 +261,11 @@ def main(argv: list[str]) -> int:
             print(f"live_snd: not started: {f.relative_to(ROOT)} exists; evidence is never overwritten. Nothing was "
                   "written.")
             return 2
-    allow = Allow(a.allow_audio_pid, a.allow_reason)
+    allow = Allow(a.allow_audio_pid, a.allow_reason, a.allow_audio_app)
+    why = allow.bind()
+    if why:
+        print(f"live_snd: not started: the override does not match ({why}). Nothing was written.")
+        return 3
 
     say(f"# test: tests/target/live_snd.py on the host (Mac)  tag: {a.tag}  kind: {a.kind}")
     say(f"# started: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}")
@@ -260,7 +295,8 @@ def main(argv: list[str]) -> int:
         return 3
     if allow.pid is not None:
         held = sorted(name for pid, name in now or set() if pid == allow.pid)
-        say(f"# operator override: --allow-audio-pid {allow.pid} ({', '.join(held) or 'not playing at the start'}); "
+        say(f"# operator override: --allow-audio-pid {allow.pid} --allow-audio-app {allow.name!r} (ps: pid {allow.pid} "
+            f"runs {allow.name} at the start; {'playing audio' if held else 'not playing audio'} at the start); "
             f"reason: {allow.reason}")
     spk = macaudio.coreaudio_device(SPEAKER)
     index = macaudio.output_index(SPEAKER)
@@ -297,7 +333,7 @@ def main(argv: list[str]) -> int:
         snd_check.take_lock(f"tests/target/live_snd.py {a.kind} {a.tag}")
         locked = True
         say("Mac audio lock taken")
-        say("no other app was playing audio when the run started (pmset assertions"
+        say("the sampled assertion check at the start reported no other app playing audio (pmset"
             f"{'; one pid allowed by the operator override above' if allow.pid is not None else ''})")
         for f in (out_wav, fed_wav):
             f.unlink(missing_ok=True)  # an earlier run's private copies; the Mac side writes new files only
@@ -400,11 +436,17 @@ def main(argv: list[str]) -> int:
         check("SLM restarted io-snd and the stream came back LIVE", back is not None,
               f"seq={back['seq']} state={back['state']}" if back else "not within 90 s")
         if back:
+            hold = GapWatch(stream)
+            hold.start()
             time.sleep(HOLD_S)
+            hold.halt.set()
+            hold.join(2)
             held = stream.between(back["seq"], stream.last_seq())
             lost = [s for s in held if s["state"] == "NO_SOUND" or s["source"] != "LIVE"]
             check(f"the input stays back for {HOLD_S} s (LIVE, no NO_SOUND)", len(held) >= HOLD_S // 2 and not lost,
                   f"{len(held)} objects, {len(lost)} not LIVE or NO_SOUND")
+            check(f"new stream objects across those {HOLD_S} s (no gap over {MAX_GAP_S:.0f} s)",
+                  hold.longest <= MAX_GAP_S and not stream.error)
         rc, out = snd_check.guest(
             f'{SLM} "active -v" | grep po-io-snd; sudo -n slog2info 2>/dev/null '
             "| grep -E 'io-snd-run|po-io-snd|snd source' | tail -4 | sed -E 's/^[A-Z][a-z]{2} [0-9]+ [0-9:.]+ +//'")
@@ -432,7 +474,8 @@ def main(argv: list[str]) -> int:
             watch.halt.set()
             watch.join(5)
             ok_watch = not watch.seen and not watch.error and watch.polls > 0 and not watch.is_alive()
-            check("no other app played audio while the speaker was unmuted (pmset, every 2 s)", ok_watch,
+            check("the sampled assertion checks (pmset, every 2 s) reported no other app playing audio while the "
+                  "speaker was unmuted", ok_watch,
                   f"{watch.polls} polls" + (f"; seen: {', '.join(sorted(watch.seen))}" if watch.seen else "")
                   + (f"; watcher failed: {watch.error}" if watch.error else ""))
         if source_set:
@@ -442,8 +485,11 @@ def main(argv: list[str]) -> int:
             except (OSError, subprocess.SubprocessError) as e:
                 check("put back: source none", False, type(e).__name__)
         if peer:
-            peer.stop()
+            alive = peer.proc.poll() is None
+            prc = peer.stop()
             peer.report()
+            check("the Mac side ran until the run stopped it, and exited 0", alive and prc == 0,
+                  f"{'running' if alive else 'had exited by itself'}; exit {prc}")
             mic_bytes = re.findall(r"\bmic_bytes=(\d+)", " ".join(peer.lines))
             check("the Mac microphone delivered audio to the card", bool(mic_bytes) and int(mic_bytes[-1]) > 0,
                   f"mic_bytes={mic_bytes[-1] if mic_bytes else 0}")
