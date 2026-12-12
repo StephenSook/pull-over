@@ -1,0 +1,72 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+___________________ test_two_digit_status_split_across_reads ___________________
+
+    def test_two_digit_status_split_across_reads() -> None:
+>       assert _run("11") == 11
+E       AssertionError: assert 1 == 11
+E        +  where 1 = _run('11')
+
+tests/host/test_guest_exit_split.py:62: AssertionError
+__________________ test_three_digit_status_split_across_reads __________________
+
+    def test_three_digit_status_split_across_reads() -> None:
+>       assert _run("137") == 137
+E       AssertionError: assert 1 == 137
+E        +  where 1 = _run('137')
+
+tests/host/test_guest_exit_split.py:66: AssertionError
+=============================== warnings summary ===============================
+tests/host/test_guest_exit_split.py::test_two_digit_status_split_across_reads
+  /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/_pytest/threadexception.py:58: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-1 (serve)
+  
+  Traceback (most recent call last):
+    File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+      self.run()
+    File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+      self._target(*self._args, **self._kwargs)
+    File "tests/host/test_guest_exit_split.py", line 41, in serve
+      conn.sendall(marker[split_at:])
+  BrokenPipeError: [Errno 32] Broken pipe
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+tests/host/test_guest_exit_split.py::test_three_digit_status_split_across_reads
+  /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/_pytest/threadexception.py:58: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-2 (serve)
+  
+  Traceback (most recent call last):
+    File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+      self.run()
+    File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+      self._target(*self._args, **self._kwargs)
+    File "tests/host/test_guest_exit_split.py", line 41, in serve
+      conn.sendall(marker[split_at:])
+  BrokenPipeError: [Errno 32] Broken pipe
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+tests/host/test_guest_exit_split.py::test_one_digit_status_still_whole
+  /Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/_pytest/threadexception.py:58: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-3 (serve)
+  
+  Traceback (most recent call last):
+    File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+      self.run()
+    File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+      self._target(*self._args, **self._kwargs)
+    File "tests/host/test_guest_exit_split.py", line 41, in serve
+      conn.sendall(marker[split_at:])
+  BrokenPipeError: [Errno 32] Broken pipe
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/host/test_guest_exit_split.py::test_two_digit_status_split_across_reads
+FAILED tests/host/test_guest_exit_split.py::test_three_digit_status_split_across_reads
+2 failed, 1 passed, 3 warnings in 2.19s
