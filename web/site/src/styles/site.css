@@ -153,6 +153,14 @@ main:focus {
   margin-left: 1.5rem;
 }
 
+.prio-note {
+  margin: 1rem 0 0;
+}
+/* The gap goes after a link, so a link that wraps starts at the left edge. */
+.prio-note .link {
+  margin: 0 1rem 0 0;
+}
+
 /* ---- Sheets, curves, grain --------------------------------------------- */
 .sheet {
   position: relative;
