@@ -31,7 +31,7 @@ def test_published_numbers():
     ("JUDGES.md", "17 | 14 | 4", "17 | 14 | 5"),
     ("JUDGES.md", "4544/1/0", "4544/0/0"),
     ("docs/devpost/README.md", "Only set 3", "Only set 2"),
-    ("docs/devpost/README.md", "167,643", "167,644"),
+    ("docs/devpost/README.md", "167,314", "167,315"),
 ])
 def test_number_drift(tmp_path, path, before, after):
     for folder in ("evidence", "tests", "ml"):
