@@ -28,7 +28,7 @@ One defect of this lane, caught before review: `e77ff20` moved `map.commit` with
 
 - PO-Q1 (live sound, PR #41), the counted re-runs of the new detector, a boot-time security policy and io-snd are not described as done anywhere. The README says the new detector has not had counted QNX runs yet, and the map keeps the policy's limit and io-snd CUT.
 - The two LIVE SIREN episodes that also raised the locked-Pixel alert (`evidence/android/pixel-release/README.md`) came from PO-Q1's unmerged work, so the docs name only the two REPLAY episodes.
-- The film link in `JUDGES.md` stays `[FILM]`: the films are paused.
+- The film link in `JUDGES.md` was left open here. It was filled on 2026-12-13.
 
 ## For the next fold
 
