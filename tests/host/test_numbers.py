@@ -26,6 +26,7 @@ def test_published_numbers():
     ("README.md", "| 24 | 24 | 3 |", "| 24 | 24 | 4 |"),
     ("README.md", "held in 10 of 10 runs", "held in 9 of 10 runs"),
     ("JUDGES.md", "held in 10 of 10 counted", "held in 9 of 10 counted"),
+    ("JUDGES.md", "mixes of 13 held-out", "mixes of 52 held-out"),
     ("JUDGES.md", "130 of 130", "129 of 130"),
     ("JUDGES.md", "17 | 14 | 4", "17 | 14 | 5"),
     ("JUDGES.md", "4544/1/0", "4544/0/0"),
