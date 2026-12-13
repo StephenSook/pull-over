@@ -141,7 +141,7 @@ describe('what the site says about phones matches the phone record', () => {
   });
 
   // /how/ keeps two short lines per step: it names the phones that showed the warning and
-  // links each record. Home and /app/ carry the full phone sentences checked below.
+  // links each record. /app/ carries the full phone sentences checked below, and home keeps one.
   it('/how/ says which phones showed the warning on recorded sirens, and links each record', () => {
     expect(how).toContain('A Pixel 10 and a real iPhone 17 Pro showed the warning too, on recorded sirens.');
     for (const rec of ['android/README', 'android/pixel-release/README', 'ios/physical-iphone/README']) {
@@ -149,24 +149,24 @@ describe('what the site says about phones matches the phone record', () => {
     }
   });
 
-  it('home and /app/ say a buzz at each SIREN and none in CLEARING, and cite the film phone record', () => {
+  it('home and /app/ say a buzz at each SIREN, and cite the film phone record', () => {
+    expect(pages[0]).toContain('On the bench, a Pixel 10 showed the same warning and logged a buzz at each SIREN.');
+    expect(pages[1]).toContain('logged a buzz at each SIREN, with none during CLEARING');
     for (const page of [pages[0]!, pages[1]!]) {
-      expect(page).toContain('logged a buzz at each SIREN, with none during CLEARING');
       expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/film\/phone\/README\.md/);
     }
   });
 
   // evidence/android/pixel-release: the published APK on a locked Pixel 10, woken by the
   // app's full-screen alert while the QNX stream carried SIREN from a recorded siren (REPLAY).
-  it('home and /app/ name the locked-phone alert as a recorded siren, and link the Pixel release record', () => {
-    for (const page of [pages[0]!, pages[1]!]) {
-      expect(page).toContain('a locked Pixel 10 woke and showed the full-screen siren alert');
-      expect(page).toContain('when QNX raised SIREN on a recorded siren');
-      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/pixel-release\/README\.md/);
-    }
+  it('/app/ names the locked-phone alert as a recorded siren, and links the Pixel release record', () => {
+    const app = pages[1]!;
+    expect(app).toContain('a locked Pixel 10 woke and showed the full-screen siren alert');
+    expect(app).toContain('when QNX raised SIREN on a recorded siren');
+    expect(app).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/pixel-release\/README\.md/);
   });
 
-  // The same record, "Limits of this run": haptics were not measured, a locked phone does not
+  // evidence/ios/physical-iphone, "Limits of this run": haptics were not measured, a locked phone does not
   // keep the stream, and its Lock Screen showed SIREN after the stream had closed.
   it('/app/ says what was not shown on an iPhone: the vibration, and a locked phone that keeps up', () => {
     const record = readFileSync(join(WEB, '..', 'evidence', 'ios', 'physical-iphone', 'README.md'), 'utf8');
@@ -181,11 +181,9 @@ describe('what the site says about phones matches the phone record', () => {
   // evidence/ios/physical-iphone: a real iPhone 17 Pro read the QNX bridge over Wi-Fi and,
   // with the app open, showed the SIREN screen each time a recorded siren played in the guest.
   // The Simulator-only sentence stopped being true with that record.
-  it('home and /app/ say a real iPhone showed SIREN with the app open, and no page says Simulator only', () => {
-    for (const page of [pages[0]!, pages[1]!]) {
-      expect(page).toContain('With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest.');
-      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/physical-iphone\/README\.md/);
-    }
+  it('/app/ says a real iPhone showed SIREN with the app open, and no page says Simulator only', () => {
+    expect(pages[1]).toContain('With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest.');
+    expect(pages[1]).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/physical-iphone\/README\.md/);
     for (const page of pages) {
       expect(page).toContain('Pixel 10');
       expect(page).not.toContain('only in the iOS Simulator');

@@ -1286,11 +1286,7 @@ html.pan-on .moment__shot {
   }
 }
 
-/* ---- Phone small print, who ------------------------------------------- */
-.phone__small {
-  margin: -0.6rem 0 1.6rem;
-  font-weight: 600;
-}
+/* ---- Who --------------------------------------------------------------- */
 .who__fact {
   max-width: 34ch;
   margin: 2rem 0;
@@ -1485,6 +1481,13 @@ html.pan-on .moment__shot {
 .store__note {
   margin: 0;
   font-size: 0.95rem;
+}
+.store__fold {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.store__fold .store__note {
+  margin-top: 0.8rem;
 }
 .store__facts {
   display: grid;
