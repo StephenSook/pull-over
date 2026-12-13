@@ -4,6 +4,8 @@
 
 **[Watch the film](https://www.youtube.com/watch?v=sRpyMjfqi3Y) (2 min 43 s).** One uncut take runs from 0:44 to 1:17: a recorded siren under a song, then the stereo crashes and the warning stays up.
 
+**The problem.** In 2021 a driver in Dayton, Ohio did not stop for a fire truck, and there was a crash. Police said he was unable to hear the sirens because he is deaf ([news report](https://www.wdtn.com/news/local-news/crash-involving-fire-truck-reported-in-dayton/)). In the US, 37.5 million adults report some trouble hearing ([NIDCD](https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing)). That counts adults, not drivers.
+
 ![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
 
 Pull Over shows Deaf and hard-of-hearing drivers a siren they cannot hear. When a recorded siren plays into the QNX guest, the dash turns red, says SIREN and points to the side the driver set for pulling over, and the Android and iPhone apps show the warning too. On build 3, the current detector, a siren alone raised the warning in all 20 counted replay runs on QNX. When the test crashed the car's stereo mid-warning, the warning held in 10 of 10 runs with the stereo filter on, though the stereo's song stopped too. It is a bench prototype on recorded sound, not for real-world use (see [Limits](#limits)).
