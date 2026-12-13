@@ -16,6 +16,18 @@ Built for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the
 
 Each part has a log in `evidence/target/`: the warning path (`mic`, `listener`, `pullover`), the AI check (`classifier`), the stereo stand-in (`tunes`) and the state stream for the dash and phones (`bridge`) run as separate processes on QNX 8.0. With the Rust audio gate (`pogate`) that makes seven, and all seven start by themselves from our own boot image, under their own SLM instance. In the cold-boot test (`evidence/target/doctor-green.log`), the `tests/target/doctor.sh` harness listed all seven with their priorities and sampled the gate's abilities, and `pullctl doctor` checked the warning path and the bridge and reported the optional stereo and AI check as running. The image is the QNX quickstart image plus our files, built by `tools/build_ifs_po.py`. In one cold-boot run, the test killed the stereo and a recorded siren still raised the warning (`evidence/target/wow-green.log`, with the dash stream as received in `evidence/target/wow-final-stream.jsonl`). On the default image, sound comes from recorded clips in the guest or over io-sock through the gate. It is labelled REPLAY (a recording), MIXED (the stereo's song added in software) or LIVE (the Mac's own microphone, hearing the Mac's speaker through the air). Over the air, our song still raises false alarms (see "Counted QNX runs since then"). The [QNX map](docs/QNX-MAP.md) lists each feature and its test log.
 
+## The AI check
+
+We trained a small neural network to tell a siren from traffic and music. It is a CNN with 5,954 parameters (three convolution layers and one linear layer), trained in PyTorch on the Mac's GPU. We then converted it to int8 and wrote the C++ that runs it on QNX, in its own process. On the guest, all 32 known-answer records gave exactly the same output as the Python reference ([`ml/export/KAT.md`](ml/export/KAT.md)).
+
+- **Data.** 443 siren recordings and 294 traffic recordings from sireNNet (CC BY 4.0), our own songs, and simple synthetic music. The test clips were set aside first and are pinned by hash ([`ml/DATA-CARD.md`](ml/DATA-CARD.md)).
+- **On clips it had never heard, by itself.** It caught 86 of 87 siren clips. With traffic as loud as the siren it caught 84 of 87, and with traffic 12 dB louder, 58 of 87. It also called 9 of 63 traffic clips a siren, so it is not trusted alone ([scores](evidence/ml/run2-shipped-heldout.md)).
+- **Its job.** It gives the detector a hint. When the detector already hears something like a siren, the hint lowers the wait from six blocks in a row to three. It cannot start a warning by itself ([`docs/CORE.md`](docs/CORE.md)).
+- **Did it help?** Only a little. On 800 mixes of a siren and a song, scored once on the Mac, the detector caught 426 with the hint and 414 without it. In 52 counted mixes on QNX it caught 32 and 31, so we claim no gain from it.
+- **Trying to beat it.** We trained 32 more versions on cloud GPUs. The best one did not pass the bar we wrote before the sweep, so we kept the model we had ([`evidence/ml/sweep-amendment2.md`](evidence/ml/sweep-amendment2.md)).
+
+The steps to train it again are in [`ml/README.md`](ml/README.md).
+
 ## Limits
 
 Prototype, not for real-world use. It has never been fitted to a vehicle. It is advisory, not a safety system: it adds a visual and haptic warning on top of the driver's own attention to the road. So far it has been tested only with recorded sirens, in a QNX 8.0 guest under QEMU on a Mac: played as files, or played from the Mac's speaker into the Mac's own microphone.
