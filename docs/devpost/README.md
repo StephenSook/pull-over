@@ -60,6 +60,7 @@ The current folder is `evidence/prereg-2026-12-11-ml2`. The build labels depend 
 
 ## Cover and video thumbnail
 
-- [thumbnail-3x2.png](thumbnail-3x2.png), 2400x1600, is the Devpost cover. [youtube-thumbnail.png](youtube-thumbnail.png), 1280x720, is the video thumbnail.
-- [cover.py](../../tools/devpost/cover.py) makes both after the gallery build. It cuts the red dash card from slide 1, a capture of the deployed dash replay that keeps its REPLAY label, and sets the title in Inter on navy. No generated art is used. Both keep "Prototype, not for real-world use".
-- Run `python3 -B tools/devpost/cover.py --inter inter.woff2`, with `--chromium PATH` for an existing Chromium.
+- [thumbnail-3x2.jpg](thumbnail-3x2.jpg), 3000x2000, is the Devpost cover. [youtube-thumbnail.jpg](youtube-thumbnail.jpg), 1920x1080, is the video thumbnail.
+- The night-driving scene is a 3D-style picture made with GPT Image. It is art, not a photo of a real car or a real install.
+- The two screens on it are real captures, placed onto the drawn screens by a script. The dash is the deployed replay. The phone is the app on a Pixel during the same kind of replay, and it keeps its REPLAY label.
+- Both images say "Prototype, not for real-world use."
