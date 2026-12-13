@@ -221,7 +221,7 @@ describe('the busy-CPU priority test on /how/', () => {
   });
 
   it('keeps the counted null beside it, and gives no block count, rate or time', () => {
-    expect(section).toContain('In the counted comparison, under a lighter load, the priorities made no difference.');
+    expect(section).toContain('In the counted comparison, under a lighter load, our priorities showed no advantage.');
     const words = section.replace(/<[^>]*>/g, ' ');
     expect(words).not.toMatch(/\b(4|181)\b|\bblocks?\b|\bseconds?\b|\bms\b|%/);
   });

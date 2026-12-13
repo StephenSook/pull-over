@@ -96,7 +96,7 @@
                 <h3 class="display display--l">A siren in the song</h3>
                 <p class="moment__line">A song we generated has a siren sound in it. The filter knows what the stereo plays.</p>
                 <p class="moment__count">Counted on the current build.</p>
-                <p class="moment__limit">New alarm clips still fool it. With the filter on, each pass over 13 clips raised 19 to 22 false alarms.</p>
+                <p class="moment__limit">New alarm clips still fool it. With the filter on, 13 clips played twice raised 19 to 22 false alarms per pass.</p>
               </div>
               <div class="duel">
                 <p class="duel__side"><span class="duel__k">Filter on</span><span class="duel__n">0</span><span class="duel__of">false alarms across 5 runs</span></p>
@@ -109,7 +109,7 @@
                 <h3 class="display display--l">Stereo killed</h3>
                 <p class="moment__line">In this recorded run: the test killed the stereo, and the same siren clip raised the warning again.</p>
                 <p class="moment__count">On the current build, the test crashed the stereo mid-warning. The warning held in 10 of 10 counted runs with the filter on: 5 with the AI check on, 5 with it off.</p>
-                <p class="moment__limit">The song stopped with the stereo. When a song kept playing into the mic after the crash, the warning came late in every run.</p>
+                <p class="moment__limit">The song stopped with the stereo. In a separate test, the stereo crashed before the siren and a song stayed in the mic. There the warning came late in every run.</p>
               </div>
               <figure class="moment__shot">
                 <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="2"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>

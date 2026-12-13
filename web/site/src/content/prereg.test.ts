@@ -48,18 +48,23 @@ describe("the bench numbers on the home page match the current build's counted r
   it('song with a siren in it: false alarms with the filter on and off, with the fresh alarm clips beside them', () => {
     const on = alarms(normal);
     const off = alarms(filterOff);
-    expect(home).toContain(`<span class="duel__n">${on}</span><span class="duel__of">false alarms across ${normal.length} runs</span>`);
-    expect(home).toContain(`<span class="duel__n">${off}</span><span class="duel__of">false alarms across ${filterOff.length} runs</span>`);
+    // The label, the count and its own number of runs together, so the two sides can not swap.
+    const side = (label: string, n: number, of: number): string =>
+      `<span class="duel__k">${label}</span><span class="duel__n">${n}</span><span class="duel__of">false alarms across ${of} runs</span>`;
+    expect(home).toContain(side('Filter on', on, normal.length));
+    expect(home).toContain(side('Filter off', off, filterOff.length));
     // Every pass over the fresh alarm clips with the filter on, in either AI setting.
     const passes = new Map<string, number>();
-    const clips = new Set<string>();
+    const clips = new Map<string, number>();
     for (const r of rows('evidence/prereg-2026-12-11-ml2/heldout/runs.csv')) {
-      clips.add(r.id!);
+      if (r.cond === 'normal' && r.run === '1') clips.set(r.id!, (clips.get(r.id!) ?? 0) + 1);
       if (r.cond === 'normal' || r.cond === 'AI-off') passes.set(`${r.cond} ${r.run}`, (passes.get(`${r.cond} ${r.run}`) ?? 0) + Number(r.false_alarms));
     }
     expect(passes.size).toBe(4);
     const totals = [...passes.values()];
-    expect(home).toContain(`each pass over ${clips.size} clips raised ${Math.min(...totals)} to ${Math.max(...totals)} false alarms.`);
+    // Each clip plays twice in a pass: alone, and with the song.
+    expect([...clips.values()].every((n) => n === 2)).toBe(true);
+    expect(home).toContain(`With the filter on, ${clips.size} clips played twice raised ${Math.min(...totals)} to ${Math.max(...totals)} false alarms per pass.`);
     // Counts are never written as "N in M runs" side by side.
     for (const page of [home, how]) expect(page).not.toMatch(/\d+ in \d+ runs/);
   });
@@ -72,7 +77,7 @@ describe("the bench numbers on the home page match the current build's counted r
     );
     // Late, not missing: every run raised the warning, outside the window.
     expect(filterOn.every((r) => r.r1_ref_lost === '1' && r.r1_hit === '0' && Number(r.r1_lead) > 8)).toBe(true);
-    expect(home).toContain('When a song kept playing into the mic after the crash, the warning came late in every run.');
+    expect(home).toContain('the stereo crashed before the siren and a song stayed in the mic. There the warning came late in every run.');
   });
 
   it('names the build on every result, and says the pictures are from an earlier one', () => {
