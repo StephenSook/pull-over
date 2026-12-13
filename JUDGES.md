@@ -2,7 +2,7 @@
 
 ![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
 
-Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. After the test killed the stereo, the siren still raised the warning in 15 of 15 counted runs with the stereo gate on, though the stereo's song stopped too.
+Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. On the current build, the test crashed the stereo mid-warning. With the stereo filter on (the "stereo gate" below), the warning held in 10 of 10 counted runs: 5 with the AI check on, 5 with it off. The stereo's song stopped too.
 
 ![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
@@ -22,7 +22,7 @@ Run this command from the repo root.
 python3 -B -I tools/verify_evidence.py --all  # or prereg, software, live, alarms, mixed, io-snd, mac, host, bench
 ```
 
-Expected output from the committed logs (QNX 8.0 in QEMU under TCG on a Mac).
+Expected output from the committed logs (QNX 8.0 in QEMU under TCG on a Mac). This first table is the earlier detector. The current build is build 3, further down.
 
 ```text
 prereg: verified 25 unique runs
@@ -56,7 +56,7 @@ Three builds were counted: build 1 is the earlier main build, build 2 has the fi
 
 **[Build 3 live runs](evidence/prereg-2026-12-11-ml2/live/README.md).** There were 3 false alarms in 5 music runs, one in each of 3 runs. The recorded siren raised SIREN in 5 of 5 music runs and 5 of 5 room runs. The drop to 0 room false alarms is unexplained. We [fixed the song playback delay](evidence/ml2-rig/README.md) in `host/sink.py` on the Mac and changed the build at the same time. These runs cannot tell us which change helped.
 
-**[Build 3 software replay](evidence/prereg-2026-12-11-ml2/software/README.md).** Car alarm B was a clip we had already tested. With the stereo gate on, it raised 0 false alarms on build 3 against 4 on build 1. Those counts apply separately with the AI check on and off.
+**[Build 3 software replay](evidence/prereg-2026-12-11-ml2/software/README.md).** Car alarm B was a clip we had already tested. With the stereo gate on, it raised 0 false alarms on build 3 against 4 on build 1. Those counts apply separately with the AI check on and off. With the gate on, a siren under the song was a hit in 10 of 10 runs, and the warning held in all 10 when the test crashed the stereo mid-warning.
 
 **[Fresh held-out alarms](evidence/prereg-2026-12-11-ml2/heldout/README.md). FAIL.** We tested 5 car alarms and 8 other alarms. All 130 of 130 clip runs were valid. Passing required 0 false alarms. Each pass with the stereo gate on had 19 to 22 false alarms. The pass with it off had 25. Even with the gate off and no song in the recording, 4 of the 8 other alarms raised SIREN. We have not built a detector that can tell these alarms from sirens.
 

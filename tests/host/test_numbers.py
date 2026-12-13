@@ -24,6 +24,8 @@ def test_published_numbers():
     ("README.md", "12 checks fail", "11 checks fail"),
     ("README.md", "414 of 800", "415 of 800"),
     ("README.md", "| 24 | 24 | 3 |", "| 24 | 24 | 4 |"),
+    ("README.md", "held in 10 of 10 runs", "held in 9 of 10 runs"),
+    ("JUDGES.md", "held in 10 of 10 counted", "held in 9 of 10 counted"),
     ("JUDGES.md", "130 of 130", "129 of 130"),
     ("JUDGES.md", "17 | 14 | 4", "17 | 14 | 5"),
     ("JUDGES.md", "4544/1/0", "4544/0/0"),
