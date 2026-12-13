@@ -166,6 +166,18 @@ describe('what the site says about phones matches the phone record', () => {
     }
   });
 
+  // The same record, "Limits of this run": haptics were not measured, a locked phone does not
+  // keep the stream, and its Lock Screen showed SIREN after the stream had closed.
+  it('/app/ says what was not shown on an iPhone: the vibration, and a locked phone that keeps up', () => {
+    const record = readFileSync(join(WEB, '..', 'evidence', 'ios', 'physical-iphone', 'README.md'), 'utf8');
+    expect(record).toContain('Haptics and the Dynamic Island were not measured.');
+    expect(record).toContain('A locked phone does not keep the stream.');
+    expect(record).toContain('A locked phone can show an old warning.');
+    const limit = 'Vibration was logged on Android only. On iPhone, keep the app open. A locked iPhone stops updating and can keep showing an old warning.';
+    expect(pages[1]!.split(limit).length - 1).toBe(1);
+    expect(pages[1]).not.toMatch(/as the dash,? and vibrates/);
+  });
+
   // evidence/ios/physical-iphone: a real iPhone 17 Pro read the QNX bridge over Wi-Fi and,
   // with the app open, showed the SIREN screen each time a recorded siren played in the guest.
   // The Simulator-only sentence stopped being true with that record.

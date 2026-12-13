@@ -1504,6 +1504,9 @@ html.pan-on .moment__shot {
   margin: 1rem 0 0;
   font-weight: 700;
 }
+.pagehead__fold {
+  margin-top: 1rem;
+}
 .plain {
   margin: 1rem 0 0;
   padding-left: 1.3em;
