@@ -24,7 +24,7 @@ We trained a small neural network to tell a siren from traffic and music. It is 
 - **On clips it had never heard, by itself.** It caught 86 of 87 siren clips. With traffic as loud as the siren it caught 84 of 87, and with traffic 12 dB louder, 58 of 87. It also called 9 of 63 traffic clips a siren, so it is not trusted alone ([scores](evidence/ml/run2-shipped-heldout.md)).
 - **Its job.** It gives the detector a hint. When the detector already hears something like a siren, the hint lowers the wait from six blocks in a row to three. It cannot start a warning by itself ([`docs/CORE.md`](docs/CORE.md)).
 - **Did it help?** Only a little. On 800 mixes of a siren and a song, scored once on the Mac, the detector caught 426 with the hint and 414 without it. In 52 counted mixes on QNX it caught 32 and 31, so we claim no gain from it.
-- **Trying to beat it.** We trained 32 more versions on cloud GPUs. The best one did not pass the bar we wrote before the sweep, so the first model stayed ([`evidence/ml/sweep-amendment2.md`](evidence/ml/sweep-amendment2.md)).
+- **Trying to beat it.** We trained 32 more versions on cloud GPUs. The best one did not pass the bar we wrote before the sweep, so we kept the model we had ([`evidence/ml/sweep-amendment2.md`](evidence/ml/sweep-amendment2.md)).
 
 The steps to train it again are in [`ml/README.md`](ml/README.md).
 
