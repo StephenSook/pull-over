@@ -234,7 +234,10 @@ function drawPieces(): void {
         li.append(commit, ', log ', log);
         ul.append(li);
       }
-      card.append(ul);
+      // Closed, so the list reads as one sentence per piece. The proof is one click away.
+      const fold = h('details', 'fold proof__fold');
+      fold.append(h('summary', '', 'Log'), ul);
+      card.append(fold);
     }
     list.append(card);
   }

@@ -437,10 +437,13 @@ main > :nth-child(7) {
     linear-gradient(-45deg, transparent 42%, currentColor 42% 58%, transparent 58%);
 }
 /* Commit and log links under a WIRED piece. Log paths are long: let them wrap. */
+.proof__fold {
+  margin-top: 0.8rem;
+}
 .proof {
   display: grid;
   gap: 0.4rem;
-  margin: 0.8rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.95rem;
