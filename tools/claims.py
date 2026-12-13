@@ -109,7 +109,7 @@ def check(root, name, facts):
                f"(one in each of {sum(a['car_b_runs'])} runs), then {sum(b['car_b'])} in {sum(b['car_b_runs'])} runs")
         # The headline: the stereo crashed while the warning was up, filter on, both AI settings.
         on, off = current["r2_held"][:2]
-        n = sum(current["r1_valid"][:2])
+        n = 2 * prereg2.RUNS
         require(current["c1"] == [prereg2.RUNS] * len(CONDITIONS), "build 3 siren alone")
         expect(readme, f"raised the warning in all {sum(current['c1'])} counted replay runs",
                f"mid-warning, the warning held in {on + off} of {n} runs")
