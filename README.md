@@ -2,7 +2,7 @@
 
 ![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
 
-Pull Over shows Deaf and hard-of-hearing drivers a siren they cannot hear. When a recorded siren plays into the QNX guest, the dash turns red, says SIREN and points to the side the driver set for pulling over, and the Android and iPhone apps show the warning too. In the 25 counted QNX runs, a siren alone raised the warning in all 25. After the test killed the car's stereo, the siren still raised it in 15 of 15 runs with the stereo gate on, though the stereo's song stopped too. It is a bench prototype on recorded sound, not for real-world use (see [Limits](#limits)).
+Pull Over shows Deaf and hard-of-hearing drivers a siren they cannot hear. When a recorded siren plays into the QNX guest, the dash turns red, says SIREN and points to the side the driver set for pulling over, and the Android and iPhone apps show the warning too. On the current build, a siren alone raised the warning in all 20 counted replay runs on QNX. When the test crashed the car's stereo mid-warning, the warning held in 10 of 10 runs with the stereo filter on, though the stereo's song stopped too. It is a bench prototype on recorded sound, not for real-world use (see [Limits](#limits)).
 
 ![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
@@ -52,7 +52,7 @@ We committed the rules before each set of runs. The amendments cover [build 1](d
 
 **The MIXED path on the changed detector** (`evidence/prereg-2026-12-11-ml/mixed/`): the fresh held-out siren clips (13 segments at two levels) under two songs, one pass per condition, 220 of 220 cases valid. Before it, the model's known-answer test on the guest (`po_kat`) gave 32 of 32 exact.
 
-- With the gate on, 32 of 52 clips raised within 8 blocks with the AI check on, and 31 of 52 with it off, a difference of one clip, so these runs show no gain from the AI check. Most misses came late, and one segment never raised.
+- With the gate on, 32 of 52 mixes raised within 8 blocks with the AI check on, and 31 of 52 with it off, a difference of one hit, so these runs show no gain from the AI check. Most misses came late, and one segment never raised.
 - No raise from any song alone with the gate on (3 songs, both AI settings). With the gate off, 4 and 5 of 52 hits, and two of the songs raised false alarms on their own.
 - These clips were scored once before on the host, so they are held out from tuning, not unseen.
 

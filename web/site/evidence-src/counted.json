@@ -3,8 +3,8 @@
   "sets": [
     {
       "id": "prereg",
-      "title": "25 counted runs",
-      "lede": "5 conditions, 5 runs each, in a fixed order. A run plays up to four cases. The pass rules were written before any of them.",
+      "title": "25 counted runs, earlier detector",
+      "lede": "These runs used the earlier detector. The current build's runs are under Later tests. 5 conditions, 5 runs each, in a fixed order. A run plays up to four cases. The pass rules were written before any of them.",
       "platform": "QNX 8.0 (our image on the 805r1 quickstart) in QEMU 11.1.4 under TCG, 4 vCPU, 4 GB, on a MacBook Pro M5 Pro",
       "sound": "Recorded sound (REPLAY, MIXED), not a live mic",
       "source": {

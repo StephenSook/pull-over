@@ -153,6 +153,14 @@ main:focus {
   margin-left: 1.5rem;
 }
 
+.prio-note {
+  margin: 1rem 0 0;
+}
+/* The gap goes after a link, so a link that wraps starts at the left edge. */
+.prio-note .link {
+  margin: 0 1rem 0 0;
+}
+
 /* ---- Sheets, curves, grain --------------------------------------------- */
 .sheet {
   position: relative;
@@ -437,10 +445,13 @@ main > :nth-child(7) {
     linear-gradient(-45deg, transparent 42%, currentColor 42% 58%, transparent 58%);
 }
 /* Commit and log links under a WIRED piece. Log paths are long: let them wrap. */
+.proof__fold {
+  margin-top: 0.8rem;
+}
 .proof {
   display: grid;
   gap: 0.4rem;
-  margin: 0.8rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.95rem;
@@ -1151,6 +1162,12 @@ html[data-loading='inner'] .sticker,
   border-left: 0.3rem solid var(--ink);
   font-weight: 700;
 }
+/* What the number above it does not cover. */
+.moment__limit {
+  max-width: 40ch;
+  margin: 0.7rem 0 0;
+  padding-left: 1.2rem;
+}
 .moment__shot {
   margin: 0;
 }
@@ -1217,10 +1234,35 @@ html.pan-on .moment {
   flex: none;
   width: 100vw;
   height: 100svh;
-  padding: 6rem var(--pad) 2rem;
+  padding: 5.8rem var(--pad) 1.2rem;
 }
 html.pan-on .moment__shot {
   max-width: calc((100svh - 13rem) * 16 / 9);
+}
+/* The pinned card is one window tall and clips what is taller, so its words follow the
+   window's height. The limit under each number must never be the part that is cut. */
+html.pan-on .moment__n {
+  width: min(5rem, 8svh);
+  margin-bottom: 1svh;
+  font-size: min(3.2rem, 5svh);
+}
+html.pan-on .moment .display--l {
+  font-size: min(9.8vw, 11rem, 16svh);
+}
+html.pan-on .moment__line {
+  margin-top: 1.6svh;
+  font-size: clamp(1.15rem, 3.4svh, 2rem);
+}
+html.pan-on .moment__count {
+  margin-top: 1.4svh;
+}
+html.pan-on .moment__limit {
+  margin-top: 1svh;
+}
+html.pan-on .moment__count,
+html.pan-on .moment__limit {
+  max-width: 50ch;
+  font-size: clamp(1rem, 2.5svh, 1.35rem);
 }
 /* Wide but still (reduced motion): the same two columns, one result under the other. */
 @media (min-width: 62rem) {
@@ -1280,11 +1322,7 @@ html.pan-on .moment__shot {
   }
 }
 
-/* ---- Phone small print, who ------------------------------------------- */
-.phone__small {
-  margin: -0.6rem 0 1.6rem;
-  font-weight: 600;
-}
+/* ---- Who --------------------------------------------------------------- */
 .who__fact {
   max-width: 34ch;
   margin: 2rem 0;
@@ -1480,6 +1518,13 @@ html.pan-on .moment__shot {
   margin: 0;
   font-size: 0.95rem;
 }
+.store__fold {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.store__fold .store__note {
+  margin-top: 0.8rem;
+}
 .store__facts {
   display: grid;
   gap: 0.4rem;
@@ -1497,6 +1542,9 @@ html.pan-on .moment__shot {
 .pagehead__small {
   margin: 1rem 0 0;
   font-weight: 700;
+}
+.pagehead__fold {
+  margin-top: 1rem;
 }
 .plain {
   margin: 1rem 0 0;

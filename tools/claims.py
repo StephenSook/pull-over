@@ -78,11 +78,11 @@ def check(root, name, facts):
         expect(readme, f"({facts['segments']} segments at two levels) under two songs",
                f"{facts['valid']} of {n * len(CONDITIONS) + facts['songs'] * len(CONDITIONS)} cases valid",
                f"gave {facts['kat']} of {facts['kat_n']} exact",
-               f"{a} of {n} clips raised within {k} blocks with the AI check on, and {b} of {n} with it off",
-               f"a difference of {word(a-b)} clip", f"{word(facts['silent'])} segment never raised",
+               f"{a} of {n} mixes raised within {k} blocks with the AI check on, and {b} of {n} with it off",
+               f"a difference of {word(a-b)} hit", f"{word(facts['silent'])} segment never raised",
                f"({facts['songs']} songs, both AI settings)", f"{c} and {d} of {n} hits",
                f"{word(facts['songs_raised'][2])} of the songs raised false alarms")
-        expect(judges, f"{a} of {n} fresh clips under two songs raised in time ({b} with the AI check off)",
+        expect(judges, f"{a} of {n} mixes of {facts['segments']} held-out siren segments under two songs raised in time ({b} with the AI check off)",
                f"{c} and {d} of {n} raised in time, and {word(facts['songs_raised'][2])} songs")
     elif name == "software":
         a, b, current = facts
@@ -107,6 +107,15 @@ def check(root, name, facts):
                f"{sum(a['early'][2:])} on the earlier detector, {sum(b['early'][2:])} on the changed",
                f"{sum(a['car_b'])} in {sum(a['c3_valid'][:2])} runs on the earlier detector "
                f"(one in each of {sum(a['car_b_runs'])} runs), then {sum(b['car_b'])} in {sum(b['car_b_runs'])} runs")
+        # The headline: the stereo crashed while the warning was up, filter on, both AI settings.
+        on, off = current["r2_held"][:2]
+        n = 2 * prereg2.RUNS
+        require(current["c1"] == [prereg2.RUNS] * len(CONDITIONS), "build 3 siren alone")
+        expect(readme, f"raised the warning in all {sum(current['c1'])} counted replay runs",
+               f"mid-warning, the warning held in {on + off} of {n} runs")
+        expect(judges, f"held in {on + off} of {n} counted runs: {on} with the AI check on, {off} with it off",
+               f"under the song was a hit in {sum(current['c3'][:2])} of {sum(current['c3_valid'][:2])} runs, "
+               f"and the warning held in all {on + off} when")
         expect(judges, f"warning came {a['r1_lead']} blocks after the onset, {a['r1_lead'] - k} past the hit window")
         for i in range(2):
             for path in (readme, judges):

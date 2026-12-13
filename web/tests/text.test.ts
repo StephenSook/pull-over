@@ -85,8 +85,14 @@ describe('honesty lines', () => {
 describe('the hero says what the tests were', () => {
   const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
   const TAGLINE =
-    "Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone, even if the car's stereo crashes.";
+    'Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone. On my QNX 8.0 bench, the warning held when the stereo crashed.';
   const BENCH = 'Recorded bench tests on a QNX 8.0 guest in QEMU, not a car.';
+
+  it('keeps the phone buzz and the stereo crash in separate sentences: the counted crash runs had no phone in them', () => {
+    for (const sentence of home.split(/\.\s/)) {
+      if (/buzz/i.test(sentence)) expect(sentence).not.toMatch(/stereo/i);
+    }
+  });
 
   it('carries the tagline, with the bench line right under it', () => {
     expect(home).toContain(`<p class="hero__pitch">${TAGLINE}</p>\n          <p class="hero__bench">${BENCH}</p>`);
@@ -135,7 +141,7 @@ describe('what the site says about phones matches the phone record', () => {
   });
 
   // /how/ keeps two short lines per step: it names the phones that showed the warning and
-  // links each record. Home and /app/ carry the full phone sentences checked below.
+  // links each record. /app/ carries the full phone sentences checked below, and home keeps one.
   it('/how/ says which phones showed the warning on recorded sirens, and links each record', () => {
     expect(how).toContain('A Pixel 10 and a real iPhone 17 Pro showed the warning too, on recorded sirens.');
     for (const rec of ['android/README', 'android/pixel-release/README', 'ios/physical-iphone/README']) {
@@ -143,31 +149,41 @@ describe('what the site says about phones matches the phone record', () => {
     }
   });
 
-  it('home and /app/ say a buzz at each SIREN and none in CLEARING, and cite the film phone record', () => {
+  it('home and /app/ say a buzz at each SIREN, and cite the film phone record', () => {
+    expect(pages[0]).toContain('On the bench, a Pixel 10 showed the same warning and logged a buzz at each SIREN.');
+    expect(pages[1]).toContain('logged a buzz at each SIREN, with none during CLEARING');
     for (const page of [pages[0]!, pages[1]!]) {
-      expect(page).toContain('logged a buzz at each SIREN, with none during CLEARING');
       expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/film\/phone\/README\.md/);
     }
   });
 
   // evidence/android/pixel-release: the published APK on a locked Pixel 10, woken by the
   // app's full-screen alert while the QNX stream carried SIREN from a recorded siren (REPLAY).
-  it('home and /app/ name the locked-phone alert as a recorded siren, and link the Pixel release record', () => {
-    for (const page of [pages[0]!, pages[1]!]) {
-      expect(page).toContain('a locked Pixel 10 woke and showed the full-screen siren alert');
-      expect(page).toContain('when QNX raised SIREN on a recorded siren');
-      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/pixel-release\/README\.md/);
-    }
+  it('/app/ names the locked-phone alert as a recorded siren, and links the Pixel release record', () => {
+    const app = pages[1]!;
+    expect(app).toContain('a locked Pixel 10 woke and showed the full-screen siren alert');
+    expect(app).toContain('when QNX raised SIREN on a recorded siren');
+    expect(app).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/android\/pixel-release\/README\.md/);
+  });
+
+  // evidence/ios/physical-iphone, "Limits of this run": haptics were not measured, a locked phone does not
+  // keep the stream, and its Lock Screen showed SIREN after the stream had closed.
+  it('/app/ says what was not shown on an iPhone: the vibration, and a locked phone that keeps up', () => {
+    const record = readFileSync(join(WEB, '..', 'evidence', 'ios', 'physical-iphone', 'README.md'), 'utf8');
+    expect(record).toContain('Haptics and the Dynamic Island were not measured.');
+    expect(record).toContain('A locked phone does not keep the stream.');
+    expect(record).toContain('A locked phone can show an old warning.');
+    const limit = 'Vibration was logged on Android only. On iPhone, keep the app open. A locked iPhone stops updating and can keep showing an old warning.';
+    expect(pages[1]!.split(limit).length - 1).toBe(1);
+    expect(pages[1]).not.toMatch(/as the dash,? and vibrates/);
   });
 
   // evidence/ios/physical-iphone: a real iPhone 17 Pro read the QNX bridge over Wi-Fi and,
   // with the app open, showed the SIREN screen each time a recorded siren played in the guest.
   // The Simulator-only sentence stopped being true with that record.
-  it('home and /app/ say a real iPhone showed SIREN with the app open, and no page says Simulator only', () => {
-    for (const page of [pages[0]!, pages[1]!]) {
-      expect(page).toContain('With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest.');
-      expect(page).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/physical-iphone\/README\.md/);
-    }
+  it('/app/ says a real iPhone showed SIREN with the app open, and no page says Simulator only', () => {
+    expect(pages[1]).toContain('With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest.');
+    expect(pages[1]).toMatch(/github\.com\/StephenSook\/pull-over\/blob\/[0-9a-f]{40}\/evidence\/ios\/physical-iphone\/README\.md/);
     for (const page of pages) {
       expect(page).toContain('Pixel 10');
       expect(page).not.toContain('only in the iOS Simulator');
@@ -188,6 +204,26 @@ describe('what the site says about killing the AI check matches the logs', () =>
 
   it('the /how/ steps never name the AI-check kill without the miss under music', () => {
     if (/AI check killed/i.test(how)) expect(how).toContain('A recorded siren under music did not');
+  });
+});
+
+describe('the busy-CPU priority test on /how/', () => {
+  const how = readFileSync(join(WEB, 'site', 'how', 'index.html'), 'utf8');
+  const section = /<section[^>]*id="priorities"[\s\S]*?<\/section>/.exec(how)?.[0] ?? '';
+  const target = (tag: string) => readFileSync(join(WEB, '..', 'evidence', 'target', `prio_busy-${tag}.log`), 'utf8');
+
+  it('says fail and pass as the two logs do, and links both', () => {
+    expect(target('red')).toContain('PRIO_BUSY verdict rc=1');
+    expect(target('green')).toContain('PRIO_BUSY verdict rc=0');
+    for (const row of ['mic                      1001  70f', 'listener                 1001  69f', 'pullover                 1002  68f']) expect(target('green')).toContain(row);
+    expect(section).toContain('The warning path failed it at our old priorities and passed it at 70, 69 and 68.');
+    for (const tag of ['red', 'green']) expect(section).toMatch(new RegExp(`/blob/[0-9a-f]{40}/evidence/target/prio_busy-${tag}\\.log`));
+  });
+
+  it('keeps the counted null beside it, and gives no block count, rate or time', () => {
+    expect(section).toContain('In the counted comparison, under a lighter load, our priorities showed no advantage.');
+    const words = section.replace(/<[^>]*>/g, ' ');
+    expect(words).not.toMatch(/\b(4|181)\b|\bblocks?\b|\bseconds?\b|\bms\b|%/);
   });
 });
 
@@ -230,8 +266,17 @@ describe('what the site says about live sound and the stereo cut keeps the wordi
     }
   });
 
-  it('home says the stereo-dead runs had no song', () => {
-    expect(home).toContain('with the stereo dead and its song gone');
+  it('the first 25 runs are labelled as the earlier detector wherever they lead, with the way to the current build', () => {
+    const manifest = JSON.parse(read('public', 'evidence', 'manifest.json')) as { counted: { id: string; title: string; lede: string }[] };
+    const first = manifest.counted.find((s) => s.id === 'prereg');
+    expect(first?.title).toContain('earlier detector');
+    expect(first?.lede).toContain("The current build's runs are under Later tests.");
+    for (const page of [evidence, read('judge', 'index.html')]) expect(page).toContain('The first table is the earlier detector.');
+    expect(evidence).toContain('Build 3 is the current build.');
+  });
+
+  it('home says the song stopped with the stereo', () => {
+    expect(home).toContain('The song stopped with the stereo.');
   });
 });
 
@@ -292,7 +337,7 @@ describe('never-say phrases on public copy', () => {
     expect(BANNED.some(([re]) => re.test('Instantly, the stereo is gone.'))).toBe(true);
     expect(BANNED.some(([re]) => re.test('SLM started it again and the state read RESTARTING while it came back.'))).toBe(false);
     // The tagline itself is allowed.
-    expect(BANNED.some(([re]) => re.test("feel it as a buzz on their phone, even if the car's stereo crashes."))).toBe(false);
+    expect(BANNED.some(([re]) => re.test('feel it as a buzz on their phone. On my QNX 8.0 bench, the warning held when the stereo crashed.'))).toBe(false);
   });
 
   it('none is on any page, partial, dash or content file', () => {

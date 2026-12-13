@@ -61,7 +61,17 @@ function androidCard(): HTMLElement {
   a.href = apk.url;
   a.rel = 'noopener';
   a.setAttribute('data-plain', '');
-  li.append(a);
+  li.append(a, h('p', 'store__note', 'Android will ask before it installs a file from outside the Play Store.'));
+  if (releasePage(apk.release)) {
+    const rel = h('a', 'link link--signal', 'The release page');
+    rel.href = apk.release;
+    rel.rel = 'noopener';
+    const p = h('p', 'store__note');
+    p.append(rel);
+    li.append(p);
+  }
+  // For someone who checks the file: its name, version, hash and how to count it.
+  const fold = h('details', 'fold store__fold');
   const facts = h('dl', 'store__facts');
   const add = (k: string, v: HTMLElement | string): void => {
     const row = h('div', '');
@@ -73,15 +83,12 @@ function androidCard(): HTMLElement {
   add('File', apk.file);
   if (apk.version !== '') add('Version', apk.version);
   add('SHA-256', h('span', 'mono', apk.sha256));
-  li.append(facts, h('p', 'store__note', 'After the download, count the hash yourself (shasum -a 256 on a Mac) and compare. Android will ask before it installs a file from outside the Play Store.'));
-  if (releasePage(apk.release)) {
-    const rel = h('a', 'link link--signal', 'The release page');
-    rel.href = apk.release;
-    rel.rel = 'noopener';
-    const p = h('p', 'store__note');
-    p.append(rel);
-    li.append(p);
-  }
+  fold.append(
+    h('summary', '', 'Details'),
+    facts,
+    h('p', 'store__note', 'After the download, count the hash yourself (shasum -a 256 on a Mac) and compare.'),
+  );
+  li.append(fold);
   return li;
 }
 

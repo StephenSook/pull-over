@@ -2,7 +2,9 @@
 
 ![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
 
-Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. After the test killed the stereo, the siren still raised the warning in 15 of 15 counted runs with the stereo gate on, though the stereo's song stopped too.
+Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. On the current build, the test crashed the stereo mid-warning. With the stereo filter on (the "stereo gate" below), the warning held in 10 of 10 counted runs: 5 with the AI check on, 5 with it off. The stereo's song stopped too.
+
+Category: Automotive & Mobility. Also entered for Best Use of QNX-specific Technologies.
 
 ![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
@@ -22,7 +24,7 @@ Run this command from the repo root.
 python3 -B -I tools/verify_evidence.py --all  # or prereg, software, live, alarms, mixed, io-snd, mac, host, bench
 ```
 
-Expected output from the committed logs (QNX 8.0 in QEMU under TCG on a Mac).
+Expected output from the committed logs (QNX 8.0 in QEMU under TCG on a Mac). This first table is the earlier detector. The current build is build 3, further down.
 
 ```text
 prereg: verified 25 unique runs
@@ -48,7 +50,7 @@ The mixed siren met the hit rule in 3 of 5 normal runs. FLAT had no more late or
 
 Since then the detector changed. Scored once offline on the host (not on QNX) on a fresh held-out set, it warned within 8 blocks on 414 of 800 siren-under-song items, against 216 for the earlier detector, with one more false alarm on 148 song-only items (AI check off). [Held-out results](evidence/ml/fresh-2026-12-11/README.md)
 
-Later counted QNX runs, under rules written before them, covered both detectors. With the stereo gate on, a recorded siren under the song was a hit in 10 of 10 runs on each. On the changed detector, with the gate and the AI check on, 32 of 52 fresh clips under two songs raised in time (31 with the AI check off), and no song alone raised a warning with the gate on. With the gate off, 4 and 5 of 52 raised in time, and two songs raised false alarms on their own. Car alarm B raised false alarms. [Earlier detector](evidence/prereg-2026-12-11/software/README.md) · [Changed detector](evidence/prereg-2026-12-11-ml/software/README.md) · [Fresh clips](evidence/prereg-2026-12-11-ml/mixed/README.md)
+Later counted QNX runs, under rules written before them, covered both detectors. With the stereo gate on, a recorded siren under the song was a hit in 10 of 10 runs on each. On the changed detector, with the gate and the AI check on, 32 of 52 mixes of 13 held-out siren segments under two songs raised in time (31 with the AI check off), and no song alone raised a warning with the gate on. With the gate off, 4 and 5 of 52 raised in time, and two songs raised false alarms on their own. Car alarm B raised false alarms. [Earlier detector](evidence/prereg-2026-12-11/software/README.md) · [Changed detector](evidence/prereg-2026-12-11-ml/software/README.md) · [Held-out mixes](evidence/prereg-2026-12-11-ml/mixed/README.md)
 
 Three builds were counted: build 1 is the earlier main build, build 2 has the first false-alarm changes, and build 3 is the current one.
 
@@ -56,7 +58,7 @@ Three builds were counted: build 1 is the earlier main build, build 2 has the fi
 
 **[Build 3 live runs](evidence/prereg-2026-12-11-ml2/live/README.md).** There were 3 false alarms in 5 music runs, one in each of 3 runs. The recorded siren raised SIREN in 5 of 5 music runs and 5 of 5 room runs. The drop to 0 room false alarms is unexplained. We [fixed the song playback delay](evidence/ml2-rig/README.md) in `host/sink.py` on the Mac and changed the build at the same time. These runs cannot tell us which change helped.
 
-**[Build 3 software replay](evidence/prereg-2026-12-11-ml2/software/README.md).** Car alarm B was a clip we had already tested. With the stereo gate on, it raised 0 false alarms on build 3 against 4 on build 1. Those counts apply separately with the AI check on and off.
+**[Build 3 software replay](evidence/prereg-2026-12-11-ml2/software/README.md).** Car alarm B was a clip we had already tested. With the stereo gate on, it raised 0 false alarms on build 3 against 4 on build 1. Those counts apply separately with the AI check on and off. With the gate on, a siren under the song was a hit in 10 of 10 runs, and the warning held in all 10 when the test crashed the stereo mid-warning.
 
 **[Fresh held-out alarms](evidence/prereg-2026-12-11-ml2/heldout/README.md). FAIL.** We tested 5 car alarms and 8 other alarms. All 130 of 130 clip runs were valid. Passing required 0 false alarms. Each pass with the stereo gate on had 19 to 22 false alarms. The pass with it off had 25. Even with the gate off and no song in the recording, 4 of the 8 other alarms raised SIREN. We have not built a detector that can tell these alarms from sirens.
 
@@ -73,3 +75,12 @@ In QEMU on a Mac, the stereo plays and the microphone records through QNX's own 
 | Dropped blocks | 0 | 0 | 0 |
 
 On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest. The iPhone app is waiting for App Store review, not on the App Store yet. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/physical-iphone/README.md)
+
+## The four criteria
+
+| Criterion | Where to look |
+|---|---|
+| Technological Implementation | Each QNX feature in the build, with its code and its log. [QNX map](docs/QNX-MAP.md) · [Evidence page](https://pull-over-web.vercel.app/evidence/) |
+| Design | The dash shows one warning, and the phone shows the same one. The replay starts in silence, then the siren comes. [Dash replay](https://pull-over-web.vercel.app/dash/?replay=1) · [Phone apps](https://pull-over-web.vercel.app/app/) |
+| Potential Impact | In 2021 a driver in Dayton, Ohio did not stop for a fire truck, and there was a crash. Police said he was unable to hear the sirens because he is deaf. In the US, 37.5 million adults report some trouble hearing. That counts adults, not drivers. [News report](https://www.wdtn.com/news/local-news/crash-involving-fire-truck-reported-in-dayton/) · [NIDCD](https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing) |
+| Innovation & AI Creativity | The AI check can only give a hint. It cannot raise a warning by itself. I also list the earlier work, with links. [Hint rule](docs/CORE.md) · [Prior art](docs/PRIOR-ART.md) |
