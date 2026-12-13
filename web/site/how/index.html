@@ -67,6 +67,8 @@
           <h2 id="prio-h" class="display display--m">The warning path goes first</h2>
           <p class="lede">A priority is a rank. QNX runs the highest rank that is ready. It is not a time.</p>
           <div id="prio"></div>
+          <p>In one test, four threads took every CPU. The warning path failed it at our old priorities and passed it at 70, 69 and 68. <a class="link" href="https://github.com/StephenSook/pull-over/blob/7ef28acec21508fb7575a3acfb387075c08ec78e/evidence/target/prio_busy-red.log" rel="noopener">The failed run</a> <a class="link" href="https://github.com/StephenSook/pull-over/blob/7ef28acec21508fb7575a3acfb387075c08ec78e/evidence/target/prio_busy-green.log" rel="noopener">The passed run</a></p>
+          <p>In the counted comparison, under a lighter load, the priorities made no difference. <a class="link" href="https://github.com/StephenSook/pull-over/blob/7ef28acec21508fb7575a3acfb387075c08ec78e/evidence/prereg/README.md" rel="noopener">That result</a></p>
         </div>
       </section>
 

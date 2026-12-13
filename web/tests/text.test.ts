@@ -197,6 +197,26 @@ describe('what the site says about killing the AI check matches the logs', () =>
   });
 });
 
+describe('the busy-CPU priority test on /how/', () => {
+  const how = readFileSync(join(WEB, 'site', 'how', 'index.html'), 'utf8');
+  const section = /<section[^>]*id="priorities"[\s\S]*?<\/section>/.exec(how)?.[0] ?? '';
+  const target = (tag: string) => readFileSync(join(WEB, '..', 'evidence', 'target', `prio_busy-${tag}.log`), 'utf8');
+
+  it('says fail and pass as the two logs do, and links both', () => {
+    expect(target('red')).toContain('PRIO_BUSY verdict rc=1');
+    expect(target('green')).toContain('PRIO_BUSY verdict rc=0');
+    for (const row of ['mic                      1001  70f', 'listener                 1001  69f', 'pullover                 1002  68f']) expect(target('green')).toContain(row);
+    expect(section).toContain('The warning path failed it at our old priorities and passed it at 70, 69 and 68.');
+    for (const tag of ['red', 'green']) expect(section).toMatch(new RegExp(`/blob/[0-9a-f]{40}/evidence/target/prio_busy-${tag}\\.log`));
+  });
+
+  it('keeps the counted null beside it, and gives no block count, rate or time', () => {
+    expect(section).toContain('In the counted comparison, under a lighter load, the priorities made no difference.');
+    const words = section.replace(/<[^>]*>/g, ' ');
+    expect(words).not.toMatch(/\b(4|181)\b|\bblocks?\b|\bseconds?\b|\bms\b|%/);
+  });
+});
+
 describe('what the site says about live sound and the stereo cut keeps the wording checked by hand against the counted runs', () => {
   // These tests check the pages' words and link shapes only. The numbers were checked by hand
   // against these folders. evidence/prereg-2026-12-11*/live: a siren through the air raised SIREN, our song through the
