@@ -85,7 +85,7 @@ describe('honesty lines', () => {
 describe('the hero says what the tests were', () => {
   const home = readFileSync(join(WEB, 'site', 'index.html'), 'utf8');
   const TAGLINE =
-    'Deaf and hard-of-hearing drivers see a siren as light on the dash and feel it as a buzz on their phone. On my QNX 8.0 bench, the warning held when the stereo crashed.';
+    'Pull Over turns a siren into light on the dash and a buzz on the phone, for Deaf and hard-of-hearing drivers. On my QNX 8.0 bench, the warning held when the stereo crashed.';
   const BENCH = 'Recorded bench tests on a QNX 8.0 guest in QEMU, not a car.';
 
   it('keeps the phone buzz and the stereo crash in separate sentences: the counted crash runs had no phone in them', () => {
@@ -337,7 +337,7 @@ describe('never-say phrases on public copy', () => {
     expect(BANNED.some(([re]) => re.test('Instantly, the stereo is gone.'))).toBe(true);
     expect(BANNED.some(([re]) => re.test('SLM started it again and the state read RESTARTING while it came back.'))).toBe(false);
     // The tagline itself is allowed.
-    expect(BANNED.some(([re]) => re.test('feel it as a buzz on their phone. On my QNX 8.0 bench, the warning held when the stereo crashed.'))).toBe(false);
+    expect(BANNED.some(([re]) => re.test('a buzz on the phone, for Deaf and hard-of-hearing drivers. On my QNX 8.0 bench, the warning held when the stereo crashed.'))).toBe(false);
   });
 
   it('none is on any page, partial, dash or content file', () => {

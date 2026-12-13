@@ -1,6 +1,6 @@
-# Lane PO-SITEFIX: site fixes from the judge re-score (2026-12-12)
+# Lane PO-SITEFIX: site fixes from a review (2026-12-12)
 
-Source: the 2026-12-12 judge re-score of the deployed site. One commit per fix on `lane/po-sitefix` (PR #66). Measured on a local `vite preview` of this branch with Playwright 1.66 in Chromium and WebKit, at 1440x900, 1280x720 and 390x844, plus a reduced-motion run. The screenshots are scratch files and are not committed.
+Source: a review of the deployed site on 2026-12-12. One commit per fix on `lane/po-sitefix` (PR #66). Measured on a local `vite preview` of this branch with Playwright 1.66 in Chromium and WebKit, at 1440x900, 1280x720 and 390x844, plus a reduced-motion run. The screenshots are scratch files and are not committed.
 
 | Fix | What changed | Where | Measured |
 |---|---|---|---|

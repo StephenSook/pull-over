@@ -79,7 +79,7 @@ Build 3 raised one false alarm in each of 3 music runs. We [fixed the song playb
 
 **[Siren trend: closer, passing or steady](evidence/po-trend/qnx-run-2/README.md). FAIL, so it stays off.** The trend would show one word under the arrow during a warning, from one microphone's siren level, never a distance. It never feeds the warning. We pre-registered the test in [`docs/PREREG-AMENDMENT-2026-12-12-trend.md`](docs/PREREG-AMENDMENT-2026-12-12-trend.md) with real CC0 and CC BY pass-by recordings. On QNX, `closer` and `passing` were INCONCLUSIVE: only one of the two held-out pass-bys gave a scorable side, and two controls read `passing` too often. `steady` failed. Every word stays `unknown`. With the trend on and off, the warning states were the same in 21 of 21 clips. A planted mutant that lets the trend into the warning was seen in 8 of 21. The first QNX try is published and not counted ([why](evidence/po-trend/qnx-run-1/NOT-COUNTED.md)).
 
-In QEMU on a Mac, the stereo plays and the microphone records through QNX's own io-snd sound stack. We used the driver from [Midknight56/qnx-virtio-snd](https://github.com/Midknight56/qnx-virtio-snd) with one local fix. The table shows the three counted live room sets side by side, never pooled. False alarms occurred with no siren playing, so we do not claim "no siren, no warning". See [Limits](evidence/io-snd-live/README.md#limits-from-the-final-review-codex-round-4).
+In QEMU on a Mac, the stereo plays and the microphone records through QNX's own io-snd sound stack. We used the driver from [Midknight56/qnx-virtio-snd](https://github.com/Midknight56/qnx-virtio-snd) with one local fix. The table shows the three counted live room sets side by side, never pooled. False alarms occurred with no siren playing, so we do not claim "no siren, no warning". See [Limits](evidence/io-snd-live/README.md#limits-from-the-final-review).
 
 | Live room results through io-snd | Set 1 | Set 2 | Set 3 |
 |---|---:|---:|---:|
@@ -134,7 +134,7 @@ The website and the in-car dash screen are in `web/`. See `web/README.md` to run
   - C++ processes and on-target tests: `q++ -Vgcc_ntox86_64_cxx -std=c++20 -D_QNX_SOURCE` (GCC 12.2, from the SDP), driven by `Makefile.qnx`.
   - Boot image: `mkifs` and `dumpifs` from the SDP, driven by `tools/build_ifs_po.py`. It starts from the quickstart's own buildfile and adds our files (`config/ifs/po-files.txt`, `config/ifs/po-sdp-files.txt`), our SLM instance (`config/ifs/slm-po.xml`, `config/slm/pullover.xml`) and our security policy (compiled with the SDP's `secpolcompile`).
   - Rust gate (`gate/`): Rust `nightly-2026-12-11`, target `x86_64-pc-qnx`, built with `-Zbuild-std` and linked with `qcc`, driven by `tools/build_gate_qnx.sh` (it pins the toolchain by its rustc commit).
-  - Host: Python 3.12 (the version CI uses) for the guest driver, the evidence check and the host tests; CMake, Ninja and a C++20 compiler for the host tests; and Node 22.13 or later for `web/`.
+  - Host: Python 3.12 (the version CI uses) for the guest driver and the evidence check, plus `python3 -m pip install pytest` for the host tests; CMake, Ninja and a C++20 compiler for the host tests; and Node 22.13 or later for `web/`.
 
 QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev` (the version `docs/spikes/R2.md` records for the build box). Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
 
@@ -180,5 +180,7 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
    ```
 
    `doctor` runs the harness that lists the stack and runs `pullctl doctor` after a cold boot. `wow` is the stereo-kill run. Each writes its log to `evidence/target/`. The QNX depth tests run the same way, for example `python3 -I tests/target/run.py run po_q2_media --dir po-q2-rerun --tag boot --args boot` (each test's header says its arguments). Use a new `--dir`: the runner overwrites a log of the same name. `wow` also rewrites `evidence/target/wow-stream.jsonl` and `wow-stream.notes.json`, so run it in a copy of the repo if you want to keep ours.
+
+I used Claude Code and Codex to write and review code.
 
 Licence: Apache-2.0. QNX is a trademark of BlackBerry Limited.

@@ -8,7 +8,7 @@ The third set was run on the round 4 fixes under `docs/PREREG-AMENDMENT-2026-12-
 committed after the second set and before the third. Harness: `tests/target/live_snd.py`. Counts and
 states of our own software only. The three sets are reported side by side and never pooled.
 
-## Limits (from the final review, Codex round 4)
+## Limits (from the final review)
 
 - Bench prototype in QEMU on a Mac. Never fitted to a vehicle.
 - The recorded replay after the Mac side was killed kept a 480-frame period with no overrun.

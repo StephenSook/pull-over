@@ -1,4 +1,4 @@
-# Closed to search engines until submission day.
+# Closed to search engines for now.
 # To open: change "Disallow: /" to "Allow: /" here, and remove the
 # X-Robots-Tag header in web/vercel.json. tests/robots.test.ts checks both move together.
 User-agent: *

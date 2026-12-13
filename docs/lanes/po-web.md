@@ -1,6 +1,6 @@
 # Lane PO-WEB: site and dash (Dec 11)
 
-Prototype, not for real-world use. This note is for the docs lane and the orchestrator. It lists what is new on the web side, where it is in the code, the log for each claim, and what is not done.
+Prototype, not for real-world use. This note is for the docs lane and the maintainer. It lists what is new on the web side, where it is in the code, the log for each claim, and what is not done.
 
 Branch `lane/po-web`, PR #40. Nothing was deployed from this lane. The root `README.md`, `JUDGES.md` and `docs/QNX-MAP.md` were not edited. No existing evidence file was edited.
 
@@ -26,7 +26,7 @@ Branch `lane/po-web`, PR #40. Nothing was deployed from this lane. The root `REA
 - The home page has one outside fact: "37.5 million American adults report some trouble hearing", linked to the NIDCD quick statistics page, read on 2026-12-11 ("Approximately 15% of American adults (37.5 million) ages 18 and over report some trouble hearing").
 - Site address used in the link preview tags: `https://pull-over-web.vercel.app` (`web/site/og.ts`, `SITE_ORIGIN`). Change it there if the address changes.
 
-## One-edit switches for the orchestrator
+## One-edit switches
 
 - **A QNX map row changes** (for example the media disk): edit its entry in `web/site/src/content/qnx.json` (`status`, `sentence`, `evidence` with the full commit and the log path) and set `map.commit` to a commit that holds every log listed. `qnx.test.ts` fails while the counts per status differ from `docs/QNX-MAP.md`, so a map edit and this edit go in the same merge.
 - **A new counted set** (the PREREG amendment): add one entry to `web/site/evidence-src/counted.json`, run `npm run sync:evidence` in `web/`, commit the copies and the manifest.
@@ -63,13 +63,13 @@ I looked at the captures of every page at both widths in Chromium, and at the ho
 
 | Item | Status | Why, and what it needs |
 |---|---|---|
-| 3D cabin backdrop in the hero (Blender) | NOT DONE. CHOSEN | It was optional in the brief. The Mac was saturated while this lane ran (the orchestrator asked every lane to keep graphics load down), and a headless render would have added to it. The hero already shows the live dash and the tall layout. It needs a Blender session on an idle Mac, then a reduced-motion and speed check. |
-| Lighthouse through the chrome-devtools MCP | DONE another way. FORCED | The orchestrator asked lanes not to use the MCP attached to Stephen's own Chrome. Lighthouse 12.8.2 was run from npm against a headless test browser instead. |
+| 3D cabin backdrop in the hero (Blender) | NOT DONE. CHOSEN | It was optional in the brief. The Mac was saturated while this lane ran (we asked every lane to keep graphics load down), and a headless render would have added to it. The hero already shows the live dash and the tall layout. It needs a Blender session on an idle Mac, then a reduced-motion and speed check. |
+| Lighthouse through the chrome-devtools MCP | DONE another way. FORCED | We kept tests out of the everyday Chrome. Lighthouse 12.8.2 was run from npm against a headless test browser instead. |
 | axe in WebKit | NOT DONE. CHOSEN | The shots script runs axe in Chromium only, as before this lane. WebKit got the screenshot run and the script's own checks. |
 | Dash screenshots in WebKit and at 390 px | NOT DONE in this pass. CHOSEN | The only dash change is the pairing dialog in replay mode. To keep load down, the dash run was Chromium at 1440 px. `npm run shots -- dash` runs the rest. |
 | A key for the bottom row on the dash itself | NOT DONE. CHOSEN | The home page now explains Sound, Stereo ref and AI check under the replay. The dash's own words were left alone, so the web and the phone apps keep the same fixed strings (`web/DESIGN.md`, section 7). |
-| The story lead in "Who it is for" | NOT DONE. CHOSEN | It is a real person's death. That wording is Stephen's call. The section got one sourced number instead. |
-| Deploy | NOT DONE. FORCED by the brief | The orchestrator deploys after the merge. After that, check the share picture at `https://pull-over-web.vercel.app/art/og.png` and the tags on the served pages. |
+| The story lead in "Who it is for" | NOT DONE. CHOSEN | That wording needs care. The section got one sourced number instead. |
+| Deploy | NOT DONE. FORCED by the brief | The maintainer deploys after the merge. After that, check the share picture at `https://pull-over-web.vercel.app/art/og.png` and the tags on the served pages. |
 
 ## Notes for whoever merges
 

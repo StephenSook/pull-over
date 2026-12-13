@@ -38,11 +38,11 @@ Lane notes for the docs lane. Plain facts, each with its file and its evidence.
 ## 5. Android: release-signed APK
 
 - New: the first APK signed with a release key (not the Android debug key). `pullover-0.1-release.apk`, 32,287,626 bytes, SHA-256 `dce1c7be020c6cbde482f17c7dae7bdebf8aa97b266d28f5942d4bb0e9475f4a`, built from `18a22bb` (`./gradlew :app:assembleRelease`, then `apksigner sign`), v2 and v3 signatures, one signer `CN=Pull Over, O=Stephen Sookra`, RSA 4096, certificate SHA-256 `8bd2f1ab978db2497a062c55b169031ec364a7fae123d55d189728946c06d945`. Version 0.1 (code 1), minSdk 26, targetSdk 36.
-- Key: a PKCS12 keystore at `~/dev/_release/pull-over/android-keystore/pullover-release.jks` (outside the repo, mode 600), password in the macOS Keychain (service `pull-over-android-release-keystore`, account `release`). Never printed or committed. Losing it means no update can be signed for phones that installed this APK: back it up privately.
-- The APK file is at `~/dev/_release/pull-over/android-release/pullover-0.1-release.apk` (not in the repo).
+- Key: a PKCS12 keystore kept outside the repo, with its password in a password store. Never printed or committed. Losing it means no update can be signed for phones that installed this APK: back it up privately.
+- The APK file is on the GitHub Release, not in the repo.
 - Evidence: `evidence/android/release-signed/` (README, `check_apk.py`, `words-red.log`, `words-green.log`, `planted-fake-apk.log`, `signature.log`).
 - Android unit tests: 110 run, 0 failures, 0 skipped (`./gradlew :app:testDebugUnitTest`, JDK 25 from Android Studio) at `0682b2f`.
-- GitHub Release (prepared, NOT run; the orchestrator publishes). Run from a checkout of `main` after this PR merges, and only if `git diff 18a22bb origin/main -- mobile/android mobile/shared` is empty (otherwise rebuild and re-sign the APK, and update the hash):
+- GitHub Release (prepared, NOT run; the maintainer publishes). Run from a checkout of `main` after this PR merges, and only if `git diff 18a22bb origin/main -- mobile/android mobile/shared` is empty (otherwise rebuild and re-sign the APK, and update the hash):
 
 ```
 shasum -a 256 ~/dev/_release/pull-over/android-release/pullover-0.1-release.apk
