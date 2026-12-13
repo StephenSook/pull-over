@@ -79,7 +79,7 @@ def check(root, name, facts):
                f"{facts['valid']} of {n * len(CONDITIONS) + facts['songs'] * len(CONDITIONS)} cases valid",
                f"gave {facts['kat']} of {facts['kat_n']} exact",
                f"{a} of {n} mixes raised within {k} blocks with the AI check on, and {b} of {n} with it off",
-               f"a difference of {word(a-b)} clip", f"{word(facts['silent'])} segment never raised",
+               f"a difference of {word(a-b)} hit", f"{word(facts['silent'])} segment never raised",
                f"({facts['songs']} songs, both AI settings)", f"{c} and {d} of {n} hits",
                f"{word(facts['songs_raised'][2])} of the songs raised false alarms")
         expect(judges, f"{a} of {n} mixes of {facts['segments']} held-out siren segments under two songs raised in time ({b} with the AI check off)",

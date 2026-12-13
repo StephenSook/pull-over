@@ -52,7 +52,7 @@ We committed the rules before each set of runs. The amendments cover [build 1](d
 
 **The MIXED path on the changed detector** (`evidence/prereg-2026-12-11-ml/mixed/`): the fresh held-out siren clips (13 segments at two levels) under two songs, one pass per condition, 220 of 220 cases valid. Before it, the model's known-answer test on the guest (`po_kat`) gave 32 of 32 exact.
 
-- With the gate on, 32 of 52 mixes raised within 8 blocks with the AI check on, and 31 of 52 with it off, a difference of one clip, so these runs show no gain from the AI check. Most misses came late, and one segment never raised.
+- With the gate on, 32 of 52 mixes raised within 8 blocks with the AI check on, and 31 of 52 with it off, a difference of one hit, so these runs show no gain from the AI check. Most misses came late, and one segment never raised.
 - No raise from any song alone with the gate on (3 songs, both AI settings). With the gate off, 4 and 5 of 52 hits, and two of the songs raised false alarms on their own.
 - These clips were scored once before on the host, so they are held out from tuning, not unseen.
 
