@@ -4,6 +4,8 @@
 
 Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. On the current build, the test crashed the stereo mid-warning. With the stereo filter on (the "stereo gate" below), the warning held in 10 of 10 counted runs: 5 with the AI check on, 5 with it off. The stereo's song stopped too.
 
+Category: Automotive & Mobility. Also entered for Best Use of QNX-specific Technologies.
+
 ![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
 Prototype, not for real-world use. You need only Python 3.12 (the version CI uses) and a copy of this repo.
@@ -73,3 +75,12 @@ In QEMU on a Mac, the stereo plays and the microphone records through QNX's own 
 | Dropped blocks | 0 | 0 | 0 |
 
 On the phone: with the published Android app, a locked Pixel 10 woke and showed the full-screen siren alert when QNX raised SIREN on a recorded siren. With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest. The iPhone app is waiting for App Store review, not on the App Store yet. [Pixel record](evidence/android/pixel-release/README.md) · [iPhone record](evidence/ios/physical-iphone/README.md)
+
+## The four criteria
+
+| Criterion | Where to look |
+|---|---|
+| Technological Implementation | Each QNX feature in the build, with its code and its log. [QNX map](docs/QNX-MAP.md) · [Evidence page](https://pull-over-web.vercel.app/evidence/) |
+| Design | The dash shows one warning, and the phone shows the same one. The replay starts in silence, then the siren comes. [Dash replay](https://pull-over-web.vercel.app/dash/?replay=1) · [Phone apps](https://pull-over-web.vercel.app/app/) |
+| Potential Impact | In 2021 a driver in Dayton, Ohio did not stop for a fire truck, and there was a crash. Police said he was unable to hear the sirens because he is deaf. In the US, 37.5 million adults report some trouble hearing. That counts adults, not drivers. [News report](https://www.wdtn.com/news/local-news/crash-involving-fire-truck-reported-in-dayton/) · [NIDCD](https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing) |
+| Innovation & AI Creativity | The AI check can only give a hint. It cannot raise a warning by itself. I also list the earlier work, with links. [Hint rule](docs/CORE.md) · [Prior art](docs/PRIOR-ART.md) |
