@@ -8,11 +8,11 @@ Put the film first. Follow it with the numbered gallery images in order. [captio
 
 | Image | Pixels | Bytes | Source |
 |---|---|---:|---|
-| [gallery-01-title.png](gallery-01-title.png) | 2400x1600 | 167,643 | pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
+| [gallery-01-title.png](gallery-01-title.png) | 2400x1600 | 167,314 | pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
 | [gallery-02-problem.png](gallery-02-problem.png) | 2400x1600 | 144,882 | [NIDCD, Quick Statistics About Hearing](https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing). This is an adult population count, not a driver count. |
-| [gallery-03-dash.png](gallery-03-dash.png) | 2400x1600 | 210,960 | pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
+| [gallery-03-dash.png](gallery-03-dash.png) | 2400x1600 | 209,756 | pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
 | [gallery-04-phone.png](gallery-04-phone.png) | 2400x1600 | 170,578 | evidence/android/live-siren-2.png and live-bridge-phone.json |
-| [gallery-05-stereo.png](gallery-05-stereo.png) | 2400x1600 | 245,120 | evidence/prereg-2026-12-11-ml2/software/runs.csv (r2 with filter on) and pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
+| [gallery-05-stereo.png](gallery-05-stereo.png) | 2400x1600 | 242,359 | evidence/prereg-2026-12-11-ml2/software/runs.csv (r2 with filter on) and pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
 | [gallery-06-disk.png](gallery-06-disk.png) | 2400x1600 | 182,816 | evidence/po-q2-merge/po_q2_media-stream.log |
 | [gallery-07-ai.png](gallery-07-ai.png) | 2400x1600 | 137,609 | evidence/target/classifier-green.log |
 | [gallery-08-restart.png](gallery-08-restart.png) | 2400x1600 | 204,640 | evidence/po-q2-merge/po_q2_tunes_repair.log |
@@ -21,7 +21,7 @@ Put the film first. Follow it with the numbered gallery images in order. [captio
 | [gallery-11-results.png](gallery-11-results.png) | 2400x1600 | 132,741 | evidence/prereg-2026-12-11-ml/mixed/runs.csv |
 | [gallery-12-scorecard.png](gallery-12-scorecard.png) | 2400x1600 | 160,867 | evidence/prereg-2026-12-11-ml/mixed/runs.csv · evidence/prereg-2026-12-11-ml2/software/runs.csv · evidence/android/live-bridge-phone.json |
 | [gallery-13-scope.png](gallery-13-scope.png) | 2400x1600 | 230,915 | evidence/prereg-2026-12-11-ml2/live/live-runs.csv · evidence/prereg-2026-12-11-ml2/heldout/runs.csv · evidence/prereg-2026-12-11-ml2/software/runs.csv · evidence/prereg-2026-12-11/software/runs.csv · evidence/io-snd-live/README.md and live-set3-*.log |
-| [inline-1-screens.png](inline-1-screens.png) | 2400x860 | 143,750 | pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
+| [inline-1-screens.png](inline-1-screens.png) | 2400x860 | 141,938 | pull-over-web.vercel.app/dash/ · wow-final-stream.jsonl |
 | [inline-2-loop.png](inline-2-loop.png) | 2400x972 | 118,083 | Bench replay · docs/diagrams/loop.mmd |
 | [inline-3-architecture.png](inline-3-architecture.png) | 2400x1328 | 200,236 | docs/diagrams/architecture.mmd · docs/QNX-MAP.md · tools/build_vsnd.py · src/qnx/snd.cpp · src/mic/main.cpp · src/tunes/main.cpp |
 | [inline-4-results.png](inline-4-results.png) | 2400x1080 | 100,711 | evidence/prereg-2026-12-11-ml/mixed/runs.csv |

@@ -181,7 +181,7 @@ def boards(root, folder):
         <div class="pair dual"><div>{shot("listening")}<h3>Before the siren</h3>
         <p>The stereo plays. The dash says LISTENING.</p></div>
         <div>{shot("siren")}<h3>When the warning appears</h3>
-        <p>The arrow shows the side to pull over on.</p></div></div>""",
+        <p>The arrow points to the side I set for pulling over.</p></div></div>""",
         DASH,
         "When I replay the siren, the dash turns red and the arrow points to the pull-over side I set.",
     )
