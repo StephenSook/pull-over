@@ -82,11 +82,12 @@
                 <p class="moment__n" aria-hidden="true">1</p>
                 <h3 class="display display--l">Siren under a song</h3>
                 <p class="moment__line">In this recorded run: a siren clip, 6 dB under a song we generated. The dash went red.</p>
-                <p class="moment__count">In the 5 normal counted runs, with another siren clip under a song, the warning came inside the test window in 3 of 5. In the other 2 it came late.</p>
+                <p class="moment__count">On the current build, with another siren clip under a song, the warning came inside the test window in 5 of 5 counted runs.</p>
+                <p class="moment__limit">On 52 other siren and song mixes, the build before it warned inside the window in 32.</p>
               </div>
               <figure class="moment__shot">
                 <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="0"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
-                <figcaption>A step of the recorded run.</figcaption>
+                <figcaption>A step of the recorded run, on an earlier build.</figcaption>
               </figure>
             </li>
             <li class="moment">
@@ -94,10 +95,12 @@
                 <p class="moment__n" aria-hidden="true">2</p>
                 <h3 class="display display--l">A siren in the song</h3>
                 <p class="moment__line">A song we generated has a siren sound in it. The filter knows what the stereo plays.</p>
+                <p class="moment__count">Counted on the current build.</p>
+                <p class="moment__limit">New alarm clips still fool it. With the filter on, each pass over 13 clips raised 19 to 22 false alarms.</p>
               </div>
               <div class="duel">
-                <p class="duel__side"><span class="duel__k">Filter on</span><span class="duel__n">1</span><span class="duel__of">false alarm across 20 runs</span></p>
-                <p class="duel__side duel__side--off"><span class="duel__k">Filter off</span><span class="duel__n">10</span><span class="duel__of">false alarms across 5 runs</span></p>
+                <p class="duel__side"><span class="duel__k">Filter on</span><span class="duel__n">0</span><span class="duel__of">false alarms across 5 runs</span></p>
+                <p class="duel__side duel__side--off"><span class="duel__k">Filter off</span><span class="duel__n">17</span><span class="duel__of">false alarms across 5 runs</span></p>
               </div>
             </li>
             <li class="moment">
@@ -105,11 +108,12 @@
                 <p class="moment__n" aria-hidden="true">3</p>
                 <h3 class="display display--l">Stereo killed</h3>
                 <p class="moment__line">In this recorded run: the test killed the stereo, and the same siren clip raised the warning again.</p>
-                <p class="moment__count">In the counted runs with the stereo dead and its song gone, a recorded siren still raised the warning in 5 of 5 counted runs.</p>
+                <p class="moment__count">On the current build, the test crashed the stereo mid-warning. The warning held in 10 of 10 counted runs with the filter on: 5 with the AI check on, 5 with it off.</p>
+                <p class="moment__limit">The song stopped with the stereo. When a song kept playing into the mic after the crash, the warning came late in every run.</p>
               </div>
               <figure class="moment__shot">
                 <div class="bezel bezel--paper"><div class="bezel__screen" data-chapter="2"><p class="bezel__wait">This frame needs JavaScript.</p></div></div>
-                <figcaption>A later step of the same run, after kill -9.</figcaption>
+                <figcaption>A later step of the same run, after kill -9, on an earlier build.</figcaption>
               </figure>
             </li>
           </ol>

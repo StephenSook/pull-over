@@ -230,8 +230,17 @@ describe('what the site says about live sound and the stereo cut keeps the wordi
     }
   });
 
-  it('home says the stereo-dead runs had no song', () => {
-    expect(home).toContain('with the stereo dead and its song gone');
+  it('the first 25 runs are labelled as the earlier detector wherever they lead, with the way to the current build', () => {
+    const manifest = JSON.parse(read('public', 'evidence', 'manifest.json')) as { counted: { id: string; title: string; lede: string }[] };
+    const first = manifest.counted.find((s) => s.id === 'prereg');
+    expect(first?.title).toContain('earlier detector');
+    expect(first?.lede).toContain("The current build's runs are under Later tests.");
+    for (const page of [evidence, read('judge', 'index.html')]) expect(page).toContain('The first table is the earlier detector.');
+    expect(evidence).toContain('Build 3 is the current build.');
+  });
+
+  it('home says the song stopped with the stereo', () => {
+    expect(home).toContain('The song stopped with the stereo.');
   });
 });
 

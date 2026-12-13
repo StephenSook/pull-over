@@ -1151,6 +1151,12 @@ html[data-loading='inner'] .sticker,
   border-left: 0.3rem solid var(--ink);
   font-weight: 700;
 }
+/* What the number above it does not cover. */
+.moment__limit {
+  max-width: 40ch;
+  margin: 0.7rem 0 0;
+  padding-left: 1.2rem;
+}
 .moment__shot {
   margin: 0;
 }
