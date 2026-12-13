@@ -730,6 +730,10 @@ html[data-loading='inner'] .sticker,
   line-height: 1.2;
   text-wrap: pretty;
 }
+.pagehead .btn {
+  margin-top: 1.5rem;
+}
+
 .hero__cta {
   display: flex;
   flex-wrap: wrap;
