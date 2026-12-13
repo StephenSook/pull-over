@@ -183,7 +183,7 @@ def boards(root, folder):
         <div>{shot("siren")}<h3>When the warning appears</h3>
         <p>The arrow shows the side to pull over on.</p></div></div>""",
         DASH,
-        "When I replay the siren, the dash turns red and the arrow shows which side to pull over on.",
+        "When I replay the siren, the dash turns red and the arrow points to the pull-over side I set.",
     )
     yield Board(
         "gallery-04-phone",
