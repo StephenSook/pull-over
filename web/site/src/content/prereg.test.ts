@@ -55,15 +55,21 @@ describe("the bench numbers on the home page match the current build's counted r
     expect(home).toContain(side('Filter off', off, filterOff.length));
     // Every pass over the fresh alarm clips with the filter on, in either AI setting.
     const passes = new Map<string, number>();
-    const clips = new Map<string, number>();
+    const clips = new Set<string>();
+    const plays = new Map<string, number>();
     for (const r of rows('evidence/prereg-2026-12-11-ml2/heldout/runs.csv')) {
-      if (r.cond === 'normal' && r.run === '1') clips.set(r.id!, (clips.get(r.id!) ?? 0) + 1);
-      if (r.cond === 'normal' || r.cond === 'AI-off') passes.set(`${r.cond} ${r.run}`, (passes.get(`${r.cond} ${r.run}`) ?? 0) + Number(r.false_alarms));
+      if (r.cond !== 'normal' && r.cond !== 'AI-off') continue;
+      const pass = `${r.cond} ${r.run}`;
+      const play = `${pass} ${r.id}`;
+      clips.add(r.id!);
+      plays.set(play, (plays.get(play) ?? 0) + 1);
+      passes.set(pass, (passes.get(pass) ?? 0) + Number(r.false_alarms));
     }
     expect(passes.size).toBe(4);
     const totals = [...passes.values()];
-    // Each clip plays twice in a pass: alone, and with the song.
-    expect([...clips.values()].every((n) => n === 2)).toBe(true);
+    // Each clip plays twice in every pass: alone, and with the song.
+    expect(plays.size).toBe(passes.size * clips.size);
+    expect([...plays.values()].every((n) => n === 2)).toBe(true);
     expect(home).toContain(`With the filter on, ${clips.size} clips played twice raised ${Math.min(...totals)} to ${Math.max(...totals)} false alarms per pass.`);
     // Counts are never written as "N in M runs" side by side.
     for (const page of [home, how]) expect(page).not.toMatch(/\d+ in \d+ runs/);
