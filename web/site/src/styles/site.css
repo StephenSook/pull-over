@@ -1226,10 +1226,35 @@ html.pan-on .moment {
   flex: none;
   width: 100vw;
   height: 100svh;
-  padding: 6rem var(--pad) 2rem;
+  padding: 5.8rem var(--pad) 1.2rem;
 }
 html.pan-on .moment__shot {
   max-width: calc((100svh - 13rem) * 16 / 9);
+}
+/* The pinned card is one window tall and clips what is taller, so its words follow the
+   window's height. The limit under each number must never be the part that is cut. */
+html.pan-on .moment__n {
+  width: min(5rem, 8svh);
+  margin-bottom: 1svh;
+  font-size: min(3.2rem, 5svh);
+}
+html.pan-on .moment .display--l {
+  font-size: min(9.8vw, 11rem, 16svh);
+}
+html.pan-on .moment__line {
+  margin-top: 1.6svh;
+  font-size: clamp(1.15rem, 3.4svh, 2rem);
+}
+html.pan-on .moment__count {
+  margin-top: 1.4svh;
+}
+html.pan-on .moment__limit {
+  margin-top: 1svh;
+}
+html.pan-on .moment__count,
+html.pan-on .moment__limit {
+  max-width: 50ch;
+  font-size: clamp(1rem, 2.5svh, 1.35rem);
 }
 /* Wide but still (reduced motion): the same two columns, one result under the other. */
 @media (min-width: 62rem) {
