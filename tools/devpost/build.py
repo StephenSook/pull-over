@@ -174,7 +174,7 @@ def main():
                 f"{spec.detail or spec.source} |"
             )
         readme = (
-            (HERE / "index.md").read_text().replace("<!-- files -->", "\n".join(index))
+            (HERE / "index.template.txt").read_text().replace("<!-- files -->", "\n".join(index))
         )
         (work / "README.md").write_text(readme)
         (work / "captions.json").write_text(json.dumps(captions, indent=2) + "\n")

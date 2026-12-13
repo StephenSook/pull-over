@@ -34,7 +34,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GUEST = [sys.executable, "-I", str(ROOT / "tools" / "guest.py")]
 BIN = ROOT / "build-qnx" / "po"
-DATA = Path.home() / "dev" / "pull-over" / "ml" / "data"
+# This checkout's clips (ml/README.md, steps 1 to 3), or the main checkout's when a worktree has none.
+DATA = ROOT / "ml" / "data"
+if not DATA.exists():
+    DATA = Path.home() / "dev" / "pull-over" / "ml" / "data"
 CLIPS = {
     "siren.wav": DATA / "mixes" / "heldout" / "siren_alone__sound_668.wav",
     "song.wav": DATA / "mixes" / "heldout" / "song_alone__late-drive_take2_seg05.wav",

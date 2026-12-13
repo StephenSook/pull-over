@@ -1,8 +1,12 @@
 # Pull Over
 
+[![Watch the Pull Over film on YouTube. The cover shows the red dash and phone with SIREN, PULL OVER RIGHT and an arrow](docs/devpost/youtube-thumbnail.jpg)](https://www.youtube.com/watch?v=sRpyMjfqi3Y)
+
+**[Watch the film](https://www.youtube.com/watch?v=sRpyMjfqi3Y) (2 min 43 s).** One uncut take runs from 0:44 to 1:17: a recorded siren under a song, then the stereo crashes and the warning stays up.
+
 ![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
 
-Pull Over shows Deaf and hard-of-hearing drivers a siren they cannot hear. When a recorded siren plays into the QNX guest, the dash turns red, says SIREN and points to the side the driver set for pulling over, and the Android and iPhone apps show the warning too. On the current build, a siren alone raised the warning in all 20 counted replay runs on QNX. When the test crashed the car's stereo mid-warning, the warning held in 10 of 10 runs with the stereo filter on, though the stereo's song stopped too. It is a bench prototype on recorded sound, not for real-world use (see [Limits](#limits)).
+Pull Over shows Deaf and hard-of-hearing drivers a siren they cannot hear. When a recorded siren plays into the QNX guest, the dash turns red, says SIREN and points to the side the driver set for pulling over, and the Android and iPhone apps show the warning too. On build 3, the current detector, a siren alone raised the warning in all 20 counted replay runs on QNX. When the test crashed the car's stereo mid-warning, the warning held in 10 of 10 runs with the stereo filter on, though the stereo's song stopped too. It is a bench prototype on recorded sound, not for real-world use (see [Limits](#limits)).
 
 ![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
@@ -18,7 +22,7 @@ Prototype, not for real-world use. It has never been fitted to a vehicle. It is 
 
 ## What the counted runs showed
 
-25 counted runs (5 conditions, 5 runs each) followed the rules in `docs/PREREG.md`, which was committed before any of them. All sound was recorded. Platform: QNX 8.0 in QEMU under TCG on a Mac. Details, failures included, are in `evidence/prereg/README.md`. Recount all sets with `python3 -B -I tools/verify_evidence.py --all` (Python 3.12). For one set, replace `--all` with `prereg`, `software`, `live`, `alarms`, `mixed`, `io-snd`, `mac`, `host` or `bench`.
+25 counted runs (5 conditions, 5 runs each) were scored by the rules in `docs/PREREG.md`, which was committed before any of them. The setup differed from that plan in a few places, listed in [`evidence/prereg/README.md`](evidence/prereg/README.md#where-the-runs-differ-from-preregs-text). All sound was recorded. Platform: QNX 8.0 in QEMU under TCG on a Mac. Details, failures included, are in `evidence/prereg/README.md`. Recount all sets with `python3 -B -I tools/verify_evidence.py --all` (Python 3.12). For one set, replace `--all` with `prereg`, `software`, `live`, `alarms`, `mixed`, `io-snd`, `mac`, `host` or `bench`.
 
 - **Fault survival, with the siren alone.** In the reference-cut case, the test killed the stereo's process (`tunes`, with `-9`) during the replay's lead-in, before the labelled siren onset. The stream showed `ref=LOST` and the warning still came in 5 of 5 normal runs, and in 15 of 15 runs across the three conditions with the stereo gate on. Killing the stereo also took its song out of the mic, so in these runs the siren came with no music. In a later case a different song was mixed into the siren clip itself, so music stayed in the mic after the cut. There the warning came late, outside the 8-block window, in every valid run (see "Counted QNX runs since then"). With the stereo killed and left down (condition stereo-kill), the recorded siren raised the warning in 5 of 5 runs, also with no song.
 - **A real siren under the song is the weak case.** With the song mixed in, a recorded siren met the hit rule (a warning within 8 blocks of the labelled onset) in 3 of 5 normal runs, 3 of 5 flag-only, 2 of 5 FLAT, and 1 of 5 with the stereo gate off. In the normal, flag-only and FLAT misses the warning came after the 8-block window. With the gate off, three runs raised nothing.
@@ -166,14 +170,15 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
 
 5. Boot. Prepare a copy-on-write overlay backed by the QNX quickstart disk, and put it in the guest folder as `overlay.qcow2`, beside `ifs-po.bin` and `media.img`. Copy `tools/qemu/run-po.sh` there as `run.sh` and run it. It attaches `media.img` on an AHCI controller when the file is there. The serial console is `serial.sock` in that folder, and the launcher forwards Mac loopback port 8090 (`127.0.0.1:8090`) to guest port 8080, where the state stream listens.
 
-6. Run the checks on the guest. Put `QNX_GUEST_SOCK` (the path of `serial.sock`) and the guest login in `.private/guest.env` (gitignored), then:
+6. Run the checks on the guest. Put `QNX_GUEST_SOCK` (the path of `serial.sock`), `QNX_GUEST_USER` and `QNX_GUEST_PASS` in `.private/guest.env` (gitignored). The `wow` run needs the mixed clips, so finish steps 1, 1b, 2 and 3 in `ml/README.md` first. The runner reads them from `ml/data` in this checkout. Then:
 
    ```sh
+   python3 -I tools/guest.py wait-boot
    python3 -I tests/target/run.py push
    python3 -I tests/target/run.py run doctor
    python3 -I tests/target/run.py host-py wow
    ```
 
-   `doctor` runs the harness that lists the stack and runs `pullctl doctor` after a cold boot. `wow` is the stereo-kill run. Each writes its log to `evidence/target/`. The QNX depth tests run the same way, for example `python3 -I tests/target/run.py run po_q2_media --dir po-q2-rerun --tag boot --args boot` (each test's header says its arguments). Use a new `--dir`: the runner overwrites a log of the same name. The sound clips are built by the steps in `ml/README.md`.
+   `doctor` runs the harness that lists the stack and runs `pullctl doctor` after a cold boot. `wow` is the stereo-kill run. Each writes its log to `evidence/target/`. The QNX depth tests run the same way, for example `python3 -I tests/target/run.py run po_q2_media --dir po-q2-rerun --tag boot --args boot` (each test's header says its arguments). Use a new `--dir`: the runner overwrites a log of the same name. `wow` also rewrites `evidence/target/wow-stream.jsonl` and `wow-stream.notes.json`, so run it in a copy of the repo if you want to keep ours.
 
 Licence: Apache-2.0. QNX is a trademark of BlackBerry Limited.

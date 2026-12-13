@@ -2,7 +2,7 @@
 
 ![The dash on one recorded siren: LISTENING, then SIREN with PULL OVER RIGHT and an arrow, then CLEARING as the siren fades](docs/devpost/inline-1-screens.png)
 
-Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. On the current build, the test crashed the stereo mid-warning. With the stereo filter on (the "stereo gate" below), the warning held in 10 of 10 counted runs: 5 with the AI check on, 5 with it off. The stereo's song stopped too.
+Deaf and hard-of-hearing drivers can see a siren warning on the dash in this QNX bench prototype. When a recorded siren plays into the QNX guest, the dash says SIREN and points to the side the driver set for pulling over. On build 3, the current detector, the test crashed the stereo mid-warning. With the stereo filter on (the "stereo gate" below), the warning held in 10 of 10 counted runs: 5 with the AI check on, 5 with it off. The stereo's song stopped too.
 
 Category: Automotive & Mobility. Also entered for Best Use of QNX-specific Technologies.
 
@@ -12,9 +12,13 @@ Prototype, not for real-world use. You need only Python 3.12 (the version CI use
 
 ## 0:00 to 1:00 | Watch
 
-[FILM]
+[![Watch the Pull Over film on YouTube](docs/devpost/youtube-thumbnail.jpg)](https://www.youtube.com/watch?v=sRpyMjfqi3Y)
 
-Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The siren clip is a recording with one of our generated songs already mixed in (REPLAY). Before the clip, the bench mixed the stereo's song into the microphone in software (MIXED). The browser replay plays back saved state. [Bench take notes](evidence/film/README.md)
+**[Watch the film](https://www.youtube.com/watch?v=sRpyMjfqi3Y) (2 min 43 s).** Short on time? Watch 0:44 to 1:17, one uncut take.
+
+Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The bench mixed the stereo's song and a recorded police siren in software (MIXED). The test then crashed the stereo while the warning was up, and the warning stayed (REPLAY, because the song was gone).
+
+The [browser replay](https://pull-over-web.vercel.app/#drive) plays back the saved state of an earlier take: an ambulance recording with a song already mixed in, and the stereo killed between two plays. [Notes on those takes](evidence/film/README.md)
 
 ## 1:00 to 2:00 | Recount
 

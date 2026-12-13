@@ -37,7 +37,7 @@ python3 -B tools/devpost/build.py --inter inter.woff2 --mermaid mermaid.min.js -
 
 Use `--chromium PATH` for an existing Chromium executable. The build needs network access to the deployed site. It reads the site's signal yellow and navy and uses Inter for board text. The captures keep the product fonts. The two Mermaid sources are in [docs/diagrams](../diagrams/). The builder draws them in Chromium at double pixel density.
 
-The current folder is `evidence/prereg-2026-12-11-ml2`. The build labels depend on the folders in [results.py](../../tools/devpost/results.py). Update the readers and labels together when the evidence changes. The `--require-final` flag stops export while any board is in `PENDING`. Edit [index.md](../../tools/devpost/index.md) to change this page.
+The current folder is `evidence/prereg-2026-12-11-ml2`. The build labels depend on the folders in [results.py](../../tools/devpost/results.py). Update the readers and labels together when the evidence changes. The `--require-final` flag stops export while any board is in `PENDING`. Edit [index.template.txt](../../tools/devpost/index.template.txt) to change this page.
 
 ## Cover and video thumbnail
 
