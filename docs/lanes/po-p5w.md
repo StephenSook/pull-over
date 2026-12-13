@@ -1,6 +1,6 @@
 # Lane PO-P5W: stale text, dash key, browser checks, judging probe (Dec 12)
 
-Prototype, not for real-world use. This note is for the docs lane and the orchestrator. It lists what is new, where it is in the code, the log for each claim, and what is not done.
+Prototype, not for real-world use. This note is for the docs lane and the maintainer. It lists what is new, where it is in the code, the log for each claim, and what is not done.
 
 Branch `lane/po-p5w` from `199d12a`. Nothing was deployed from this lane. No guest code, no existing evidence file and no PREREG text was edited. `tools/verify_evidence.py`, `tools/numbers.py`, `web/site/src/evidence/` and `web/site/evidence/` were not touched. New logs are in `evidence/web-p5w/`.
 

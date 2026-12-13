@@ -31,7 +31,7 @@ Also: logs and stream files are written once, as new files (a tag that already h
 
 ## Operator override for one muted tab
 
-macOS shows Google Chrome (pid 694) holding a "Playing audio" assertion while every check is due. The operator, Stephen, says the tab is muted ("nah the auido on the tab is muted so you can play sound and shit", 2026-12-11). The harness gets one narrow override for it:
+macOS shows Google Chrome (pid 694) holding a "Playing audio" assertion while every check is due. The operator, Stephen, confirmed the tab is muted (2026-12-11). (On 2026-12-13 a quoted chat message in this sentence was replaced by this summary. Nothing else here changed.) The harness gets one narrow override for it:
 
 - `--allow-audio-pid 694 --allow-reason "Chrome tab muted by the operator, Stephen, 2026-12-11"`.
 - Only that pid passes, and only under the app name it held at the start of the run. Any other app, or Chrome under a new pid, still stops the run before it starts and fails it during the run.
