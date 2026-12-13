@@ -20,7 +20,7 @@ def test_published_numbers():
 
 
 @pytest.mark.parametrize("path,before,after", [
-    ("README.md", "32 of 52 clips", "132 of 52 clips"),
+    ("README.md", "32 of 52 mixes", "132 of 52 mixes"),
     ("README.md", "12 checks fail", "11 checks fail"),
     ("README.md", "414 of 800", "415 of 800"),
     ("README.md", "| 24 | 24 | 3 |", "| 24 | 24 | 4 |"),

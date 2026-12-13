@@ -78,7 +78,7 @@ def check(root, name, facts):
         expect(readme, f"({facts['segments']} segments at two levels) under two songs",
                f"{facts['valid']} of {n * len(CONDITIONS) + facts['songs'] * len(CONDITIONS)} cases valid",
                f"gave {facts['kat']} of {facts['kat_n']} exact",
-               f"{a} of {n} clips raised within {k} blocks with the AI check on, and {b} of {n} with it off",
+               f"{a} of {n} mixes raised within {k} blocks with the AI check on, and {b} of {n} with it off",
                f"a difference of {word(a-b)} clip", f"{word(facts['silent'])} segment never raised",
                f"({facts['songs']} songs, both AI settings)", f"{c} and {d} of {n} hits",
                f"{word(facts['songs_raised'][2])} of the songs raised false alarms")
