@@ -174,7 +174,8 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
-CODE_PATHS = ("src", "Makefile.qnx", "ml/export", "config", "tests/target")
+# What the tests here run: the guest's programs (the Rust gate too), the Mac's helpers and driver.
+CODE_PATHS = ("src", "gate", "Makefile.qnx", "ml/export", "config", "tests/target", "host", "tools/guest.py")
 
 
 # State ages and gap lengths our processes print are timings of a run on QNX: the QNX
@@ -254,9 +255,9 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
         rc = q.returncode
     elif rc == 0:
         with tempfile.TemporaryDirectory() as d:
-            for name, src in CLIPS.items():
-                if src.exists():
-                    shutil.copyfile(src, Path(d) / name)
+            for clip, clip_src in CLIPS.items():
+                if clip_src.exists():
+                    shutil.copyfile(clip_src, Path(d) / clip)
             q = subprocess.run([str(exe), "ml/export/kat.bin", d], cwd=ROOT, capture_output=True, text=True)
             out += q.stdout.replace(d, "<clips>") + q.stderr
             rc = q.returncode
@@ -266,7 +267,7 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
         f"# test: {name} on the host (Mac){'  tag: ' + tag if tag else ''}\n# started: {started}\n"
         f"# commit: {git('rev-parse', '--short', 'HEAD')} (code under test {code_state()})\n"
         f"# compiler: {version}\n# build: {' '.join(cc)}\n"
-        f"# run: build-host/{name}{' ml/export/kat.bin <clips>' if kat else ''}\n# rc: {rc}\n\n{redact(out)}"
+        f"# run: {exe.relative_to(ROOT)}{' ml/export/kat.bin <clips>' if kat else ''}\n# rc: {rc}\n\n{redact(out)}"
     )
     print(out[-2500:])
     print(f"{stem}: rc={rc} log={log.relative_to(ROOT)}")
