@@ -57,6 +57,7 @@ const SITE_PAGES = [
   ['app', '/app/'],
 ];
 
+let captured = false;
 const problems = [];
 const axeReport = {};
 
@@ -104,6 +105,7 @@ async function shootDash(browser, bname, vp, dir) {
   await page.goto(`${DASH}/?replay=1&theme=night`);
   await page.waitForSelector('.po-dash[data-screen="LISTENING"]', { timeout: 20000 });
   await page.screenshot({ path: join(dir, `dash-replay-listening-${vp.name}-${bname}.png`) });
+  captured = true;
   await page.waitForSelector('.po-dash[data-screen="SIREN:right"]', { timeout: 15000 });
   await page.screenshot({ path: join(dir, `dash-replay-siren-${vp.name}-${bname}.png`) });
   await page.waitForSelector('.po-dash[data-screen="CLEARING"]', { timeout: 15000 });
@@ -163,6 +165,7 @@ async function shootSiteDash(browser, bname, vp, dir) {
     problems.push(`site /dash/ ${bname} ${vp.name}: the replay did not start`);
   }
   await page.screenshot({ path: join(dir, `site-dash-replay-${vp.name}-${bname}.png`) });
+  captured = true;
   await ctx.close();
 }
 
@@ -232,9 +235,16 @@ async function shootSite(browser, bname, vp, dir) {
 // Narrow a run while fixing one thing: ONLY_BROWSER=webkit ONLY_VP=390
 const onlyBrowser = process.env.ONLY_BROWSER;
 const onlyVp = process.env.ONLY_VP;
-for (const b of BROWSERS.filter((x) => !onlyBrowser || x.name === onlyBrowser)) {
+const browsers = BROWSERS.filter((x) => !onlyBrowser || x.name === onlyBrowser);
+const viewports = VIEWPORTS.filter((x) => !onlyVp || x.name === onlyVp);
+if (!browsers.length) throw new Error(`Unknown ONLY_BROWSER: ${onlyBrowser}`);
+if (!viewports.length) throw new Error(`Unknown ONLY_VP: ${onlyVp}`);
+if (onlyPage && !SITE_PAGES.some(([name]) => name === onlyPage)) throw new Error(`Unknown ONLY_PAGE: ${onlyPage}`);
+if (!['all', 'site', 'dash'].includes(only)) throw new Error(`Unknown capture target: ${only}`);
+
+for (const b of browsers) {
   const browser = await b.type.launch();
-  for (const vp of VIEWPORTS.filter((x) => !onlyVp || x.name === onlyVp)) {
+  for (const vp of viewports) {
     mkdirSync(OUT, { recursive: true });
     if (only === 'all' || only === 'dash') await shootDash(browser, b.name, vp, OUT);
     if (only === 'all' || only === 'site') await shootSite(browser, b.name, vp, OUT);
@@ -242,6 +252,7 @@ for (const b of BROWSERS.filter((x) => !onlyBrowser || x.name === onlyBrowser)) 
   await browser.close();
 }
 
+if (!captured) throw new Error('No screenshots were taken.');
 writeFileSync(join(OUT, `axe-${only}.json`), JSON.stringify(axeReport, null, 2));
 console.log(problems.length === 0 ? 'shots: no problems found by the script' : `shots: ${problems.length} problems\n${problems.join('\n')}`);
 process.exit(problems.length === 0 ? 0 : 1);
