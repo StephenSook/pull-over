@@ -21,11 +21,9 @@ def test_default_replay_loads():
 
 
 def _line(t_ms: int, state: str, seq: int) -> str:
-    return json.dumps({
-        "t_ms": t_ms, "v": 1, "seq": seq, "boot_id": "file-boot", "state": state, "since_ms": 0,
-        "age_ms": 64, "pattern": "wail" if state == "SIREN" else "none", "trend": "unknown",
-        "ref": "OK", "ai": "ON", "side": "right", "source": "LIVE",
-    })
+    replay = mock_bridge.load_replay(mock_bridge.DEFAULT_REPLAY)
+    recorded = next(obj for _, obj in replay if obj["state"] == state)
+    return json.dumps({**recorded, "t_ms": t_ms, "seq": seq, "source": "LIVE"})
 
 
 def _start(tmp_path: Path, lines: list[str], **player_args):
@@ -87,6 +85,7 @@ def test_health_state_json_and_replay_labels(tmp_path):
         assert state["source"] == "REPLAY"
         assert state["boot_id"] == player.boot_id
         assert state["seq"] == 1
+        assert state["procs"] and state["qnx"]
         assert "t_ms" not in state
     finally:
         _stop(server, player)
@@ -96,10 +95,20 @@ def test_stream_sends_state_then_heartbeats(tmp_path):
     server, player = _start(tmp_path, [_line(0, "LISTENING", 1), _line(300, "SIREN", 2)], loop=False)
     try:
         lines = _read_stream(server, 1.0)
-        events = [json.loads(line[len("data: "):]) for line in lines if line.startswith("data: ")]
+        events = []
+        beats = []
+        for frame in "\n".join(lines).split("\n\n")[:-1]:
+            name, data = frame.splitlines()
+            obj = json.loads(data.removeprefix("data: "))
+            if name == "event: state":
+                events.append(obj)
+            else:
+                assert name == "event: heartbeat"
+                assert obj == {"v": 1, "seq": events[-1]["seq"]}
+                beats.append(obj["seq"])
         assert [e["state"] for e in events] == ["LISTENING", "SIREN"]
         assert [e["seq"] for e in events] == [1, 2]
-        assert any(line.startswith(": hb") for line in lines)
+        assert 2 in beats
     finally:
         _stop(server, player)
 
@@ -114,6 +123,16 @@ def test_settings_are_requests_refused_during_a_siren(tmp_path):
         time.sleep(0.5)
         assert _post_side(server, "right") == (202, {"accepted": False, "reason": "warning active"})
         assert _post_side(server, "middle")[1]["accepted"] is False
+    finally:
+        _stop(server, player)
+
+
+def test_settings_refused_while_clearing(tmp_path):
+    server, player = _start(tmp_path, [_line(0, "CLEARING", 1)], loop=False)
+    try:
+        player.thread.join(timeout=1)
+        assert _post_side(server, "left") == (202, {"accepted": False, "reason": "warning active"})
+        assert player.snapshot()[1]["side"] == "right"
     finally:
         _stop(server, player)
 
