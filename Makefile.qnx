@@ -22,7 +22,7 @@ BINS  := $(addprefix $(OUT)/,$(PROCS) $(TESTS))
 LDLIBS := -lslog2 -lsocket -lm -lsecpol
 
 .PHONY: all clean
-all: $(BINS)
+all: $(BINS) $(OUT)/po_fault.so
 
 $(OBJ)/%.o: src/%.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
@@ -33,6 +33,11 @@ $(OUT)/po_%: tests/target/po_%.cpp $(LIB_OBJ) $(HEADERS)
 
 $(OUT)/%: src/%/main.cpp $(LIB_OBJ) $(HEADERS)
 	$(QCXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $< $(LIB_OBJ) $(LDLIBS)
+
+# Preloaded by tests/target/fault.sh to make one call fail. Never in the boot image.
+$(OUT)/po_fault.so: tests/target/po_fault.cpp
+	@mkdir -p $(dir $@)
+	$(QCXX) $(CXXFLAGS) -fPIC -shared -o $@ $<
 
 # The duck test's red-run mutant (tests/target/po_q2_duck.sh): tunes with no duck. Not in
 # "all": build it on purpose with  make -f Makefile.qnx build-qnx/po/tunes_noduck

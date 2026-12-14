@@ -33,8 +33,8 @@ int bound_next_call(std::int64_t ns) noexcept {
 
 PiMutex::PiMutex() noexcept {
   pthread_mutexattr_t a;
-  ok_ = pthread_mutexattr_init(&a) == 0 && pthread_mutexattr_setprotocol(&a, PTHREAD_PRIO_INHERIT) == 0 &&
-        pthread_mutex_init(&m_, &a) == 0;
+  if (pthread_mutexattr_init(&a) != 0) return;  // nothing to destroy
+  ok_ = pthread_mutexattr_setprotocol(&a, PTHREAD_PRIO_INHERIT) == 0 && pthread_mutex_init(&m_, &a) == 0;
   pthread_mutexattr_destroy(&a);
 }
 

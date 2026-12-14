@@ -432,14 +432,17 @@ int main(int argc, char** argv) {
     g.log.error("channel errno=%d", ce);
     return 1;
   }
+  // An output thread starts only with a working mutex on its queue.
+  const auto start_output = [](Sink& q, pthread_t& t, void* (*fn)(void*)) {
+    if (q.where[0] == '\0') return 0;
+    return q.mu.ok() ? po::qnx::start_thread(t, po::prio::pick(po::prio::kTunesNet), fn, nullptr) : EINVAL;
+  };
   if (const char* s = std::getenv("PO_SINK")) std::strncpy(g_sink.where, s, sizeof g_sink.where - 1);
   pthread_t net{};
-  const int ne = g_sink.where[0] ? po::qnx::start_thread(net, po::prio::pick(po::prio::kTunesNet), sink_main, nullptr)
-                                 : 0;
+  const int ne = start_output(g_sink, net, sink_main);
   if (const char* s = std::getenv("PO_SND")) std::strncpy(g_snd.where, s, sizeof g_snd.where - 1);
   pthread_t snd{};
-  const int se = g_snd.where[0] ? po::qnx::start_thread(snd, po::prio::pick(po::prio::kTunesNet), snd_main, nullptr)
-                                : 0;
+  const int se = start_output(g_snd, snd, snd_main);
   if (se != 0) {
     // Nothing would ever drain the queue: say so, and stop queueing for an output that cannot
     // play. The stereo itself (the reference ring) goes on.
