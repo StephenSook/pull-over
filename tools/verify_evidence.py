@@ -277,7 +277,7 @@ def report(results):
             for i, build in enumerate(facts, 1):
                 for cabin, r in build.items():
                     lines.append(f"live build {i} {cabin}: {r['hits']}/{r['runs']} hits, "
-                                 f"{r['fa']} false alarms in {r['affected']} runs")
+                                 f"{r['fa']} false alarms in {r['runs']} runs ({r['affected']} affected)")
         else:
             if name in ("software", "mixed"):
                 lines.append("Order: normal / AI off / gate off / both off")
