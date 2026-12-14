@@ -22,16 +22,17 @@ inline std::uint32_t u32(const unsigned char* p) noexcept {
 }
 inline std::uint16_t u16(const unsigned char* p) noexcept { return static_cast<std::uint16_t>(p[0] | (p[1] << 8)); }
 
-// Checks the first n (16 to kFmtMax) bytes of a "fmt " chunk: PCM16 at 16 kHz, mono or
+// Checks a "fmt " chunk of `size` bytes from its first n (16 to kFmtMax): PCM16 at 16 kHz, mono or
 // stereo, in the plain form (tag 1) or the extensible one (tag 0xfffe with the PCM subtype).
 // nullptr and `channels` when they fit, or a short reason. core/replay.cpp, the host replay
 // tool's reader, takes the same two forms.
 inline constexpr std::size_t kFmtMax = 40;
-inline const char* check_fmt(const unsigned char* fmt, std::size_t n, unsigned& channels) noexcept {
+inline const char* check_fmt(const unsigned char* fmt, std::size_t n, std::uint32_t size, unsigned& channels) noexcept {
   static constexpr unsigned char kPcm[16] = {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
                                              0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71};
   const bool pcm = u16(fmt) == 1 || (u16(fmt) == 0xfffe && n == kFmtMax && u16(fmt + 16) >= 22 &&
-                                     u16(fmt + 18) == 16 && !std::memcmp(fmt + 24, kPcm, sizeof kPcm));
+                                     18u + u16(fmt + 16) <= size && u16(fmt + 18) == 16 &&
+                                     !std::memcmp(fmt + 24, kPcm, sizeof kPcm));
   channels = u16(fmt + 2);
   if (!pcm || u16(fmt + 14) != 16 || u32(fmt + 4) != core::kSampleRate || (channels != 1 && channels != 2)) {
     return "need PCM16 16 kHz mono or stereo";
@@ -96,7 +97,7 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
         err = "short fmt chunk";
         break;
       }
-      if ((err = check_fmt(fmt, n, channels)) != nullptr) break;
+      if ((err = check_fmt(fmt, n, size, channels)) != nullptr) break;
       have_fmt = true;
       if (std::fseek(f, static_cast<long>(size - n + (size & 1)), SEEK_CUR) != 0) err = "bad fmt chunk";
     } else if (!std::memcmp(ch, "data", 4)) {
@@ -193,7 +194,7 @@ inline const char* open_stream(const char* path, Stream& s) noexcept {
         err = "short fmt chunk";
         break;
       }
-      if ((err = check_fmt(fmt, n, channels)) != nullptr) break;
+      if ((err = check_fmt(fmt, n, size, channels)) != nullptr) break;
       if (!skip(fd, static_cast<std::uint64_t>(size) - n + (size & 1), st)) err = "bad fmt chunk";
     } else if (!std::memcmp(ch, "data", 4)) {
       if (channels == 0) {

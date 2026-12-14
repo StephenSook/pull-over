@@ -127,12 +127,17 @@ int main() {
   other[other.find(std::string("\x00\x00\xaa\x00\x38", 5)) - 7] = 3;
   const std::string flt = write_temp(other);
 
+  // An extension that says it is longer than the chunk it is in is refused.
+  std::string over = wave(stereo, 2, 0, true);
+  over[over.find("fmt ") + 8 + 16] = 23;
+  const std::string lng = write_temp(over);
+
   // Data that ends inside a stereo frame is refused, not cut to whole frames.
   std::vector<std::int16_t> odd = stereo;
   odd.push_back(7);
   const std::string cut = write_temp(wave(odd, 2));
   po::wav::Stream bad;
-  for (const auto& p : {flt, cut}) {
+  for (const auto& p : {flt, lng, cut}) {
     CHECK(!host_reads(p));
     CHECK(po::wav::load(p.c_str(), loaded, po::wav::kSongMaxBytes) != nullptr);
     CHECK(po::wav::open_stream(p.c_str(), bad) != nullptr);
@@ -192,6 +197,6 @@ int main() {
   CHECK(why != nullptr && std::string(why) == "bad chunk");
   CHECK(s.fd == -1);
 
-  for (const auto& p : {m, st, ext, flt, cut, big, junk, shrink, half, wr}) std::remove(p.c_str());
+  for (const auto& p : {m, st, ext, flt, lng, cut, big, junk, shrink, half, wr}) std::remove(p.c_str());
   return result();
 }
