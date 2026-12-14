@@ -2,6 +2,8 @@
 
 How the iPhone app is built and released, the answers it gives App Store Connect, and the pre-submission audit. The current release candidate is **0.1.0 (4)**. It is submitted for review. On 2026-12-12 the App Store Connect API read version 0.1.0 as WAITING_FOR_REVIEW, with release after approval. Build 3 was uploaded earlier and is superseded by build 4, because build 4 removes the word "Prototype" from the app and matches the dash's state lines. Builds 1 and 2 were never uploaded. Build artifacts are kept outside the repository; the build 4 records are in `evidence/ios/app-store-build-4/`.
 
+After 0.1.0 (4), we fixed stale Details, pairing during alerts, canceled checks, car changes, reconnect alerts, Lock Screen speech, drive log errors and retries when the car is busy.
+
 ## 1. The build
 
 | Item | Value |
