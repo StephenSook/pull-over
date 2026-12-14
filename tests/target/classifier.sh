@@ -4,6 +4,13 @@
 #   part 3: a second classifier is refused while the first is connected.
 #   part 4: kill -9 the classifier: ai=OFFLINE, and the warnings continue (SIREN on the
 #           siren clip, NONE on the song clip) with no classifier at all.
+#   part 5: an input outage (run between parts 3 and 4): 24 blocks of a song, nothing for 3 s,
+#           then 14 blocks of a siren from the same tcp source. The classifier must say "no
+#           siren" for the song, and must not judge a window in those 14 blocks: a window needs
+#           more than that, so one there would hold sound from both sides of the outage. (It
+#           logs a window only when its answer changes, as song to siren does.)
+#   part 6: the listener is killed and started again with no input, so the classifier has no
+#           siren to report (run after part 5): it must connect to the new listener by itself.
 . /tmp/po/tests/lib.sh
 
 start_classifier() {  # start_classifier <log name>
@@ -55,6 +62,76 @@ for p in $(sudo -n pidin -p classifier -F "%a" | grep -v pid); do
 done
 echo "part 3 second classifier refused -> rc=$p3"
 
+echo "== part 5: an input outage"
+python3 - << 'EOF2' > $L/outage.log 2>&1 &
+import os, socket, time, wave
+song, siren = (wave.open("/tmp/po/clips/%s.wav" % n, "rb").readframes(k * 1024) for n, k in (("song", 24), ("siren", 14)))
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(("127.0.0.1", 7097))
+s.listen(1)
+s.settimeout(30)
+c, _ = s.accept()
+c.sendall(b"POPCM001" + bytes([2]))
+
+
+def play(pcm):
+    t0 = time.monotonic()
+    for i in range(0, len(pcm), 2048):
+        c.sendall(pcm[i:i + 2048])
+        time.sleep(max(0, t0 + (i // 2048 + 1) * 0.064 - time.monotonic()))
+
+
+play(song)
+time.sleep(1)
+open("/tmp/po/log/outage-mark", "w").close()
+time.sleep(2)
+play(siren)
+time.sleep(1)
+print("streamer: 24 blocks of a song, an outage, 14 blocks of a siren")
+c.close()
+EOF2
+op=$!
+python3 -c "import os; os.path.exists('$L/outage-mark') and os.remove('$L/outage-mark')"
+first=$(field mic_seq "$($B/pullctl status)")
+sudo -n $B/pullctl source tcp 127.0.0.1:7097 | head -1
+i=0
+while [ $i -lt 30 ] && [ ! -e $L/outage-mark ]; do sleep 1; i=$((i + 1)); done
+before=$(field mic_seq "$($B/pullctl status)")
+wait $op
+sent=$?
+cat $L/outage.log
+after=$(field mic_seq "$($B/pullctl status)")
+p5=1
+windows() {  # windows <after seq> <to seq> <siren 0 or 1>: logged windows in that range
+    sed -n "s/.*window seq=\([0-9]*\) .* siren=$3 .*/\1/p" $L/classifier.log | awk -v a=$1 -v b=$2 '$1 > a && $1 <= b' | grep -c .
+}
+if need "part 5 mic_seq" "$first" "$before" "$after"; then
+    song=$(windows $first $before 0)
+    mixed=$(windows $before $after 1)
+    [ $sent -eq 0 ] && [ "$song" -ge 1 ] && [ $((after - before)) -ge 10 ] && [ $((after - before)) -le 15 ] &&
+        [ "$mixed" = 0 ] && p5=0
+    echo "part 5 song judged no siren=$song blocks after the outage=$((after - before)) windows judged in them=$mixed -> rc=$p5"
+fi
+
+echo "== part 6: a new listener, no input"
+sudo -n $B/pullctl source none > /dev/null
+lp=$(po_pid listener)
+sudo -n kill -9 $lp
+sleep 1
+nohup sudo -n python3 -c "$DETACH" $B/listener > $L/listener.log 2>&1 &
+i=0
+while [ $i -lt 10 ]; do
+    sleep 1
+    s=$($B/pullctl status)
+    [ "$(field ai "$s")" = "ON" ] && [ "$(field listener "$s")" = "$(po_pid listener)" ] && break
+    i=$((i + 1))
+done
+p6=1
+[ "$(field ai "$s")" = "ON" ] && [ "$(field classifier "$s")" = "$cpid" ] && [ -n "$lp" ] &&
+    [ "$(field listener "$s")" != "$lp" ] && [ "$(field listener "$s")" != 0 ] && p6=0
+echo "part 6 listener $lp -> $(field listener "$s") ai=$(field ai "$s") classifier=$(field classifier "$s") -> rc=$p6"
+
 echo "== part 4: kill -9 the classifier pid=$cpid"
 sudo -n kill -9 $cpid
 sleep 1
@@ -73,7 +150,9 @@ p4=1
 echo "part 4 ai=$(field ai "$s") siren_rc=$r4a song_rc=$r4b -> rc=$p4"
 
 po_stop
+nohup sudo -n python3 -c "$DETACH" /proc/boot/slm -v -n /dev/slm-po /proc/boot/pullover.xml > $L/slm-boot.log 2>&1 &
+wait_dev /dev/mic
 rc=1
-[ $p1 -eq 0 ] && [ $p2 -eq 0 ] && [ $p3 -eq 0 ] && [ $p4 -eq 0 ] && rc=0
-echo "CLASSIFIER verdict connected_rc=$p1 hints_rc=$p2 second_rc=$p3 offline_rc=$p4 rc=$rc"
+[ $p1 -eq 0 ] && [ $p2 -eq 0 ] && [ $p3 -eq 0 ] && [ $p4 -eq 0 ] && [ $p5 -eq 0 ] && [ $p6 -eq 0 ] && rc=0
+echo "CLASSIFIER verdict connected_rc=$p1 hints_rc=$p2 second_rc=$p3 offline_rc=$p4 outage_rc=$p5 new_listener_rc=$p6 rc=$rc"
 exit $rc

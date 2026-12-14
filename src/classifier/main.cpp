@@ -15,8 +15,9 @@
 // sooner (core::step). Nothing else the classifier can send changes the state.
 //
 // The listener's channel has _NTO_CHF_DISCONNECT, so when this process dies the listener
-// shows AI OFFLINE and keeps warning on its own. Every call into the listener is bounded;
-// if it is gone, we reconnect to its next instance.
+// shows AI OFFLINE and keeps warning on its own. Every call into the listener is bounded.
+// Our own channel has _NTO_CHF_COID_DISCONNECT, so when the listener dies we hear it at once
+// and reconnect to its next instance, not only after a hint failed to arrive.
 //
 // Starts as root to set its priority and to publish its pid in /po_dir (the listener
 // accepts hello only from that pid), unmaps /po_dir, then becomes uid 1000 and locks its
@@ -25,6 +26,7 @@
 #include "common/priorities.h"
 #include "common/proto.h"
 #include "core/audio.hpp"
+#include "core/tuning.hpp"
 #include "qnx/qnx.hpp"
 
 #include <cerrno>
@@ -46,6 +48,9 @@ constexpr std::int64_t kOpenBoundNs = 250'000'000;       // name_open of the lis
 constexpr std::int64_t kRetryNs = 500'000'000;           // after the listener was not there
 constexpr std::int64_t kHintMinGapNs = 250'000'000;      // rate cap, the same as the listener's
 constexpr std::size_t kWindowHopFrames = 8;              // a window every 4 blocks (256 ms), the hint rate cap
+// A block stamped this long after the one before it came after an input outage (the gap at
+// which core::step() says NO SOUND). Stamps are whole block periods, so nothing else does this.
+constexpr std::int64_t kOutageNs = po::core::tuning::kNoBlockPeriods * kBlockPeriodNs;
 constexpr std::size_t kFrames = static_cast<std::size_t>(nm::kFrames);
 constexpr std::size_t kHalf = po::core::kBlockSamples / 2;
 static_assert(po::core::kBlockSamples == static_cast<std::size_t>(pc::fe::kFft));
@@ -59,6 +64,7 @@ struct State {
   bool mic_warned = false;
   std::uint64_t next_seq = 0;  // next block to read; 0 before the first look at the ring
   std::uint32_t epoch = 0;
+  std::int64_t last_stamp = 0;  // of the newest block read
   // front end: the last half block, and the last 32 log-mel frames (circular)
   bool have_tail = false;
   std::int16_t tail[kHalf]{};
@@ -211,6 +217,9 @@ void drain() noexcept {
       g.epoch = epoch;
       reset_frontend();
     }
+    // Sound from before an outage must not share a window with sound from after it.
+    if (b.stamp_ns - g.last_stamp >= kOutageNs) reset_frontend();
+    g.last_stamp = b.stamp_ns;
     on_block(b);
   }
 }
@@ -221,7 +230,7 @@ int main() {
   const int prio = po::prio::pick(po::prio::kClassifier);
   const int pe = po::qnx::set_fifo(prio);
   g.log.init("classifier");
-  const int ce = po::qnx::make_channel(g.ch, 0, nullptr);
+  const int ce = po::qnx::make_channel(g.ch, _NTO_CHF_COID_DISCONNECT, nullptr);
   if (ce != 0) {
     g.log.error("channel errno=%d", ce);
     return 1;
@@ -261,6 +270,11 @@ int main() {
     if (rcvid == -1) continue;
     if (rcvid != 0) {  // nobody else should reach this private channel
       MsgError(rcvid, ENOSYS);
+      continue;
+    }
+    if (p.code == _PULSE_CODE_COIDDEATH && p.value.sival_int == g.coid && g.coid != -1) {
+      g.log.info("listener gone: reconnecting");
+      disconnect(po::qnx::now_ns());
       continue;
     }
     if (p.code != proto::kPulseTick) continue;
