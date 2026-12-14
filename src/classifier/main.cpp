@@ -30,6 +30,7 @@
 #include "qnx/qnx.hpp"
 
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
 #include <sys/neutrino.h>
 #include <unistd.h>
@@ -78,6 +79,7 @@ struct State {
   pc::Input input{};
   pc::Logits logits{};
   int last_siren = -1;
+  bool trace = false;  // PO_CLASSIFIER_TRACE=1 (tests): log every window, not only a changed answer
   // listener connection
   int coid = -1;
   bool told_absent = false;
@@ -149,7 +151,7 @@ void judge(std::uint64_t seq) noexcept {
   const bool siren = pc::Net::siren(g.logits);
   ++g.windows;
   if (siren) ++g.sirens;
-  if (int{siren} != g.last_siren) {
+  if (g.trace || int{siren} != g.last_siren) {
     g.log.info("window seq=%llu logits=%d,%d margin=%d siren=%d (windows=%llu sirens=%llu hints=%llu)",
                static_cast<unsigned long long>(seq), g.logits[0], g.logits[1], margin, siren,
                static_cast<unsigned long long>(g.windows), static_cast<unsigned long long>(g.sirens),
@@ -230,6 +232,8 @@ int main() {
   const int prio = po::prio::pick(po::prio::kClassifier);
   const int pe = po::qnx::set_fifo(prio);
   g.log.init("classifier");
+  const char* trace = std::getenv("PO_CLASSIFIER_TRACE");
+  g.trace = trace && std::strcmp(trace, "1") == 0;
   const int ce = po::qnx::make_channel(g.ch, _NTO_CHF_COID_DISCONNECT, nullptr);
   if (ce != 0) {
     g.log.error("channel errno=%d", ce);
@@ -272,7 +276,10 @@ int main() {
       MsgError(rcvid, ENOSYS);
       continue;
     }
-    if (p.code == _PULSE_CODE_COIDDEATH && p.value.sival_int == g.coid && g.coid != -1) {
+    // The pulse names a connection by number, and it can come after that number went to a new,
+    // live connection (ChannelCreate()'s documentation), so ask whether the one we hold is dead.
+    if (p.code == _PULSE_CODE_COIDDEATH && p.value.sival_int == g.coid && g.coid != -1 &&
+        ConnectServerInfo(0, g.coid, nullptr) != g.coid) {
       g.log.info("listener gone: reconnecting");
       disconnect(po::qnx::now_ns());
       continue;

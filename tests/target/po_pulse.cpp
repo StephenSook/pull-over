@@ -2,6 +2,9 @@
 // procmgr sends when a process dies. With a live <pid> it is a forged report.
 //
 //   po_pulse death <pid>
+//   po_pulse coid <pid>     sends process <pid> (the classifier) a "connection died" pulse for each
+//                           connection number from 1 to 20, as one that comes late would: the
+//                           connections themselves are alive
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -12,8 +15,19 @@
 #include "common/proto.h"
 
 int main(int argc, char** argv) {
+  if (argc == 3 && std::strcmp(argv[1], "coid") == 0) {
+    int sent = 0;
+    for (int chid = 1; chid <= 4; ++chid) {
+      const int c = ConnectAttach(0, std::atoi(argv[2]), chid, _NTO_SIDE_CHANNEL, 0);
+      if (c == -1) continue;
+      for (int coid = 1; coid <= 20; ++coid) sent += MsgSendPulse(c, 10, _PULSE_CODE_COIDDEATH, coid) == 0;
+      ConnectDetach(c);
+    }
+    std::printf("po_pulse coid %s sent=%d\n", argv[2], sent);
+    return sent > 0 ? 0 : 1;
+  }
   if (argc != 3 || std::strcmp(argv[1], "death") != 0) {
-    std::fprintf(stderr, "usage: po_pulse death <pid>\n");
+    std::fprintf(stderr, "usage: po_pulse death|coid <pid>\n");
     return 2;
   }
   const int coid = name_open(po::proto::kListenerName, 0);

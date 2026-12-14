@@ -5,18 +5,21 @@
 #   part 4: kill -9 the classifier: ai=OFFLINE, and the warnings continue (SIREN on the
 #           siren clip, NONE on the song clip) with no classifier at all.
 #   part 5: an input outage (run between parts 3 and 4): 24 blocks of a song, nothing for 3 s,
-#           then 14 blocks of a siren from the same tcp source. The classifier must say "no
-#           siren" for the song, and must not judge a window in those 14 blocks: a window needs
-#           more than that, so one there would hold sound from both sides of the outage. (It
-#           logs a window only when its answer changes, as song to siren does.)
+#           then 24 blocks of a siren from the same tcp source. The classifier runs with
+#           PO_CLASSIFIER_TRACE=1, so it logs every window it judges. It must judge the song,
+#           then no window in the first 16 blocks after the outage (a window holds 32 frames,
+#           which end in the 17th, so an earlier one would hold sound from both sides), then
+#           judge again within the next 4.
 #   part 6: the listener is killed and started again with no input, so the classifier has no
 #           siren to report: it must connect to the new listener by itself. (Run before part 3:
 #           a second classifier takes the first one's entry in /po_dir, so the first could not
-#           connect again after it.)
+#           connect again after it.) Then it is sent a "connection died" pulse for every
+#           connection number it could hold, while the listener runs: one that comes late names
+#           a number that is in use again, and must not cut the live connection.
 . /tmp/po/tests/lib.sh
 
 start_classifier() {  # start_classifier <log name>
-    nohup sudo -n python3 -c "$DETACH" $B/classifier > $L/$1.log 2>&1 &
+    nohup sudo -n python3 -c "$DETACH" env PO_CLASSIFIER_TRACE=1 $B/classifier > $L/$1.log 2>&1 &
     i=0
     while [ $i -lt 15 ] && ! grep -q "connected to the listener\|refused hello" $L/$1.log 2> /dev/null; do
         sleep 1
@@ -70,6 +73,13 @@ p6=1
 [ "$(field ai "$s")" = "ON" ] && [ "$(field classifier "$s")" = "$cpid" ] && [ -n "$lp" ] &&
     [ "$(field listener "$s")" != "$lp" ] && [ "$(field listener "$s")" != 0 ] && p6=0
 echo "part 6 listener $lp -> $(field listener "$s") ai=$(field ai "$s") classifier=$(field classifier "$s") -> rc=$p6"
+g0=$(grep -c "listener gone" $L/classifier.log)
+$B/po_pulse coid $cpid || p6=1
+sleep 2
+g1=$(grep -c "listener gone" $L/classifier.log)
+s=$($B/pullctl status)
+[ "$g1" = "$g0" ] && [ "$(field ai "$s")" = "ON" ] || p6=1
+echo "part 6 late pulses: connections cut=$((g1 - g0)) ai=$(field ai "$s") -> rc=$p6"
 
 echo "== part 3: a second classifier"
 start_classifier classifier2
@@ -85,7 +95,7 @@ echo "part 3 second classifier refused -> rc=$p3"
 echo "== part 5: an input outage"
 python3 - << 'EOF2' > $L/outage.log 2>&1 &
 import os, socket, time, wave
-song, siren = (wave.open("/tmp/po/clips/%s.wav" % n, "rb").readframes(k * 1024) for n, k in (("song", 24), ("siren", 14)))
+song, siren = (wave.open("/tmp/po/clips/%s.wav" % n, "rb").readframes(k * 1024) for n, k in (("song", 24), ("siren", 24)))
 s = socket.socket()
 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 s.bind(("127.0.0.1", 7097))
@@ -108,7 +118,7 @@ open("/tmp/po/log/outage-mark", "w").close()
 time.sleep(2)
 play(siren)
 time.sleep(1)
-print("streamer: 24 blocks of a song, an outage, 14 blocks of a siren")
+print("streamer: 24 blocks of a song, an outage, 24 blocks of a siren")
 c.close()
 EOF2
 op=$!
@@ -123,15 +133,15 @@ sent=$?
 cat $L/outage.log
 after=$(field mic_seq "$($B/pullctl status)")
 p5=1
-windows() {  # windows <after seq> <to seq> <siren 0 or 1>: logged windows in that range
-    sed -n "s/.*window seq=\([0-9]*\) .* siren=$3 .*/\1/p" $L/classifier.log | awk -v a=$1 -v b=$2 '$1 > a && $1 <= b' | grep -c .
+windows() {  # windows <after seq> <to seq>: the seqs of the windows it judged in that range
+    sed -n "s/.*window seq=\([0-9]*\) .*/\1/p" $L/classifier.log | awk -v a=$1 -v b=$2 '$1 > a && $1 <= b'
 }
 if need "part 5 mic_seq" "$first" "$before" "$after"; then
-    song=$(windows $first $before 0)
-    mixed=$(windows $before $after 1)
-    [ $sent -eq 0 ] && [ "$song" -ge 1 ] && [ $((after - before)) -ge 10 ] && [ $((after - before)) -le 15 ] &&
-        [ "$mixed" = 0 ] && p5=0
-    echo "part 5 song judged no siren=$song blocks after the outage=$((after - before)) windows judged in them=$mixed -> rc=$p5"
+    song=$(windows $first $before | grep -c .)
+    early=$(windows $before $((before + 16)) | grep -c .)
+    again=$(windows $((before + 16)) $((before + 20)) | grep -c .)
+    [ $sent -eq 0 ] && [ "$song" -ge 1 ] && [ $((after - before)) -ge 20 ] && [ "$early" = 0 ] && [ "$again" -ge 1 ] && p5=0
+    echo "part 5 windows of the song=$song, in the 16 blocks after the outage=$early, in the next 4=$again (blocks after the outage=$((after - before))) -> rc=$p5"
 fi
 
 echo "== part 4: kill -9 the classifier pid=$cpid"
