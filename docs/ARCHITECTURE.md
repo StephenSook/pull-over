@@ -31,7 +31,7 @@ QNX pulses tell a process that it has work to do. A `PulseTimer::arm` timer send
 
 `listener` receives pulses and classifier messages with `MsgReceive` on `po_listener`. Its channel uses `_NTO_CHF_FIXED_PRIORITY` and `_NTO_CHF_DISCONNECT`. The first flag keeps the listener at its own priority while it handles a hint. The second lets it see when the classifier disconnects. [Channel setup](../src/listener/main.cpp#L508) · [Receive loop](../src/listener/main.cpp#L553)
 
-The resource managers are guest services that appear as device paths. `mic` uses a plain channel. `pullover` normally uses a fixed-priority channel. `PULLOVER_FLAT=1` and `PULLOVER_NOFIXED=1` turn off the fixed-priority flag on the listener and state service. [mic setup](../src/mic/main.cpp#L983) · [pullover setup](../src/pullover/main.cpp#L379) · [Priority switches](../src/common/priorities.h)
+The resource managers are guest services that appear as device paths. `mic` uses a plain channel. `pullover` normally uses a fixed-priority channel. `PULLOVER_FLAT=1` and `PULLOVER_NOFIXED=1` turn off the fixed-priority flag on the listener and state service. [mic setup](../src/mic/main.cpp#L983) · [pullover setup](../src/pullover/main.cpp#L382) · [Priority switches](../src/common/priorities.h)
 
 ## Boot and restart
 
