@@ -87,6 +87,7 @@ it('explains what the operator supplies before browser settings work', () => {
   const guide = readFileSync(join(WEB, 'README.md'), 'utf8');
   const dash = readFileSync(join(WEB, 'dash', 'index.html'), 'utf8');
   const app = readFileSync(join(WEB, 'site', 'app', 'index.html'), 'utf8');
+  expect.soft(guide).toContain('python3 -I tests/target/run.py push');
   expect.soft(guide).toContain('/tmp/po-secret/pair-code');
   expect.soft(guide).toContain('PO_BRIDGE_ORIGINS=http://localhost:5174');
   expect.soft(CODE_NEEDED).toContain('operator');

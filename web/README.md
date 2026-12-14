@@ -73,9 +73,9 @@ The manifest's `logs` list (per-block and per-clip logs, `site/src/evidence/comp
 
 ### Allow side changes from the browser
 
-The default guest allows reading only from the browser. On a private bench, the operator must set both values before the bridge starts.
+The browser can read the state by default. To change settings on a private bench, the operator must configure the bridge before it starts.
 
-1. Use the bench's private pairing code. The target harness creates `.private/pair-code` on the Mac. From the repository root, use `python3 -I tools/guest.py put-secret .private/pair-code /tmp/po-secret/pair-code` to place it in the guest. The bridge reads eight characters from the first line of this root-only file.
+1. From the repository root, `python3 -I tests/target/run.py push` installs the bench files on a configured guest. It creates `.private/pair-code` on the Mac if needed and copies the code to `/tmp/po-secret/pair-code` in the guest. The bridge reads eight characters from the first line of this root-only file. To copy an existing code alone, use `python3 -I tools/guest.py put-secret .private/pair-code /tmp/po-secret/pair-code`.
 2. Set the guest bridge's environment to include the exact dash origin. For `npm run dev:dash` at localhost, use `PO_BRIDGE_ORIGINS=http://localhost:5174`. Match the scheme, host and port. Omit the path and trailing slash. The default SLM entry for `po-bridge` sets no origin.
 3. Start or restart the bridge on its default guest port. It reads both values only at startup.
 4. In Setup, select the bridge, enter its address and the operator's code, then press **Use these**. Reopen Setup to request a side. The bridge can refuse a change during SIREN or CLEARING.
