@@ -54,7 +54,12 @@ struct ActivityShown: Equatable {
         if let action { parts.append(action) }
         parts.append(line)
         if let reminder { parts.append(reminder) }
-        if !chips.isEmpty { parts.append(chips.joined(separator: ", ") + ", not live data") }
+        // The extension has no PullOverCore. Match Presenter.spokenChips for live state with no input.
+        if chips == ["No input"] {
+            parts.append("No input")
+        } else if !chips.isEmpty {
+            parts.append(chips.joined(separator: ", ") + ", not live data")
+        }
         return parts.map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }.joined(separator: ". ") + "."
     }
 }
