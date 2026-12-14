@@ -43,6 +43,7 @@ import tempfile
 import time
 import wave
 from pathlib import Path
+from statistics import median
 
 ML = Path(__file__).resolve().parent
 ROOT = ML.parent
@@ -612,8 +613,8 @@ def report(path: Path, part: str | None = None) -> str:
                 s = [r for r in sel if r["ratio"] == q]
                 cells.append(pct(sum(outcome(r) == "hit" for r in s), len(s)))
             hits = [r for r in sel if outcome(r) == "hit"]
-            leads = sorted(r["first_siren"] - r["onset"] for r in hits)
-            med = leads[len(leads) // 2] if leads else "-"
+            leads = [r["first_siren"] - r["onset"] for r in hits]
+            med = f"{median(leads):g}" if leads else "-"
             lines.append(f"| {c[0]} | {c[1]} | {c[2]} | {c[3]} | {c[4]:g} | " + " | ".join(cells) +
                          f" | {pct(len(hits), len(sel))} | {sum(outcome(r) == 'early' for r in sel)} | {med} |")
     lines.append(f"\n### Siren alone (hits within {K} blocks)\n")
@@ -623,9 +624,10 @@ def report(path: Path, part: str | None = None) -> str:
         sel = [r for r in rows if r["kind"] == "alone" and key(r) == c]
         if sel:
             hits = [r for r in sel if outcome(r) == "hit"]
-            leads = sorted(r["first_siren"] - r["onset"] for r in hits)
+            leads = [r["first_siren"] - r["onset"] for r in hits]
+            med = f"{median(leads):g}" if leads else "-"
             lines.append(f"| {c[0]} | {c[1]} | {c[2]} | {c[4]:g} | {pct(len(hits), len(sel))} | "
-                         f"{leads[len(leads) // 2] if leads else '-'} |")
+                         f"{med} |")
     lines.append(f"\n### Songs alone ({NEG_S:g} s items): items with a false alarm\n")
     ng = sorted({r["group"] for r in rows if r["kind"] == "neg" and not r["group"].startswith("air")})
     lines.append("| code | gate | AI | ref drop | " + " | ".join(ng) + " | warnings raised |")
