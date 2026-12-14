@@ -1,5 +1,6 @@
 """Run the alarm data scripts in a separate checkout with no downloads."""
 
+import csv
 import json
 import runpy
 import shutil
@@ -59,3 +60,36 @@ def test_fetch_and_read_in_same_checkout(checkout, version, monkeypatch):
     if version == "ml3":
         for script in ("make_manifest.py", "spectrograms.py"):
             assert runpy.run_path(str(checkout / "alarms-ml3" / script))["RAW"] == raw
+        folder = checkout / "alarms-ml3"
+        monkeypatch.setattr(sys, "argv", ["make_manifest.py", str(output)])
+        main = runpy.run_path(str(folder / "make_manifest.py"))["main"]
+        assert main() == 0
+        manifest = folder / "manifest.csv"
+        assert "123,car,test" in manifest.read_text()
+        manifest.write_text("old")
+        with monkeypatch.context() as patch:
+            write = csv.DictWriter.writerows
+
+            def fail_on_second_file(writer, rows):
+                if "why" in writer.fieldnames:
+                    raise OSError("write failed")
+                return write(writer, rows)
+
+            patch.setattr(csv.DictWriter, "writerows", fail_on_second_file)
+            with pytest.raises(OSError, match="write failed"):
+                main()
+        assert manifest.read_text() == "old"
+
+
+@pytest.mark.parametrize("rows", [[], [{"id": "123", "kind": "car", "excluded": "missing"}]])
+def test_manifest_needs_at_least_one_kept_clip(checkout, monkeypatch, rows):
+    folder = checkout / "alarms-ml3"
+    outputs = [folder / "manifest.csv", folder / "excluded.csv"]
+    for output in outputs:
+        output.write_text("old")
+    source = checkout / "rows.json"
+    source.write_text(json.dumps(rows))
+    monkeypatch.setattr(sys, "argv", ["make_manifest.py", str(source)])
+    with pytest.raises(SystemExit, match="no accepted clips"):
+        runpy.run_path(str(folder / "make_manifest.py"), run_name="__main__")
+    assert all(output.read_text() == "old" for output in outputs)
