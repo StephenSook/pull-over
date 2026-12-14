@@ -393,15 +393,23 @@ def selftest(sock_path: str) -> int:
     return 0 if ok else 1
 
 
-def load_local_env() -> None:
-    """Fill unset QNX_GUEST_* variables from the repo's gitignored .private/guest.env."""
-    env_file = Path(__file__).resolve().parents[1] / ".private" / "guest.env"
+LOCAL_ENV = Path(__file__).resolve().parents[1] / ".private" / "guest.env"
+
+
+def local_env(env_file: Path = LOCAL_ENV) -> dict[str, str]:
+    """The QNX_GUEST_* values of the gitignored .private/guest.env ("export" is optional)."""
     if not env_file.exists():
-        return
-    for line in env_file.read_text().splitlines():
-        m = re.match(r'^\s*(?:export\s+)?(QNX_GUEST_[A-Z_]+)="?([^"]*)"?\s*$', line)
-        if m and not os.environ.get(m.group(1)):
-            os.environ[m.group(1)] = m.group(2)
+        return {}
+    found = (re.match(r'^\s*(?:export\s+)?(QNX_GUEST_[A-Z_]+)="?([^"]*)"?\s*$', line)
+             for line in env_file.read_text().splitlines())
+    return {m.group(1): m.group(2) for m in found if m}
+
+
+def load_local_env() -> None:
+    """Fill unset QNX_GUEST_* variables from the repo's .private/guest.env."""
+    for name, value in local_env().items():
+        if not os.environ.get(name):
+            os.environ[name] = value
 
 
 def main(argv: list[str]) -> int:

@@ -105,11 +105,8 @@ def guest(cmd: str, timeout: int = 90) -> tuple[int, str]:
 
 
 def qemu_pid() -> int:
-    """The po guest's QEMU pid (qemu.pid beside the serial socket named in .private/guest.env)."""
-    env = (ROOT / ".private" / "guest.env").read_text()
-    sock = next(line.split("=", 1)[1].strip().strip('"') for line in env.splitlines()
-                if line.startswith("export QNX_GUEST_SOCK="))
-    return int((Path(sock).parent / "qemu.pid").read_text().strip())
+    """The po guest's QEMU pid (qemu.pid in the guest's folder)."""
+    return int((harness.guest_dir() / "qemu.pid").read_text().strip())
 
 
 def sha(path: Path) -> str:

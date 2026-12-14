@@ -26,10 +26,7 @@ ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ"
 
 
 def serial_log() -> Path:
-    env = (ROOT / ".private" / "guest.env").read_text()
-    sock = next(line.split("=", 1)[1].strip().strip('"') for line in env.splitlines()
-                if line.startswith("export QNX_GUEST_SOCK="))
-    return Path(sock).parent / "serial-boot.log"
+    return harness.guest_dir() / "serial-boot.log"
 
 
 def main() -> int:

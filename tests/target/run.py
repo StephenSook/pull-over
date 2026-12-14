@@ -21,6 +21,7 @@ only. They are never committed.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import os
 import re
 import secrets
@@ -196,15 +197,25 @@ def code_state() -> str:
     return "dirty" if r.stdout.strip() else "clean"
 
 
+def guest_dir() -> Path:
+    """The guest's folder on the Mac, where its serial socket is. The socket comes from where
+    tools/guest.py takes it, read by that file's own parser, so a test looks at the guest the
+    driver talks to."""
+    spec = importlib.util.spec_from_file_location("guest_driver", ROOT / "tools" / "guest.py")
+    driver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(driver)
+    sock = os.environ.get("QNX_GUEST_SOCK") or driver.local_env(ROOT / ".private" / "guest.env").get("QNX_GUEST_SOCK")
+    if not sock:
+        raise FileNotFoundError("no QNX_GUEST_SOCK in .private/guest.env")
+    return Path(sock).parent
+
+
 def qemu_header() -> str:
     """The running guest's QEMU command (read from the process, so it is the one actually
-    used) and the SHA-256 of the boot image it names. The guest folder comes from
-    QNX_GUEST_SOCK in .private/guest.env; the command uses paths relative to it."""
+    used) and the SHA-256 of the boot image it names; the command uses paths relative to the
+    guest's folder."""
     try:
-        env = (ROOT / ".private" / "guest.env").read_text()
-        sock = next(line.split("=", 1)[1].strip().strip('"') for line in env.splitlines()
-                    if line.startswith("export QNX_GUEST_SOCK="))
-        gdir = Path(sock).parent
+        gdir = guest_dir()
         pid = (gdir / "qemu.pid").read_text().strip()
         cmd = subprocess.run(["ps", "-o", "command=", "-p", pid], capture_output=True, text=True).stdout.strip()
         if not cmd:
@@ -213,7 +224,7 @@ def qemu_header() -> str:
         kernel = args[args.index("-kernel") + 1] if "-kernel" in args else ""
         digest = hashlib.sha256((gdir / kernel).read_bytes()).hexdigest() if kernel else "unknown"
         return f"# qemu_cmd: {cmd}\n# boot image: {kernel} sha256={digest}\n"
-    except (OSError, StopIteration, ValueError, IndexError) as e:
+    except (OSError, ValueError, IndexError) as e:
         return f"# qemu_cmd: unknown ({type(e).__name__})\n"
 
 

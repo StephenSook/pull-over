@@ -85,3 +85,24 @@ def test_push_checks_the_file_the_guest_saved(console, tmp_path):
     assert dst.read_bytes() == src.read_bytes()
     # /dev/null takes every byte and keeps none: the download is whole, the saved file is not.
     assert guest.push(console, src, "/dev/null", False, 20) == guest.EXIT_HARNESS
+
+
+@pytest.mark.parametrize("line", ['export QNX_GUEST_SOCK="{}"', "QNX_GUEST_SOCK={}", 'QNX_GUEST_SOCK="{}"'])
+def test_the_tests_find_the_guest_the_driver_talks_to(line, tmp_path, monkeypatch):
+    """Every form of guest.env that the driver takes: the log header and the live tests too."""
+    monkeypatch.syspath_prepend(str(ROOT / "tests" / "target"))
+    monkeypatch.syspath_prepend(str(ROOT / "host"))
+    monkeypatch.delenv("QNX_GUEST_SOCK", raising=False)
+    (tmp_path / "tools").symlink_to(ROOT / "tools")
+    (tmp_path / ".private").mkdir()
+    (tmp_path / ".private" / "guest.env").write_text(line.format(tmp_path / "guest" / "serial.sock") + "\n")
+    (tmp_path / "guest").mkdir()
+    (tmp_path / "guest" / "qemu.pid").write_text(f"{os.getpid()}\n")
+    import live
+    import run
+    import snd_check
+    for mod in (run, live, snd_check):
+        monkeypatch.setattr(mod, "ROOT", tmp_path)
+    assert live.qemu_pid() == os.getpid()
+    assert snd_check.guest_dir() == tmp_path / "guest"
+    assert "unknown" not in run.qemu_header().splitlines()[0]
