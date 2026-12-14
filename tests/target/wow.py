@@ -172,13 +172,14 @@ def field(text: str, key: str) -> str:
 def cleared(states: list[dict], ended: int) -> tuple[bool, str]:
     """Whether the warning was over after the clip: among the frames after stream seq `ended`
     (read once the replay had finished), the last one says LISTENING or NO_SOUND, and from the
-    first such frame on no other state came (a warning that returns, or a service that does not
-    answer, is not a clear)."""
+    first such frame on no other state came: a warning that returns is not a clear. Nor is a
+    service that died or does not answer. HELD can come just before NO_SOUND, when the clip's
+    last block is three periods old (evidence/target/wow-final-stream.jsonl has one)."""
     after = [x["state"] for x in states if x["seq"] > ended]
     calm = [i for i, st in enumerate(after) if st in ("LISTENING", "NO_SOUND")]
     rest = after[calm[0]:] if calm else []
     ok = bool(rest) and all(st in ("LISTENING", "NO_SOUND") for st in rest) and not any(
-        st in ("STATE_DOWN", "RESTARTING", "HELD") for st in after)
+        st in ("STATE_DOWN", "RESTARTING") for st in after)
     return ok, f"states after the clip={sorted(set(after))}, last={after[-1] if after else 'none'}"
 
 

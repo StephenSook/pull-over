@@ -51,6 +51,9 @@ def test_io_snd_cannot_be_back_without_one_pid_from_before(old, monkeypatch):
 @pytest.mark.parametrize("states, ok", [
     (["SIREN", "CLEARING", "NO_SOUND", "NO_SOUND"], True),
     (["NO_SOUND"], True),
+    (["SIREN", "HELD", "NO_SOUND"], True),
+    (["SIREN", "HELD"], False),
+    (["NO_SOUND", "HELD"], False),
     (["SIREN", "SIREN"], False),
     (["SIREN", "STATE_DOWN", "SIREN"], False),
     (["SIREN", "STATE_DOWN", "NO_SOUND"], False),
