@@ -232,6 +232,29 @@ class PresenterTest {
         assertEquals("Last state not known.", Presenter.screen(fresh.view, fresh.memory, 200).recall)
     }
 
+    @Test fun aNewStreamHeartbeatResetsSilenceButNotTheAgeOfTheAlert() {
+        val tracker = StateLink(0)
+        tracker.state(siren, 100)
+        tracker.closed(200)
+        tracker.opened(300)
+        tracker.heartbeat(1_000)
+        val lost = Presenter.screen(tracker.expire(2_500), tracker.memory, 2_500)
+        assertEquals("Last heard: SIREN, 2.4 s ago.", lost.recall)
+        assertEquals("No data for 1.5 s. This screen can not warn you now.", lost.line)
+    }
+
+    @Test fun aRecallNamesItsSourceWhenTheCurrentSourceIsDifferent() {
+        for (source in listOf(Source.REPLAY, Source.MIXED, Source.LIVE)) {
+            val tracker = StateLink(0)
+            tracker.state(siren.copy(source = source), 100)
+            val down = frame(Warning.STATE_DOWN).copy(sequence = siren.sequence + 1, source = Source.NONE)
+            val screen = Presenter.screen(tracker.state(down, 200), tracker.memory, 300)
+            assertEquals(listOf("No input"), screen.labels)
+            assertTrue(screen.recall.orEmpty().contains(source.name))
+            assertTrue(screen.announcement.contains(source.name))
+        }
+    }
+
     @Test fun aRecallKeepsItsSourceLabelOnRestartingStateDownAndLinkLost() {
         for ((source, label) in listOf(Source.REPLAY to "REPLAY", Source.MIXED to "MIXED, song mixed in software")) {
             val tracker = StateLink(0)
@@ -281,7 +304,8 @@ class PresenterTest {
         val shown = mutableListOf<String>()
         for (warning in Warning.entries) {
             for (before in Warning.entries) {
-                val memory = LinkMemory(0, lastKnown = Recall(before, 0), lastAlert = Recall(before, 0), frameAtMs = 0)
+                val recall = Recall(before, 0, Source.LIVE)
+                val memory = LinkMemory(0, lastKnown = recall, lastAlert = recall, frameAtMs = 0)
                 val views = listOf(DriveView(Link.STATE, frame(warning)), DriveView(Link.LOST), DriveView(Link.ERROR))
                 for (view in views) {
                     val screen = Presenter.screen(view, memory, 500)

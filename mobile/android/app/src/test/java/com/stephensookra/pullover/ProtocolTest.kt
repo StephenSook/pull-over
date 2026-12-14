@@ -105,7 +105,7 @@ class ProtocolTest {
         assertEquals(Link.CONNECTING, tracker.expire(4399).link)
         assertEquals(Link.LOST, tracker.expire(4400).link)
         // The siren that was on show when the link broke is recalled with its age, not shown as current.
-        assertEquals(LinkMemory(0, lastAlert = Recall(Warning.SIREN, 0)), tracker.memory)
+        assertEquals(LinkMemory(2_900, lastAlert = Recall(Warning.SIREN, 0, Source.LIVE)), tracker.memory)
 
         val fresh = StateLink(0)
         assertEquals(Link.CONNECTING, fresh.heartbeat(1000).link)

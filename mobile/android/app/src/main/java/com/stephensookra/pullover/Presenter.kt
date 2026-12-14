@@ -200,6 +200,11 @@ object Presenter {
         return NotificationWords(word, text, label)
     }
 
+    private fun Recall.description(current: Source, nowMs: Long): String {
+        val label = if (source == current) "" else " (${sourceWord(source) ?: source.name})"
+        return "${word(warning)}$label, ${age(nowMs - atMs)} ago."
+    }
+
     fun screen(
         view: DriveView,
         memory: LinkMemory,
@@ -210,7 +215,7 @@ object Presenter {
     ): ScreenView {
         val labels = labels(view.source, placeholder, recordedMixed, recording)
         val heard = memory.lastAlert?.let {
-            "Last heard: ${word(it.warning)}, ${age(nowMs - it.atMs)} ago."
+            "Last heard: ${it.description(view.source, nowMs)}"
         }
         return when (view.link) {
             Link.CONNECTING -> ScreenView(
@@ -253,7 +258,7 @@ object Presenter {
             Fact("System", frame.qnx),
         ) + frame.processes.toSortedMap().map { (name, pid) -> Fact("pid $name", pid.toString()) }
         val known = memory.lastKnown?.let {
-            "Last state: ${word(it.warning)}, ${age(nowMs - it.atMs)} ago."
+            "Last state: ${it.description(frame.source, nowMs)}"
         } ?: "Last state not known."
 
         fun make(

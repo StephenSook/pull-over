@@ -178,12 +178,12 @@ class RetryWait {
 data class DriveView(val link: Link, val frame: StateFrame? = null, val source: Source = Source.LIVE)
 
 /** An older state and the time the link last confirmed it. Shown only with its age. */
-data class Recall(val warning: Warning, val atMs: Long)
+data class Recall(val warning: Warning, val atMs: Long, val source: Source)
 
 /**
  * What the link remembers besides the current view. `lastKnown` is the state before RESTARTING
  * or STATE_DOWN. `lastAlert` is a SIREN or CLEARING that was on screen when the link broke; a
- * stale clear state is never kept. `silentSinceMs` is when the link last confirmed a state.
+ * stale clear state is never kept. `silentSinceMs` is the last contact, including a heartbeat.
  */
 data class LinkMemory(
     val silentSinceMs: Long,
@@ -261,7 +261,7 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         if (frame != last) {
             if (frame.warning in serviceStates) {
                 if (last != null && last.warning !in serviceStates) {
-                    lastKnown = Recall(last.warning, lastGoodMs ?: nowMs)
+                    lastKnown = Recall(last.warning, lastGoodMs ?: nowMs, last.source)
                 }
             } else {
                 lastKnown = null
@@ -339,11 +339,11 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         val good = lastGoodMs
         val frame = lastFrame
         val alert = if (good != null && frame != null && frame.warning in recallOnLinkScreen) {
-            Recall(frame.warning, good)
+            Recall(frame.warning, good, frame.source)
         } else {
             null
         }
-        return LinkMemory(good ?: memory.silentSinceMs, lastAlert = alert)
+        return LinkMemory(contactMs, lastAlert = alert)
     }
 
     private companion object {
