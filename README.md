@@ -148,7 +148,7 @@ The website and the in-car dash screen are in `web/`. See `web/README.md` to run
   - C++ processes and on-target tests: `q++ -Vgcc_ntox86_64_cxx -std=c++20 -D_QNX_SOURCE` (GCC 12.2, from the SDP), driven by `Makefile.qnx`.
   - Boot image: `mkifs` and `dumpifs` from the SDP, driven by `tools/build_ifs_po.py`. It starts from the quickstart's own buildfile and adds our files (`config/ifs/po-files.txt`, `config/ifs/po-sdp-files.txt`), our SLM instance (`config/ifs/slm-po.xml`, `config/slm/pullover.xml`) and our security policy (compiled with the SDP's `secpolcompile`).
   - Rust gate (`gate/`): Rust `nightly-2026-12-11`, target `x86_64-pc-qnx`, built with `-Zbuild-std` and linked with `qcc`, driven by `tools/build_gate_qnx.sh` (it pins the toolchain by its rustc commit).
-  - Host: Python 3.12 (the version CI uses) for the guest driver and the evidence check, plus `python3 -m pip install pytest` for the host tests; CMake, Ninja and a C++20 compiler for the host tests; and Node 22.13 or later for `web/`.
+  - Host: Python 3.12 (the version CI uses) for the guest driver and the evidence check. Host tests need CMake, Ninja and a C++20 compiler. Install pytest with `python3 -m pip install pytest`. Use Node 22.13 or later for `web/`. Install FFmpeg (`ffmpeg` on `PATH`) for live Mac audio and decoding the fresh test set.
 
 QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linux/amd64` Ubuntu 22.04 Docker container named `qnx-dev` (the version `docs/spikes/R2.md` records for the build box). Nothing from the SDP, no QNX binary and no image is in this repo (QNX licence), so install the SDP yourself first.
 
@@ -176,10 +176,14 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
    python3 -I tools/build_ifs_po.py --out <guest folder>/ifs-po.bin
    ```
 
-4. Build the stereo's media disk. Without it the stereo is silent, because it plays only from `/media`. The script makes a QNX6 file system in the `qnx-dev` container. It needs our generated songs. Their MP3s are in this repo (`ml/own-music/audio/`, rights note in `ml/own-music/README.md`). Put them in place with `python3 -I ml/install_songs.py`, then make the WAVs with `ml/prepare_data.py` (`ml/README.md`, steps 1b and 2). The script reads them from `ml/data/clean/own-music/` in this checkout.
+4. Build the stereo's media disk. The stereo plays only from `/media`. We use the [MP3s in this repo](ml/own-music/README.md). The commands below use Python with `numpy`, `scipy` and `soundfile` with MP3 support. They write WAVs to `ml/data/clean/own-music/` without downloading sireNNet. The last command builds the QNX6 disk in `qnx-dev`. Replace `path/to/guest` with your guest folder.
 
    ```sh
-   python3 -I tools/build_media_po.py --out <guest folder>/media.img
+   python3 -m venv ml/.venv
+   ml/.venv/bin/python -m pip install numpy scipy soundfile
+   python3 -I ml/install_songs.py
+   ml/.venv/bin/python -I ml/prepare_data.py --songs-only
+   python3 -I tools/build_media_po.py --out path/to/guest/media.img
    ```
 
 5. Boot. Prepare a copy-on-write overlay backed by the QNX quickstart disk, and put it in the guest folder as `overlay.qcow2`, beside `ifs-po.bin` and `media.img`. Copy `tools/qemu/run-po.sh` there as `run.sh` and run it. It attaches `media.img` on an AHCI controller when the file is there. The serial console is `serial.sock` in that folder, and the launcher forwards Mac loopback port 8090 (`127.0.0.1:8090`) to guest port 8080, where the state stream listens.
