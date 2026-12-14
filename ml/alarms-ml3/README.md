@@ -16,10 +16,18 @@ the count without it.
 
 ## Earlier clips needed for replay
 
-Use the [ML setup](../README.md) and FFmpeg. From the repository root, run
-`ml/fetch_fresh.py` with `fetch`, `decode` and `check` in that order. The fetch
-step also writes `ml/fresh/commons.json`. Use a separate checkout for this.
-Run `ml/.venv/bin/python -I ml/sim_eval.py export-guest .private/prereg-ml`.
+Use the [ML setup](../README.md) and FFmpeg. Work in a separate checkout
+because the fetch step writes `ml/fresh/commons.json`. From its root, run
+
+```sh
+python3 -I ml/install_songs.py
+ml/.venv/bin/python -I ml/prepare_data.py --songs-only
+ml/.venv/bin/python -I ml/fetch_fresh.py fetch
+ml/.venv/bin/python -I ml/fetch_fresh.py decode
+ml/.venv/bin/python -I ml/fetch_fresh.py check
+ml/.venv/bin/python -I ml/sim_eval.py export-guest .private/prereg-ml
+```
+
 Check the WAVs against `tests/target/prereg_ml_clips.sha256`. The host needs
 the three songs in that list and the decoded `late-drive_take1.wav`.
 
@@ -30,9 +38,11 @@ Put the two HQ MP3 previews from the
 `ml/data/raw/car-alarm/` under the names and hashes given there. Run
 `python3 -I tests/target/prereg2.py make` and compare the hashes.
 
-`tests/target/prereg_ml3.py` reads those two earlier folders from
-`~/dev/pull-over/.private/` even when this checkout is elsewhere. Its
-`make` step also supplies the host. Keep the pinned files unchanged.
+`tests/target/prereg_ml3.py` expects `prereg-ml` and `prereg2` under
+`~/dev/pull-over/.private/` even when this checkout is elsewhere.
+Its `make` step also supplies the host. Keep the pinned files unchanged.
+These steps rebuild inputs only. The counted run requires the code from
+the original amendment.
 
 ## How they were chosen (before any detector ran on them)
 
