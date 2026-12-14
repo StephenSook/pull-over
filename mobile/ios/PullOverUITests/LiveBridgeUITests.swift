@@ -11,9 +11,17 @@ import XCTest
 /// open Details, end the drive. Every screen it records comes from the stream.
 /// It only reads: it sends no pairing code and no settings request.
 ///
-///   xcodebuild test ... -only-testing:PullOverUITests/LiveBridgeUITests \
-///     TEST_RUNNER_PO_LIVE_BRIDGE=1 TEST_RUNNER_PO_BRIDGE_ADDRESS=127.0.0.1:8095
-///   xcrun xcresulttool export attachments --path <result>.xcresult --output-path <dir>
+/// Run from mobile/ios with the bridge on port 8095. A skipped test fails this check.
+///
+///   run=$(mktemp -d) &&
+///   TEST_RUNNER_PO_LIVE_BRIDGE=1 TEST_RUNNER_PO_BRIDGE_ADDRESS=127.0.0.1:8095 \
+///     xcodebuild test -project PullOver.xcodeproj -scheme PullOver \
+///     -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+///     -only-testing:PullOverUITests/LiveBridgeUITests/testPairStartADriveAndShowTheLiveState \
+///     -resultBundlePath "$run/live.xcresult" &&
+///   xcrun xcresulttool get test-results summary --path "$run/live.xcresult" > "$run/summary.json" &&
+///   python3 -c 'import json, sys; sys.exit(json.load(sys.stdin)["passedTests"] != 1)' < "$run/summary.json" &&
+///   xcrun xcresulttool export attachments --path "$run/live.xcresult" --output-path "$run/attachments"
 @MainActor
 final class LiveBridgeUITests: XCTestCase {
     private var app: XCUIApplication!
