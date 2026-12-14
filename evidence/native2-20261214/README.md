@@ -19,3 +19,10 @@ The tests ask for more now. `fault.sh` fails unless each fault was seen to happe
 `wow.py` ran on two more fresh boots of the final image, with a stricter check that the last warning clears. `wow-boot1.log` is a FAIL. The warning had cleared, but my new check did not allow the HELD state that can come for a moment between the clip's last block and NO SOUND. I corrected the check (f6fd759), and `wow-boot2.log` is a PASS. With [`../native-20261214/wow-green.log`](../native-20261214/wow-green.log) that makes 2 passes in 3 runs since the [four on 749bda7](../target/wow-build3-20261214/README.md).
 
 Not run on QNX after this round: `live.py` and `snd_loss.py`, which need the Mac's speaker and microphone or the sound image. I ran the part of `live.py` that stops SLM's stereo on the guest, once as it is and once with a wrong SLM name. It refused to go on in the second case.
+
+## Every other guest test, on the final image
+
+The final image changed `mic`, `pullover`, the stereo and the AI check, so I ran the rest of the guest tests on it too. All 24 logs in [`regress/`](regress/) pass. Two notes on how they were run:
+
+- `stale`, `wav_big`, `wav_fifo`, `bridge_stall` and `bridge_id` need the programs the boot image starts. In my first pass they came after a test that stops those programs, so they failed with no microphone device. The logs here are from a fresh boot.
+- `gate` failed in the first pass because its default path pointed at an old gate program outside this repo. It now uses the one README step 2 builds, and the log here is from that program.
