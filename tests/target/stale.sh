@@ -3,8 +3,8 @@
 # recorded siren at once, then keeps the connection open and sends nothing for four seconds.
 # All of that audio arrived at one moment, so mic may turn at most a short tail of it into
 # blocks after the feed went quiet. Counts the blocks mic made from the tcp source.
-# Pass (exit 0) when that count is at most 6 (384 ms of audio); the old mic made a block of
-# the whole second (about 15).
+# Pass (exit 0) when the burst was sent and mic took it, and that count is 1 to 6 (at most 384
+# ms of audio); the old mic made a block of the whole second (about 15).
 . /tmp/po/tests/lib.sh
 
 P=$B/pullctl
@@ -25,17 +25,22 @@ print("streamer: sent %d bytes at once, now quiet" % (9 + len(pcm)), flush=True)
 time.sleep(4)
 c.close()
 EOF2
+sp=$!
 sleep 1
 sudo -n $P source none > /dev/null
 sleep 1
 before=$($P status | sed -n 's/.* mic_seq=\([0-9]*\).*/\1/p')
 sudo -n $P source tcp 127.0.0.1:7091
+src=$?
 sleep 5
 after=$($P status | sed -n 's/.* mic_seq=\([0-9]*\).*/\1/p')
-wait
+wait $sp
+sent=$?
 sudo -n $P source none --mix > /dev/null
+need "mic_seq" "$before" "$after" || before=$after
 n=$((after - before))
+echo "streamer rc=$sent, source tcp rc=$src"
 echo "blocks from the tcp source after one burst: $n (mic_seq $before -> $after)"
-[ $n -le 6 ] && v=0 || v=1
+[ $sent -eq 0 ] && [ $src -eq 0 ] && [ $n -ge 1 ] && [ $n -le 6 ] && v=0 || v=1
 echo "STALE verdict rc=$v"
 exit $v

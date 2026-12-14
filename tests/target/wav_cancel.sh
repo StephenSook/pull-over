@@ -2,8 +2,8 @@
 # request (Codex round 4). mic answers a WAV request on its next tick, after its loader
 # thread has read the file; po_micwait gives the request up within 2 ms, first with a
 # kernel timeout, then by closing its descriptor from another thread.
-# For each: the source is none before; 2 s later want the source still none (no block from
-# the clip), and a normal source request (none) then answered, not EBUSY.
+# For each: the source is none before; want the request sent and given up (po_micwait exit 0),
+# and 2 s later the source still none (no block from the clip), and a normal source request (none) then answered, not EBUSY.
 # The old mic kept no record of the waiting client: it installed the abandoned clip.
 . /tmp/po/tests/lib.sh
 
@@ -18,9 +18,13 @@ for mode in timeout close; do
     sleep 1
     a=$($B/po_ring newest | sed -n 's/^newest seq=\([0-9]*\).*/\1/p')
     sudo -n $B/po_micwait $mode $C/siren.wav
+    r=$?
+    [ $r -eq 0 ] || { echo "FAIL $mode: the request was not given up (po_micwait rc=$r)"; bad=$((bad + 1)); }
     sleep 2
     b=$($B/po_ring newest | sed -n 's/^newest seq=\([0-9]*\).*/\1/p')
     s=$($P status)
+    need "$mode: the ring's newest block" "$a" "$b" || { bad=$((bad + 1)); a=$b; }
+    [ "$(field source "$s")" = "NONE" ] || { echo "FAIL $mode: the source is not none"; bad=$((bad + 1)); }
     echo "blocks written after the abandoned request: $((b - a)); source=$(field source "$s")"
     [ $((b - a)) -eq 0 ] || { echo "FAIL $mode: the abandoned clip was installed"; bad=$((bad + 1)); }
     sudo -n $P source none > $L/wav-cancel-next.log 2>&1

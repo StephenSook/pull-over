@@ -49,9 +49,10 @@ s0=$($B/po_ring newest | sed -n 's/^newest seq=\([0-9]*\).*/\1/p')
 kr=$(cat $L/feed-k)
 sudo -n kill -CONT $mp
 sleep 2
-$B/po_ring dump $((s0 + 1)) 40 > $L/net-backlog-ring.txt
-n=$(wc -l < $L/net-backlog-ring.txt | tr -d ' ')
-old=$(awk -v kr=$kr '{split($4, a, "="); if (a[2] + 0 > 0 && a[2] + 0 < kr - 4) n++} END {print n + 0}' $L/net-backlog-ring.txt)
+need "block and chunk numbers at the moment mic continued" "$s0" "$kr" || bad=$((bad + 1))
+$B/po_ring dump $((s0 + 1)) 40 > $L/net-backlog-ring.txt || { echo "FAIL the ring was not read: $(head -1 $L/net-backlog-ring.txt)"; bad=$((bad + 1)); }
+n=$(grep -cE '^block seq=[0-9]+ epoch=[0-9]+ first=-?[0-9]+$' $L/net-backlog-ring.txt)
+old=$(awk -v kr="$kr" '/^block seq=/ {split($4, a, "="); if (a[2] + 0 > 0 && a[2] + 0 < kr - 4) n++} END {print n + 0}' $L/net-backlog-ring.txt)
 echo "blocks published after mic continued: $n; of them from chunks due more than 4 chunks earlier: $old"
 [ $n -gt 0 ] || { echo "FAIL no blocks after mic continued"; bad=$((bad + 1)); }
 [ $old -eq 0 ] || { echo "FAIL stale audio was published as current"; bad=$((bad + 1)); }

@@ -5,8 +5,8 @@
 #   A. With a looped song as the source, ask mic to switch to the truncated file. Want: the
 #      request refused, mic still the same process, mic never behind on its timer, and the
 #      song still the source.
-#   B. A valid 4 MB clip (the size cap), loaded 5 times while the song plays: mic never
-#      behind on its timer.
+#   B. A valid 4 MB clip (the size cap), loaded 5 times while the song plays: each load and
+#      each return to the song accepted, and mic never behind on its timer.
 # Pass (exit 0) when A and B hold. Counts only; no times are printed.
 . /tmp/po/tests/lib.sh
 
@@ -53,11 +53,13 @@ if [ -n "$mq" ]; then
     sleep 1
     b0=$(grep -c "behind by" $L/mic.log)
     k=0
+    refused=0
     while [ $k -lt 5 ]; do
-        sudo -n $P source wav $C/big4.wav | head -1
-        sudo -n $P source wav $C/song.wav --loop > /dev/null
+        sudo -n $P source wav $C/big4.wav || refused=$((refused + 1))
+        sudo -n $P source wav $C/song.wav --loop > /dev/null || refused=$((refused + 1))
         k=$((k + 1))
     done
+    [ $refused -eq 0 ] || { echo "FAIL B: $refused of 10 valid source requests were refused"; bad=$((bad + 1)); }
     sleep 1
     b1=$(grep -c "behind by" $L/mic.log)
     echo "timer skips during B: $((b1 - b0))"
