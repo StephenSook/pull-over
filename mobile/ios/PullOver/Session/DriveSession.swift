@@ -31,6 +31,7 @@ final class DriveSession {
     @ObservationIgnored let activity = LiveActivityController()
 
     @ObservationIgnored private var monitor = LinkMonitor()
+    @ObservationIgnored private var alerts = DriveAlerts()
     @ObservationIgnored private var tracker = EpisodeTracker()
     @ObservationIgnored private var feedTask: Task<Void, Never>?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
@@ -136,6 +137,7 @@ final class DriveSession {
         }
         tracker = EpisodeTracker()
         monitor.stop()
+        alerts = DriveAlerts()
         haptics.stopSiren()
         notifier.clearSiren()
         let wasActive = isActive
@@ -241,10 +243,9 @@ final class DriveSession {
             ).accessibilityLabel).post()
         } else if wasSiren, !isSiren {
             haptics.stopSiren()
-            if case .live = next {
-                notifier.clearSiren()
-            }
         }
+        let actions = alerts.observe(next)
+        if actions.clearSiren { notifier.clearSiren() }
         // VoiceOver hears every change of meaning, not only the siren.
         let before = Presenter.screen(for: previous, nowMs: nowMs, replay: isDemo).key
         let after = Presenter.screen(for: next, nowMs: nowMs, replay: isDemo)
@@ -253,14 +254,7 @@ final class DriveSession {
         }
         // The phone lost the car: a distinct, gentler pattern so a driver who
         // cannot hear still knows this phone stopped being a second sense.
-        var wasLive = false
-        if case .live = previous { wasLive = true }
-        switch next {
-        case .lost, .error:
-            if wasLive { haptics.playLinkLost() }
-        default:
-            break
-        }
+        if actions.playLinkLost { haptics.playLinkLost() }
     }
 
     private func contentState() -> PullOverActivityAttributes.ContentState {
