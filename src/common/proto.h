@@ -255,6 +255,16 @@ struct StateView {
   std::uint64_t blocks, late, dropped, hints;
 };
 
+// What can be said before pullover has given a single state: nothing was read, so the AI check
+// and the stereo reference are not claimed to work (a zeroed view would say ON and OK).
+inline StateView unread_view() noexcept {
+  StateView v{};
+  v.state = kStateDown;
+  v.ref = 2;  // NONE
+  v.ai = kAiOffline;
+  return v;
+}
+
 // The trend a client may show: unknown unless the published state is SIREN or CLEARING (a
 // STATE_DOWN or HELD view built from the last good one must not carry its trend).
 inline unsigned shown_trend(const StateView& v) noexcept {
