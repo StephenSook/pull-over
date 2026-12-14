@@ -169,6 +169,19 @@ def field(text: str, key: str) -> str:
     return m[-1] if m else ""
 
 
+def cleared(states: list[dict], ended: int) -> tuple[bool, str]:
+    """Whether the warning was over after the clip: among the frames after stream seq `ended`
+    (read once the replay had finished), the last one says LISTENING or NO_SOUND, and from the
+    first such frame on no other state came (a warning that returns, or a service that does not
+    answer, is not a clear)."""
+    after = [x["state"] for x in states if x["seq"] > ended]
+    calm = [i for i, st in enumerate(after) if st in ("LISTENING", "NO_SOUND")]
+    rest = after[calm[0]:] if calm else []
+    ok = bool(rest) and all(st in ("LISTENING", "NO_SOUND") for st in rest) and not any(
+        st in ("STATE_DOWN", "RESTARTING", "HELD") for st in after)
+    return ok, f"states after the clip={sorted(set(after))}, last={after[-1] if after else 'none'}"
+
+
 def save(s: Stream) -> None:
     with s.lock:
         rows = list(zip(s.arrivals, s.states))
@@ -282,6 +295,7 @@ def main() -> int:
     seq1 = s.last_seq()
     mark("The same siren again. The stereo is gone.")
     out = guest(REPLAY + "; sudo -n pidin -p tunes -F '%a' | grep -v pid | wc -l | tr -d ' ' | sed 's/^/tunes_procs=/'")
+    ended = s.last_seq()
     print(out)
     ok_dev = raised(out) >= 1
     check("/dev/pullover: SIREN again while the clip played (pullctl's event lines)", ok_dev,
@@ -297,11 +311,12 @@ def main() -> int:
               f"ref={siren2.get('ref')} procs.tunes={siren2.get('procs', {}).get('tunes')}")
     if ok_dev and ok_stream:
         order.append(f"alert 2 seq={siren2['seq']}")
-    clear = s.wait_for(lambda x: x["state"] not in ("SIREN", "CLEARING"), siren2["seq"] if siren2 else seq1, 60)
-    if check("the stream: the second warning clears", siren2 is not None and clear is not None,
-             clear["state"] if clear else "not seen"):
+    if s.wait_for(lambda x: x["state"] in ("LISTENING", "NO_SOUND"), ended, 60):
         mark("The warning clears.")
-    time.sleep(2)
+    time.sleep(3)  # the bridge sends a state at least once a second, so a warning that returns shows
+    with s.lock:
+        ok, note = cleared(s.states, ended)
+    check("the stream: the second warning clears and stays clear", siren2 is not None and ok, note)
 
     print("\n== 6. doctor")
     out = guest("sudo -n $P source none > /dev/null; $P doctor; echo doctor_rc=$?")

@@ -106,6 +106,20 @@ def guest(cmd: str, timeout: int = 90) -> tuple[int, str]:
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
+TUNES_PROCS = ("echo tunes_procs=$(sudo -n pidin -p tunes -F '%a' | "
+               "awk '$1 ~ /^[0-9]+$/ {p[$1] = 1} END {n = 0; for (i in p) n++; print n}')")
+
+
+def stop_slm_stereo() -> tuple[bool, str]:
+    """Stops SLM's own stereo. True only when SLM took the command and lists po-tunes no more, and
+    no tunes process is left: otherwise SLM could start its own again beside this run's."""
+    rc, out = guest(f'{SLM} "stop po-tunes"; echo stop_rc=$?; sleep 1; '
+                    f'echo slm_lists=$({SLM} "active -v" | grep -c po-tunes); '
+                    f"sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; {TUNES_PROCS}")
+    return rc == 0 and all(re.search(rf"^{want}$", out, re.M) for want in
+                           ("stop_rc=0", "slm_lists=0", "tunes_procs=0")), out
+
+
 def qemu_pid() -> int:
     """The po guest's QEMU pid (qemu.pid in the guest's folder)."""
     return int((harness.guest_dir() / "qemu.pid").read_text().strip())
@@ -318,11 +332,16 @@ def main(argv: list[str]) -> int:
                                               "--seconds", str(a.listen_seconds + 12 * a.siren_plays + 60)],
                                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             restarted_tunes = True  # set before the guest call: it stops tunes first
-            rc, out = guest(f'{SLM} "stop po-tunes"; sleep 1; sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; '
-                            f"nohup sudo -n env PO_SINK=10.0.2.2:{SINK_PORT} /proc/boot/tunes /tmp/po/tunes/{a.music} "
-                            "> /tmp/po/log/tunes-live.log 2>&1 & sleep 4; cat /tmp/po/log/tunes-live.log; "
-                            "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
+            stopped, out = stop_slm_stereo()
             say(out)
+            if not check("SLM's own tunes is stopped (slmctl exit 0, not listed, no process left)", stopped):
+                raise RuntimeError("SLM could start a second stereo beside this run's")
+            rc, out = guest(f"nohup sudo -n env PO_SINK=10.0.2.2:{SINK_PORT} /proc/boot/tunes /tmp/po/tunes/{a.music} "
+                            "> /tmp/po/log/tunes-live.log 2>&1 & sleep 4; cat /tmp/po/log/tunes-live.log; "
+                            "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' '); "
+                            + TUNES_PROCS)
+            say(out)
+            check("one tunes runs, this run's", re.search(r"^tunes_procs=1$", out, re.M) is not None)
             song_from = time.monotonic()  # the sink connected before this (the command waits 4 s after the start)
             check("tunes plays the song to the Mac speaker (sink connected)", "sink 10.0.2.2" in out and "connected" in out)
             check("tunes loaded the song (songs=1)", re.search(r"^tunes pid=\d+ .*\bsongs=1 ", out, re.M) is not None)

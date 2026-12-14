@@ -14,8 +14,10 @@ sys.path.insert(0, str(ROOT / "tests" / "target"))
 sys.path.insert(0, str(ROOT / "host"))
 
 import film_take_po  # noqa: E402
+import live  # noqa: E402
 import run  # noqa: E402
 import snd_loss  # noqa: E402
+import wow  # noqa: E402
 
 
 @pytest.mark.parametrize("slayed, kind", [(1, snd_loss.REFUSED), (0, snd_loss.TRIAL_BAD), (2, snd_loss.TRIAL_BAD)])
@@ -37,6 +39,42 @@ def test_io_snd_is_back_only_under_a_new_pid(rows, back, monkeypatch):
     monkeypatch.setattr(snd_loss.snd_check, "guest", lambda cmd: (0 if rows else 1, "\n".join(rows)))
     monkeypatch.setattr(snd_loss.time, "sleep", lambda s: None)
     assert snd_loss.iosnd_back(["4711"], timeout=0.05) is back
+
+
+@pytest.mark.parametrize("old", [[], ["4711", "4712"]])
+def test_io_snd_cannot_be_back_without_one_pid_from_before(old, monkeypatch):
+    monkeypatch.setattr(snd_loss.snd_check, "guest", lambda cmd: (0, "  4713 proc/boot/io-snd"))
+    monkeypatch.setattr(snd_loss.time, "sleep", lambda s: None)
+    assert snd_loss.iosnd_back(old, timeout=0.05) is False
+
+
+@pytest.mark.parametrize("states, ok", [
+    (["SIREN", "CLEARING", "NO_SOUND", "NO_SOUND"], True),
+    (["NO_SOUND"], True),
+    (["SIREN", "SIREN"], False),
+    (["SIREN", "STATE_DOWN", "SIREN"], False),
+    (["SIREN", "STATE_DOWN", "NO_SOUND"], False),
+    (["NO_SOUND", "SIREN"], False),
+    ([], False),
+])
+def test_wow_warning_is_over_only_on_fresh_calm_states(states, ok):
+    old = [{"seq": 1, "state": "LISTENING"}]  # before the clip ended: never counts
+    assert wow.cleared(old + [{"seq": 10 + i, "state": st} for i, st in enumerate(states)], 5)[0] is ok
+
+
+GONE = "stop_rc=0\nslm_lists=0\ntunes_procs=0"
+
+
+@pytest.mark.parametrize("out, ok", [
+    (GONE, True),
+    (GONE.replace("stop_rc=0", "slmctl: unable to open SLM interface\nstop_rc=1"), False),
+    (GONE.replace("slm_lists=0", "slm_lists=1"), False),
+    (GONE.replace("tunes_procs=0", "tunes_procs=1"), False),
+    ("", False),
+])
+def test_the_slm_stereo_is_stopped_only_when_slm_says_so(out, ok, monkeypatch):
+    monkeypatch.setattr(live, "guest", lambda cmd: (0, out))
+    assert live.stop_slm_stereo()[0] is ok
 
 
 @pytest.mark.parametrize("dash, steps, console, video, rc", [

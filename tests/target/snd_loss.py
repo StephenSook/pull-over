@@ -310,8 +310,11 @@ def iosnd_pids() -> list[str]:
 
 
 def iosnd_back(old: list[str], timeout: float = 90) -> bool:
-    """True once one io-snd runs and it is not one of `old`, the pids from before the kill (SLM's
-    restart, not a kill that missed), plus 3 s for it to set up."""
+    """True once one io-snd runs and it is not `old`, the one pid from before the kill (SLM's
+    restart, not a kill that missed), plus 3 s for it to set up. With no one pid from before,
+    nothing can be shown."""
+    if len(old) != 1:
+        return False
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         now = iosnd_pids()
