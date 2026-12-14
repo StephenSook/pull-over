@@ -105,6 +105,33 @@ public enum LinkDisplay: Sendable, Equatable {
     }
 }
 
+/// A reconnect can put CONNECTING between the last live state and a fault.
+public struct DriveAlerts: Sendable {
+    private var hadLink = false
+    private var hadSiren = false
+
+    public init() {}
+
+    public mutating func observe(_ display: LinkDisplay) -> (clearSiren: Bool, playLinkLost: Bool) {
+        switch display {
+        case .live:
+            let clear = hadSiren && !display.isLiveSiren
+            hadSiren = display.isLiveSiren
+            hadLink = true
+            return (clear, false)
+        case .lost, .error:
+            let play = hadLink
+            hadLink = false
+            return (false, play)
+        case .idle:
+            self = DriveAlerts()
+        case .connecting:
+            break
+        }
+        return (false, false)
+    }
+}
+
 public struct LinkMonitor: Sendable {
     public static let silenceLimitMs = 1_500
 

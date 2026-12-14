@@ -28,7 +28,7 @@ struct DriveLogView: View {
             .listRowSeparator(.hidden)
             .deleteDisabled(true)
 
-            if let problem = model.logStoreProblem {
+            if let problem = model.logSaveProblem ?? model.logStoreProblem {
                 NoticeBox(heading: "Log not saved") {
                     Text(problem)
                 }
@@ -36,7 +36,7 @@ struct DriveLogView: View {
                 .deleteDisabled(true)
             }
 
-            if episodes.isEmpty {
+            if episodes.isEmpty && model.logSaveProblem == nil {
                 NoticeBox(heading: "No sirens yet") {
                     Text("A siren during a drive shows up here.")
                 }
@@ -66,14 +66,14 @@ struct DriveLogView: View {
         for index in offsets {
             context.delete(episodes[index])
         }
-        try? context.save()
+        model.saveLog(context)
     }
 
     private func deleteAll() {
         for episode in episodes {
             context.delete(episode)
         }
-        try? context.save()
+        model.saveLog(context)
     }
 }
 

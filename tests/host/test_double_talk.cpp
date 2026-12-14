@@ -4,9 +4,6 @@
 // more song comes back. The gate must hold its taps while the residual shows a siren that
 // the song does not explain, so the siren raises a warning within K = 8 blocks at every
 // level, and the song alone raises none.
-//
-// Uses only the gate and state API that main had before this change, so the same file
-// built against main's src/core is the red run (evidence/ml/po-ml-2026-12-11/).
 #include "check.hpp"
 #include "signals.hpp"
 #include "core/nlms.hpp"
@@ -75,10 +72,20 @@ void count_hold(const G& g) {
 long run(const std::vector<double>& song, Shape shape, double siren_db, bool siren) {
   constexpr std::size_t delay = 80;  // the MIXED path's 5 ms
   const std::size_t from = kOnset * kBlockSamples;
-  const double song_rms = rms(song, from, song.size());
-  // A siren of unit amplitude (fundamental plus a weak second harmonic) has RMS about 0.72.
-  const double amplitude = song_rms * std::pow(10.0, siren_db / 20) / 0.72;
-  Siren outside{shape, shape == Shape::HiLo ? 1.4 : 4.2, 650, 1450, amplitude};
+  std::vector<double> heard(song.size()), tone(song.size());
+  for (std::size_t n = delay; n < song.size(); ++n) heard[n] = 0.8 * song[n - delay];
+  if (siren) {
+    Siren outside{shape, shape == Shape::HiLo ? 1.4 : 4.2, 650, 1450, 1.0};
+    for (std::size_t n = from; n < song.size(); ++n) tone[n] = outside.next();
+    const double song_rms = rms(heard, from, song.size());
+    const double gain = song_rms * std::pow(10.0, siren_db / 20) / rms(tone, from, song.size());
+    for (std::size_t n = from; n < song.size(); ++n) {
+      tone[n] *= gain;
+      CHECK(std::abs(heard[n] + tone[n]) < 1.0);
+    }
+    const double measured = 20 * std::log10(rms(tone, from, song.size()) / song_rms);
+    CHECK(std::abs(measured - siren_db) < 0.001);
+  }
   static ResidualGate gate;
   gate = ResidualGate{};
   AlertMemory alert;
@@ -88,8 +95,7 @@ long run(const std::vector<double>& song, Shape shape, double siren_db, bool sir
     for (std::size_t i = 0; i < kBlockSamples; ++i) {
       const std::size_t n = k * kBlockSamples + i;
       reference.samples[i] = pcm(song[n]);
-      const double heard = n >= delay ? 0.8 * song[n - delay] : 0;
-      mic.samples[i] = pcm(heard + (siren && k >= kOnset ? outside.next() : 0));
+      mic.samples[i] = pcm(heard[n] + tone[n]);
     }
     const auto g = gate.process(mic, &reference);
     if (siren && k >= kOnset) count_hold(g);

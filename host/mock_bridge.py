@@ -5,11 +5,11 @@ This is NOT the bridge and runs nothing on QNX. It serves state protocol v1
 (docs/STATE-PROTOCOL.md) from a replay file at real speed:
 
   GET  /state       Server-Sent Events: a `state` event on every change and a
-                    heartbeat comment every 250 ms
+                    named heartbeat with the current sequence every 250 ms
   GET  /state.json  the latest state object
   GET  /health      {"v":1,"boot_id":"...","uptime_ms":N}
   POST /settings    {"v":1,"side":"right"|"left"} -> 202 {"accepted":..,"reason":..}
-                    (refused while a SIREN is active)
+                    (refused during SIREN and CLEARING)
 
 Every object it serves has `source` set to REPLAY, a fresh `boot_id` and its
 own `seq` (so looping the file never makes seq go backwards).
@@ -19,7 +19,7 @@ Fault switches for client tests (times from server start):
   --bad-json-at-ms N                 send one malformed state event to each open stream
 
 Usage:
-  python3 -I host/mock_bridge.py --replay mobile/ios/PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl
+  python3 -I host/mock_bridge.py --replay evidence/replays/wow-siren-under-music.jsonl
 Stdlib only. Ctrl+C or SIGTERM stops it.
 """
 
@@ -35,8 +35,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-# Default: the iOS app's placeholder replay (invented, not a real QNX run).
-DEFAULT_REPLAY = Path(__file__).resolve().parent.parent / "mobile/ios/PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl"
+DEFAULT_REPLAY = Path(__file__).resolve().parent.parent / "evidence/replays/wow-siren-under-music.jsonl"
 HEARTBEAT_S = 0.25
 
 
@@ -112,7 +111,7 @@ class Player:
 
     def request_side(self, side: str) -> tuple[bool, str]:
         with self.changed:
-            if self.current is not None and self.current.get("state") == "SIREN":
+            if self.current is not None and self.current.get("state") in ("SIREN", "CLEARING"):
                 return False, "warning active"
             self.side_override = side
             if self.base is not None:
@@ -222,7 +221,7 @@ def make_handler(player: Player):
                         sent_seq = seq
                         last_write = now
                     elif now - last_write >= HEARTBEAT_S:
-                        self._write(f": hb {player.uptime_ms()}\n\n")
+                        self._write(f'event: heartbeat\ndata: {{"v":1,"seq":{seq}}}\n\n')
                         last_write = now
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 return

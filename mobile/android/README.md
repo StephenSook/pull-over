@@ -2,6 +2,8 @@
 
 The phone shows warnings from the QNX car computer. QNX decides the warning independently of the phone, and the dash displays it while the bridge is reachable. Pull Over is a prototype for QNX in QEMU. Use it for bench testing only. A Pixel 10 bench test read the bridge over USB (`evidence/android/README.md`). Later, the release APK on a locked Pixel 10 opened its full-screen SIREN alert during a live QNX drive, when QNX raised SIREN on a recorded siren (`evidence/android/pixel-release/README.md`). A camera scan of a real dash QR and settings writes with the car's pairing code are still untested.
 
+After the `android-v0.1` APK, we fixed reconnection when the bridge has no state, recalled source labels, silence age, logging across source changes and TalkBack updates.
+
 ## Run a drive
 
 1. Bench setup only. Use a bridge address the phone can reach. The default QEMU forward listens only on the Mac (127.0.0.1:8090), so the bench test used USB with `adb reverse`. In Pull Over, scan the dash QR or enter that address. Include the port if it differs from 8090.
@@ -44,7 +46,7 @@ The app follows the shared design reference, `web/DESIGN.md` (first pushed at `b
 - The SIREN arrow shows the side to pull over to. It follows the side setting. It is not a direction and nothing labels or animates it as one.
 - State changes are cuts. One thing moves on the warning screen: the white alert frame, which steps once per second. With **Remove animations** on, the frame stays solid and the pairing entrance does not play.
 - Type: Barlow Condensed 800 for display and Inter Tight for text, both bundled in `res/font` under the SIL Open Font License 1.1 (licence texts in `assets/licenses`). Caveat is not bundled: the reference keeps hand notes for the website.
-- The state word and the action are sized from the screen, so they stay the largest things at any font scale. Other warning-screen text follows the font scale up to 1.5. Brand screens follow the font scale fully and scroll.
+- The state word and the action are sized from the screen, so they stay the largest things at any font scale. Other warning-screen text follows the font scale up to 2.0 where space allows. Brand screens follow the font scale fully and scroll.
 - The ongoing notification names the current state in words. The siren notification says **SIREN** and the configured side (**PULL OVER RIGHT** or **PULL OVER LEFT**), then **Watch the dash.** The phone is not on the warning path.
 - The app icon is our own mark (a turn-right arrow on Signal) with a one-colour layer for themed icons. The splash shows the same mark.
 

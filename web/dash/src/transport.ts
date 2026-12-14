@@ -141,10 +141,12 @@ const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeo
  */
 export async function requestSide(
   bridge: string, side: 'left' | 'right', code: string | null, wait: (ms: number) => Promise<void> = pause,
+  signal?: AbortSignal,
 ): Promise<SettingsAnswer> {
   if (!code) return { ok: false, text: CODE_NEEDED };
   const send = (): Promise<Response> => fetch(stateUrl(bridge, '/settings'), {
     method: 'POST',
+    ...(signal && { signal }),
     redirect: 'error',
     headers: { Authorization: `Bearer ${code}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ v: 1, side }),
@@ -153,6 +155,7 @@ export async function requestSide(
     let res = await send();
     if (res.status === 429) {
       await wait(BUSY_RETRY_MS);
+      signal?.throwIfAborted();
       res = await send();
       if (res.status === 429) return { ok: false, text: CAR_BUSY };
     }

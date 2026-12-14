@@ -12,6 +12,7 @@ final class MockBridgeProtocol: URLProtocol, @unchecked Sendable {
         var chunks: [Data]
         var contentLength: Int? = nil
         var expectedAuthorization: String? = nil
+        var precedingStatuses: [Int] = []
     }
 
     private static let lock = NSLock()
@@ -31,7 +32,15 @@ final class MockBridgeProtocol: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        guard let url = request.url, let script = Self.lock.withLock({ Self.scripts[url.path] }) else {
+        guard let url = request.url, let script = Self.lock.withLock({ () -> Script? in
+            guard var script = Self.scripts[url.path] else { return nil }
+            if !script.precedingStatuses.isEmpty {
+                let status = script.precedingStatuses.removeFirst()
+                Self.scripts[url.path] = script
+                script.status = status
+            }
+            return script
+        }) else {
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
             return
         }
@@ -83,6 +92,25 @@ struct StreamClientTests {
         #expect(await paired.requestSide(.left) == .accepted(reason: nil))
         let health = try? await paired.health().get()
         #expect(health?.bootID == "test")
+    }
+
+    @Test(arguments: [[429], [429, 429], [401], [403]])
+    func settingsRetryOnceOnlyWhenBusy(statuses: [Int]) async {
+        let prefix = "/settings-retry-" + statuses.map(String.init).joined(separator: "-")
+        let pairing = PairingInfo(baseURL: URL(string: "http://mock.invalid\(prefix)")!, code: String(UUID().uuidString.prefix(8)))
+        let requests = BridgeRequests(pairing: pairing, session: MockBridgeProtocol.session())
+        MockBridgeProtocol.set(.init(
+            status: 202, contentType: "application/json",
+            chunks: [Data(#"{"accepted":true}"#.utf8)], precedingStatuses: statuses
+        ), forPath: "\(prefix)/settings")
+
+        let start = ContinuousClock.now
+        let answer = await requests.requestSide(.left)
+        if statuses.first == 429 {
+            #expect(start.duration(to: .now) >= .seconds(1))
+        }
+        let expected: SettingsAnswer = statuses == [429] ? .accepted(reason: nil) : .unexpectedStatus(statuses.last!)
+        #expect(answer == expected)
     }
 
     private func client(path: String) -> StateStreamClient {

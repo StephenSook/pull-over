@@ -95,7 +95,10 @@ struct DemoDriveTests {
             last = display
         }
         if let record = tracker.finish(atMs: 40_000) { records.append(record) }
-        #expect(records.count >= 2)
+        #expect(records.count == 3)
+        #expect(records.map(\.endReason) == [
+            .stateChanged(.clearing), .stateChanged(.clearing), .stateChanged(.noSound),
+        ])
         for record in records {
             #expect(record.storageSource == "REPLAY")
             #expect(!SirenEpisodeRecord.showsLinkStatus(record.storageSource))

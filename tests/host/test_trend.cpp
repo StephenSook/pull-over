@@ -101,7 +101,9 @@ void ramps() {
     std::uint64_t seq = 100;
     feed(trend, seq, 60, -40, 0.25);
     CHECK(trend.current() == Trend::CLOSER);
-    const auto out = feed(trend, seq, 60, -25, -0.25);
+    constexpr auto deadline = tuning::kTrendWindowBlocks + tuning::kTrendDwellBlocks;
+    const auto out = feed(trend, seq, deadline + 1, -25, -0.25);
+    CHECK(out.size() > deadline);
     std::size_t first_passing = out.size();
     for (std::size_t i = 0; i < out.size(); ++i) {
       if (out[i] == Trend::PASSING) {
@@ -109,7 +111,7 @@ void ramps() {
         break;
       }
     }
-    CHECK(first_passing < tuning::kTrendWindowBlocks + tuning::kTrendDwellBlocks);
+    CHECK(first_passing < deadline);
     CHECK(out.back() == Trend::PASSING);
   }
 }

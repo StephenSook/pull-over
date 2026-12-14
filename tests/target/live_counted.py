@@ -109,7 +109,8 @@ def parse(text: str, cabin: str, want: dict | None = None, tag: str = "", outdir
         why.append("siren-play")
     if cabin == "music" and not has(r"^PASS the stereo reached the speaker"):
         why.append("stereo")
-    if has(r"^FAIL the run completed"):
+    if (row["log_rc"] == "err" or has(r"^FAIL the run completed")
+            or not has(r"^VERDICT (PASS|FAIL) \(\d+ failed checks\)$")):
         why.append("incomplete")
     m = re.search(r"^(PASS|FAIL) no SIREN raised while no siren was played \(false alarms\): (\d+) raised", text, re.M)
     row["false_alarms"] = m.group(2) if m else "err"
@@ -119,7 +120,8 @@ def parse(text: str, cabin: str, want: dict | None = None, tag: str = "", outdir
     row["nosound_after_stop"] = ("1" if m.group(1) == "PASS" else "0") if m else "err"
     m = re.search(r"^our counters over the run \(listener\): blocks=(\d+) late=(\d+) dropped=(\d+)", text, re.M)
     row["blocks"], row["late"], row["dropped"] = m.groups() if m else ("err", "err", "err")
-    if "err" in (row["false_alarms"], row["hit"]):
+    if "err" in (row["false_alarms"], row["hit"], row["nosound_after_stop"],
+                 row["blocks"], row["late"], row["dropped"]):
         why.append("outcome lines")
     row["valid"] = "0" if why else "1"
     row["invalid_why"] = ";".join(why)

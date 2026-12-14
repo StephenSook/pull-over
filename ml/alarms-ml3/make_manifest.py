@@ -13,11 +13,12 @@ import csv
 import hashlib
 import json
 import sys
+import tempfile
 import wave
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RAW = Path.home() / "dev" / "pull-over" / "ml" / "data" / "raw" / "alarm-ml3"
+RAW = HERE.parent / "data" / "raw" / "alarm-ml3"
 LICENCE = "CC0 1.0 (creativecommons.org/publicdomain/zero/1.0, read on the sound page)"
 
 
@@ -40,14 +41,18 @@ def main() -> int:
         kept.append({"freesound_id": r["id"], "kind": r["kind"], "split": "test", "title": r["title"],
                      "author": r["user"], "licence": LICENCE, "page": r["page"],
                      "hq_preview_mp3_sha256": m_sha, "wav16k_sha256": w_sha, "wav_seconds": seconds})
-    with open(HERE / "manifest.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(kept[0]))
-        w.writeheader()
-        w.writerows(kept)
-    with open(HERE / "excluded.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["freesound_id", "kind", "title", "why"])
-        w.writeheader()
-        w.writerows(excluded)
+    if not kept:
+        raise SystemExit("no accepted clips, leaving both CSV files unchanged")
+    with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+        outputs = [("manifest.csv", list(kept[0]), kept),
+                   ("excluded.csv", ["freesound_id", "kind", "title", "why"], excluded)]
+        for name, fields, records in outputs:
+            with open(Path(tmp) / name, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=fields)
+                w.writeheader()
+                w.writerows(records)
+        for name, _, _ in outputs:
+            (Path(tmp) / name).replace(HERE / name)
     print(f"kept {len(kept)}: " + ", ".join(f"{k}={sum(1 for x in kept if x['kind'] == k)}" for k in ("car", "other", "siren"))
           + f"; excluded {len(excluded)}")
     return 0

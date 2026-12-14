@@ -2,6 +2,8 @@
 
 How the iPhone app is built and released, the answers it gives App Store Connect, and the pre-submission audit. The current release candidate is **0.1.0 (4)**. It is submitted for review. On 2026-12-12 the App Store Connect API read version 0.1.0 as WAITING_FOR_REVIEW, with release after approval. Build 3 was uploaded earlier and is superseded by build 4, because build 4 removes the word "Prototype" from the app and matches the dash's state lines. Builds 1 and 2 were never uploaded. Build artifacts are kept outside the repository; the build 4 records are in `evidence/ios/app-store-build-4/`.
 
+After 0.1.0 (4), we fixed stale Details, pairing during alerts, canceled checks, car changes, reconnect alerts, Lock Screen speech, drive log errors and retries when the car is busy.
+
 ## 1. The build
 
 | Item | Value |
@@ -61,7 +63,7 @@ Build 4 was validated and uploaded on 11 Dec 2026 (`evidence/ios/app-store-build
 
 ## 3. App Store Connect metadata
 
-The listing claims only what the record supports. In particular: the iPhone app has no committed run against the QNX bridge, so the listing describes what the app does and offers the demo drive. It never says the app was tested in a car or against the car computer.
+The listing describes the app and offers the demo drive. In a [bench test](../../evidence/ios/physical-iphone/README.md), we ran the development export of build 4 on an iPhone 17 Pro. The app read the live QNX bridge over Wi-Fi and showed SIREN for recorded sound. We have never tested it in a car.
 
 | Field | Value |
 |---|---|
@@ -125,7 +127,7 @@ Pull Over shows the warning state of a prototype car computer (for Deaf and hard
 To review the main flow without a car:
 1. Open the app. On the Live tab, tap Play demo drive.
 2. Allow or decline notifications (either works).
-3. The demo plays a recording of the car computer's own warnings from a bench test. The warning screen identifies the replay and its source ("REPLAY" and "Recorded QNX run"), and the Lock Screen Live Activity shows REPLAY. The replay shows two warning episodes in order: SIREN fills the screen with PULL OVER RIGHT, then the test kills the stereo process and the same siren clip is shown again. The demo ends by itself and says "Demo drive finished".
+3. The demo plays a recording of the car computer's own warnings from a bench test. The warning screen identifies the replay and its source ("REPLAY" and "Recorded QNX run"), and the Lock Screen Live Activity shows REPLAY. SIREN fills the screen with PULL OVER RIGHT. The test stops the stereo and plays the same siren clip again. The two clips produce three logged warning episodes because SIREN returns after CLEARING in the second clip. The demo ends by itself and says "Demo drive finished".
 4. During the demo, tap Details to see where the recording came from. End demo stops it between full-screen warnings.
 5. The Log tab lists each siren from the demo, labelled REPLAY and "Replayed". Swipe to delete, or Delete all.
 6. Settings shows the alert permissions, the privacy policy and "Feel the siren pattern" (haptics).
@@ -232,7 +234,7 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 
 - Build 4 (`evidence/ios/app-store-build-4/device-cold-launch.log`): the development export of the archive was installed on an iPhone 17 Pro with no saved data and launched with `devicectl`. The process stayed up (same pid at 4, 10, 15 and 20 s) and the device holds no Pull Over crash log. A screenshot right after showed another app in the foreground (the phone was in use), so the app's own screen and the demo drive were not observed on the phone.
 - The live QNX bridge was read by the app on an iPhone 17 Pro over Wi-Fi (`evidence/ios/physical-iphone/`). With the app open, the phone showed the SIREN screen each time a recorded siren played in the guest. Before that, only the iOS Simulator had read it (`evidence/ios/live-bridge/`).
-- Not yet checked on a physical iPhone: the demo drive on screen, haptics feel, camera scanning, the Dynamic Island, and the local network prompt. The Lock Screen showed SIREN in one take and not in the other (cause not known). The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
+- Not yet checked on a physical iPhone: the demo drive on screen, haptics feel, camera scanning, the Dynamic Island, and the local network prompt. The Lock Screen showed SIREN in one take and not in the other (cause not known).
 
 ## 7. Review risks
 

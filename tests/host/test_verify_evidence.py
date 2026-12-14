@@ -69,6 +69,8 @@ def test_all_published_counts():
     for name in ("prereg", "software", "live", "alarms", "mixed", "io-snd", "mac", "host", "bench"):
         assert f"{name} MATCH" in result.stdout.splitlines()
     assert "passes=[19, 21, 22, 19, 25]" in result.stdout
+    assert "live build 3 room: 5/5 hits, 0 false alarms in 5 runs (0 affected)" in result.stdout
+    assert "live build 3 music: 5/5 hits, 3 false alarms in 5 runs (3 affected)" in result.stdout
     assert "mac ffmpeg music-green: miss, false alarms=6" in result.stdout
     assert "mac mic16k music-green: hit, false alarms=5" in result.stdout
     assert "CANNOT RECOMPUTE duck medians" in result.stdout

@@ -14,6 +14,26 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "host"))
 
 import framed_send  # noqa: E402
+import stream  # noqa: E402
+
+
+@pytest.mark.parametrize("sender", ["framed", "raw"])
+def test_empty_wav_rejected_before_connection(monkeypatch, tmp_path, sender):
+    path = str(tmp_path / "empty.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((1, 2, 16_000, 0, "NONE", ""))
+
+    def unexpected(*args):
+        pytest.fail("tried to open a connection")
+
+    monkeypatch.setattr(framed_send, "open_upstream", unexpected)
+    monkeypatch.setattr(stream, "serve", unexpected)
+    if sender == "framed":
+        monkeypatch.setattr(sys, "argv", ["framed_send.py", path])
+        assert framed_send.main() == 1
+    else:
+        with pytest.raises(SystemExit, match="empty"):
+            stream.main(["--wav", path, "--loop"])
 
 
 def test_shared_golden_frames():
@@ -139,6 +159,52 @@ def test_mic_with_serve_refuses_to_start_without_peer_pid(monkeypatch, capsys):
         framed_send.main()
     assert stop.value.code == 2
     assert "--peer-pid" in capsys.readouterr().err
+
+
+def test_mic_serve_example_parses(monkeypatch):
+    import shlex
+
+    example = next(line for line in framed_send.__doc__.splitlines() if " --mic " in line and "--serve" in line)
+    argv = shlex.split(example.split("[")[0].replace(" PID", " 7"))[2:]
+    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(framed_send, "send_mic", lambda args: 0 if args.peer_pid == 7 else 1)
+    assert framed_send.main() == 0
+
+
+@pytest.mark.parametrize("sender,samples,rc,expected", [
+    ("framed", 320, 1, 1),
+    ("framed", 320, 0, 1),
+    ("framed", 16_000, 1, 1),
+    ("framed", 16_000, 0, 0),
+    ("framed", 16_000, None, 0),
+    ("raw", 0, 0, 1),
+    ("raw", 320, 1, 1),
+    ("raw", 320, 0, 0),
+])
+def test_mic_recorder_result(monkeypatch, sender, samples, rc, expected):
+    import io
+    import types
+    from unittest.mock import MagicMock
+
+    child = MagicMock(stdout=io.BytesIO(bytes(2 * samples)))
+    if rc is None:
+        child.wait.side_effect = [framed_send.subprocess.TimeoutExpired("recorder", 0.1), -15]
+    else:
+        child.wait.return_value = rc
+    monkeypatch.setitem(sys.modules, "macaudio", types.SimpleNamespace(input_spec=lambda name: ":" + name))
+    monkeypatch.setattr(framed_send.subprocess, "Popen", lambda *args, **kw: child)
+    if sender == "framed":
+        monkeypatch.setattr(framed_send, "open_upstream", MagicMock())
+        monkeypatch.setattr(framed_send.signal, "signal", lambda *args: None)
+        monkeypatch.setattr(sys, "argv", ["framed_send.py", "--mic", "Mic", "--seconds", "1", "--capture", "ffmpeg"])
+        assert framed_send.main() == expected
+    else:
+        monkeypatch.setattr(stream, "serve", lambda port, source, chunks: list(chunks))
+        assert stream.main(["--mic", "Mic"]) == expected
+    child.wait.assert_called()
+    if rc is None:
+        child.terminate.assert_called_once()
+        assert child.wait.call_count == 2
 
 
 def test_mic_tee_that_cannot_be_made_stops_before_any_capture(monkeypatch, tmp_path):

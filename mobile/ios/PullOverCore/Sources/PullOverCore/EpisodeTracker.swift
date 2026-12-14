@@ -64,6 +64,18 @@ public struct SirenEpisodeRecord: Sendable, Equatable {
     public var endReason: EndReason
 }
 
+public enum DriveLog {
+    public static func save(_ write: () throws -> Void, rollback: () -> Void) -> String? {
+        do {
+            try write()
+            return nil
+        } catch {
+            rollback()
+            return "Could not save this change to the drive log."
+        }
+    }
+}
+
 public struct EpisodeTracker: Sendable {
     public struct Open: Sendable, Equatable {
         public var startedAtMs: Int

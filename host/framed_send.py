@@ -2,7 +2,7 @@
 """Send audio to the Pull Over audio gate as frames: a WAV as REPLAY, or a Mac microphone as LIVE.
 
   python3 -I host/framed_send.py clip.wav [--serve 7071]            source byte 2 (REPLAY)
-  python3 -I host/framed_send.py --mic "MacBook Pro Microphone" --serve 7071 [--seconds N]
+  python3 -I host/framed_send.py --mic "MacBook Pro Microphone" --serve 7071 --peer-pid PID [--seconds N]
                                                                      source byte 1 (LIVE)
 
 --mic reads the named macOS microphone as 16 kHz mono s16le with host/mic16k.swift
@@ -157,6 +157,7 @@ def send_mic(args: argparse.Namespace) -> int:
                 tee.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
             print("framed_send: gate connected; capture starts now", file=sys.stderr, flush=True)
             proc = subprocess.Popen(command, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
+            rc = None
             try:
                 for frame, n in live_frames(proc.stdout, max_samples=max_samples):
                     upstream.sendall(frame)
@@ -166,13 +167,22 @@ def send_mic(args: argparse.Namespace) -> int:
                         started, first = time.monotonic(), n
                     frames += 1
                     samples += n
-            finally:
-                proc.terminate()
                 try:
-                    proc.wait(timeout=10)
+                    # At the sample limit a live recorder is normally still running.
+                    rc = proc.wait(timeout=0.1 if samples == max_samples else 10)
                 except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
+                    if samples != max_samples:
+                        print("framed_send: recorder did not exit after EOF", file=sys.stderr)
+                        return 1
+            finally:
+                if rc is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait()
+                proc.stdout.close()
                 if tee:
                     tee.close()
                     teefile.close()  # wave does not close a file object it was given
@@ -184,7 +194,13 @@ def send_mic(args: argparse.Namespace) -> int:
         fill = f"; {(samples - first) / SAMPLE_RATE / wall:.3f} of the Mac's wall time" if wall > 1 else ""
         print(f"framed_send: sent {frames} LIVE frames ({samples} samples) from device={args.mic!r}{fill}",
               file=sys.stderr, flush=True)
-    return 0 if frames else 1  # no audio at all (for example no microphone permission) is a failure
+    if rc:
+        print(f"framed_send: recorder exited with status {rc}", file=sys.stderr)
+        return 1
+    if max_samples is not None and samples != max_samples:
+        print(f"framed_send: expected {max_samples} samples", file=sys.stderr)
+        return 1
+    return 0 if frames else 1
 
 
 def positive(text: str) -> int:
@@ -289,7 +305,7 @@ def main() -> int:
             )
             first = next(frames, None)
             if first is None:
-                return 0
+                raise ValueError("empty WAV")
             host = "127.0.0.1" if args.host is None else args.host
             port = 7071 if args.port is None else args.port
             with open_upstream(host, port, args.serve, args.peer_pid) as upstream:

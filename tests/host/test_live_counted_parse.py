@@ -27,6 +27,7 @@ our counters over the run (listener): blocks=506 late=0 dropped=0
 PASS blocks advanced on the live input (counters read before and after)
 PASS this run's sender was the one connected (accepted the guest's QEMU) and sent frames: frames=1739
 PASS the stereo reached the speaker (sink player exit status 0)
+VERDICT FAIL (1 failed checks)
 """
 
 
@@ -35,6 +36,20 @@ def test_a_run_whose_prerequisites_passed_is_valid_with_its_outcomes():
     assert row["valid"] == "1", row["invalid_why"]
     assert (row["false_alarms"], row["hit"], row["nosound_after_stop"]) == ("5", "1", "1")
     assert (row["blocks"], row["late"], row["dropped"]) == ("506", "0", "0")
+
+
+def test_missing_completion_or_outcome_makes_the_run_invalid():
+    for prefix in ("# rc:", "VERDICT ", "PASS the stream shows NO_SOUND", "our counters over the run",
+                   "FAIL no SIREN", "PASS SIREN raised"):
+        log = "\n".join(line for line in LOG.splitlines() if not line.startswith(prefix))
+        assert live_counted.parse(log, "music")["valid"] == "0", prefix
+
+
+def test_measured_miss_and_failed_stop_are_still_results():
+    log = LOG.replace("PASS SIREN raised", "FAIL SIREN raised")
+    log = log.replace("PASS the stream shows NO_SOUND", "FAIL the stream shows NO_SOUND")
+    row = live_counted.parse(log.replace("1 failed checks", "3 failed checks"), "music")
+    assert (row["valid"], row["hit"], row["nosound_after_stop"]) == ("1", "0", "0")
 
 
 def test_each_missing_prerequisite_makes_the_run_invalid():

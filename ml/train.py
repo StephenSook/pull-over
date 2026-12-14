@@ -116,6 +116,22 @@ def val_set(rows_mix: list[dict]) -> tuple[np.ndarray, np.ndarray, list[dict]]:
     return np.stack(feats), np.array(labels), keep
 
 
+def check_splits(rows: list[dict], mix_rows: list[dict]) -> None:
+    """Compare manifest identities without opening held-out audio."""
+    paths, hashes = {}, {}
+    for row in rows + mix_rows:
+        split = row["split"]
+        if split not in ("train", "val", "heldout"):
+            continue
+        path, digest = row["path"], row["sha256"]
+        if paths.setdefault(path, split) != split or hashes.setdefault(digest, split) != split:
+            raise ValueError(f"{path}: audio appears in multiple splits")
+    for mix in mix_rows:
+        for source in (mix["fg_path"], mix["bg_path"]):
+            if source and paths.get(source.partition("#seg")[0]) != mix["split"]:
+                raise ValueError(f"{mix['path']}: {source} is outside the {mix['split']} split")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=40)
@@ -132,7 +148,7 @@ def main() -> int:
     dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     rows = list(csv.DictReader(open(DATA / "splits.csv")))
     mix_rows = list(csv.DictReader(open(DATA / "mixes" / "manifest.csv")))
-    assert not any(r["split"] == "heldout" for r in rows if r["split"] == "train")
+    check_splits(rows, mix_rows)
 
     sampler = Sampler(rows, SEED, args.min_ratio_db)
     fe_t = TorchFrontEnd().to(dev)

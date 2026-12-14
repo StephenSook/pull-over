@@ -51,18 +51,24 @@ import prereg2  # noqa: E402
 import prereg_ml  # noqa: E402
 import run as harness  # noqa: E402
 
+
+def input_path(relative: str) -> Path:
+    local = ROOT / relative
+    return local if local.exists() else Path.home() / "dev" / "pull-over" / relative
+
+
 AMENDMENT = "docs/PREREG.md"
 SECTION = "## Amendment 2026-12-12: lane PO-ML3"
 BASE = "199d12a"  # build 3: main when this lane started
 MANIFEST = ROOT / "ml" / "alarms-ml3" / "manifest.csv"
 REGIONS = ROOT / "ml" / "alarms-ml3" / "siren_regions.csv"
-RAW = prereg2.DATA / "raw" / "alarm-ml3"
-SONG = prereg2.DATA / "clean" / "own-music" / "late-drive_take1.wav"
+RAW = input_path("ml/data/raw/alarm-ml3")
+SONG = input_path("ml/data/clean/own-music/late-drive_take1.wav")
 CLIPDIR = ROOT / ".private" / "prereg-ml3"
 PINS = {"alarms": ROOT / "tests" / "target" / "prereg_ml3_alarms.sha256",
         "sirens": ROOT / "tests" / "target" / "prereg_ml3_sirens.sha256"}
-OLD_ML = Path.home() / "dev" / "pull-over" / ".private" / "prereg-ml"   # pinned by prereg_ml.PINS
-OLD_P2 = Path.home() / "dev" / "pull-over" / ".private" / "prereg2"     # pinned by prereg2.PINS
+OLD_ML = input_path(".private/prereg-ml")  # pinned by prereg_ml.PINS
+OLD_P2 = input_path(".private/prereg2")    # pinned by prereg2.PINS
 SCRIPTS = ["lib.sh", "prereg_ml3_run.sh", "prereg_ml_run.sh", "prereg2_run.sh", "prereg2_cut.py"]
 CODE = ("src", "Makefile.qnx", "ml/export", "config")
 SR = 16000

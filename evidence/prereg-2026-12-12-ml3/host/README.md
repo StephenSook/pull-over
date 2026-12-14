@@ -66,3 +66,16 @@ n01): 882918, 746302 and 569843 6 of 6; 527697 and 442986 4 of 6; 171221 and 438
 706295 raise later than 8 blocks. 479900 (a European two-tone) raises only under a song, 9 or 10
 blocks after the onset. 802079 (a distant wail) and 366440 (a comic siren) raise in no case
 within the 3.0 s segment.
+
+## Note added 2026-12-14
+
+The protocol called for 40 seconds (625 blocks) per song alone. We cut the first
+two seconds and scored 593 full blocks in each of the 12 watch rows across both
+builds. The zero raises cover only those blocks. We corrected the host script
+for future runs. We did not repeat the test or change the rows.
+
+The description "Recorded audio only" needs a qualification. Our
+[trend notes](../../../ml/trend/README.md) list Freesound 882918 as synthesised
+or processed to imitate a Doppler shift. On each build it supplied 12 hits in
+12 cases. Without it we count 48 hits in 132 cases, compared with 60 in 144
+in the full set. The candidate failed the merge rule and did not ship.

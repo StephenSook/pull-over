@@ -46,17 +46,18 @@ struct RootView: View {
         }
         .onOpenURL { url in
             // A link only fills in the pairing screen. The driver confirms it.
-            if model.handle(url: url) {
-                pairingRequest = PairingRequest(prefill: model.pendingPairingText)
-                model.pendingPairingText = nil
-            }
+            if model.handle(url: url) { presentPendingPairing() }
         }
         .onChange(of: scenePhase) { _, phase in
             session.scenePhaseChanged(phase)
         }
         .onChange(of: session.display.isLiveSiren) { _, isSiren in
             // Nothing covers the siren alert.
-            guard isSiren, pairingRequest != nil else { return }
+            if !isSiren {
+                presentPendingPairing()
+                return
+            }
+            guard pairingRequest != nil else { return }
             var cut = Transaction()
             cut.disablesAnimations = true
             withTransaction(cut) { pairingRequest = nil }
@@ -66,6 +67,12 @@ struct RootView: View {
             DebugLaunch.apply(model: model, session: session) { pairingRequest = PairingRequest(prefill: $0) }
             #endif
         }
+    }
+
+    private func presentPendingPairing() {
+        guard !session.display.isLiveSiren, let text = model.pendingPairingText else { return }
+        pairingRequest = PairingRequest(prefill: text)
+        model.pendingPairingText = nil
     }
 
     private static var firstTab: RootTab {

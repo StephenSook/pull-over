@@ -11,6 +11,10 @@ ml/.venv/bin/pip install torch numpy scipy soundfile pytest
 ```
 Tested with Python 3.13.16, torch 2.15.0 (MPS), numpy 2.5.5, scipy 1.18.1, soundfile 0.14.0.
 
+For the stereo disk alone, install just `numpy scipy soundfile` in the virtual environment.
+Run `python3 -I ml/install_songs.py`, then `ml/.venv/bin/python -I ml/prepare_data.py --songs-only`.
+This writes the eight WAVs to `ml/data/clean/own-music/` without downloading sireNNet or changing any splits or pins.
+
 ## Steps (run from the repo root; one command each)
 | step | command | output |
 |---|---|---|

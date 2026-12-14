@@ -19,7 +19,7 @@ class EpisodesTest {
 
         private fun feed(view: DriveView?, now: Long, fromState: Boolean = false): DriveView? {
             episodes.update(view, now, 1_700_000_000_000 + now, fromState) { it.source.name }
-                ?.let { writes += it.episode.id to it.durationMs }
+                .forEach { writes += it.episode.id to it.durationMs }
             return view
         }
         fun open(now: Long) = feed(link.opened(now), now)
@@ -93,6 +93,14 @@ class EpisodesTest {
         drive.open(1_500)
         drive.state(siren.copy(sequence = 1, bootId = "c0ffee00"), 2_000)
         assertEquals(listOf("1" to 0L, "2" to 0L), drive.writes)
+    }
+
+    @Test fun switchingSourceDuringASirenClosesOneEntryAndStartsAnother() {
+        val drive = Drive()
+        drive.state(siren.copy(sequence = 1, source = Source.REPLAY), 0)
+        drive.state(siren.copy(sequence = 2, source = Source.MIXED), 400)
+        assertEquals(listOf("1" to 0L, "1" to 400L, "2" to 0L), drive.writes)
+        assertEquals(Source.MIXED, drive.episodes.active?.source)
     }
 
     @Test fun aSirenWithAnotherSourceIsANewEntryEvenRightAfterABlip() {

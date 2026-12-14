@@ -117,6 +117,21 @@ def test_a_good_run_scores_every_case():
     assert (row["blocks"], row["late"], row["dropped"]) == ("2090", "2", "0")
 
 
+def test_c2_needs_a_mixed_judgment_after_the_start_and_through_the_end():
+    for end in (1099, 1100, 1107):
+        raw = GOOD.replace("case c2 to=1760", f"case c2 to={end}")
+        assert prereg2.score(raw, "normal")["c2_false_alarms"] == "err"
+    for change in ("seq=1100", "seq=1761"):
+        assert prereg2.score(GOOD.replace("seq=1108", change), "normal")["c2_false_alarms"] == "err"
+    for change in ("NO_SOUND", "INCONCLUSIVE"):
+        raw = GOOD.replace("seq=1108 INCONCLUSIVE -> LISTENING", f"seq=1108 LISTENING -> {change}")
+        assert prereg2.score(raw, "normal")["c2_false_alarms"] == "err"
+    raw = GOOD.replace("source=MIXED\nseq=1808", "source=REPLAY\nseq=1808")
+    assert prereg2.score(raw, "normal")["c2_false_alarms"] == "err"
+    raw = GOOD.replace("seq=1108 INCONCLUSIVE -> LISTENING", "seq=1760 LISTENING -> SIREN")
+    assert prereg2.score(raw, "normal")["c2_false_alarms"] == "1"
+
+
 def test_a_drop_inside_the_clip_after_the_cut_is_counted():
     raw = GOOD.replace(
         "stereo (tunes) pid=605 died: reference LOST, detection continues on the raw microphone\n",
@@ -224,4 +239,18 @@ def test_the_replay_must_end_on_its_source_and_show_listener_lines():
 def test_a_batch_without_clip_lengths_is_rescored_only_as_legacy(tmp_path):
     (tmp_path / "raw.log").write_text("===== normal run 1 rc=0\n" + GOOD)
     assert prereg2.rescore(tmp_path) == 2
-    assert prereg2.rescore(tmp_path, legacy=True) in (0, 1)
+    assert prereg2.rescore(tmp_path, legacy=True) == 1
+
+
+def test_complete_legacy_batch_passes(tmp_path):
+    runs = []
+    for cond in prereg2.CONDITIONS:
+        gate, ai = prereg2.SETTINGS[cond]
+        for k in range(1, prereg2.RUNS + 1):
+            raw = GOOD.replace("RUN cond=normal run=1", f"RUN cond={cond} run={k}")
+            raw = raw.replace("refgate=1 ai=1", f"refgate={gate} ai={ai}")
+            if ai == "0":
+                raw = raw.replace("ai=ON", "ai=OFF")
+            runs.append(f"===== {cond} run {k} rc=0\n{raw}")
+    (tmp_path / "raw.log").write_text("".join(runs))
+    assert prereg2.rescore(tmp_path, legacy=True) == 0

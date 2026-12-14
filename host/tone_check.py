@@ -54,7 +54,7 @@ def loudest_window(x: list[float], rate: int, start: float, seconds: float) -> t
     hop = max(1, rate // 10)
     best, at = -1.0, first
     for i in range(first, len(x) - n + 1, hop):
-        e = sum(v * v for v in x[i:i + n:8])
+        e = sum(v * v for v in x[i:i + n])
         if e > best:
             best, at = e, i
     return x[at:at + n], at / rate

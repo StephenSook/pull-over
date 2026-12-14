@@ -262,7 +262,7 @@ class DriveSession(private val context: Context) {
         // The log keeps every label the screen showed, PLACEHOLDER and the recording's name included.
         sirens.update(next, now, System.currentTimeMillis(), fromStateEvent) { first ->
             Presenter.logSource(first.source, _placeholder.value, _recordedMixed.value, _recording.value)
-        }?.let(::save)
+        }.forEach(::save)
         val siren = next?.frame?.takeIf { it.warning == Warning.SIREN }
         if (siren == null) {
             notifications?.end()

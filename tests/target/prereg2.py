@@ -314,7 +314,11 @@ def score(raw: str, cond: str, blocks: dict[str, int] | None = None) -> dict[str
     c2 = sec.get("c2", "")
     lo, hi = field(c2, r"from=(\d+)"), field(c2, r"to=(\d+)")
     samples = field(c2, r"^watch done samples=(\d+)")
+    mixed = {seq for seq, src in tr_src if src == "MIXED"}
     ok = (field(c2, r"source_rc=(\d+)") == "0" and field(c2, r"^watch_rc=(\d+)") == "0" and lo and hi
+          and int(hi) > int(lo)
+          and any(kind == "seq" and int(lo) < seq <= int(hi) and seq in mixed and to in ("LISTENING", "SIREN")
+                  for seq, _, to, kind in tr)
           and samples and int(samples) > 0 and int(field(c2, r"^watch_lines_mixed=(\d+)") or 0) > 0
           and tunes_ok(raw, "c2"))
     row["c2_false_alarms"] = str(len(raises_in(tr, int(lo) + 1, int(hi)))) if ok else "err"

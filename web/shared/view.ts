@@ -107,7 +107,7 @@ export interface ViewOptions {
   sound?: 'fresh' | 'late';
 }
 
-function labelsOf(source: Source, opts: ViewOptions): string[] {
+function labelsOf(source: Source, opts: ViewOptions, qnx?: string): string[] {
   const labels: string[] = [];
   if (source === 'REPLAY') {
     labels.push(
@@ -127,6 +127,7 @@ function labelsOf(source: Source, opts: ViewOptions): string[] {
     // on a recording being played (a replay's frames say REPLAY) or on a placeholder.
     labels.push('LIVE');
   }
+  if (qnx === 'MOCK BRIDGE, not QNX') labels.push('MOCK');
   if (opts.placeholder) labels.push(PLACEHOLDER_LABEL);
   return labels;
 }
@@ -141,7 +142,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
       ? `Last heard: ${wordOf(screen.lastAlert.state)}, ${fmtAge(screen.lastAlert.ageMs)} ago.`
       : null;
     const labels = screen.lastAlert
-      ? labelsOf(screen.lastAlert.source, opts)
+      ? labelsOf(screen.lastAlert.source, opts, screen.lastAlert.qnx)
       : opts.placeholder ? [PLACEHOLDER_LABEL] : [];
     if (screen.link === 'CONNECTING') {
       return {
@@ -213,7 +214,7 @@ export function viewOf(screen: Screen, opts: ViewOptions = {}): DashView {
   ];
 
   const base = {
-    labels: labelsOf(obj.source, opts),
+    labels: labelsOf(obj.source, opts, obj.qnx),
     notices,
     facts,
     details,

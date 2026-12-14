@@ -28,16 +28,17 @@ A steady tone can qualify before the tracker has enough history to name a patter
 
 The reference and mic blocks must cover the same sample interval. Give both sources timestamps from the same monotonic clock. The filter uses an adjustable set of recent reference samples to predict the stereo sound in the mic. Normalized least mean squares, or NLMS, adjusts the prediction from the measured error. The residual is the mic signal minus the prediction.
 
-A fresh reference selects the residual detector. A residual candidate sets `candidate_from_cabin`. If the raw mic has a candidate and the residual has none, the gate suppresses that candidate.
+A fresh reference selects the residual detector. A residual candidate sets `candidate_from_cabin` only if the song does not explain its peak. If the raw mic has a candidate and the residual has none, the gate suppresses that candidate.
 
 A missing or stale reference selects the raw result immediately. The gate drops its old filter history and clears `candidate_from_cabin`. The status becomes `LOST` after more than two missed block periods. `OK` can therefore cover the first two missed blocks. `NONE` means reference input was disabled. A fresh reference restores `OK` and lets the filter learn again.
 
 ## Raise and clear an alert
 
-Pass the gate's effective candidate and `candidate_from_cabin` flag to `step`. Pass the classifier hint for the current block, the current mic block, and the current time. Pass a null block to check for timeout. `step` returns new state and does not read a clock.
+Pass the gate's effective candidate, `candidate_from_cabin`, `judged` and `removing` flags to `step` with the classifier hint. Pass the current mic block and the current time. Pass a null block to check for timeout. `step` returns new state and does not read a clock.
 
 - `INCONCLUSIVE` lasts until eight on-time blocks have been seen, unless input is unavailable.
-- `LISTENING` waits for six consecutive candidate blocks. A current hint and a current residual candidate can lower this to three. A classifier hint alone cannot start a candidate streak.
+- `LISTENING` raises a warning on six consecutive candidate blocks. A raw mic candidate counts even when the reference is late. Without a candidate, an unjudged block breaks the streak but does not count toward clearing a warning.
+- A judged cabin candidate qualifies for two more rules while the filter removes a song. On a qualifying block, the detector can warn if six of the last eight blocks qualify. With a classifier hint on the current block, three consecutive qualifying blocks suffice. A hint alone cannot start a warning.
 - `SIREN` is the warning. It holds through up to seven non-candidates in a row. The eighth moves it to `CLEARING`, where the warning stays active. A new candidate returns it to `SIREN` only after `CLEARING` has shown for eight blocks; before that it stays `CLEARING` and the count of non-candidates starts again. Sixteen consecutive non-candidates clear the warning. The default hold uses eight blocks for transitions between `SIREN` and `CLEARING`, and the hold changes only which of the two active states shows, not whether the warning is active. Loss of input can bypass that hold: if blocks stop during a warning, `NO_SOUND` shows as soon as the input is unavailable (the replay clip ending in `evidence/target/wow-green.log` is an example). These are detector rules, counted in blocks.
 - `HELD` marks a repeated sequence number. A duplicate does not refresh the time of the last real input.
 - `NO_SOUND` marks a gap of three block periods or sixteen exact-zero blocks in a row. A timeout takes priority over `HELD`.
@@ -72,11 +73,11 @@ Every state includes `age_ms`. It is the time since the last real block's timest
 | Hi-lo timing | 7 to 17 blocks on the old tone and 3 blocks to confirm the new tone | Allow about 0.5 to 1 second per tone and one mixed block at the switch. |
 | NLMS taps | 256 by default, clamped to 1 through 1,024 | Cover a short delay with a fixed limit on work and storage. |
 | NLMS step | 0.60 by default, clamped to 0 through 1 | Adapt quickly and limit each update. Zero freezes the weights. |
-| NLMS denominator floor | `1e-8` | Avoid division by zero when the reference is quiet. |
+| NLMS denominator floor | `taps * 1e-6` (0.000256 for 256 taps) | Limit changes to the filter when the reference is quiet. |
 | Reference freshness | Timestamp skew less than one block period and a new sequence with a later timestamp | Reject duplicate or misaligned blocks before subtracting. |
 | Reference status grace | 2 missing block periods | Report a sustained loss while using raw input from the first miss. |
 | Warm-up | 8 real blocks | Collect initial history before the first warning decision. |
-| Raise and fast raise | 6 and 3 consecutive candidates | Reject short sounds and allow faster alerts with matching residual and classifier evidence. |
+| Raise and fast raise | 6 consecutive candidates, or 6 of 8 qualifying cabin blocks | A current hint reduces the cabin requirement to 3 qualifying blocks in a row. |
 | Hold | 8 blocks | Transitions between `SIREN` and `CLEARING` wait for eight blocks. Loss of input can bypass the hold (`NO_SOUND` is not held). |
 | Clear | 16 consecutive non-candidates | Keep the warning through a short dropout, and show `CLEARING` for 8 blocks after the hold before it ends. |
 | No input | 3 block periods or 16 exact-zero blocks | Detect missing blocks or about a second of digital silence. |

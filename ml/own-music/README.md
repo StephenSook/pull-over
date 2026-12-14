@@ -10,7 +10,7 @@ What is here:
 - `<song>.json`: the exact generation request (model, style, title, lyrics, settings), the model and length of each take the service returned, and the SHA-256 of each take's MP3 and of the 16 kHz mono WAV made from it. No account data.
 - `own-music.sha256`: the same 16 pins in `sha256sum` form (paths as under `ml/`).
 
-To use them, run `python3 -I ml/install_songs.py` from the repo root. It copies the eight takes into the gitignored `ml/data/raw/own-music/` and checks each one against `own-music.sha256` (exit 1 on any missing or changed take). Then `ml/prepare_data.py` makes the WAVs that the mixes and the stereo's media disk (`tools/build_media_po.py`) use.
+To use them, run `python3 -I ml/install_songs.py` from the repo root. It copies the eight takes into the gitignored `ml/data/raw/own-music/` and checks each one against `own-music.sha256` (exit 1 on any missing or changed take). For the stereo disk alone, run `ml/.venv/bin/python -I ml/prepare_data.py --songs-only` after [setup](../README.md#setup-once). For training and mixes, run the full preparation steps in that guide.
 
 ## Rights
 
