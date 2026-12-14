@@ -4,10 +4,9 @@
 
   python3 -I ml/alarms-ml3/host_eval.py [--out D]    default evidence/prereg-2026-12-12-ml3/host
 
-po_sim (tools/po_sim.cpp) is the host model of the listener's decision path: the same C++
-core (src/core) the guest runs, on recorded audio, with no QNX. Each build's po_sim is built
-with the host compiler from `git archive` of its commit (build 3 = prereg_ml3.BASE; the
-candidate = the commit the amendment was committed in). The clips are the guest's clips
+po_sim (tools/po_sim.cpp) runs the listener's C++ core (src/core) on the host without QNX.
+See README.md for the source of clip 882918. We build po_sim from `git archive` for each
+commit (build 3 at prereg_ml3.BASE and the candidate at HEAD). The clips are the guest's clips
 (tests/target/prereg_ml3.py make), checked against their pins. The cases mirror the guest's:
 
   alarms   a<id>: the clip, with the stereo's song (song60) as the reference
@@ -186,7 +185,8 @@ def tally(rows: list[dict], b: str) -> dict[str, int]:
 
 
 def summarize(rows: list[dict]) -> tuple[int, list[str]]:
-    lines = ["# host scoring (po_sim, the C++ core on recorded audio; no QNX) of lane PO-ML3's new clips"]
+    lines = ["# Host scoring of the new clips with po_sim on the C++ core without QNX",
+             "# Includes Freesound 882918, synthesised or processed to imitate a Doppler shift (ml/trend/README.md)."]
     planned = Counter()
     for set_name, conds in (("alarms", ("normal", "AI-off", "REFGATE=0")), ("alone", ("normal", "AI-off")),
                             ("sirens", ("normal", "AI-off"))):
