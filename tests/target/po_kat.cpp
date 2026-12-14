@@ -13,11 +13,13 @@
 // Prints counts and differences only; no timing figures (QNX licence 4.6(i)).
 #include "classifier/sirennet.hpp"
 #include "common/wav.h"
+#include "../host/kat_constants.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -184,18 +186,14 @@ int main(int argc, char** argv) {
                 unsigned{r[kRecordBytes - 2]}, want[0], want[1], got0, got1, got1 - got0,
                 got1 - got0 > nm::kSirenMarginThreshold, lok ? "EXACT" : "DIFF", qok ? "EXACT" : "DIFF");
   }
-  struct Const {
-    int value;
-    int l0, l1;
-  };
-  constexpr Const kConst[] = {{0, 1, -3}, {127, 22, -40}, {-127, -18, -4}};  // KAT.md "Extra inputs"
+  static_assert(std::string_view(nm::kModelId) == pullover::kat::kModelId);
   int const_ok = 0;
-  for (const Const& c : kConst) {
-    g_input.fill(static_cast<std::int8_t>(c.value));
+  for (const auto& [value, l0, l1] : pullover::kat::kConstants) {
+    g_input.fill(static_cast<std::int8_t>(value));
     g_net.forward(g_input, g_out);
-    const bool ok = g_out[0] == c.l0 && g_out[1] == c.l1;
+    const bool ok = g_out[0] == l0 && g_out[1] == l1;
     const_ok += ok;
-    std::printf("constant input %d: want %d %d got %d %d %s\n", c.value, c.l0, c.l1, g_out[0], g_out[1],
+    std::printf("constant input %d: want %d %d got %d %d %s\n", value, l0, l1, g_out[0], g_out[1],
                 ok ? "EXACT" : "DIFF");
   }
   const std::size_t allocs = g_allocs - before;
