@@ -60,11 +60,12 @@ const proposal = resolved.proposal;
 let savedBridge = resolved.savedBridge;
 /** The replay file that may be written to storage: the one chosen in Setup, not one a link asked for. */
 let savedReplay = resolved.savedReplay;
+let savedMode = resolved.savedMode;
 let pairingCode: string | null = null;
 
 function saveConfig(): void {
   try {
-    localStorage.setItem(STORE_KEY, toStored(cfg, savedBridge, savedReplay));
+    localStorage.setItem(STORE_KEY, toStored({ ...cfg, mode: savedMode }, savedBridge, savedReplay));
   } catch {
     // Private mode: the choice lasts for this page only.
   }
@@ -372,6 +373,7 @@ setupForm.addEventListener('submit', (e) => {
   if (confirmed.persist) savedBridge = confirmed.bridge;
   cfg.replay = typeof replay === 'string' ? replay : '';
   savedReplay = cfg.replay;
+  savedMode = cfg.mode;
   saveConfig();
   byIdAs('setup', HTMLDialogElement).close();
   start();

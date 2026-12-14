@@ -103,3 +103,24 @@ it.each(['late file', 'late error'])('ignores a %s after another replay starts',
   expect(byId('screen').dataset.screen).toBe(current);
   expect(byId('details-list').textContent).toBe(before);
 });
+
+it('saves only the theme when a link temporarily selects replay', async () => {
+  history.replaceState(null, '', '?replay=1&theme=night');
+  try {
+    await import('./main');
+    byId('theme').click();
+    expect(JSON.parse(localStorage.getItem(STORE_KEY)!)).toMatchObject({ mode: 'live', theme: 'day' });
+  } finally {
+    history.replaceState(null, '', '/');
+  }
+});
+
+it('names the next theme without a pressed state', async () => {
+  await import('./main');
+  const button = byId('theme');
+  for (let i = 0; i < 2; i++) {
+    expect(button.getAttribute('aria-label')).toBe(`Switch to ${button.textContent.toLowerCase()} theme`);
+    expect(button.hasAttribute('aria-pressed')).toBe(false);
+    button.click();
+  }
+});

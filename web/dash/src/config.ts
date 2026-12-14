@@ -136,6 +136,7 @@ export interface Resolved {
   savedBridge: string;
   /** The replay file that may be saved: the one chosen in Setup, never one a link asked for. */
   savedReplay: string;
+  savedMode: Config['mode'];
   proposal: Proposal | null;
 }
 
@@ -172,6 +173,7 @@ export function resolveConfig(env: Environment): Resolved {
   }
   const savedBridge = cfg.bridge;
   const savedReplay = cfg.replay;
+  const savedMode = cfg.mode;
 
   const q = new URLSearchParams(env.search);
   const replay = q.get('replay');
@@ -190,7 +192,7 @@ export function resolveConfig(env: Environment): Resolved {
   const proposal: Proposal | null =
     asked === null ? null : { check: parsePairing(asked) };
 
-  return { cfg, savedBridge, savedReplay, proposal };
+  return { cfg, savedBridge, savedReplay, savedMode, proposal };
 }
 
 export type Confirmed =
