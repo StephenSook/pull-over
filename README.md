@@ -188,16 +188,20 @@ QNX SDP 8.0 has Linux and Windows host tools only. On our Mac it runs in a `linu
 
 5. Boot. Prepare a copy-on-write overlay backed by the QNX quickstart disk, and put it in the guest folder as `overlay.qcow2`, beside `ifs-po.bin` and `media.img`. Copy `tools/qemu/run-po.sh` there as `run.sh` and run it. It attaches `media.img` on an AHCI controller when the file is there. The serial console is `serial.sock` in that folder, and the launcher forwards Mac loopback port 8090 (`127.0.0.1:8090`) to guest port 8080, where the state stream listens.
 
-6. Run the checks on the guest. Put `QNX_GUEST_SOCK` (the path of `serial.sock`), `QNX_GUEST_USER` and `QNX_GUEST_PASS` in `.private/guest.env` (gitignored). The `wow` run needs the mixed clips, so finish steps 1, 1b, 2 and 3 in `ml/README.md` first. The runner reads them from `ml/data` in this checkout. Then:
+6. Run the checks on the guest. Put `QNX_GUEST_SOCK` (the path of `serial.sock`), `QNX_GUEST_USER` and `QNX_GUEST_PASS` in `.private/guest.env` (gitignored). The `stereo_kill` run makes its two clips from our song and a recorded siren, so finish steps 1, 1b, 2 and 3 in `ml/README.md` first. The runner reads them from `ml/data` in this checkout. Then:
 
    ```sh
    python3 -I tools/guest.py wait-boot
    python3 -I tests/target/run.py push
    python3 -I tests/target/run.py run doctor
-   python3 -I tests/target/run.py host-py wow
+   python3 -I tests/target/run.py host-py stereo_kill
    ```
 
-   `doctor` runs the harness that lists the stack and runs `pullctl doctor` after a cold boot. `wow` is the stereo-kill run. Each writes its log to `evidence/target/`. The QNX depth tests run the same way, for example `python3 -I tests/target/run.py run po_q2_media --dir po-q2-rerun --tag boot --args boot` (each test's header says its arguments). Use a new `--dir`: the runner overwrites a log of the same name. `wow` also rewrites `evidence/target/wow-stream.jsonl` and `wow-stream.notes.json`, so run it in a copy of the repo if you want to keep ours.
+   `doctor` runs the harness that lists the stack and runs `pullctl doctor` after a cold boot. `stereo_kill` plays the stereo's song alone, then plays it again with a recorded siren under it, and kills the stereo while SIREN is up. It exits 0 only if the song alone raised nothing, SIREN came up, the stereo is gone, and SIREN stayed up to the clip's last block. This is a case we counted on build 3, with the same clips and scoring. On 2026-12-14 it passed on 3 of 3 fresh boots ([logs](evidence/stereo-kill-20261214/README.md)). Add `--tag red --args no-siren` to play silence in place of the siren: the run must then fail. It stops the stack the boot image started, so boot again before you run another test that needs it.
+
+   `wow` (`host-py wow`, on a fresh boot) is the older stereo-kill run. Its clip has other music mixed in that the stereo filter cannot remove. It is recorded as passing on build 1 (`evidence/target/wow-green.log`). On the current build it does not pass every time: it passed on 2 of 4 fresh boots on 2026-12-14. One failed run missed the siren, and in the other the stereo's own song raised SIREN ([all four logs](evidence/target/wow-build3-20261214/README.md)).
+
+   Each run writes its log to `evidence/target/`. The QNX depth tests run the same way, for example `python3 -I tests/target/run.py run po_q2_media --dir po-q2-rerun --tag boot --args boot` (each test's header says its arguments). Use a new `--dir`: the runner overwrites a log of the same name. `wow` also rewrites `evidence/target/wow-stream.jsonl` and `wow-stream.notes.json`, so run it in a copy of the repo if you want to keep ours.
 
 I used Claude Code and Codex to write and review code.
 
