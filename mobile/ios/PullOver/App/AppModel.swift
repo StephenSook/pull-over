@@ -15,6 +15,7 @@ final class AppModel {
     private(set) var logSaveProblem: String?
 
     let session = DriveSession()
+    let settings = PendingRequest<SettingsAnswer>()
     let container: ModelContainer
 
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -68,6 +69,10 @@ final class AppModel {
     }
 
     func savePairing(_ info: PairingInfo) {
+        if case .live(let car) = session.mode, car.baseURL != info.baseURL {
+            session.stop()
+        }
+        if pairing != info { settings.cancel() }
         if let previous = pairing, previous.baseURL != info.baseURL {
             SecItemDelete(codeQuery(for: previous) as CFDictionary)
         }
@@ -77,6 +82,7 @@ final class AppModel {
     }
 
     func forgetPairing() {
+        settings.cancel()
         if case .live = session.mode { session.stop() }
         if let pairing { SecItemDelete(codeQuery(for: pairing) as CFDictionary) }
         pairing = nil

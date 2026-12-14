@@ -1,4 +1,37 @@
 import Foundation
+import Observation
+
+/// The owner cancels the previous request before replacing it or leaving the screen.
+@MainActor
+@Observable
+public final class PendingRequest<Reply: Sendable> {
+    private(set) var task: Task<Void, Never>?
+    public private(set) var answer: Reply?
+    public var isRunning: Bool { task != nil }
+
+    public init() {}
+
+    public func start(
+        _ request: @escaping @MainActor () async -> Reply,
+        onReply: @escaping @MainActor (Reply) -> Void = { _ in }
+    ) {
+        cancel()
+        task = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            let reply = await request()
+            guard let self, !Task.isCancelled else { return }
+            self.task = nil
+            self.answer = reply
+            onReply(reply)
+        }
+    }
+
+    public func cancel() {
+        task?.cancel()
+        task = nil
+        answer = nil
+    }
+}
 
 // POST /settings is a request, never a command. QNX answers 202 with
 // {"accepted":true|false,"reason":"..."} and may refuse.

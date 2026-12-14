@@ -2,6 +2,31 @@ import Foundation
 import Testing
 @testable import PullOverCore
 
+@MainActor
+struct PendingRequestTests {
+    @Test func aReplacementIgnoresThePreviousReplyAndCancelClearsTheAnswer() async {
+        let request = PendingRequest<SettingsAnswer>()
+        var resume: CheckedContinuation<SettingsAnswer, Never>?
+        await withCheckedContinuation { started in
+            request.start {
+                await withCheckedContinuation {
+                    resume = $0
+                    started.resume()
+                }
+            }
+        }
+        let old = request.task
+        request.start { .refused(reason: nil) }
+        await request.task?.value
+        resume?.resume(returning: .accepted(reason: nil))
+        await old?.value
+        #expect(request.answer == .refused(reason: nil))
+        request.cancel()
+        #expect(request.answer == nil)
+        #expect(!request.isRunning)
+    }
+}
+
 @Suite("Drive log episodes")
 struct EpisodeTrackerTests {
     @Test func aFailedLogChangeIsRolledBackAndReported() {

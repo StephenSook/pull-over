@@ -11,8 +11,8 @@ struct SettingsView: View {
     let onPair: () -> Void
 
     @State private var requestedSide: PullOverSide = .right
-    @State private var sending = false
-    @State private var answer: SettingsAnswer?
+    private var sending: Bool { model.settings.isRunning }
+    private var answer: SettingsAnswer? { model.settings.answer }
     @State private var confirmForget = false
     @State private var notificationText = "Checking"
 
@@ -56,7 +56,7 @@ struct SettingsView: View {
             if let side = DebugLaunch.value("-po-send-side").flatMap(PullOverSide.init(rawValue:)) {
                 requestedSide = side
                 try? await Task.sleep(for: .milliseconds(DebugLaunch.value("-po-send-after-ms").flatMap(Int.init) ?? 0))
-                await send()
+                send()
             }
             #endif
         }
@@ -76,7 +76,7 @@ struct SettingsView: View {
             SideChoice(side: $requestedSide)
                 .disabled(!canSend || sending)
             Button(sending ? "Sending" : "Send request") {
-                Task { await send() }
+                send()
             }
             .buttonStyle(PosterButtonStyle())
             .disabled(!canSend || sending)
@@ -170,12 +170,10 @@ struct SettingsView: View {
         return !session.isDemo
     }
 
-    private func send() async {
+    private func send() {
         guard canSend, let pairing = model.pairing else { return }
-        sending = true
-        answer = nil
-        answer = await BridgeRequests(pairing: pairing).requestSide(requestedSide)
-        sending = false
+        let side = requestedSide
+        model.settings.start { await BridgeRequests(pairing: pairing).requestSide(side) }
     }
 
     private static func describe(_ status: UNAuthorizationStatus) -> String {
