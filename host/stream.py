@@ -93,18 +93,33 @@ def main(argv: list[str]) -> int:
     cmd = ["ffmpeg", "-loglevel", "error", "-f", "avfoundation", "-i", spec, "-ac", "1", "-ar", str(RATE),
            "-f", "s16le", "-"]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    samples = 0
+    eof = False
 
     def mic_chunks():
+        nonlocal samples, eof
         while True:
             b = proc.stdout.read(CHUNK * 2)
             if not b:
+                eof = True
                 return
+            samples += len(b) // 2
             yield b
 
     try:
         serve(a.port, 1, mic_chunks())
     finally:
-        proc.terminate()
+        if not eof:  # The guest disconnected or we stopped the stream.
+            proc.terminate()
+        try:
+            rc = proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            rc = proc.wait()
+        proc.stdout.close()
+    if eof and (rc or not samples):
+        print(f"stream: recorder exited with status {rc} after {samples} samples", file=sys.stderr)
+        return 1
     return 0
 
 
