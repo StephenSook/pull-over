@@ -75,8 +75,8 @@ struct Pullover {
   char qnx[128] = "QNX";
   // The JSON text each open reader started on (io_read), kept until it closes, so a reader
   // that takes the text in short reads gets one whole view, whatever other readers do. A
-  // fixed table keyed by the open; the oldest entry is reused, and a reader that lost its
-  // entry gets end of file, never the end of another view.
+  // fixed table keyed by the open. Only when every entry is in use is one taken from a reader,
+  // in turn, and that reader then gets end of file, never the end of another view.
   struct Reader {
     const void* ocb = nullptr;
     char json[1024] = {};
@@ -228,6 +228,9 @@ int io_read(resmgr_context_t* ctp, io_read_t* msg, RESMGR_OCB_T* ocb) {
   }
   if (ocb->offset == 0) {
     refresh(po::qnx::now_ns());
+    for (auto& r : g.readers) {
+      if (mine == nullptr && r.ocb == nullptr) mine = &r;
+    }
     if (mine == nullptr) {
       mine = &g.readers[g.reader_next];
       g.reader_next = (g.reader_next + 1) % g.readers.size();

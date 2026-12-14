@@ -3,7 +3,8 @@
 #      check is on or that the stereo reference is good (nothing was read): ai OFFLINE, ref
 #      NONE, source NONE, and an age that grows.
 #   2. Two programs that read /dev/pullover in short reads at the same time: each gets one
-#      whole JSON object.
+#      whole JSON object. So does one that is slow while another opens, reads and closes 20
+#      times (more than the 16 texts pullover keeps).
 # Pass (exit 0) when both hold. Ages are compared here, never printed.
 . /tmp/po/tests/lib.sh
 
@@ -62,7 +63,20 @@ for i in range(2):
         pass
     print("reader %d: %s" % (i + 1, "ends with the object's end" if text[i].endswith(b"}\n") else "cut off"))
 print("whole objects: %d of 2" % whole)
-sys.exit(0 if whole == 2 else 1)
+slow = os.open("/dev/pullover", os.O_RDONLY)
+got = os.read(slow, 64)
+for _ in range(20):
+    fd = os.open("/dev/pullover", os.O_RDONLY)
+    os.read(fd, 4096)
+    os.close(fd)
+while True:
+    part = os.read(slow, 64)
+    if not part:
+        break
+    got += part
+kept = got.endswith(b"}\n")
+print("a slow reader, while another read 20 times:", "whole" if kept else "cut off")
+sys.exit(0 if whole == 2 and kept else 1)
 EOF2
 [ $? -eq 0 ] || { echo "FAIL 2: a reader got part of an object"; bad=$((bad + 1)); }
 po_stop
