@@ -29,7 +29,7 @@ Clients accept these QR and link payloads:
 - `pullover://pair?url=<encoded http url>&code=CODE`
 - `http://host:port`
 
-A bare URL allows reading. Disable its settings controls and show "Pair with the code on the car screen to change settings".
+A bare URL allows reading. Disable its settings controls and show "Ask the operator for the pairing code and enter it in Setup."
 If the dash has a code in Setup, its QR contains the URL with `?pair=CODE`. Otherwise the QR contains the bare URL.
 Keep the code out of every URL the dash logs or sends, except the QR payload.
 

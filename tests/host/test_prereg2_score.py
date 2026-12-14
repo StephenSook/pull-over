@@ -117,6 +117,21 @@ def test_a_good_run_scores_every_case():
     assert (row["blocks"], row["late"], row["dropped"]) == ("2090", "2", "0")
 
 
+def test_c2_needs_a_mixed_judgment_after_the_start_and_through_the_end():
+    for end in (1099, 1100, 1107):
+        raw = GOOD.replace("case c2 to=1760", f"case c2 to={end}")
+        assert prereg2.score(raw, "normal")["c2_false_alarms"] == "err"
+    for change in ("seq=1100", "seq=1761"):
+        assert prereg2.score(GOOD.replace("seq=1108", change), "normal")["c2_false_alarms"] == "err"
+    for change in ("NO_SOUND", "INCONCLUSIVE"):
+        raw = GOOD.replace("seq=1108 INCONCLUSIVE -> LISTENING", f"seq=1108 LISTENING -> {change}")
+        assert prereg2.score(raw, "normal")["c2_false_alarms"] == "err"
+    raw = GOOD.replace("source=MIXED\nseq=1808", "source=REPLAY\nseq=1808")
+    assert prereg2.score(raw, "normal")["c2_false_alarms"] == "err"
+    raw = GOOD.replace("seq=1108 INCONCLUSIVE -> LISTENING", "seq=1760 LISTENING -> SIREN")
+    assert prereg2.score(raw, "normal")["c2_false_alarms"] == "1"
+
+
 def test_a_drop_inside_the_clip_after_the_cut_is_counted():
     raw = GOOD.replace(
         "stereo (tunes) pid=605 died: reference LOST, detection continues on the raw microphone\n",
