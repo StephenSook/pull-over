@@ -18,7 +18,7 @@ Prototype, not for real-world use. You need only Python 3.12 (the version CI use
 
 Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The bench mixed the stereo's song and a recorded police siren in software (MIXED). The test then crashed the stereo while the warning was up, and the warning stayed (REPLAY, because the song was gone).
 
-The [browser replay](https://pull-over-web.vercel.app/#drive) plays back the saved state of an earlier take: an ambulance recording with a song already mixed in, and the stereo killed between two plays. [Notes on those takes](evidence/film/README.md)
+We recorded the [browser replay](https://pull-over-web.vercel.app/#drive) with the build 1 detector. The ambulance recording already had a song mixed in. We stopped the stereo between two plays. [Replay log](evidence/target/wow-green.log)
 
 ## 1:00 to 2:00 | Recount
 
