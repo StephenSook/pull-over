@@ -11,9 +11,10 @@ the preview into ml/data/raw/alarm-ml3/ (gitignored), checks it is an mp3, and d
 what it found to <out.json>. Runs no detector. No login. Paced at about one request every 3 s.
 """
 import hashlib, html, json, os, re, subprocess, sys, time, urllib.request
+from pathlib import Path
 
 UA = {"User-Agent": "Mozilla/5.0 (research client)"}
-D = os.path.expanduser("~/dev/pull-over/ml/data/raw/alarm-ml3")
+D = Path(__file__).resolve().parents[1] / "data" / "raw" / "alarm-ml3"
 SECONDS = {"car": 30, "other": 30, "siren": 60}
 os.makedirs(D, exist_ok=True)
 rows = []

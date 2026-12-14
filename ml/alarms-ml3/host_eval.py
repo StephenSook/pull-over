@@ -4,10 +4,9 @@
 
   python3 -I ml/alarms-ml3/host_eval.py [--out D]    default evidence/prereg-2026-12-12-ml3/host
 
-po_sim (tools/po_sim.cpp) is the host model of the listener's decision path: the same C++
-core (src/core) the guest runs, on recorded audio, with no QNX. Each build's po_sim is built
-with the host compiler from `git archive` of its commit (build 3 = prereg_ml3.BASE; the
-candidate = the commit the amendment was committed in). The clips are the guest's clips
+po_sim (tools/po_sim.cpp) runs the listener's C++ core (src/core) on the host without QNX.
+See README.md for the source of clip 882918. We build po_sim from `git archive` for each
+commit (build 3 at prereg_ml3.BASE and the candidate at HEAD). The clips are the guest's clips
 (tests/target/prereg_ml3.py make), checked against their pins. The cases mirror the guest's:
 
   alarms   a<id>: the clip, with the stereo's song (song60) as the reference
@@ -18,7 +17,7 @@ candidate = the commit the amendment was committed in). The clips are the guest'
   sirens   <song>_s<id>_<L>: the clip plus the song (m01, n01) 80 samples late, the song as
            the reference; and watch_<song>: the song alone (m01, m16, n01) for 40 s;
            normal and AI-off
-The song starts 2 s before the clip (the stereo is playing when the replay starts). A raise
+For alarm and siren clips the song starts 2 s before the replay. A raise
 is a block that enters SIREN from neither SIREN nor CLEARING; a hit is a raise 0 to 8 blocks
 after the onset (block 32); a false alarm is a raise in an alarm clip or a song alone.
 Writes runs.csv, summary.txt and the build log. Exit 0 when the fresh-set parts of the merge
@@ -33,6 +32,7 @@ import json
 import subprocess
 import sys
 import wave
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -139,9 +139,9 @@ def items(work: Path) -> list[dict]:
                                     situation="mixed", song=s, level=str(level), onset=ONSET, ai=ai,
                                     mic=f"mix-{s}-{base}.mic.wav", ref=f"mix-{s}-{base}.ref.wav"))
     for s, x in songs.items():
-        n = len(x) - SONG_START
-        ref, ms = song_parts(x, n)
-        write(work / f"watch-{s}.ref.wav", ref)
+        ms = np.zeros_like(x)
+        ms[DELAY:] = x[:-DELAY]
+        write(work / f"watch-{s}.ref.wav", x)
         write(work / f"watch-{s}.mic.wav", ms)
         for cond, _, ai in conds_ref:
             out.append(dict(set="sirens", cond=cond, case=f"watch_{s}", id="", kind="song", situation="watch",
@@ -185,11 +185,15 @@ def tally(rows: list[dict], b: str) -> dict[str, int]:
 
 
 def summarize(rows: list[dict]) -> tuple[int, list[str]]:
-    lines = ["# host scoring (po_sim, the C++ core on recorded audio; no QNX) of lane PO-ML3's new clips"]
+    lines = ["# Host scoring of the new clips with po_sim on the C++ core without QNX",
+             "# Includes Freesound 882918, synthesised or processed to imitate a Doppler shift (ml/trend/README.md)."]
+    planned = Counter()
     for set_name, conds in (("alarms", ("normal", "AI-off", "REFGATE=0")), ("alone", ("normal", "AI-off")),
                             ("sirens", ("normal", "AI-off"))):
+        names = p3.expected(set_name)
         for cond in conds:
             for b in p3.BUILDS:
+                planned.update((b, set_name, cond, name) for name in names)
                 rs = [r for r in rows if r["build"] == b and r["set"] == set_name and r["cond"] == cond]
                 if set_name == "alarms":
                     parts = []
@@ -206,7 +210,8 @@ def summarize(rows: list[dict]) -> tuple[int, list[str]]:
                                  + (" | songs alone: " + " ".join(f"{s}={v}" for s, v in sorted(ws.items())) if ws else ""))
     t = {b: tally(rows, b) for b in p3.BUILDS}
     a, c = t["b3"], t["ml3"]
-    checks = [("both builds scored every case", a["cases"] == c["cases"] > 0),
+    actual = Counter((r["build"], r["set"], r["cond"], r["case"]) for r in rows)
+    checks = [("both builds scored every case", actual == planned and bool(planned)),
               ("new alarms: candidate false alarms strictly fewer", c["alarm_false_alarms"] < a["alarm_false_alarms"]),
               ("new sirens: candidate hits not fewer", c["fresh_siren_hits"] >= a["fresh_siren_hits"]),
               ("songs alone: raises no more", c["songs_alone_false_alarms"] <= a["songs_alone_false_alarms"])]

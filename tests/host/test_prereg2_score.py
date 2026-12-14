@@ -224,4 +224,18 @@ def test_the_replay_must_end_on_its_source_and_show_listener_lines():
 def test_a_batch_without_clip_lengths_is_rescored_only_as_legacy(tmp_path):
     (tmp_path / "raw.log").write_text("===== normal run 1 rc=0\n" + GOOD)
     assert prereg2.rescore(tmp_path) == 2
-    assert prereg2.rescore(tmp_path, legacy=True) in (0, 1)
+    assert prereg2.rescore(tmp_path, legacy=True) == 1
+
+
+def test_complete_legacy_batch_passes(tmp_path):
+    runs = []
+    for cond in prereg2.CONDITIONS:
+        gate, ai = prereg2.SETTINGS[cond]
+        for k in range(1, prereg2.RUNS + 1):
+            raw = GOOD.replace("RUN cond=normal run=1", f"RUN cond={cond} run={k}")
+            raw = raw.replace("refgate=1 ai=1", f"refgate={gate} ai={ai}")
+            if ai == "0":
+                raw = raw.replace("ai=ON", "ai=OFF")
+            runs.append(f"===== {cond} run {k} rc=0\n{raw}")
+    (tmp_path / "raw.log").write_text("".join(runs))
+    assert prereg2.rescore(tmp_path, legacy=True) == 0

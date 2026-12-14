@@ -71,17 +71,20 @@ def push() -> int:
 
 
 def run(keys: list[str]) -> int:
+    if not keys or any(key not in SCENARIOS for key in keys):
+        print(__doc__)
+        return 2
     worst = 0
     for key in keys:
         for tag, cmd, tmo in SCENARIOS[key]:
-            guest_cmd = f"{cmd} > /tmp/s0/{tag}.out 2>&1; echo scenario_rc=$?"
+            guest_cmd = f"{cmd} > /tmp/s0/{tag}.out 2>&1"
             rc, out = guest("run", "--timeout", str(tmo), "--", guest_cmd, timeout=tmo)
             log(f"run [{tag}] guest.py rc={rc} cmd: {guest_cmd} :: {out.strip()[-200:]}")
             print(f"[{tag}] guest.py rc={rc} {out.strip()[-200:]}")
             prc, pout = guest("pull", f"/tmp/s0/{tag}.out", str(RAW / f"{tag}.out"))
             log(f"pull {tag}.out rc={prc}")
             print(f"[{tag}] pull rc={prc}")
-            worst = max(worst, rc, prc)
+            worst = max(worst, abs(rc), abs(prc))
     return worst
 
 

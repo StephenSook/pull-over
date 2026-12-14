@@ -51,3 +51,11 @@ The air rows are the live path's weak point: before the delay is found (about 8 
 ## Limits
 
 Items are not independent (up to 8 segments per recording, songs reused), so the intervals are narrower than the truth. Each item starts cold. Segment onsets are labelled region starts. The air delay and speaker are fixed stand-ins. Wikimedia Commons licences are as Commons states them (`ml/DATA-CARD.md` amendment 3). The set has now been scored once; any later use of it is a second use and must say so.
+
+## 2026-12-14 correction
+
+We recomputed the median lead from the saved hits in `results.csv`.
+For both base `air_song` rows, `report.md` lists the upper middle value of 6 blocks.
+The median is 5.5 blocks with AI off (10 hits) and with AI on (8 hits).
+The first two delay searches finish at input blocks 96 and 160 with uninterrupted input.
+The estimate of about 8 seconds above was too short. Agreement can take longer.

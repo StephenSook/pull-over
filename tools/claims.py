@@ -76,6 +76,7 @@ def check(root, name, facts):
         require(facts["songs_raised"][:2] == [0, 0] and len(set(facts["songs_raised"][2:])) == 1,
                 "MIXED song-only comparison")
         expect(readme, f"({facts['segments']} segments at two levels) under two songs",
+               f"In {n} counted mixes on QNX it caught {a} and {b}",
                f"{facts['valid']} of {n * len(CONDITIONS) + facts['songs'] * len(CONDITIONS)} cases valid",
                f"gave {facts['kat']} of {facts['kat_n']} exact",
                f"{a} of {n} mixes raised within {k} blocks with the AI check on, and {b} of {n} with it off",
@@ -170,6 +171,8 @@ def check(root, name, facts):
         expect(readme, f"{seconds[1]} s of room sound with no siren raised none")
     elif name == "host":
         base, lane, base_ai, lane_ai = facts
+        expect(readme, f"On {lane['items']} mixes of a siren and a song, scored once on the Mac, "
+               f"the detector caught {lane_ai['hits']} with the hint and {lane['hits']} without it.")
         expect(readme, f"({lane['items']} items, stereo gate on)", f"within {k} blocks of onset in {lane['hits']} of {lane['items']} "
                f"with the new detector, against {base['hits']} of {base['items']}",
                f"({lane['songs']} items of 10 s): {lane['song_fa']} item with a false alarm for the new detector, against {base['song_fa']}",

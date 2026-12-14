@@ -2,12 +2,47 @@
 
 Prototype, not for real-world use.
 
-Recordings that no detector had run on before lane PO-ML3's counted runs: non-siren alarms
+Clips that no detector had run on before lane PO-ML3's counted runs: non-siren alarms
 (negatives: any SIREN raised on one is a false alarm) and emergency-vehicle sirens (for recall).
 All from Freesound, licence CC0 1.0 alone. Audio is never committed; it lives in
 `ml/data/raw/alarm-ml3/` (gitignored) and `fetch.py` rebuilds it. They are a test set only: no
 part of them is used to choose anything. The protocol is `docs/PREREG.md`, section "Amendment
 2026-12-12: lane PO-ML3".
+
+Our [trend notes](../trend/README.md) list Freesound 882918 as synthesised or
+processed to imitate a Doppler shift. We included it here. The
+[host results](../../evidence/prereg-2026-12-12-ml3/host/README.md) also give
+the count without it.
+
+## Earlier clips needed for replay
+
+Use the [ML setup](../README.md) and FFmpeg. Work in a separate checkout
+because the fetch step writes `ml/fresh/commons.json`. From its root, run
+
+```sh
+python3 -I ml/install_songs.py
+ml/.venv/bin/python -I ml/prepare_data.py --songs-only
+ml/.venv/bin/python -I ml/fetch_fresh.py fetch
+ml/.venv/bin/python -I ml/fetch_fresh.py decode
+ml/.venv/bin/python -I ml/fetch_fresh.py check
+ml/.venv/bin/python -I ml/sim_eval.py export-guest .private/prereg-ml
+```
+
+Check the WAVs against `tests/target/prereg_ml_clips.sha256`. The host needs
+the three songs in that list and the decoded `late-drive_take1.wav`.
+
+The guest also needs the earlier sirens and the clips in
+`tests/target/prereg2_clips.sha256`. For the latter, run ML steps 1 through 3.
+Put the two HQ MP3 previews from the
+[earlier protocol](../../docs/PREREG-AMENDMENT-2026-12-11.md) in
+`ml/data/raw/car-alarm/` under the names and hashes given there. Run
+`python3 -I tests/target/prereg2.py make` and compare the hashes.
+
+`tests/target/prereg_ml3.py` expects `prereg-ml` and `prereg2` under
+`~/dev/pull-over/.private/` even when this checkout is elsewhere.
+Its `make` step also supplies the host. Keep the pinned files unchanged.
+These steps rebuild inputs only. The counted run requires the code from
+the original amendment.
 
 ## How they were chosen (before any detector ran on them)
 

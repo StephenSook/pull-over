@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-RAW = Path.home() / "dev" / "pull-over" / "ml" / "data" / "raw" / "alarm-ml3"
+RAW = Path(__file__).resolve().parents[1] / "data" / "raw" / "alarm-ml3"
 SR, N, HOP = 16000, 1024, 1024
 TOP = int(3000 / (SR / N)) + 1
 ROW_S = 15

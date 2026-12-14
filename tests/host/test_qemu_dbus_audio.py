@@ -163,6 +163,47 @@ def test_in_copy_holds_exactly_what_the_guest_was_handed(tmp_path):
         assert w.readframes(w.getnframes()) == handed
 
 
+@pytest.mark.parametrize("stopped", [False, True])
+def test_only_unexpected_mic_eof_fails_the_run(stopped):
+    import io
+    from unittest.mock import MagicMock
+
+    stats = q.Stats()
+    inp = q.Input(stats)
+    inp.live = True
+    inp.proc = MagicMock(stdout=io.BytesIO(bytes(640)))
+    inp.proc.poll.return_value = None
+    if stopped:
+        inp.stop()
+    inp._pump()
+    assert stats.snapshot() == {"mic_bytes": 640, "mic_eof": 1}
+    assert bool(stats.failed) == (not stopped)
+
+
+def test_broken_speaker_pipe_fails_the_run():
+    from unittest.mock import MagicMock
+
+    stats = q.Stats()
+    out = q.Output(stats, None, 0)
+    out.player = MagicMock()
+    out.player.stdin.flush.side_effect = BrokenPipeError
+    out.write(bytes(640))
+    assert stats.snapshot()["speaker_gone"] == 1
+    assert stats.failed
+
+
+@pytest.mark.parametrize("rc", [0, 1])
+def test_speaker_status_on_close(rc):
+    from unittest.mock import MagicMock
+
+    stats = q.Stats()
+    out = q.Output(stats, None, 0)
+    out.player = MagicMock()
+    out.player.wait.return_value = rc
+    out.close()
+    assert bool(stats.failed) == (rc != 0)
+
+
 @pytest.mark.parametrize("which", ["out-wav", "in-copy"])
 def test_recordings_are_private_new_files(tmp_path, which):
     """--out-wav and --in-copy hold room audio: each is a new file, mode 0600, and an existing

@@ -19,7 +19,7 @@ Fault switches for client tests (times from server start):
   --bad-json-at-ms N                 send one malformed state event to each open stream
 
 Usage:
-  python3 -I host/mock_bridge.py --replay mobile/ios/PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl
+  python3 -I host/mock_bridge.py --replay evidence/replays/wow-siren-under-music.jsonl
 Stdlib only. Ctrl+C or SIGTERM stops it.
 """
 
@@ -35,8 +35,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-# Default: the iOS app's placeholder replay (invented, not a real QNX run).
-DEFAULT_REPLAY = Path(__file__).resolve().parent.parent / "mobile/ios/PullOver/Resources/PLACEHOLDER-ios-replay-not-a-real-run.jsonl"
+DEFAULT_REPLAY = Path(__file__).resolve().parent.parent / "evidence/replays/wow-siren-under-music.jsonl"
 HEARTBEAT_S = 0.25
 
 

@@ -22,10 +22,11 @@ Split rule (by SOURCE FILE, never by window), seeded:
 - Exact PCM duplicates: the lowest-numbered clip is kept, the others are dropped.
 - SYNTHETIC music placeholders are split 70/15/15 by a seeded shuffle of their index.
 
-Usage: python3 -I ml/prepare_data.py
+Usage: python3 -I ml/prepare_data.py [--songs-only]
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import io
@@ -202,6 +203,13 @@ def split_class(rows: list[dict], rng: np.random.Generator) -> None:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--songs-only", action="store_true", help="decode our songs without sireNNet or splits")
+    if ap.parse_args().songs_only:
+        for song in decode_own_music():
+            write_wav(song["path"], song["_pcm"])
+        return 0
+
     rng = np.random.default_rng(SEED)
     rows = decode_sirennet()
     # A twin whose original is a dropped duplicate is dropped with it.

@@ -20,6 +20,8 @@ def test_published_numbers():
 
 
 @pytest.mark.parametrize("path,before,after", [
+    ("README.md", "caught 426 with the hint", "caught 799 with the hint"),
+    ("README.md", "caught 32 and 31", "caught 39 and 31"),
     ("README.md", "32 of 52 mixes", "132 of 52 mixes"),
     ("README.md", "12 checks fail", "11 checks fail"),
     ("README.md", "414 of 800", "415 of 800"),

@@ -7,12 +7,17 @@ import json
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "host"))
 
 import mock_bridge  # noqa: E402
+
+
+def test_default_replay_loads():
+    assert mock_bridge.load_replay(mock_bridge.DEFAULT_REPLAY)
 
 
 def _line(t_ms: int, state: str, seq: int) -> str:
@@ -116,15 +121,17 @@ def test_settings_are_requests_refused_during_a_siren(tmp_path):
 def test_stall_stops_all_writes(tmp_path):
     server, player = _start(tmp_path, [_line(0, "LISTENING", 1)], loop=False, stall_at_ms=0, stall_for_ms=60_000)
     try:
-        conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=1.0)
+        conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
         conn.request("GET", "/state")
         response = conn.getresponse()
         assert response.status == 200
-        try:
-            data = response.fp.readline()
-        except TimeoutError:
-            data = b""
-        assert data == b""
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first_byte = pool.submit(response.read, 1)
+            done, _ = wait([first_byte], timeout=1)
+            assert not done
+            player.stall_for_ms = 0
+            assert first_byte.result(timeout=2) + response.readline() == b"event: state\n"
+        response.close()
         conn.close()
     finally:
         _stop(server, player)
