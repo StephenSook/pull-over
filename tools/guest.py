@@ -21,7 +21,8 @@ Exit codes:
 Files move over HTTP, not over the serial line: this process serves (push) or
 accepts (pull) exactly one file on 127.0.0.1, and the guest reaches it at
 10.0.2.2, which QEMU user-mode networking maps to the host's loopback. Both ends
-print a SHA-256 and the transfer fails unless they match.
+print a SHA-256 (push: of the file the guest saved, read back) and the transfer fails
+unless they match.
 """
 from __future__ import annotations
 
@@ -67,17 +68,14 @@ def _clean(raw: bytes) -> str:
 def new_lines(text: str, begin: str, end_re: re.Pattern, done: int) -> list[str]:
     """The command's complete output lines after the first `done` of them, as the console has
     printed so far: after the line that is exactly `begin`, before the end marker. The last
-    piece of `text` may still be growing, so it is left for a later call."""
-    lines = text.split("\n")[:-1]
+    piece of `text` may still be growing, so it is left for a later call; once the marker is
+    there, a last piece before it is a line the command ended without a newline."""
+    m = end_re.search(text)
+    lines = text[: m.start() if m else len(text)].split("\n")
+    if not m or not lines[-1]:
+        lines.pop()
     start = next((i + 1 for i, ln in enumerate(lines) if ln.strip() == begin), None)
-    if start is None:
-        return []
-    body = []
-    for ln in lines[start:]:
-        if end_re.match(ln):
-            break
-        body.append(ln)
-    return body[done:]
+    return [] if start is None else lines[start + done:]
 
 
 def run(sock_path: str, command: str, timeout: float, on_line=None) -> tuple[int, str]:
@@ -89,8 +87,9 @@ def run(sock_path: str, command: str, timeout: float, on_line=None) -> tuple[int
         raise HarnessError(f"serial socket not found: {sock_path}")
     tag = uuid.uuid4().hex[:10]
     # The marker counts only once its newline has arrived: a status's last digits
-    # can come in a later read ("rc=1" then "1" for 11).
-    begin, end_re = f"B{tag}", re.compile(rf"^E{tag} rc=(\d+)[ \t]*\n", re.M)
+    # can come in a later read ("rc=1" then "1" for 11). It need not start a line: it follows
+    # output that had no newline at its end. The echoed command has no digits after "rc=".
+    begin, end_re = f"B{tag}", re.compile(rf"E{tag} rc=(\d+)[ \t]*\n")
     with console_lock(sock_path):
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         s.connect(sock_path)
@@ -268,8 +267,8 @@ def push(sock_path: str, local: Path, remote: str, make_exec: bool, timeout: flo
         code = (
             "import urllib.request,hashlib;"
             f"d=urllib.request.urlopen(\"http://10.0.2.2:{port}/f\",timeout=120).read();"
-            f"open(\"{remote}\",\"wb\").write(d);"
-            "print(\"SHA\",hashlib.sha256(d).hexdigest())"
+            f"f=open(\"{remote}\",\"wb\");f.write(d);f.close();"
+            f"print(\"SHA\",hashlib.sha256(open(\"{remote}\",\"rb\").read()).hexdigest())"
         )
         rc, out = run(sock_path, f"python3 -c '{code}'", timeout)
     if rc != 0:
