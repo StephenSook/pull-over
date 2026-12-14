@@ -1,7 +1,7 @@
 /** Setup confirms link proposals before using them. Only local car addresses are allowed. */
 export const DEFAULT_PORT = 8090;
 export const STORE_KEY = 'pullover.dash.v1';
-export const CODE_NEEDED = 'Pair with the code on the car screen to change settings';
+export const CODE_NEEDED = 'Ask the operator for the pairing code and enter it in Setup';
 
 export interface Config {
   mode: 'live' | 'replay';

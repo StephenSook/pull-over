@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CODE_NEEDED } from '../dash/src/config';
 
 const WEB = join(import.meta.dirname, '..');
 const SKIP = new Set(['node_modules', 'dist', '.vite', 'package-lock.json']);
@@ -80,6 +81,17 @@ describe('honesty lines', () => {
     const bar = /<p class="bar__note">([^<]*)<\/p>/.exec(dash)?.[1] ?? '';
     expect(bar).toBe('Prototype, not for real-world use. Advisory only.');
   });
+});
+
+it('explains what the operator supplies before browser settings work', () => {
+  const guide = readFileSync(join(WEB, 'README.md'), 'utf8');
+  const dash = readFileSync(join(WEB, 'dash', 'index.html'), 'utf8');
+  const app = readFileSync(join(WEB, 'site', 'app', 'index.html'), 'utf8');
+  expect.soft(guide).toContain('/tmp/po-secret/pair-code');
+  expect.soft(guide).toContain('PO_BRIDGE_ORIGINS=http://localhost:5174');
+  expect.soft(CODE_NEEDED).toContain('operator');
+  expect.soft(dash).toContain(`id="pair-code-hint">${CODE_NEEDED}.</p>`);
+  expect.soft(app).toMatch(/operator.*code.*Setup/);
 });
 
 describe('the hero says what the tests were', () => {

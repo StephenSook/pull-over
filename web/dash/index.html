@@ -44,7 +44,7 @@
     <dialog id="pair" class="sheet" aria-labelledby="pair-h">
       <h2 id="pair-h">Pair a phone</h2>
       <p class="sheet__hint" id="pair-replay" hidden>This screen is playing a recorded run, so there is no car to pair with. To pair a phone, connect to the QNX bridge in Setup first.</p>
-      <p class="sheet__hint" id="pair-code-hint">Pair with the code on the car screen to change settings.</p>
+      <p class="sheet__hint" id="pair-code-hint">Ask the operator for the pairing code and enter it in Setup.</p>
       <div id="qr" class="qr" role="img" aria-label="QR code with the bridge address"></div>
       <p id="pair-url" class="mono"></p>
       <p id="pair-hint" class="sheet__hint" hidden>This address only works on this machine. Set the bridge address in Setup first.</p>
@@ -67,7 +67,7 @@
         <label class="field">Pairing code
           <input type="password" id="setup-code" autocomplete="off" maxlength="32" aria-describedby="code-help" />
         </label>
-        <p id="code-help" class="sheet__hint">Enter the bridge's pairing code to share it in the QR and change settings.</p>
+        <p id="code-help" class="sheet__hint">The operator must allow this dash address on the bridge. Enter the operator's code to include it in the phone QR.</p>
         <p id="setup-error" class="sheet__error" role="alert"></p>
         <label class="field">Replay file
           <select name="replay"></select>

@@ -70,7 +70,17 @@ The manifest's `logs` list (per-block and per-clip logs, `site/src/evidence/comp
 - In replay mode Pair phone shows no QR and no address: there is no car behind a replay.
 - The client rules (LINK LOST after 1,500 ms, LINK ERROR on bad data, never a stale clear state) are in `shared/client.ts` with tests.
 - The guest listens on 8080. QEMU forwards Mac port 8090 to the guest.
-- Add the car pairing code in Setup to enable settings and include the code in the phone QR. The code stays in memory until the page reloads. A QR with only an address allows reading.
+
+### Allow side changes from the browser
+
+The default guest allows reading only from the browser. On a private bench, the operator must set both values before the bridge starts.
+
+1. Use the bench's private pairing code. The target harness creates `.private/pair-code` on the Mac. From the repository root, use `python3 -I tools/guest.py put-secret .private/pair-code /tmp/po-secret/pair-code` to place it in the guest. The bridge reads eight characters from the first line of this root-only file.
+2. Set the guest bridge's environment to include the exact dash origin. For `npm run dev:dash` at localhost, use `PO_BRIDGE_ORIGINS=http://localhost:5174`. Match the scheme, host and port. Omit the path and trailing slash. The default SLM entry for `po-bridge` sets no origin.
+3. Start or restart the bridge on its default guest port. It reads both values only at startup.
+4. In Setup, select the bridge, enter its address and the operator's code, then press **Use these**. Reopen Setup to request a side. The bridge can refuse a change during SIREN or CLEARING.
+
+The dash keeps the code in memory until reload. **Pair phone** includes it in the QR only after setup. An address alone allows reading. Keep the QR private.
 
 ## Screenshots
 
