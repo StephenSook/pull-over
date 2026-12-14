@@ -93,3 +93,17 @@ def test_manifest_needs_at_least_one_kept_clip(checkout, monkeypatch, rows):
     with pytest.raises(SystemExit, match="no accepted clips"):
         runpy.run_path(str(folder / "make_manifest.py"), run_name="__main__")
     assert all(output.read_text() == "old" for output in outputs)
+
+
+@pytest.mark.parametrize("rc", [1, 0])
+def test_failed_or_unreadable_decode_is_not_a_clip(checkout, monkeypatch, capsys, rc):
+    def bad_decode(cmd):
+        Path(cmd[-1]).write_bytes(b"broken")
+        return SimpleNamespace(returncode=rc)
+
+    with pytest.raises(SystemExit) as err:
+        fetch(checkout, "ml2", monkeypatch, bad_decode)
+    assert err.value.code == 1
+    row, = json.loads((checkout / "rows.json").read_text())
+    assert "error" in row and "wav_sha256" not in row
+    assert " ok " not in capsys.readouterr().out
