@@ -1,0 +1,53 @@
+# test: tests/target/stereo_kill.py on the host (Mac)  tag: final-red
+# started: 2026-12-14 02:21:30 EST
+# commit: 7192b21 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6a0c6b4b90454c68008a0629edc4967be47a9cd45a6df591c15d3fcf6b25b7ea
+# run: python3 -I tests/target/stereo_kill.py no-siren
+# rc: 1
+
+clip song40.wav sha256 60a430f86b84a1db4a8eb4870a657866fd56424ad1ecd9aa28e46577d9afab55
+clip siren-long.wav sha256 b6321c7f7dea8f8b3134fb11c31bd4d05921bde3d5eb0b06cb399c397e5b3e49
+RED RUN: silence plays in place of siren-long.wav, sha256 6e86e829c6fd50fb34794fda30ff5f1c5f4ed5cda8de9c8f50a36087107627c7
+RUN cond=normal run=1
+LISTENER listener pid=7458827 prio=69 set_fifo=0 uid=1001 chid=1 fixed_priority=1 refgate=1 ai=1 trend=0 all_words=0
+LOAD_START 1
+COUNTERS_START 0 0 0
+TUNES case=c2 songs1=1 pid=7757860
+== case c2 source_rc=0 from=873
+watch_rc=0
+watch done samples=792 read_failures=0 siren_raises=0
+watch_lines_mixed=2
+== case c2 to=1534
+TUNES case=r2 songs1=1 pid=7995428
+== case r2 base=1571
+replay /tmp/po/prereg2/siren-long.wav source=REPLAY+MIXED first_seq=1575 blocks=173
+event seq=1575 state=INCONCLUSIVE pattern=none ref=OK source=MIXED
+event seq=1582 state=LISTENING pattern=yelp ref=OK source=MIXED
+replay final state=LISTENING block_state=LISTENING mic_seq=1747 pattern=none ref=OK ai=ON source=MIXED listener=7458827 mic=7458838 pullover=7348232 classifier=7557132 tunes=7995428 hints=48 blocks=875 late=0 dropped=0 trend=unknown
+replay verdict expect=- final=LISTENING rc=0
+replay_rc=0
+S seq=1584 state=LISTENING ref=OK source=MIXED tunes=7995428
+NOTRIGGER
+END seq=1750 state=LISTENING ref=OK
+LOAD_END 1
+COUNTERS_END 880 0 0
+== listener transitions pid=7458827
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+seq=880 INCONCLUSIVE -> LISTENING score=0.449 pattern=NONE ref=OK hint=0 source=MIXED line=1
+stereo (tunes) pid=7757860 died: reference LOST, detection continues on the raw microphone
+no block for <redacted> ms: LISTENING -> NO_SOUND
+seq=1539 NO_SOUND -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=MIXED line=2
+seq=1582 INCONCLUSIVE -> LISTENING score=0.761 pattern=YELP ref=OK hint=0 source=MIXED line=3
+== end
+
+
+== checks
+reported: late blocks=0 dropped blocks=0
+PASS the run is complete: every process started, the load held, and no line of the listener's log is missing: guest rc=0 ok, listener lines=3, blocks not judged=0
+PASS the stereo's whole song alone raised nothing, in the listener's log and in the state: raises in the log=0, in 792 state readings=0, blocks watched=661 (the song is 625)
+FAIL SIREN came up on the siren under the song (source MIXED), 0 to 8 blocks after its onset: first raise=none
+FAIL the stereo was killed with SIREN up, and its pid is gone: pid=none kill_rc=none gone=no
+FAIL the state was read with ref LOST after the kill: readings with ref LOST=0, ref at the last block=OK
+FAIL SIREN still stood after the kill, and the clip's last block was judged SIREN: drops=n/a, LISTENING judged at block 1747 (the clip ends at 1747), replay_rc=0, blocks after the kill=none
+STEREO_KILL verdict failed_checks=4 rc=1

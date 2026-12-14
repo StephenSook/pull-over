@@ -74,7 +74,8 @@ def test_no_output_fails_every_check():
 
 def test_the_recorded_red_run_fails_and_the_green_ones_pass(capsys):
     folder = ROOT / "evidence" / "stereo-kill-20261214"
-    greens = sorted(str(p) for p in folder.glob("stereo_kill-boot*.log"))
-    assert len(greens) >= 3 and stereo_kill.main(["rescore", *greens]) == 0
-    assert stereo_kill.main(["rescore", str(folder / "stereo_kill-red.log")]) == 1
-    assert "first raise=none" in capsys.readouterr().out
+    greens = sorted(str(p) for p in folder.glob("stereo_kill-*boot[123].log"))
+    assert len(greens) == 6 and stereo_kill.main(["rescore", *greens]) == 0
+    for red in ("stereo_kill-red.log", "stereo_kill-final-red.log"):
+        assert stereo_kill.main(["rescore", str(folder / red)]) == 1
+        assert "first raise=none" in capsys.readouterr().out
