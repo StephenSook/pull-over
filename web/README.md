@@ -43,10 +43,11 @@ npm run e2e           # browser checks on the build (run npm run build first)
 
 1. The recorded run must be in the repository under `evidence/replays/`, one state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
 2. Add an input file under `site/replay-src/` (it is not shipped): the source path, its SHA-256, the step file name to write, and the captions, each tied to the `seq` of the step it starts.
-3. Run `UPDATE_STEPS=1 npx vitest run shared/steps.test.ts`. It writes the step file. Without the variable, the same test fails if the shipped step file is not exactly the steps of the source, or if the source's hash changed. A missing source fails the test; it never skips.
+3. Run `UPDATE_STEPS=1 npx vitest run shared/steps.test.ts -t "the shipped steps are exactly"`. This checks the sources and writes the step files. Get the new file's hash with `shasum -a 256 site/public/evidence/replays/<name>.steps.json`.
 4. List the step file first in `site/public/evidence/replays/index.json`, with `origin` (shown on every step), its `sha256`, where the source lives (`recorded`, with the source's own `sha256`), a `poster` step, `chapters` (a label and a `seq` each) and any `caveats`. The index refuses timed notes and any file that is not a step file.
 5. Write the captions from the fact sheet. A test refuses a caption that calls the sound live, says LOST before the stream does, or says a microphone heard a room, and needs a caveat and a "no input" caption when the source has frames recorded as LIVE.
 6. Put the same origin text in the `drive-origin` chip in `site/index.html`, so the page says it before any script runs. A test checks this too.
+7. Run `npm run test` without `UPDATE_STEPS`. This checks the index, both hashes and the shipped steps against the recording.
 
 The home page opens on the poster step and plays the first entry only when asked. The dash plays it by itself in replay mode. Both go one step at a time (at least 1.4 s per step; longer when a caption starts). A step file with any bad step, or any time field, is refused whole and the screen says why.
 
