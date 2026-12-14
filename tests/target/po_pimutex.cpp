@@ -7,6 +7,7 @@
 // PiMutex it runs at the waiter's 50 (priority inheritance); with a mutex set to
 // PTHREAD_PRIO_NONE (the control; QNX's default is inheritance) it stays at 10. Prints both; exit 0 when PiMutex raised the holder to 50 and the
 // plain mutex did not.
+#include <atomic>
 #include <cstdio>
 #include <pthread.h>
 #include <sched.h>
@@ -42,7 +43,7 @@ struct Plain final : Lock {  // PTHREAD_PRIO_NONE: QNX's default protocol is inh
 
 struct Run {
   Lock* lock;
-  volatile int stage = 0;  // 1: holder has the lock; 2: waiter is about to block
+  std::atomic<int> stage{0};  // 1: holder has the lock; 2: waiter is about to block
   int seen = -1;           // the holder's running priority while the waiter waits
 };
 
