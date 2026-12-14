@@ -10,8 +10,10 @@ its first 60 s to 16 kHz mono PCM16 with ffmpeg. Writes what it found to <out.js
 No login. Paced at about one request every 3 s.
 """
 import urllib.request, re, time, html, json, hashlib, subprocess, sys, os
+from pathlib import Path
 UA={'User-Agent':'Mozilla/5.0 (research client)'}
-D=os.path.expanduser('~/dev/pull-over/ml/data/raw/alarm-ml2')
+D=Path(__file__).resolve().parents[1] / 'data' / 'raw' / 'alarm-ml2'
+D.mkdir(parents=True, exist_ok=True)
 rows=[]
 for line in open(sys.argv[1]):
     if line.startswith('#') or not line.strip(): continue

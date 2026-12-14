@@ -17,7 +17,7 @@ import wave
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RAW = Path.home() / "dev" / "pull-over" / "ml" / "data" / "raw" / "alarm-ml3"
+RAW = HERE.parent / "data" / "raw" / "alarm-ml3"
 LICENCE = "CC0 1.0 (creativecommons.org/publicdomain/zero/1.0, read on the sound page)"
 
 

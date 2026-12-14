@@ -14,6 +14,26 @@ processed to imitate a Doppler shift. We included it here. The
 [host results](../../evidence/prereg-2026-12-12-ml3/host/README.md) also give
 the count without it.
 
+## Earlier clips needed for replay
+
+Use the [ML setup](../README.md) and FFmpeg. From the repository root, run
+`ml/fetch_fresh.py` with `fetch`, `decode` and `check` in that order. The fetch
+step also writes `ml/fresh/commons.json`. Use a separate checkout for this.
+Run `ml/.venv/bin/python -I ml/sim_eval.py export-guest .private/prereg-ml`.
+Check the WAVs against `tests/target/prereg_ml_clips.sha256`. The host needs
+the three songs in that list and the decoded `late-drive_take1.wav`.
+
+The guest also needs the earlier sirens and the clips in
+`tests/target/prereg2_clips.sha256`. For the latter, run ML steps 1 through 3.
+Put the two HQ MP3 previews from the
+[earlier protocol](../../docs/PREREG-AMENDMENT-2026-12-11.md) in
+`ml/data/raw/car-alarm/` under the names and hashes given there. Run
+`python3 -I tests/target/prereg2.py make` and compare the hashes.
+
+`tests/target/prereg_ml3.py` reads those two earlier folders from
+`~/dev/pull-over/.private/` even when this checkout is elsewhere. Its
+`make` step also supplies the host. Keep the pinned files unchanged.
+
 ## How they were chosen (before any detector ran on them)
 
 1. `search.py`: 47 Freesound searches with the licence filter "Creative Commons 0", pages 1 and 2
