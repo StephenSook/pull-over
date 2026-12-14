@@ -12,9 +12,9 @@ Prototype, not for real-world use. You need only Python 3.12 (the version CI use
 
 ## 0:00 to 1:00 | Watch
 
-[![Watch the Pull Over film on YouTube](docs/devpost/youtube-thumbnail.jpg)](https://www.youtube.com/watch?v=sRpyMjfqi3Y)
+[![Watch the Pull Over film on YouTube](docs/devpost/youtube-thumbnail.jpg)](https://www.youtube.com/watch?v=pa0gvySCfD0)
 
-**[Watch the film](https://www.youtube.com/watch?v=sRpyMjfqi3Y) (2 min 43 s).** Short on time? Watch 0:44 to 1:17, one uncut take.
+**[Watch the film](https://www.youtube.com/watch?v=pa0gvySCfD0) (2 min 43 s).** Short on time? Watch 0:44 to 1:17, one uncut take.
 
 Look for `SIREN` on the dash. The warning code ran in a QNX guest on a Mac. The bench mixed the stereo's song and a recorded police siren in software (MIXED). The test then crashed the stereo while the warning was up, and the warning stayed (REPLAY, because the song was gone).
 

@@ -1,8 +1,8 @@
 # Pull Over
 
-[![Watch the Pull Over film on YouTube. The cover shows the red dash and phone with SIREN, PULL OVER RIGHT and an arrow](docs/devpost/youtube-thumbnail.jpg)](https://www.youtube.com/watch?v=sRpyMjfqi3Y)
+[![Watch the Pull Over film on YouTube. The cover shows the red dash and phone with SIREN, PULL OVER RIGHT and an arrow](docs/devpost/youtube-thumbnail.jpg)](https://www.youtube.com/watch?v=pa0gvySCfD0)
 
-**[Watch the film](https://www.youtube.com/watch?v=sRpyMjfqi3Y) (2 min 43 s).** One uncut take runs from 0:44 to 1:17: a recorded siren under a song, then the stereo crashes and the warning stays up.
+**[Watch the film](https://www.youtube.com/watch?v=pa0gvySCfD0) (2 min 43 s).** One uncut take runs from 0:44 to 1:17: a recorded siren under a song, then the stereo crashes and the warning stays up.
 
 **The problem.** In 2021 a driver in Dayton, Ohio did not stop for a fire truck, and there was a crash. Police said he was unable to hear the sirens because he is deaf ([news report](https://www.wdtn.com/news/local-news/crash-involving-fire-truck-reported-in-dayton/)). In the US, 37.5 million adults report some trouble hearing ([NIDCD](https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing)). That counts adults, not drivers.
 
