@@ -379,13 +379,18 @@ setupForm.addEventListener('submit', (e) => {
   start();
 });
 
+let sideRequest: AbortController | undefined;
+
 for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-side]')) {
   btn.addEventListener('click', () => {
     const side = btn.dataset.side === 'left' ? 'left' : 'right';
     const out = byId('side-answer');
     out.textContent = 'Asking the car.';
-    void requestSide(cfg.bridge, side, pairingCode).then((answer) => {
-      out.textContent = answer.text;
+    sideRequest?.abort();
+    sideRequest = new AbortController();
+    const { signal } = sideRequest;
+    void requestSide(cfg.bridge, side, pairingCode, undefined, signal).then((answer) => {
+      if (!signal.aborted) out.textContent = answer.text;
     });
   });
 }
@@ -398,6 +403,7 @@ function showAddress(): void {
 }
 
 function start(): void {
+  sideRequest?.abort();
   stopLive();
   loadId += 1;
   player = null;

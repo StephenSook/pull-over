@@ -6,7 +6,7 @@ import { byId } from '../../shared/dom';
 import { STORE_KEY } from './config';
 import { connect } from './transport';
 
-vi.mock('./transport', () => ({ connect: vi.fn(), requestSide: vi.fn() }));
+vi.mock(import('./transport'), async (original) => ({ ...await original(), connect: vi.fn() }));
 
 beforeEach(() => {
   vi.resetModules();
@@ -123,4 +123,23 @@ it('names the next theme without a pressed state', async () => {
     expect(button.hasAttribute('aria-pressed')).toBe(false);
     button.click();
   }
+});
+
+it('cancels a busy retry when the next side is accepted', async () => {
+  await import('./main');
+  (byId('setup-code') as HTMLInputElement).value = crypto.randomUUID().slice(0, 16);
+  byId('setup-form').dispatchEvent(new Event('submit', { cancelable: true }));
+  const sent: string[] = [];
+  vi.mocked(fetch).mockImplementation((_url, init) => {
+    sent.push((JSON.parse(init?.body as string) as { side: string }).side);
+    return Promise.resolve(sent.length === 1
+      ? new Response(null, { status: 429 })
+      : Response.json({ accepted: true }, { status: 202 }));
+  });
+  document.querySelector<HTMLButtonElement>('[data-side="left"]')!.click();
+  await vi.advanceTimersByTimeAsync(100);
+  document.querySelector<HTMLButtonElement>('[data-side="right"]')!.click();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(sent).toEqual(['left', 'right']);
+  expect(byId('side-answer').textContent).toBe('The car accepted right.');
 });
