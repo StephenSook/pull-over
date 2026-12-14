@@ -66,12 +66,20 @@ def checks(raw: str, rc: int) -> list[tuple[str, bool, str]]:
     watch = re.search(r"^watch done samples=(\d+) read_failures=(\d+) siren_raises=(\d+)", song, re.M)
     final = re.search(r"^replay final .*?\bblock_state=(\S+) .*?\bmic_seq=(\d+) .*?\bref=(\S+)", kill, re.M)
     replay_rc = number(kill, r"^replay_rc=(\d+)")
+    # Counted from the listener's start to the clip's last block, so they cover the song too.
+    counts = re.search(r"^replay final .*?\bai=(\S+) .*?\bclassifier=(\d+) .*?\blate=(\d+) dropped=(\d+)", kill, re.M)
+    whole = counts is not None and counts.group(1) == "ON" and int(counts.group(2)) > 0 and counts.group(3, 4) == ("0", "0")
+    after = [(int(n), state) for n, state in re.findall(r"^S seq=(\d+) state=(\S+)", kill, re.M)]
+    broke = [f"{state} at {n}" for n, state in after if trigger is not None and last is not None
+             and trigger <= n < last and state not in ("SIREN", "CLEARING")]
     skipped = [int(n) for n in re.findall(r"^seq=(\d+) not judged", log, re.M)]
     lost = [n for n in cut["lost_seqs"] if trigger is not None and last is not None and trigger < n <= last]
     return [
-        ("the run is complete: every process started, the load held, and no line of the listener's log is missing",
-         rc == 0 and row["run_valid"] == "1" and complete and not skipped,
-         f"guest rc={rc} {row['invalid_why'] or 'ok'}, listener lines={len(numbered)}, blocks not judged={len(skipped)}"),
+        ("the run is complete: every process started, the AI check ran, the load held, no block was late or dropped, "
+         "and no line of the listener's log is missing",
+         rc == 0 and row["run_valid"] == "1" and complete and not skipped and whole,
+         f"guest rc={rc} {row['invalid_why'] or 'ok'}, listener lines={len(numbered)}, blocks not judged={len(skipped)}, "
+         + (f"ai={counts.group(1)} late={counts.group(3)} dropped={counts.group(4)}" if counts else "no counters")),
         ("the stereo's whole song alone raised nothing, in the listener's log and in the state",
          row["c2_false_alarms"] == "0" and watch is not None and watch.group(2) == "0" and watch.group(3) == "0"
          and watched >= BLOCKS[SONG],
@@ -86,9 +94,10 @@ def checks(raw: str, rc: int) -> list[tuple[str, bool, str]]:
         ("the state was read with ref LOST after the kill", bool(lost) and final is not None and final.group(3) == "LOST",
          f"readings with ref LOST={len(lost)}, ref at the last block={final.group(3) if final else 'none'}"),
         ("SIREN still stood after the kill, and the clip's last block was judged SIREN",
-         row["r2_dropped"] == "0" and row["r2_final"] == "SIREN" and replay_rc == 0 and final is not None
+         row["r2_dropped"] == "0" and not broke and row["r2_final"] == "SIREN" and replay_rc == 0 and final is not None
          and final.group(1) == "SIREN" and int(final.group(2)) == last,
-         f"drops={row['r2_dropped']}, {final.group(1) if final else 'nothing'} judged at block "
+         f"drops={row['r2_dropped']}, other states read={', '.join(broke) or 'none'}, "
+         f"{final.group(1) if final else 'nothing'} judged at block "
          f"{final.group(2) if final else 'none'} (the clip ends at {last}), replay_rc={replay_rc}, "
          f"blocks after the kill={last - trigger if last and trigger is not None else 'none'}"),
     ]
