@@ -212,6 +212,7 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         private set
     private var contactMs = startMs
     private var lastFrame: StateFrame? = null
+    private var lastBootFrame: StateFrame? = null
     private var lastFrameAtMs: Long? = null
     private var lastGoodMs: Long? = null
     private var lastKnown: Recall? = null
@@ -247,18 +248,17 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         if (errorOnStream) return view
         val last = lastFrame
         if (frame.bootId in retiredBoots) return error(nowMs)
-        var resend = false
-        if (last != null && frame.bootId == last.bootId) {
-            if (frame.sequence < last.sequence) return error(nowMs)
-            if (frame.sequence == last.sequence) {
-                if (frame != last) return error(nowMs)
-                // The car sends its current state again on every new connection.
-                resend = true
-            }
-        } else if (last != null) {
-            retiredBoots.add(last.bootId)
+        // Before its first state the bridge reports "none". It has not seen a new boot yet.
+        val noBoot = frame.warning == Warning.STATE_DOWN && frame.bootId == "none"
+        val previous = if (noBoot) last else lastBootFrame
+        if (previous != null && frame.bootId == previous.bootId) {
+            if (frame.sequence < previous.sequence) return error(nowMs)
+            if (frame.sequence == previous.sequence && frame != previous) return error(nowMs)
+        } else if (!noBoot && previous != null) {
+            retiredBoots.add(previous.bootId)
         }
-        if (!resend) {
+        if (!noBoot) lastBootFrame = frame
+        if (frame != last) {
             if (frame.warning in serviceStates) {
                 if (last != null && last.warning !in serviceStates) {
                     lastKnown = Recall(last.warning, lastGoodMs ?: nowMs)
