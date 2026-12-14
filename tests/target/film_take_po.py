@@ -106,6 +106,11 @@ def write_concat(frames_dir: Path, times: list[float], end: float, path: Path) -
     path.write_text("\n".join(lines) + "\n")
 
 
+def verdict(dash: bool, rc_steps: int | None, rc_console: int | None, rc_dash: int | None) -> int:
+    """0 only when the steps passed and every video of the take was made (a dash take has two)."""
+    return 0 if rc_steps == 0 and rc_console == 0 and (not dash or rc_dash == 0) else 1
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("take", choices=["po-t1", "po-t3", "po-t4", "po-t4b", "po-t5", "po-link"])
@@ -132,7 +137,7 @@ def main(argv: list[str]) -> int:
     stream: list[dict] = []
     stop = threading.Event()
     srv = None
-    rc_steps = None
+    rc_steps = rc_dash = None
     try:
         if not dash:
             marks.append({"name": "recording starts", "t": round(time.time(), 3)})
@@ -182,7 +187,8 @@ def main(argv: list[str]) -> int:
             r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", "concat.txt",
                                 "-c:v", "ffv1", "-level", "3", "-pix_fmt", "bgr0", "-fps_mode", "vfr", "take.mkv"],
                                cwd=out)
-            print(f"dash take.mkv rc={r.returncode} frames={len(frames)}")
+            rc_dash = r.returncode
+            print(f"dash take.mkv rc={rc_dash} frames={len(frames)}")
     finally:
         stop.set()
         if srv:
@@ -211,11 +217,12 @@ def main(argv: list[str]) -> int:
                                                    "sha256": hashlib.sha256(clip.read_bytes()).hexdigest()},
         "console": {"command": line, "label": LABEL, "steps_rc": rc_steps, "render_rc": rr.returncode},
         "dash": {"url": f"http://127.0.0.1:{WEB_PORT}/?theme=night", "bridge": BRIDGE, "scale": 2,
-                 "time_figures": "replaced by 'timing hidden'", "stream_objects": len(stream)} if dash else None,
+                 "time_figures": "replaced by 'timing hidden'", "stream_objects": len(stream),
+                 "encode_rc": rc_dash} if dash else None,
         "steps": steps,
     }, indent=2) + "\n")
     print(f"{take_id}: steps rc={rc_steps} console render rc={rr.returncode} evidence={ev.relative_to(ROOT)} media={out}")
-    return 0 if rc_steps == 0 and rr.returncode == 0 else 1
+    return verdict(dash, rc_steps, rr.returncode, rc_dash)
 
 
 if __name__ == "__main__":

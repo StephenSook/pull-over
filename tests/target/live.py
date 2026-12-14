@@ -21,8 +21,9 @@ The cabin, on the Mac:
     frames whose source byte is 1 (LIVE). It writes a local copy (gitignored .private/live/).
 
 In the guest:
-  - tunes: with --music SONG it is restarted by hand with PO_SINK=10.0.2.2:7073 playing
-    /tmp/po/tunes/SONG (SLM does not repair tunes). With --music none it is left as it runs
+  - tunes: with --music SONG our SLM instance stops its own (slmctl stop po-tunes, so it does
+    not bring a second one back beside this run's) and tunes is started by hand with
+    PO_SINK=10.0.2.2:7073 playing /tmp/po/tunes/SONG. With --music none it is left as it runs
     (it plays into the reference ring only, so the cabin hears no music).
   - pogate, started by SLM, dials 10.0.2.2:7071, checks each frame and forwards the PCM to
     127.0.0.1:7072.
@@ -36,8 +37,8 @@ In order:
   4. the siren clip played N times from the speaker (N = 0 for a no-siren run): a SIREN with
      source LIVE must be raised while it plays or within 2 s after.
   5. the microphone sender stops: the stream must show NO_SOUND (the warning for no input).
-  6. put back: pullctl source none, tunes without a sink (when this run restarted it), the
-     speaker's mute flag.
+  6. put back: pullctl source none, SLM's own tunes (when this run stopped it), the speaker's
+     mute flag.
 
 Also checked: the stream kept coming, every siren play ran, this run's own sender was the
 connected one and sent frames, and (with a stereo) the speaker's player exited 0. An error
@@ -76,6 +77,7 @@ SIREN = harness.DATA / "mixes" / "heldout" / "siren_alone__sound_668.wav"
 PRIV = ROOT / ".private" / "live"
 OUT = ROOT / "evidence" / "live"
 P = "/proc/boot/pullctl"
+SLM = "sudo -n slmctl -n /dev/slm-po"
 KEEP = ("seq", "boot_id", "state", "pattern", "ref", "ai", "source", "procs")
 # The programs the alert stack runs (config/slm/pullover.xml), each logged with its path and SHA-256.
 STACK = ("listener", "classifier", "mic", "pullover", "bridge", "pogate", "tunes")
@@ -284,7 +286,6 @@ def main(argv: list[str]) -> int:
     procs: dict[str, subprocess.Popen] = {}
     restarted_tunes = False
     song_from = song_until = None  # monotonic times: the stereo connected, the last siren play ended
-    stack_tunes: str | None = None
     completed = False
     try:
         say("\n== 1. the stack, as the boot image's SLM started it")
@@ -300,9 +301,6 @@ def main(argv: list[str]) -> int:
                         "python3 -c 'import hashlib,sys,os;[print(f, hashlib.sha256(open(f,\"rb\").read()).hexdigest()) "
                         f"for f in sys.argv[1:] if os.path.exists(f)]' {files}" + (f" /tmp/po/tunes/{a.music}" if music else ""))
         say(out)
-        # The put-back below restarts the tunes the stack was running (the boot image's or a pushed build's).
-        m = re.search(r"^running tunes (/\S+)$", out, re.M)
-        stack_tunes = m.group(1) if m else None
         rc, out = guest(f"{P} status")
         say(out)
         c0 = counters(out)
@@ -320,7 +318,7 @@ def main(argv: list[str]) -> int:
                                               "--seconds", str(a.listen_seconds + 12 * a.siren_plays + 60)],
                                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             restarted_tunes = True  # set before the guest call: it stops tunes first
-            rc, out = guest("sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; "
+            rc, out = guest(f'{SLM} "stop po-tunes"; sleep 1; sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; '
                             f"nohup sudo -n env PO_SINK=10.0.2.2:{SINK_PORT} /proc/boot/tunes /tmp/po/tunes/{a.music} "
                             "> /tmp/po/log/tunes-live.log 2>&1 & sleep 4; cat /tmp/po/log/tunes-live.log; "
                             "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
@@ -446,18 +444,15 @@ def main(argv: list[str]) -> int:
             try:
                 rc, out = guest(cmd)
                 say(out)
+                check(f"put back: {what} (rc=0)", rc == 0, f"rc={rc}")
             except (OSError, subprocess.SubprocessError) as e:
                 check(f"put back: {what}", False, f"{type(e).__name__}")
-        if restarted_tunes and stack_tunes is None:
-            check("put back: tunes", False, "the stack's own tunes was not found at the start, so none was restarted")
-        elif restarted_tunes:
+        if restarted_tunes:
             try:
-                rc, out = guest("sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; "
-                                f"nohup sudo -n {stack_tunes} > /tmp/po/log/tunes-after-live.log 2>&1 & sleep 3; "
-                                "echo tunes_pid=$(sudo -n pidin -p tunes -F '%a' | grep -v pid | head -1 | tr -d ' ')")
+                rc, out = guest(f"sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; {SLM} \"start po-tunes\"; "
+                                f'sleep 3; {SLM} "active -v" | grep po-tunes')
                 last = out.splitlines()[-1] if out else ""
-                check(f"put back: tunes ({stack_tunes}) restarted without a sink, by hand (not under SLM)",
-                      rc == 0 and re.fullmatch(r"tunes_pid=\d+", last) is not None, f"rc={rc} {last}")
+                check("put back: SLM's own tunes (po-tunes ACTIVE)", re.search(r"po-tunes\s+\S+\s+ACTIVE", last) is not None, last)
             except (OSError, subprocess.SubprocessError) as e:
                 check("put back: tunes", False, f"{type(e).__name__}")
         with stream.lock:

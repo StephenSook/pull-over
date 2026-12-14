@@ -297,14 +297,18 @@ def main() -> int:
     slm_table = table(section(out, "#gate", None))
     bad += check("SLM started the gate as uid 1000 at priority 40", re.search(r"\b1000\s+40[rf]\b", out) is not None)
     bad += check("the SLM-started gate has the dropped table", slm_table == t_after)
-    out = guest(f"kill -9 {pid1.group(1) if pid1 else 0}; i=0; while [ $i -lt 15 ]; do q=$(po_pid pogate); "
-                f"[ -n \"$q\" ] && [ \"$q\" != \"{pid1.group(1) if pid1 else 0}\" ] && break; sleep 1; i=$((i+1)); "
+    if check("SLM's gate has a pid to kill", pid1 is not None):  # "kill -9 0" would hit our own shell
+        guest("po_stop; echo stopped")
+        print(f"\nGATE verdict failed_checks={bad + 1} rc=1")
+        return 1
+    out = guest(f"kill -9 {pid1.group(1)}; i=0; while [ $i -lt 15 ]; do q=$(po_pid pogate); "
+                f"[ -n \"$q\" ] && [ \"$q\" != \"{pid1.group(1)}\" ] && break; sleep 1; i=$((i+1)); "
                 "done; p=$(po_pid pogate); echo gate_pid=$p; sudo -n pidin -p pogate -F '%a %U %p %N'; "
                 "echo '#gate'; pidin -p $p abilities")
     print("\n".join(ln for ln in out.splitlines() if not ROW.match(ln)))
     pid2 = re.search(r"gate_pid=(\d+)", out)
     bad += check("SLM restarted the gate with a new pid",
-                 bool(pid1 and pid2 and pid2.group(1) != pid1.group(1)))
+                 bool(pid2 and pid2.group(1) != pid1.group(1)))
     bad += check("the restarted gate has the dropped table", table(section(out, "#gate", None)) == t_after)
     guest("sudo -n $B/pullctl source gate; nohup $B/pullctl watch 20 > $L/gate-watch3.log 2>&1 & echo started")
     third = sender(long_wav)
