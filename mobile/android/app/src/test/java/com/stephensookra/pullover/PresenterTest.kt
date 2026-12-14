@@ -46,6 +46,16 @@ class PresenterTest {
         assertEquals("Wail. Getting closer.", screen(siren).line)
     }
 
+    @Test fun theSpokenWarningKeyChangesWithThePatternAndTrendOnTheSameSide() {
+        val first = screen(siren)
+        val noPattern = screen(siren.copy(pattern = Pattern.none))
+        val noTrend = screen(siren.copy(trend = Trend.unknown))
+        assertFalse(noPattern.announcement.contains("Wail"))
+        assertFalse(noTrend.announcement.contains("Getting closer"))
+        assertFalse(first.key == noPattern.key)
+        assertFalse(first.key == noTrend.key)
+    }
+
     @Test fun arrowFollowsTheSideSettingAndNothingElse() {
         // Every pattern and trend gives the same arrow. Only the side setting turns it.
         for (pattern in Pattern.entries) for (trend in Trend.entries) {

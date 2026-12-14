@@ -273,10 +273,10 @@ object Presenter {
         return when (frame.warning) {
             Warning.SIREN -> {
                 val extra = listOf(pattern(frame.pattern), trend(frame.trend)).filter(String::isNotEmpty)
+                val line = if (extra.isEmpty()) "Siren detected." else extra.joinToString(". ") + "."
                 make(
                     Tone.ALERT, if (frame.side == Side.left) StateShape.ARROW_LEFT else StateShape.ARROW_RIGHT,
-                    if (extra.isEmpty()) "Siren detected." else extra.joinToString(". ") + ".",
-                    key = "SIREN:${frame.side.name}", action = action(frame.side),
+                    line, key = "SIREN:${frame.side.name}:$line", action = action(frame.side),
                 )
             }
             Warning.LISTENING -> make(Tone.CALM, StateShape.RING, "No siren warning.")
