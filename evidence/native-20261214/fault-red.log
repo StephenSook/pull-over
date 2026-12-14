@@ -1,0 +1,32 @@
+# test: tests/target/fault.sh  tag: red
+# started: 2026-12-14 01:13:55 EST
+# commit: 86a4401 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=05dd728ef6fc329f1a236307701dc2f576a086bdc64cefc01402fa462c0bafc9
+# guest command: sh /tmp/po/tests/fault.sh
+# rc: 1
+
+== 1. mic, fault: thread
+net_thread=11
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=5474 blocks=47
+source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+FAIL thread: a source nothing can read was accepted
+state=NO_SOUND source=NONE
+FAIL thread: the clip no longer plays
+== 1. mic, fault: mutex
+net_thread=0
+FAIL mutex: the network thread runs (without a mutex on its queue, or the fault did not happen)
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=5508 blocks=47
+source kind=tcp mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+FAIL mutex: a source nothing can read was accepted
+state=NO_SOUND source=NONE
+FAIL mutex: the clip no longer plays
+== 2. the listener, fault: timeout
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=5543 blocks=47
+pullover stopped, the listener's thread: SEND
+pullover stopped, the listener's thread: SEND
+pullover stopped, the listener's thread: SEND
+pullover stopped, the listener's thread: SEND
+pullover stopped, the listener's thread: SEND
+FAIL timeout: the listener waited on a stopped pullover
+FAULT verdict failed=6 rc=1
