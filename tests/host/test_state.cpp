@@ -148,7 +148,7 @@ void window_on_the_cabin_residual() {
     CHECK(alert.state == (cabin ? AlertState::SIREN : AlertState::LISTENING));
     CHECK(alert.candidates == (cabin ? 6u : 5u));  // raw: counted over the last 6
   }
-  // Two dropouts in the last 8 are too many.
+  // Two dropouts leave room for exactly six positives in eight blocks.
   AlertMemory alert;
   for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);
   std::size_t seq = 8;
@@ -196,8 +196,8 @@ void window_needs_the_song_removed() {
   }
 }
 
-// A block the gate could not judge (its stereo reference was late) is no evidence: a run of
-// siren blocks cannot join across it, and inside a warning it is not a miss either.
+// A late reference leaves the raw mic candidate in play. Without a candidate,
+// the block breaks the streak but does not count toward clearing the warning.
 void unjudged_blocks() {
   AlertMemory alert;
   for (std::size_t seq = 0; seq < 8; ++seq) alert = frame(alert, seq);

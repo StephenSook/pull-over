@@ -24,8 +24,8 @@ struct AlertInput {
   bool candidate = false;
   bool candidate_from_cabin = false;
   bool classifier_hint = false;
-  // False for a block the gate could not judge (its stereo reference was late, within the
-  // grace): the block counts neither for nor against a warning.
+  // A late reference can prevent a cabin judgment. A raw mic candidate still counts
+  // toward the consecutive threshold. Without one, the block does not count toward clearing.
   bool judged = true;
   // False while the gate is not removing a song from the microphone (GateResult::removing):
   // then cabin blocks count only in a row, as without a stereo, and the hint does not apply.
