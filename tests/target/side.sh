@@ -4,7 +4,10 @@
 #      lets it) and asks for left: refused with EPERM. It is not the bridge.
 #   2. The running bridge, asked over HTTP with the pairing code: accepted (controls 2, 3).
 #   3. root (pullctl side): accepted.
-# Ends with the side back on right (the default). Pass (exit 0) when all three hold.
+#   4. root asks for a side that is neither right nor left: not accepted, the side stays.
+#   5. With no input (a state that changes nothing by itself), a new side raises the state's
+#      seq, so a reader that goes by seq sees it; the same side again does not.
+# Ends with the side back on right (the default). Pass (exit 0) when all five hold.
 . /tmp/po/tests/lib.sh
 
 P=/proc/boot/pullctl
@@ -39,5 +42,21 @@ echo "== 3. root"
 sudo -n $P side right
 [ $? -eq 0 ] || { echo "FAIL 3: root was not accepted"; bad=$((bad + 1)); }
 $P status | sed 's/age_ms=[0-9]*//' | head -1
+echo "== 4. neither side"
+sudo -n $B/po_side other && { echo "FAIL 4: side 2 was accepted"; bad=$((bad + 1)); }
+echo "== 5. seq"
+sudo -n $P source none > /dev/null
+sleep 2
+look() { $P status --json | sed -n 's/.*"seq":\([0-9]*\).*"side":"\([a-z]*\)".*/\1 \2/p'; }
+a=$(look)
+sudo -n $P side left > /dev/null
+b=$(look)
+sudo -n $P side left > /dev/null
+c=$(look)
+sudo -n $P side right > /dev/null
+sudo -n $P source none --mix > /dev/null
+echo "side before: ${a#* }, after: ${b#* }, after the same again: ${c#* }"
+need "seq" "${a% *}" "${b% *}" "${c% *}" && [ "${b% *}" -gt "${a% *}" ] && [ "${c% *}" = "${b% *}" ] &&
+    [ "${a#* }" = right ] && [ "${b#* }" = left ] || { echo "FAIL 5: seq does not follow the side"; bad=$((bad + 1)); }
 echo "SIDE verdict failed=$bad rc=$([ $bad -eq 0 ] && echo 0 || echo 1)"
 [ $bad -eq 0 ]
