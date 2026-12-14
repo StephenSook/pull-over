@@ -98,6 +98,10 @@ const STEP_KEYS = new Set(['seq', 'boot_id', 'state', 'pattern', 'trend', 'ref',
 /** Reads a step file. Refuses any time field, any unknown field and any bad value. */
 export function parseSteps(raw: unknown): StepsResult {
   if (typeof raw !== 'object' || raw === null) return { ok: false, error: 'not an object' };
+  for (const k of Object.keys(raw)) {
+    if ((TIME_FIELDS as readonly string[]).includes(k)) return { ok: false, error: `has a time field (${k})` };
+    if (k !== 'v' && k !== 'steps') return { ok: false, error: `unknown field ${k}` };
+  }
   const r = raw as { v?: unknown; steps?: unknown };
   if (r.v !== 1) return { ok: false, error: 'unsupported v' };
   if (!Array.isArray(r.steps) || r.steps.length === 0) return { ok: false, error: 'no steps' };

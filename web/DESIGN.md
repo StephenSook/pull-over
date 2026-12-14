@@ -335,7 +335,7 @@ Fixed strings (source: `web/shared/view.ts`):
 | CONNECTING | Looking for the car. |
 | Notice | AI check offline. The audio detector runs without it |
 | Notice | Stereo reference lost. Using unfiltered input |
-| Pairing | Pair with the code on the car screen to change settings. |
+| Pairing | Ask the operator for the pairing code and enter it in Setup. |
 
 ## 8. The alert layout (the reference for the phone alert screen)
 

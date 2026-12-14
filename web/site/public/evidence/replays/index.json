@@ -5,7 +5,7 @@
       "file": "wow-final.steps.json",
       "title": "Recorded siren under a song, then the test kills the stereo",
       "placeholder": false,
-      "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
+      "origin": "QNX 8.0 in QEMU, recorded on build 1. Clips, not a live mic",
       "sha256": "a11f369fb767762e78af75cd024876aa4ab96d4aaca4490df681c660faca12de",
       "recorded": {
         "commit": "c7c35fe05f8da39a724b196f66430a0dcd190e48",
@@ -36,9 +36,9 @@
     },
     {
       "file": "wow-siren-under-music.steps.json",
-      "title": "Archived run on an earlier image (the phone apps play this one)",
+      "title": "Phone replay, recorded on build 1",
       "placeholder": false,
-      "origin": "QNX 8.0 in QEMU. Recorded sound, not a live mic",
+      "origin": "QNX 8.0 in QEMU, recorded on build 1. Clips, not a live mic",
       "sha256": "82c3ac0815ce8792ef368054b36f4938f4ec8dd172c8596f6e2ec99e751f77bd",
       "recorded": {
         "commit": "8fbab9b73258d85fc11cfcac151471f5480c4f24",
@@ -47,7 +47,7 @@
         "sha256": "8c8c7ffda928bb7a9c09ae65ac9ba8464dbc540cc78727f6b9f266b928807649"
       },
       "caveats": [
-        "This is an archived run on an earlier image. Its first four objects (seq 1349 to 1352) say source LIVE although nothing was connected. Here they show as REPLAY, like every step. The final run on the current image (evidence/target/wow-final-stream.jsonl) says NONE there.",
+        "The first four objects (seq 1349 to 1352) say source LIVE although nothing was connected. Here they show as REPLAY, like every step. The home page run (evidence/target/wow-final-stream.jsonl) says NONE there.",
         "After the test kills the stereo, this recording still lists its process and says Stereo ref OK until seq 1389, during the next clip. The final run reports the stereo gone and the reference lost.",
         "The stereo's sound reached the mic as a software mix, not through the air. So while the stereo was dead the mic got no sound (NO SOUND) until the next clip."
       ]

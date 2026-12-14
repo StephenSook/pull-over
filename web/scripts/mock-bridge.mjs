@@ -67,49 +67,54 @@ const cors = {
 let seq = 0;
 const started = Date.now();
 
-function objectFor(fields) {
-  seq += 1;
-  return JSON.stringify({ ...base, ...fields, seq });
+const scenarios = new Map();
+
+function sendState(res, current) {
+  res.write(`event: state\ndata: ${JSON.stringify(current)}\n\n`);
 }
 
-function stream(res, steps, loop) {
+function publish(scenario, fields) {
+  scenario.current = { ...base, ...fields, side: scenario.side ?? fields.side ?? base.side, seq: ++seq };
+  for (const res of scenario.clients) sendState(res, scenario.current);
+}
+
+function scenarioFor(name, steps) {
+  if (scenarios.has(name)) return scenarios.get(name);
+  const scenario = { clients: new Set(), current: null, side: null, fault: null };
+  scenarios.set(name, scenario);
+  publish(scenario, steps[0][1]);
+  function next(i) {
+    if (i === steps.length) {
+      if (name !== 'drive') return;
+      i = 1; // The last step returns to the starting state.
+    }
+    const [delay, fields] = steps[i];
+    setTimeout(() => {
+      if (typeof fields === 'string') scenario.fault = fields;
+      else publish(scenario, fields);
+      next(i + 1);
+    }, delay);
+  }
+  next(1);
+  return scenario;
+}
+
+function stream(res, scenario) {
   res.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream', Connection: 'keep-alive' });
-  let silent = false;
-  let garbage = false;
-  let closed = false;
+  scenario.clients.add(res);
+  sendState(res, scenario.current);
   const hb = setInterval(() => {
-    if (silent) return;
-    if (garbage) res.write('event: state\ndata: {"v":1,"seq":\n\n');
-    else res.write(': hb\n\n');
+    if (scenario.fault === 'silence') return;
+    if (scenario.fault === 'garbage') res.write('event: state\ndata: {"v":1,"seq":\n\n');
+    else res.write(`event: heartbeat\ndata: ${JSON.stringify({ v: 1, seq: scenario.current.seq })}\n\n`);
   }, HEARTBEAT_MS);
   res.on('close', () => {
-    closed = true;
+    scenario.clients.delete(res);
     clearInterval(hb);
   });
-  let i = 0;
-  const next = () => {
-    if (closed) return;
-    const step = steps[i];
-    if (!step) {
-      if (!loop) return;
-      i = 0;
-      next();
-      return;
-    }
-    setTimeout(() => {
-      if (closed) return;
-      const what = step[1];
-      if (what === 'silence') silent = true;
-      else if (what === 'garbage') garbage = true;
-      else res.write(`event: state\ndata: ${objectFor(what)}\n\n`);
-      i += 1;
-      next();
-    }, step[0]);
-  };
-  next();
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const parts = url.pathname.split('/').filter(Boolean);
   const name = parts.length > 1 ? parts[0] : 'drive';
@@ -120,26 +125,26 @@ const server = http.createServer((req, res) => {
     res.writeHead(204, cors).end();
     return;
   }
-  if (!steps) {
+  if (!Array.isArray(steps)) {
     res.writeHead(404, cors).end(`unknown scenario. Try: ${Object.keys(SCENARIOS).join(', ')}\n`);
     return;
   }
   if (leaf === 'state') {
-    stream(res, steps, name === 'drive');
+    stream(res, scenarioFor(name, steps));
     return;
   }
   if (leaf === 'state.json') {
-    const last = steps.at(-1)[1];
-    if (last === 'garbage') {
+    const { current, fault } = scenarioFor(name, steps);
+    if (fault === 'garbage') {
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }).end('{"v":1,"seq":');
       return;
     }
-    if (last === 'silence') {
+    if (fault === 'silence') {
       // A dead link answers nothing new: let the stream tell the story.
       res.writeHead(503, cors).end();
       return;
     }
-    res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }).end(objectFor(steps[0][1]));
+    res.writeHead(200, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify(current));
     return;
   }
   if (leaf === 'health') {
@@ -149,7 +154,27 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (leaf === 'settings' && req.method === 'POST') {
-    const refused = name.startsWith('siren');
+    const scenario = scenarioFor(name, steps);
+    let input;
+    try {
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 1024) throw new Error('Request too large');
+      }
+      input = JSON.parse(body);
+    } catch {
+      input = null;
+    }
+    if (input?.v !== 1 || !['left', 'right'].includes(input.side)) {
+      res.writeHead(400, { ...cors, 'Content-Type': 'application/json' }).end(JSON.stringify({ accepted: false }));
+      return;
+    }
+    const refused = ['SIREN', 'CLEARING'].includes(scenario.current.state);
+    if (!refused) {
+      scenario.side = input.side;
+      publish(scenario, scenario.current);
+    }
     res
       .writeHead(202, { ...cors, 'Content-Type': 'application/json' })
       .end(JSON.stringify(refused ? { accepted: false, reason: 'a warning is active' } : { accepted: true, reason: 'mock' }));

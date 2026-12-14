@@ -60,11 +60,12 @@ const proposal = resolved.proposal;
 let savedBridge = resolved.savedBridge;
 /** The replay file that may be written to storage: the one chosen in Setup, not one a link asked for. */
 let savedReplay = resolved.savedReplay;
+let savedMode = resolved.savedMode;
 let pairingCode: string | null = null;
 
 function saveConfig(): void {
   try {
-    localStorage.setItem(STORE_KEY, toStored(cfg, savedBridge, savedReplay));
+    localStorage.setItem(STORE_KEY, toStored({ ...cfg, mode: savedMode }, savedBridge, savedReplay));
   } catch {
     // Private mode: the choice lasts for this page only.
   }
@@ -81,9 +82,19 @@ const addrLine = byId('addr');
 let lastView: DashView | null = null;
 let extraDetails: Fact[] = [];
 
-function show(view: DashView): void {
+const dialogButtons = document.querySelectorAll<HTMLButtonElement>('[data-open]');
+
+function show(view: DashView, details: Fact[] = []): void {
+  if (view.alert !== lastView?.alert) {
+    if (view.alert) {
+      for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
+    }
+    for (const button of dialogButtons) button.disabled = view.alert;
+  }
   lastView = view;
+  extraDetails = details;
   dash.update(view);
+  if (byIdAs('details', HTMLDialogElement).open) fillDetails();
 }
 
 function applyTheme(): void {
@@ -101,12 +112,12 @@ let lostTimer: ReturnType<typeof setTimeout> | undefined;
 
 function renderLive(): void {
   const now = performance.now();
-  show(viewOf(screenOf(client, now)));
-  extraDetails = [
+  const screen = screenOf(client, now);
+  show(viewOf(screen), [
     { k: 'Bridge address', v: cfg.bridge },
-    { k: 'Link', v: client.link },
+    { k: 'Link', v: screen.kind === 'link' ? screen.link : 'LIVE' },
     { k: 'Link errors', v: String(client.errorCount) },
-  ];
+  ]);
 }
 
 function onLiveEvent(e: ClientEvent): boolean {
@@ -138,11 +149,16 @@ let player: StepPlayer | null = null;
 let replayEntry: ReplayEntry | null = null;
 let replayIndex: ReplayEntry[] = [];
 
-function replayProblem(word: string, line: string): void {
+let loadId = 0;
+
+function replayStatus(word: string, line: string): void {
+  const loading = word === 'LOADING';
+  replayBar.hidden = true;
+  rpPos.textContent = '';
   show({
-    key: `REPLAY_PROBLEM:${word}`,
+    key: loading ? word : `REPLAY_PROBLEM:${word}`,
     tone: 'link',
-    shape: 'error',
+    shape: loading ? 'dots' : 'error',
     word,
     action: null,
     line,
@@ -163,14 +179,13 @@ function renderReplay(): void {
     { placeholder: isPlaceholder(replayEntry), recordedSource: s.source, origin: replayEntry.origin, replay: true, sound: s.sound },
   );
   if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
-  show(view);
+  show(view, [{ k: 'Replay file', v: replayEntry.file }]);
   rpToggle.textContent = player.playing ? 'Pause' : 'Play';
   // Step by step: the recorded times are not shipped, so the position is a step count.
   rpPos.textContent = `Step ${player.index + 1} of ${player.steps.length}`;
   // The recorded `source` field is not shown raw: in the real run the first
   // objects say LIVE with nothing connected (a known bridge defect). The chips
   // above say what the sound was, from the replay list.
-  extraDetails = [{ k: 'Replay file', v: replayEntry.file }];
 }
 
 async function loadIndex(): Promise<ReplayEntry[]> {
@@ -183,37 +198,37 @@ async function loadIndex(): Promise<ReplayEntry[]> {
   }
 }
 
-async function startReplay(): Promise<void> {
-  player = null;
-  replayEntry = null;
-  replayBar.hidden = false;
+async function startReplay(id: number): Promise<void> {
+  replayStatus('LOADING', 'Loading replay.');
   const entry = replayIndex.find((r) => r.file === cfg.replay) ?? replayIndex[0];
   if (!entry) {
-    replayProblem('NO REPLAY', 'No replay file is listed.');
+    replayStatus('NO REPLAY', 'No replay file is listed.');
     return;
   }
-  replayEntry = entry;
   let text: string;
   try {
     const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) throw new Error(String(res.status));
     text = await res.text();
   } catch {
-    replayProblem('NO REPLAY', `Could not load ${entry.file}.`);
+    if (id === loadId) replayStatus('NO REPLAY', `Could not load ${entry.file}.`);
     return;
   }
+  if (id !== loadId) return;
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    replayProblem('REPLAY FILE ERROR', 'The file is not valid JSON.');
+    replayStatus('REPLAY FILE ERROR', 'The file is not valid JSON.');
     return;
   }
   const parsed = parseSteps(raw);
   if (!parsed.ok) {
-    replayProblem('REPLAY FILE ERROR', `${parsed.error}.`);
+    replayStatus('REPLAY FILE ERROR', `${parsed.error}.`);
     return;
   }
+  replayEntry = entry;
+  replayBar.hidden = false;
   player = new StepPlayer(parsed.steps);
   player.loop = true;
   player.play(performance.now());
@@ -316,7 +331,7 @@ function fillSetup(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-side]')) b.disabled = cfg.mode === 'replay' || !pairingCode;
 }
 
-for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-open]')) {
+for (const btn of dialogButtons) {
   btn.addEventListener('click', () => {
     const id = btn.dataset.open ?? '';
     if (id === 'details') fillDetails();
@@ -358,18 +373,24 @@ setupForm.addEventListener('submit', (e) => {
   if (confirmed.persist) savedBridge = confirmed.bridge;
   cfg.replay = typeof replay === 'string' ? replay : '';
   savedReplay = cfg.replay;
+  savedMode = cfg.mode;
   saveConfig();
   byIdAs('setup', HTMLDialogElement).close();
   start();
 });
+
+let sideRequest: AbortController | undefined;
 
 for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-side]')) {
   btn.addEventListener('click', () => {
     const side = btn.dataset.side === 'left' ? 'left' : 'right';
     const out = byId('side-answer');
     out.textContent = 'Asking the car.';
-    void requestSide(cfg.bridge, side, pairingCode).then((answer) => {
-      out.textContent = answer.text;
+    sideRequest?.abort();
+    sideRequest = new AbortController();
+    const { signal } = sideRequest;
+    void requestSide(cfg.bridge, side, pairingCode, undefined, signal).then((answer) => {
+      if (!signal.aborted) out.textContent = answer.text;
     });
   });
 }
@@ -382,16 +403,19 @@ function showAddress(): void {
 }
 
 function start(): void {
+  sideRequest?.abort();
   stopLive();
+  loadId += 1;
   player = null;
+  replayEntry = null;
   showAddress();
   if (cfg.mode === 'live') startLive();
-  else void startReplay();
+  else void startReplay(loadId);
 }
 
 /** A link asked for another address: put it in Setup and let the person decide. */
 function askAboutProposal(): void {
-  if (!proposal) return;
+  if (!proposal || lastView?.alert) return;
   fillSetup();
   if (proposal.check.ok) {
     (setupForm.elements.namedItem('mode') as RadioNodeList).value = 'live';
@@ -410,9 +434,8 @@ applyTheme();
 // Live mode starts at once: it must not wait for the replay list.
 if (cfg.mode === 'live') start();
 else {
-  // Lay the replay screen out now, so nothing jumps when the file arrives.
   showAddress();
-  replayBar.hidden = false;
+  replayStatus('LOADING', 'Loading replay.');
 }
 void loadIndex().then((list) => {
   replayIndex = list;

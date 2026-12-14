@@ -51,6 +51,18 @@ describe('rule 1: LINK LOST after 1,500 ms without an event or heartbeat', () =>
     expect(screen).toMatchObject({ kind: 'link', link: 'LOST', lastAlert: { state: 'SIREN', ageMs: 4000 } });
   });
 
+  it('counts reconnect heartbeats as contact without refreshing the old warning', () => {
+    const s = run([
+      st({ state: 'SIREN' }, 100),
+      { type: 'closed', at: 200 },
+      { type: 'opened', at: 900 },
+      { type: 'heartbeat', at: 1000 },
+    ]);
+    expect(screenOf(s, 2500)).toMatchObject({
+      link: 'LOST', silentMs: 1500, lastAlert: { state: 'SIREN', ageMs: 2400 },
+    });
+  });
+
   it('does not depend on ticks arriving: a late event still sees the gap', () => {
     // 2,000 ms of silence, then the stream closes and a heartbeat comes on a new stream.
     const s = run([
