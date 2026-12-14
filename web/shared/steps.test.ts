@@ -60,8 +60,10 @@ describe('parseSteps', () => {
   it('refuses any time field, any unknown field and any bad value', () => {
     for (const k of TIME_FIELDS) {
       expect(parseSteps({ v: 1, steps: [{ ...steps[0], [k]: 5 }] })).toMatchObject({ ok: false });
+      expect(parseSteps({ v: 1, steps, [k]: 5 })).toMatchObject({ ok: false });
     }
     expect(parseSteps({ v: 1, steps: [{ ...steps[0], extra: 1 }] })).toMatchObject({ ok: false });
+    expect(parseSteps({ v: 1, steps, extra: 1 })).toMatchObject({ ok: false });
     expect(parseSteps({ v: 1, steps: [{ ...steps[0], sound: 'old' }] })).toMatchObject({ ok: false });
     expect(parseSteps({ v: 1, steps: [{ ...steps[0], state: 'CLEAR' }] })).toMatchObject({ ok: false });
     expect(parseSteps({ v: 2, steps })).toMatchObject({ ok: false });
