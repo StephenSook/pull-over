@@ -38,16 +38,17 @@ class SirenEpisodes(private val newId: () -> String) {
     /**
      * [view] is what the screen shows now, null when the drive ended. [fromStateEvent]: a state
      * frame from the car made this view. [label] is asked only when a new episode starts, with its first frame.
-     * Returns what to write to the log, if anything.
+     * A source change closes one entry and starts the next in the same frame.
      */
-    fun update(view: DriveView?, nowMs: Long, wallMs: Long, fromStateEvent: Boolean, label: (StateFrame) -> String): EpisodeWrite? {
+    fun update(
+        view: DriveView?, nowMs: Long, wallMs: Long, fromStateEvent: Boolean, label: (StateFrame) -> String,
+    ): List<EpisodeWrite> = buildList {
         val siren = view?.frame?.takeIf { it.warning == Warning.SIREN }
-        var write: EpisodeWrite? = null
         val old = active
         if (old != null && (siren == null || old.bootId != siren.bootId || old.source != siren.source)) {
             // A broken link gives no evidence that the siren lasted past the last verified frame.
             if (fromStateEvent && view?.link == Link.STATE && view.frame?.bootId == old.bootId) {
-                write = EpisodeWrite(old, nowMs - old.startedMs)
+                add(EpisodeWrite(old, nowMs - old.startedMs))
             }
             active = null
             // The link broke with the siren on: hold the entry. A state from the car ends it.
@@ -62,7 +63,7 @@ class SirenEpisodes(private val newId: () -> String) {
             held = null
             if (resumed != null) active = resumed
         }
-        if (siren == null) return write
+        if (siren == null) return@buildList
         val episode = active ?: SirenEpisode(
             newId(), wallMs, nowMs, siren.bootId, siren.source, siren.pattern, label(siren), nowMs,
         )
@@ -71,7 +72,7 @@ class SirenEpisodes(private val newId: () -> String) {
             seenMs = nowMs,
         )
         active = current
-        return if (fromStateEvent) EpisodeWrite(current, nowMs - current.startedMs) else write
+        if (fromStateEvent) add(EpisodeWrite(current, nowMs - current.startedMs))
     }
 
     companion object {
