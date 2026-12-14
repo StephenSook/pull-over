@@ -440,6 +440,10 @@ int main(int argc, char** argv) {
   if (const char* s = std::getenv("PO_SINK")) std::strncpy(g_sink.where, s, sizeof g_sink.where - 1);
   pthread_t net{};
   const int ne = start_output(g_sink, net, sink_main);
+  if (ne != 0) {
+    g.log.error("sink %s: its thread failed to start errno=%d; the stereo is not streamed", g_sink.where, ne);
+    g_sink.where[0] = '\0';  // nothing would ever drain the queue
+  }
   if (const char* s = std::getenv("PO_SND")) std::strncpy(g_snd.where, s, sizeof g_snd.where - 1);
   pthread_t snd{};
   const int se = start_output(g_snd, snd, snd_main);

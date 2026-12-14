@@ -34,9 +34,14 @@ class PiMutex {
   ~PiMutex();
   PiMutex(const PiMutex&) = delete;
   PiMutex& operator=(const PiMutex&) = delete;
-  void lock() noexcept { pthread_mutex_lock(&m_); }
-  void unlock() noexcept { pthread_mutex_unlock(&m_); }
-  // False when it could not be made: lock() then guards nothing, so start no second thread on it.
+  // A mutex that could not be made is never locked: the owner must check ok() and start no
+  // second thread on what it guards.
+  void lock() noexcept {
+    if (ok_) pthread_mutex_lock(&m_);
+  }
+  void unlock() noexcept {
+    if (ok_) pthread_mutex_unlock(&m_);
+  }
   bool ok() const noexcept { return ok_; }
 
  private:
