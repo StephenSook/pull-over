@@ -6,7 +6,8 @@
                                                        run tests/target/<test>.sh in the guest
   python3 -I tests/target/run.py host-kat [--tag T]    build po_kat with the Mac's c++ and run it
   python3 -I tests/target/run.py host-test <name> [--tag T]  the same for tests/target/<name>.cpp
-  python3 -I tests/target/run.py host-py <name> [--tag T]    run tests/target/<name>.py on the Mac
+  python3 -I tests/target/run.py host-py <name> [--tag T] [--args "A ..."]
+                                                       run tests/target/<name>.py on the Mac
 
 `run` writes evidence/target/<test>[-<tag>].log (evidence/<D>/ with --dir D; --args are
 passed to the script): the git commit and whether the tree was
@@ -261,7 +262,7 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
     return rc
 
 
-def host_py(name: str, tag: str | None, out_dir: str = "target") -> int:
+def host_py(name: str, tag: str | None, out_dir: str = "target", args: str = "") -> int:
     """Run tests/target/<name>.py on the Mac (it drives the guest itself); log to evidence/."""
     script = ROOT / "tests" / "target" / f"{name}.py"
     if not script.exists():
@@ -270,14 +271,14 @@ def host_py(name: str, tag: str | None, out_dir: str = "target") -> int:
     started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     head = git("rev-parse", "--short", "HEAD")
     dirty = code_state()
-    q = subprocess.run([sys.executable, "-I", str(script)], cwd=ROOT, capture_output=True, text=True)
+    q = subprocess.run([sys.executable, "-I", str(script), *args.split()], cwd=ROOT, capture_output=True, text=True)
     out, rc = q.stdout + q.stderr, q.returncode
     log = ROOT / "evidence" / out_dir / f"{name}{'-' + tag if tag else ''}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
         f"# test: tests/target/{name}.py on the host (Mac){'  tag: ' + tag if tag else ''}\n"
         f"# started: {started}\n# commit: {head} (code under test {dirty})\n{qemu_header()}"
-        f"# run: python3 -I tests/target/{name}.py\n# rc: {rc}\n\n{redact(out)}"
+        f"# run: python3 -I tests/target/{name}.py{' ' + args if args else ''}\n# rc: {rc}\n\n{redact(out)}"
     )
     print(out[-3000:])
     print(f"{name}: rc={rc} log={log.relative_to(ROOT)}")
@@ -320,14 +321,14 @@ def main(argv: list[str]) -> int:
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", out_dir):
         print(f"--dir must be a plain folder name under evidence/: {out_dir}")
         return 2
+    args = argv[argv.index("--args") + 1] if "--args" in argv else ""
     if argv[0] == "host-py" and len(argv) >= 2:
-        return host_py(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None, out_dir)
+        return host_py(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None, out_dir, args)
     if argv[0] == "host-kat":
         return host_kat(argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "run" and len(argv) >= 2:
         tag = argv[argv.index("--tag") + 1] if "--tag" in argv else None
         timeout = int(argv[argv.index("--timeout") + 1]) if "--timeout" in argv else 300
-        args = argv[argv.index("--args") + 1] if "--args" in argv else ""
         return run(argv[1], tag, timeout, out_dir, args)
     print(__doc__)
     return 2
