@@ -10,7 +10,9 @@
 #           more than that, so one there would hold sound from both sides of the outage. (It
 #           logs a window only when its answer changes, as song to siren does.)
 #   part 6: the listener is killed and started again with no input, so the classifier has no
-#           siren to report (run after part 5): it must connect to the new listener by itself.
+#           siren to report: it must connect to the new listener by itself. (Run before part 3:
+#           a second classifier takes the first one's entry in /po_dir, so the first could not
+#           connect again after it.)
 . /tmp/po/tests/lib.sh
 
 start_classifier() {  # start_classifier <log name>
@@ -50,6 +52,24 @@ grep "window seq" $L/classifier.log | tail -4
 p2=1
 [ $r2 -eq 0 ] && [ -n "$h" ] && [ "$h" -ge 1 ] && p2=0
 echo "part 2 replay_rc=$r2 hints_accepted=$h -> rc=$p2"
+
+echo "== part 6: a new listener, no input"
+sudo -n $B/pullctl source none > /dev/null
+lp=$(po_pid listener)
+sudo -n kill -9 $lp
+sleep 1
+nohup sudo -n python3 -c "$DETACH" $B/listener > $L/listener.log 2>&1 &
+i=0
+while [ $i -lt 10 ]; do
+    sleep 1
+    s=$($B/pullctl status)
+    [ "$(field ai "$s")" = "ON" ] && [ "$(field listener "$s")" = "$(po_pid listener)" ] && break
+    i=$((i + 1))
+done
+p6=1
+[ "$(field ai "$s")" = "ON" ] && [ "$(field classifier "$s")" = "$cpid" ] && [ -n "$lp" ] &&
+    [ "$(field listener "$s")" != "$lp" ] && [ "$(field listener "$s")" != 0 ] && p6=0
+echo "part 6 listener $lp -> $(field listener "$s") ai=$(field ai "$s") classifier=$(field classifier "$s") -> rc=$p6"
 
 echo "== part 3: a second classifier"
 start_classifier classifier2
@@ -113,24 +133,6 @@ if need "part 5 mic_seq" "$first" "$before" "$after"; then
         [ "$mixed" = 0 ] && p5=0
     echo "part 5 song judged no siren=$song blocks after the outage=$((after - before)) windows judged in them=$mixed -> rc=$p5"
 fi
-
-echo "== part 6: a new listener, no input"
-sudo -n $B/pullctl source none > /dev/null
-lp=$(po_pid listener)
-sudo -n kill -9 $lp
-sleep 1
-nohup sudo -n python3 -c "$DETACH" $B/listener > $L/listener.log 2>&1 &
-i=0
-while [ $i -lt 10 ]; do
-    sleep 1
-    s=$($B/pullctl status)
-    [ "$(field ai "$s")" = "ON" ] && [ "$(field listener "$s")" = "$(po_pid listener)" ] && break
-    i=$((i + 1))
-done
-p6=1
-[ "$(field ai "$s")" = "ON" ] && [ "$(field classifier "$s")" = "$cpid" ] && [ -n "$lp" ] &&
-    [ "$(field listener "$s")" != "$lp" ] && [ "$(field listener "$s")" != 0 ] && p6=0
-echo "part 6 listener $lp -> $(field listener "$s") ai=$(field ai "$s") classifier=$(field classifier "$s") -> rc=$p6"
 
 echo "== part 4: kill -9 the classifier pid=$cpid"
 sudo -n kill -9 $cpid
