@@ -65,6 +65,20 @@ struct LinkMonitorTests {
 
     // MARK: No stale clear
 
+    @Test func detailsUseTheCurrentDisplayAfterDisconnect() throws {
+        var monitor = opened()
+        monitor.handle(Fixture.stateItem(Fixture.json(seq: 1)), atMs: 100)
+        monitor.handle(.connectionClosed("offline"), atMs: 200)
+        #expect(monitor.current?.object.state == .listening)
+        for time in [200, 1_600] {
+            #expect(monitor.display(atMs: time).liveObject == nil)
+        }
+        // The sheet is in the app target. Check which of the two values it reads.
+        let view = try String(contentsOf: Fixture.iosRoot.appending(path: "PullOver/Views/LiveView.swift"), encoding: .utf8)
+        #expect(view.contains("if let object = session.display.liveObject"))
+        #expect(view.contains("NoticeBox(heading: session.screen.word)"))
+    }
+
     @Test func lostNeverShowsAStaleClear() {
         // Every state but SIREN and CLEARING: nothing of it may stay on screen.
         for clear in ["LISTENING", "INCONCLUSIVE", "NO_SOUND", "HELD"] {
