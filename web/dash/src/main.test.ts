@@ -65,3 +65,41 @@ it('shows the same timeout in Details before the transport closes', async () => 
   openDialog('details');
   expect(byId('details-list').textContent).toContain('LinkLOST');
 });
+
+const replayDir = 'site/public/evidence/replays/';
+const index = JSON.parse(readFileSync(replayDir + 'index.json', 'utf8')) as { replays: { file: string }[] };
+const first = index.replays[0]!.file;
+const second = index.replays[1]!.file;
+
+function selectReplay(file: string): void {
+  document.querySelector<HTMLInputElement>('input[value="replay"]')!.checked = true;
+  const list = document.querySelector<HTMLSelectElement>('select[name="replay"]')!;
+  const option = document.createElement('option');
+  option.value = file;
+  list.append(option);
+  list.value = file;
+  byId('setup-form').dispatchEvent(new Event('submit', { cancelable: true }));
+}
+
+it.each(['late file', 'late error'])('ignores a %s after another replay starts', async (outcome) => {
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => { finish = resolve; });
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json(index))
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce(new Response(readFileSync(replayDir + second, 'utf8')));
+  await import('./main');
+  await vi.advanceTimersByTimeAsync(0);
+  state('LISTENING', 1);
+  selectReplay(first);
+  expect.soft(byId('screen').dataset.screen).toBe('LOADING');
+  selectReplay(second);
+  await vi.advanceTimersByTimeAsync(0);
+  openDialog('details');
+  const before = byId('details-list').textContent;
+  expect(before).toContain(second);
+  const current = byId('screen').dataset.screen;
+  finish(outcome === 'late file' ? new Response(readFileSync(replayDir + first, 'utf8')) : Response.error());
+  await vi.advanceTimersByTimeAsync(0);
+  expect(byId('screen').dataset.screen).toBe(current);
+  expect(byId('details-list').textContent).toBe(before);
+});

@@ -148,11 +148,16 @@ let player: StepPlayer | null = null;
 let replayEntry: ReplayEntry | null = null;
 let replayIndex: ReplayEntry[] = [];
 
-function replayProblem(word: string, line: string): void {
+let loadId = 0;
+
+function replayStatus(word: string, line: string): void {
+  const loading = word === 'LOADING';
+  replayBar.hidden = true;
+  rpPos.textContent = '';
   show({
-    key: `REPLAY_PROBLEM:${word}`,
+    key: loading ? word : `REPLAY_PROBLEM:${word}`,
     tone: 'link',
-    shape: 'error',
+    shape: loading ? 'dots' : 'error',
     word,
     action: null,
     line,
@@ -192,37 +197,37 @@ async function loadIndex(): Promise<ReplayEntry[]> {
   }
 }
 
-async function startReplay(): Promise<void> {
-  player = null;
-  replayEntry = null;
-  replayBar.hidden = false;
+async function startReplay(id: number): Promise<void> {
+  replayStatus('LOADING', 'Loading replay.');
   const entry = replayIndex.find((r) => r.file === cfg.replay) ?? replayIndex[0];
   if (!entry) {
-    replayProblem('NO REPLAY', 'No replay file is listed.');
+    replayStatus('NO REPLAY', 'No replay file is listed.');
     return;
   }
-  replayEntry = entry;
   let text: string;
   try {
     const res = await fetch(`${REPLAY_DIR}${entry.file}`, { redirect: 'error', cache: 'no-store' });
     if (!res.ok) throw new Error(String(res.status));
     text = await res.text();
   } catch {
-    replayProblem('NO REPLAY', `Could not load ${entry.file}.`);
+    if (id === loadId) replayStatus('NO REPLAY', `Could not load ${entry.file}.`);
     return;
   }
+  if (id !== loadId) return;
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    replayProblem('REPLAY FILE ERROR', 'The file is not valid JSON.');
+    replayStatus('REPLAY FILE ERROR', 'The file is not valid JSON.');
     return;
   }
   const parsed = parseSteps(raw);
   if (!parsed.ok) {
-    replayProblem('REPLAY FILE ERROR', `${parsed.error}.`);
+    replayStatus('REPLAY FILE ERROR', `${parsed.error}.`);
     return;
   }
+  replayEntry = entry;
+  replayBar.hidden = false;
   player = new StepPlayer(parsed.steps);
   player.loop = true;
   player.play(performance.now());
@@ -392,10 +397,12 @@ function showAddress(): void {
 
 function start(): void {
   stopLive();
+  loadId += 1;
   player = null;
+  replayEntry = null;
   showAddress();
   if (cfg.mode === 'live') startLive();
-  else void startReplay();
+  else void startReplay(loadId);
 }
 
 /** A link asked for another address: put it in Setup and let the person decide. */
@@ -419,9 +426,8 @@ applyTheme();
 // Live mode starts at once: it must not wait for the replay list.
 if (cfg.mode === 'live') start();
 else {
-  // Lay the replay screen out now, so nothing jumps when the file arrives.
   showAddress();
-  replayBar.hidden = false;
+  replayStatus('LOADING', 'Loading replay.');
 }
 void loadIndex().then((list) => {
   replayIndex = list;
