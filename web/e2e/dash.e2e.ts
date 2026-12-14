@@ -92,6 +92,9 @@ for (const theme of ['night', 'day'] as const) {
       if (word !== null) {
         await expect(page.locator('.po-dash__labels .po-dash__label').first()).toHaveText(word);
       }
+      if (word !== null || scenario === 'lost-siren') {
+        await expect(page.getByText('MOCK', { exact: true })).toBeVisible();
+      }
       await expectNoSidewaysScroll(page, `dash ${scenario}`);
       await expectAccessible(page, `dash ${scenario} ${theme}`);
       await still(page, info, `dash-${scenario}-${theme}`);
