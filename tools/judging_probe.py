@@ -18,12 +18,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 TABLE = Path(__file__).with_name("judging_probe.json")
 PNG = b"\x89PNG\r\n\x1a\n"
+RETRY_PAUSES = (5, 20)  # seconds before each retry of a request that got no answer or a 5xx
 
 
 def load_table(path: Path = TABLE) -> dict:
@@ -31,6 +33,18 @@ def load_table(path: Path = TABLE) -> dict:
 
 
 def fetch(url: str) -> tuple[int, bytes]:
+    """HTTP status and body. Asks again after no answer or a 5xx, never after a wrong page or a 404."""
+    status, body = fetch_once(url)
+    for pause in RETRY_PAUSES:
+        if status != 0 and status < 500:
+            break
+        print(f"  retry in {pause} s: {url} (HTTP {status})")
+        time.sleep(pause)
+        status, body = fetch_once(url)
+    return status, body
+
+
+def fetch_once(url: str) -> tuple[int, bytes]:
     """HTTP status and body. A failed request is status 0, never a pass."""
     req = urllib.request.Request(url, headers={"User-Agent": "pull-over-judging-probe"})
     try:
