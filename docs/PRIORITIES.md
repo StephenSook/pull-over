@@ -32,7 +32,7 @@ On a plain QNX channel, the receiving thread runs at the sender's priority while
 
 The listener is not a server for low-priority work. The classifier (priority 20) sends it hints. On a plain channel, the listener's only thread would drop to 20 while it handles a hint. Then the stereo (12) is still below it, but the bridge (35) and the load generator (30) are above it. A block that arrives at that moment would wait behind work that does not matter for safety.
 
-With `_NTO_CHF_FIXED_PRIORITY`, the listener handles every message and pulse at its own 69, whoever sends it. A low-priority sender can never drag the decision down. Spike S0 probe 1 showed this on the guest: on a fixed-priority channel the handler stayed at its own priority for messages and pulses from a higher or lower sender; on a plain channel it ran at the sender's.
+With `_NTO_CHF_FIXED_PRIORITY`, the listener handles messages and pulses at its own priority of 69. In spike S0 probe 1, we tested a receiver at 12 and a sender at 40. The handler stayed at 12 on a fixed-priority channel and ran at 40 on a plain channel. We did not test a lower-priority sender.
 
 The same channel also has:
 
