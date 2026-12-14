@@ -11,7 +11,7 @@ OBJ      := $(OUT)/obj
 CORE_SRC := $(wildcard src/core/*.cpp)
 QNX_SRC  := $(wildcard src/qnx/*.cpp)
 LIB_OBJ  := $(patsubst src/%.cpp,$(OBJ)/%.o,$(CORE_SRC) $(QNX_SRC))
-HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/classifier/*.hpp ml/export/*.h)
+HEADERS  := $(wildcard src/core/*.hpp src/qnx/*.hpp src/common/*.h src/mic/*.h src/classifier/*.hpp ml/export/*.h)
 # po_abil compiles the Rust gate's own ability flag word.
 HEADERS  += gate/src/qnx_flags.c
 
