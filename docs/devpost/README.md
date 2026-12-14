@@ -29,7 +29,7 @@ Put the film first. Follow it with the numbered gallery images in order. [captio
 
 ## Read the evidence
 
-- The dash comes from [the deployed replay](https://pull-over-web.vercel.app/dash/?replay=1). The builder checks the replay against the index and [original stream](../../evidence/target/wow-final-stream.jsonl). It captures the dash at double pixel density. The Pixel image is a crop of the [USB bench test](../../evidence/android/README.md). Both omit the sound age.
+- The dash comes from [the deployed replay](https://pull-over-web.vercel.app/dash/?replay=1). The builder checks the replay against the index and [original stream](../../evidence/target/wow-final-stream.jsonl). That stream was recorded on build 1. It captures the dash at double pixel density. The Pixel image is a crop of the [USB bench test](../../evidence/android/README.md). Both omit the sound age.
 - Slide 5 separates the dash replay from the [build 3 stereo cuts](../../evidence/prereg-2026-12-11-ml2/software/README.md). The replay shows a new warning after the cut. In r2, I stopped the stereo during an alert. The disk test on slide 6 stopped the driver before replaying the siren. Slide 8 is a separate restart test.
 - Slide 7 shows the same siren alone before and after I stopped the AI helper. See the [classifier log](../../evidence/target/classifier-green.log).
 - Slide 10 and inline 3 show the optional [io-snd path](../QNX-MAP.md). I used [Midknight56/qnx-virtio-snd](https://github.com/Midknight56/qnx-virtio-snd) with a local fix. On the Mac, QEMU connects the microphone and speaker to the guest. The live tests through the Rust gate used a separate path.
