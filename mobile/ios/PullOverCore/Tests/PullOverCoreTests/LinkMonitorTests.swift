@@ -14,6 +14,28 @@ struct LinkMonitorTests {
 
     // MARK: LINK LOST timer
 
+    @Test func reconnectKeepsTheSirenUntilANewStateAndSignalsLossOnce() {
+        var monitor = opened()
+        var alerts = DriveAlerts()
+        let lost = LinkDisplay.lost(LostInfo(lastHeardMs: nil, lastObject: nil, reconnecting: false))
+        #expect(!alerts.observe(lost).playLinkLost)
+        monitor.handle(Fixture.stateItem(Fixture.json(seq: 1, state: "SIREN")), atMs: 100)
+        #expect(!alerts.observe(monitor.display(atMs: 100)).clearSiren)
+        monitor.handle(.connectionClosed("offline"), atMs: 200)
+        #expect(!alerts.observe(monitor.display(atMs: 200)).clearSiren)
+        let loss = alerts.observe(monitor.display(atMs: 1_600))
+        #expect(loss.playLinkLost)
+        #expect(!loss.clearSiren)
+        #expect(!alerts.observe(.error(.httpStatus(503))).playLinkLost)
+        monitor.handle(.connectionOpened, atMs: 1_700)
+        monitor.handle(Fixture.stateItem(Fixture.json(seq: 2)), atMs: 1_800)
+        let listening = monitor.display(atMs: 1_800)
+        #expect(alerts.observe(listening).clearSiren)
+        #expect(!alerts.observe(listening).clearSiren)
+        _ = alerts.observe(.connecting)
+        #expect(alerts.observe(lost).playLinkLost)
+    }
+
     @Test func idleUntilStarted() {
         #expect(LinkMonitor().display(atMs: 5_000) == .idle)
     }
@@ -64,6 +86,20 @@ struct LinkMonitorTests {
     }
 
     // MARK: No stale clear
+
+    @Test func detailsUseTheCurrentDisplayAfterDisconnect() throws {
+        var monitor = opened()
+        monitor.handle(Fixture.stateItem(Fixture.json(seq: 1)), atMs: 100)
+        monitor.handle(.connectionClosed("offline"), atMs: 200)
+        #expect(monitor.current?.object.state == .listening)
+        for time in [200, 1_600] {
+            #expect(monitor.display(atMs: time).liveObject == nil)
+        }
+        // The sheet is in the app target. Check which of the two values it reads.
+        let view = try String(contentsOf: Fixture.iosRoot.appending(path: "PullOver/Views/LiveView.swift"), encoding: .utf8)
+        #expect(view.contains("if let object = session.display.liveObject"))
+        #expect(view.contains("NoticeBox(heading: session.screen.word)"))
+    }
 
     @Test func lostNeverShowsAStaleClear() {
         // Every state but SIREN and CLEARING: nothing of it may stay on screen.

@@ -178,12 +178,12 @@ class RetryWait {
 data class DriveView(val link: Link, val frame: StateFrame? = null, val source: Source = Source.LIVE)
 
 /** An older state and the time the link last confirmed it. Shown only with its age. */
-data class Recall(val warning: Warning, val atMs: Long)
+data class Recall(val warning: Warning, val atMs: Long, val source: Source)
 
 /**
  * What the link remembers besides the current view. `lastKnown` is the state before RESTARTING
  * or STATE_DOWN. `lastAlert` is a SIREN or CLEARING that was on screen when the link broke; a
- * stale clear state is never kept. `silentSinceMs` is when the link last confirmed a state.
+ * stale clear state is never kept. `silentSinceMs` is the last contact, including a heartbeat.
  */
 data class LinkMemory(
     val silentSinceMs: Long,
@@ -212,6 +212,7 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         private set
     private var contactMs = startMs
     private var lastFrame: StateFrame? = null
+    private var lastBootFrame: StateFrame? = null
     private var lastFrameAtMs: Long? = null
     private var lastGoodMs: Long? = null
     private var lastKnown: Recall? = null
@@ -247,21 +248,20 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         if (errorOnStream) return view
         val last = lastFrame
         if (frame.bootId in retiredBoots) return error(nowMs)
-        var resend = false
-        if (last != null && frame.bootId == last.bootId) {
-            if (frame.sequence < last.sequence) return error(nowMs)
-            if (frame.sequence == last.sequence) {
-                if (frame != last) return error(nowMs)
-                // The car sends its current state again on every new connection.
-                resend = true
-            }
-        } else if (last != null) {
-            retiredBoots.add(last.bootId)
+        // Before its first state the bridge reports "none". It has not seen a new boot yet.
+        val noBoot = frame.warning == Warning.STATE_DOWN && frame.bootId == "none"
+        val previous = if (noBoot) last else lastBootFrame
+        if (previous != null && frame.bootId == previous.bootId) {
+            if (frame.sequence < previous.sequence) return error(nowMs)
+            if (frame.sequence == previous.sequence && frame != previous) return error(nowMs)
+        } else if (!noBoot && previous != null) {
+            retiredBoots.add(previous.bootId)
         }
-        if (!resend) {
+        if (!noBoot) lastBootFrame = frame
+        if (frame != last) {
             if (frame.warning in serviceStates) {
                 if (last != null && last.warning !in serviceStates) {
-                    lastKnown = Recall(last.warning, lastGoodMs ?: nowMs)
+                    lastKnown = Recall(last.warning, lastGoodMs ?: nowMs, last.source)
                 }
             } else {
                 lastKnown = null
@@ -339,11 +339,11 @@ class StateLink(startMs: Long, source: Source = Source.LIVE) {
         val good = lastGoodMs
         val frame = lastFrame
         val alert = if (good != null && frame != null && frame.warning in recallOnLinkScreen) {
-            Recall(frame.warning, good)
+            Recall(frame.warning, good, frame.source)
         } else {
             null
         }
-        return LinkMemory(good ?: memory.silentSinceMs, lastAlert = alert)
+        return LinkMemory(contactMs, lastAlert = alert)
     }
 
     private companion object {

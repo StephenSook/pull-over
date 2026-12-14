@@ -159,7 +159,7 @@ private struct DetailsSheet: View {
                     SourceChipRow(chips: session.sourceChips)
                 }
 
-                if let object = session.latestObject {
+                if let object = session.display.liveObject {
                     PosterCard {
                         Text("From the car").cardHeading()
                         ForEach(Presenter.details(object, replay: session.isDemo), id: \.self) { fact in
@@ -167,8 +167,9 @@ private struct DetailsSheet: View {
                         }
                     }
                 } else {
-                    NoticeBox(heading: "No data yet") {
-                        Text("Nothing has arrived from the car.")
+                    NoticeBox(heading: session.screen.word) {
+                        Text(session.screen.line)
+                        if let reminder = session.screen.reminder { Text(reminder) }
                     }
                 }
 

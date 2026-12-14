@@ -607,7 +607,12 @@ class CarClientTest {
     @Test fun theLineLimitHoldsForEveryLineEnd() {
         val long = "x".repeat((MAX_SSE_LINE_BYTES + 1).toInt())
         val fits = "x".repeat((MAX_SSE_LINE_BYTES - 6).toInt())
+        val state = StreamSignal.State(Protocol.state(sample))
+        val line = "data: ${flat(sample)}".padEnd(16 * 1024)
+        assertEquals(MAX_SSE_LINE_BYTES, line.toByteArray().size.toLong())
         for (end in listOf("\n", "\r\n", "\r")) {
+            assertEquals(listOf(state), readAll("$line$end$end"))
+            assertEquals(listOf(StreamSignal.Error), readAll("$line $end$end"))
             assertEquals(listOf(StreamSignal.Error), readAll("data: $long$end$end"))
             // A line of exactly the limit is read. It is not a state, so the event is bad data, not a long line.
             assertEquals(listOf(StreamSignal.Error), readAll("data: $fits$end$end: hb$end"))

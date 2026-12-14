@@ -13,7 +13,8 @@ struct PairingView: View {
 
     @State private var address = ""
     @State private var code = ""
-    @State private var checking = false
+    @State private var healthCheck = PendingRequest<Result<HealthInfo, HealthCheckFailure>>()
+    private var checking: Bool { healthCheck.isRunning }
     @State private var result: CheckResult?
     @State private var candidate: PairingInfo?
     @State private var cameFromLink = false
@@ -34,7 +35,10 @@ struct PairingView: View {
                 HStack(alignment: .top) {
                     DisplayText("Pair with", "a car")
                     Spacer(minLength: Space.s12)
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        healthCheck.cancel()
+                        dismiss()
+                    }
                         .font(.poBodyStrong)
                         .frame(minWidth: Space.tap, minHeight: Space.tap)
                 }
@@ -52,8 +56,9 @@ struct PairingView: View {
                         Text("Scan the code on the dash").cardHeading()
                     }
                     QRScanPanel { scanned in
+                        healthCheck.cancel()
                         fill(from: scanned)
-                        if !address.isEmpty { Task { await check() } }
+                        if !address.isEmpty { check() }
                     }
                     .frame(height: 200)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.button))
@@ -89,7 +94,7 @@ struct PairingView: View {
                         .buttonStyle(PosterButtonStyle())
                 } else {
                     Button(checking ? "Checking" : "Check and pair") {
-                        Task { await check() }
+                        check()
                     }
                     .buttonStyle(PosterButtonStyle())
                     .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty || checking)
@@ -110,13 +115,14 @@ struct PairingView: View {
         }
         }
         .brandGround()
+        .onDisappear { healthCheck.cancel() }
         .onAppear {
             if let prefill {
                 cameFromLink = true
                 fill(from: prefill)
             }
             #if DEBUG
-            if DebugLaunch.has("-po-check") { Task { await check() } }
+            if DebugLaunch.has("-po-check") { check() }
             #endif
         }
     }
@@ -160,7 +166,7 @@ struct PairingView: View {
         }
     }
 
-    private func check() async {
+    private func check() {
         let info: PairingInfo
         switch PairingParser.check(address, typedCode: code) {
         case .success(let checked):
@@ -171,10 +177,16 @@ struct PairingView: View {
             return
         }
         candidate = info
-        checking = true
         result = nil
-        let health = await BridgeRequests(pairing: info).health()
-        checking = false
+        healthCheck.start {
+            await BridgeRequests(pairing: info).health()
+        } onReply: { health in
+            guard PairingParser.check(self.address, typedCode: self.code) == .success(info) else { return }
+            self.finish(health, for: info)
+        }
+    }
+
+    private func finish(_ health: Result<HealthInfo, HealthCheckFailure>, for info: PairingInfo) {
         switch health {
         case .success(let reply):
             model.savePairing(info)

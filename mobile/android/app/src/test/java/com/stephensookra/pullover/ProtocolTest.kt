@@ -105,7 +105,7 @@ class ProtocolTest {
         assertEquals(Link.CONNECTING, tracker.expire(4399).link)
         assertEquals(Link.LOST, tracker.expire(4400).link)
         // The siren that was on show when the link broke is recalled with its age, not shown as current.
-        assertEquals(LinkMemory(0, lastAlert = Recall(Warning.SIREN, 0)), tracker.memory)
+        assertEquals(LinkMemory(2_900, lastAlert = Recall(Warning.SIREN, 0, Source.LIVE)), tracker.memory)
 
         val fresh = StateLink(0)
         assertEquals(Link.CONNECTING, fresh.heartbeat(1000).link)
@@ -183,6 +183,22 @@ class ProtocolTest {
         tracker.closed(200)
         tracker.opened(500)
         assertEquals(DriveView(Link.STATE, listening), tracker.state(listening, 600))
+    }
+
+    @Test fun aBridgeWithoutStateDoesNotRetireTheCurrentBootOrResetItsSequence() {
+        val tracker = StateLink(0)
+        val down = siren.copy(bootId = "none", warning = Warning.STATE_DOWN, sequence = 1)
+        tracker.state(siren, 0)
+        assertEquals(down, tracker.state(down, 100).frame)
+        assertEquals(down, tracker.heartbeat(200).frame)
+        val next = siren.copy(sequence = siren.sequence + 1)
+        assertEquals(next, tracker.state(next, 300).frame)
+        assertEquals(down, tracker.state(down, 400).frame)
+        assertEquals(Link.ERROR, tracker.state(siren, 500).link)
+        tracker.opened(600)
+        val reboot = siren.copy(bootId = "new", sequence = 1)
+        assertEquals(reboot, tracker.state(reboot, 700).frame)
+        assertEquals(Link.ERROR, tracker.state(next, 800).link)
     }
 
     @Test fun keepsSequenceAcrossLossAndStartsOverOnNewBoot() {

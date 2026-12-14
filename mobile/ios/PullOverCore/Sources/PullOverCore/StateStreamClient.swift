@@ -169,6 +169,17 @@ public struct BridgeRequests: Sendable {
         request.setValue("Bearer \(code)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = SettingsRequest.body(side: side)
+        let answer = await sendSettings(request)
+        guard answer == .unexpectedStatus(429) else { return answer }
+        do {
+            try await Task.sleep(for: .seconds(1))
+        } catch {
+            return .unreachable(error.localizedDescription)
+        }
+        return await sendSettings(request)
+    }
+
+    private func sendSettings(_ request: URLRequest) async -> SettingsAnswer {
         do {
             let (bytes, response) = try await session.bytes(for: request, delegate: RedirectRefuser.shared)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0

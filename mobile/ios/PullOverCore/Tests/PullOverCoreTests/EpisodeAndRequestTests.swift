@@ -2,8 +2,64 @@ import Foundation
 import Testing
 @testable import PullOverCore
 
+@MainActor
+struct PendingRequestTests {
+    @Test func cancelPreventsALateSuccessFromSavingTheCar() async {
+        let check = PendingRequest<Bool>()
+        var saved = false
+        var reply: CheckedContinuation<Bool, Never>?
+        await withCheckedContinuation { started in
+            check.start {
+                await withCheckedContinuation {
+                    reply = $0
+                    started.resume()
+                }
+            } onReply: { saved = $0 }
+        }
+        let pending = check.task
+        check.cancel()
+        reply?.resume(returning: true)
+        await pending?.value
+        #expect(pending?.isCancelled == true)
+        #expect(!saved)
+        #expect(check.answer == nil)
+    }
+
+    @Test func aReplacementIgnoresThePreviousReplyAndCancelClearsTheAnswer() async {
+        let request = PendingRequest<SettingsAnswer>()
+        var resume: CheckedContinuation<SettingsAnswer, Never>?
+        await withCheckedContinuation { started in
+            request.start {
+                await withCheckedContinuation {
+                    resume = $0
+                    started.resume()
+                }
+            }
+        }
+        let old = request.task
+        request.start { .refused(reason: nil) }
+        await request.task?.value
+        resume?.resume(returning: .accepted(reason: nil))
+        await old?.value
+        #expect(request.answer == .refused(reason: nil))
+        request.cancel()
+        #expect(request.answer == nil)
+        #expect(!request.isRunning)
+    }
+}
+
 @Suite("Drive log episodes")
 struct EpisodeTrackerTests {
+    @Test func aFailedLogChangeIsRolledBackAndReported() {
+        struct StorageFailure: Error {}
+        var rollbacks = 0
+        let failure = DriveLog.save({ throw StorageFailure() }, rollback: { rollbacks += 1 })
+        #expect(failure == "Could not save this change to the drive log.")
+        #expect(rollbacks == 1)
+        #expect(DriveLog.save({}, rollback: { rollbacks += 1 }) == nil)
+        #expect(rollbacks == 1)
+    }
+
     private let t0 = Date(timeIntervalSince1970: 1_765_400_000)
 
     private func live(_ state: WarningState, pattern: SirenPattern = .none, source: StateSource = .live) -> LinkDisplay {
