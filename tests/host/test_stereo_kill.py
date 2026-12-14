@@ -17,14 +17,14 @@ import stereo_kill  # noqa: E402
 
 LOG = (ROOT / "evidence" / "stereo-kill-20261214" / "stereo_kill-boot1.log").read_text(encoding="utf-8")
 RAW = LOG[LOG.index("\nRUN cond=") + 1: LOG.index("\n== checks")]
-BLOCKS = {"song40.wav": 625, "siren-long.wav": 173}
 FIRST = int(re.search(r"^replay \S+ source=\S+ first_seq=(\d+)", RAW, re.M).group(1))
+LAST = FIRST + stereo_kill.BLOCKS[stereo_kill.SIREN] - 1
 RAISE = re.compile(r"^seq=(\d+) LISTENING -> SIREN .*\n", re.M)
 RAISED = next(m for m in RAISE.finditer(RAW) if int(m.group(1)) >= FIRST)
 
 
 def failed(raw: str, rc: int = 0) -> list[str]:
-    return [what for what, ok, _ in stereo_kill.checks(raw, rc, BLOCKS) if not ok]
+    return [what for what, ok, _ in stereo_kill.checks(raw, rc) if not ok]
 
 
 def test_the_recorded_run_passes():
@@ -41,7 +41,18 @@ def test_the_recorded_run_passes():
     (RAW.replace(RAISED.group(0), RAISED.group(0)
                  + f"seq={int(RAISED.group(1)) + 20} SIREN -> LISTENING score=0.000 source=REPLAY\n"), "SIREN still stood"),
     (RAW.replace("LOAD_END 1", "LOAD_END 0"), "the run is complete"),
-    (re.sub(r"^watch_lines_mixed=\d+$", "watch_lines_mixed=0", RAW, flags=re.M), "the stereo's song alone"),
+    (re.sub(r"^watch_lines_mixed=\d+$", "watch_lines_mixed=0", RAW, flags=re.M), "the stereo's whole song"),
+    (RAW.replace(" siren_raises=0", " siren_raises=1"), "the stereo's whole song"),
+    (RAW.replace(" read_failures=0", " read_failures=3"), "the stereo's whole song"),
+    (re.sub(r"^(== case c2) to=\d+$", r"\1 to=20", RAW, flags=re.M), "the stereo's whole song"),
+    (re.sub(r"^S seq=\d+ .* ref=LOST .*\n", "", RAW, flags=re.M), "the state was read with ref LOST"),
+    (RAW.replace("replay final state=SIREN block_state=SIREN", "replay final state=LISTENING block_state=LISTENING"),
+     "SIREN still stood"),
+    (re.sub(r"^(replay final .* mic_seq=)\d+", rf"\g<1>{LAST - 1}", RAW, flags=re.M), "SIREN still stood"),
+    (RAW.replace("replay_rc=0", "replay_rc=3"), "SIREN still stood"),
+    (re.sub(r"^seq=\d+ NO_SOUND -> LISTENING .*\n", "", RAW, flags=re.M), "the run is complete"),
+    (RAW.replace("== end", f"seq={LAST} not judged: older than <redacted> ms when reached (1 so far)\n== end"),
+     "the run is complete"),
 ])
 def test_one_broken_thing_fails_the_run(broken, says):
     assert broken != RAW
@@ -53,9 +64,17 @@ def test_a_raise_on_the_song_alone_fails_the_run():
     false_alarm = f"seq={(lo + hi) // 2} LISTENING -> SIREN score=0.900 source=MIXED\n"
     head, tail = RAW.split("== listener transitions", 1)
     line, rest = tail.split("\n", 1)
-    assert any(w.startswith("the stereo's song alone") for w in
+    assert any(w.startswith("the stereo's whole song") for w in
                failed(f"{head}== listener transitions{line}\n{false_alarm}{rest}"))
 
 
 def test_no_output_fails_every_check():
-    assert len(failed("", 124)) == len(stereo_kill.checks(RAW, 0, BLOCKS))
+    assert len(failed("", 124)) == len(stereo_kill.checks(RAW, 0))
+
+
+def test_the_recorded_red_run_fails_and_the_green_ones_pass(capsys):
+    folder = ROOT / "evidence" / "stereo-kill-20261214"
+    greens = sorted(str(p) for p in folder.glob("stereo_kill-boot*.log"))
+    assert len(greens) >= 3 and stereo_kill.main(["rescore", *greens]) == 0
+    assert stereo_kill.main(["rescore", str(folder / "stereo_kill-red.log")]) == 1
+    assert "first raise=none" in capsys.readouterr().out
