@@ -1,0 +1,67 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { GOOD } from '../../shared/fixtures';
+import { byId } from '../../shared/dom';
+import { STORE_KEY } from './config';
+import { connect } from './transport';
+
+vi.mock('./transport', () => ({ connect: vi.fn(), requestSide: vi.fn() }));
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { load: vi.fn() } });
+  document.body.innerHTML = readFileSync('dash/index.html', 'utf8').split('<body>')[1]!.split('<script')[0]!;
+  localStorage.setItem(STORE_KEY, JSON.stringify({ mode: 'live' }));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ replays: [] })));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+  localStorage.clear();
+});
+
+function state(name: string, seq: number): void {
+  const send = vi.mocked(connect).mock.calls[0]![1];
+  send({ type: 'state', text: JSON.stringify({ ...GOOD, state: name, seq }), at: performance.now() });
+}
+
+function openDialog(id: string): void {
+  document.querySelector<HTMLButtonElement>(`[data-open="${id}"]`)!.click();
+}
+
+it.each(['setup', 'pair', 'details'])('keeps %s off an active warning', async (id) => {
+  await import('./main');
+  state('LISTENING', 1);
+  const button = document.querySelector<HTMLButtonElement>(`[data-open="${id}"]`)!;
+  const dialog = byId(id) as HTMLDialogElement;
+  dialog.showModal();
+  expect(dialog.open).toBe(true);
+  state('SIREN', 2);
+  expect(byId('screen').dataset.alert).toBe('true');
+  expect(dialog.open).toBe(false);
+  expect(button.disabled).toBe(true);
+  state('CLEARING', 3);
+  expect(button.disabled).toBe(false);
+});
+
+it('updates open Details when the state changes', async () => {
+  await import('./main');
+  state('NO_SOUND', 1);
+  openDialog('details');
+  expect(byId('details-list').textContent).toContain('NO_SOUND');
+  state('LISTENING', 2);
+  expect(byId('details-list').textContent).toContain('LISTENING');
+});
+
+it('shows the same timeout in Details before the transport closes', async () => {
+  await import('./main');
+  state('LISTENING', 1);
+  vi.advanceTimersByTime(2000);
+  expect(byId('screen').dataset.screen).toBe('LINK_LOST');
+  openDialog('details');
+  expect(byId('details-list').textContent).toContain('LinkLOST');
+});

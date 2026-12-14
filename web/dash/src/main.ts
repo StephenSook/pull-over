@@ -81,9 +81,19 @@ const addrLine = byId('addr');
 let lastView: DashView | null = null;
 let extraDetails: Fact[] = [];
 
-function show(view: DashView): void {
+const dialogButtons = document.querySelectorAll<HTMLButtonElement>('[data-open]');
+
+function show(view: DashView, details: Fact[] = []): void {
+  if (view.alert !== lastView?.alert) {
+    if (view.alert) {
+      for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
+    }
+    for (const button of dialogButtons) button.disabled = view.alert;
+  }
   lastView = view;
+  extraDetails = details;
   dash.update(view);
+  if (byIdAs('details', HTMLDialogElement).open) fillDetails();
 }
 
 function applyTheme(): void {
@@ -101,12 +111,12 @@ let lostTimer: ReturnType<typeof setTimeout> | undefined;
 
 function renderLive(): void {
   const now = performance.now();
-  show(viewOf(screenOf(client, now)));
-  extraDetails = [
+  const screen = screenOf(client, now);
+  show(viewOf(screen), [
     { k: 'Bridge address', v: cfg.bridge },
-    { k: 'Link', v: client.link },
+    { k: 'Link', v: screen.kind === 'link' ? screen.link : 'LIVE' },
     { k: 'Link errors', v: String(client.errorCount) },
-  ];
+  ]);
 }
 
 function onLiveEvent(e: ClientEvent): boolean {
@@ -163,14 +173,13 @@ function renderReplay(): void {
     { placeholder: isPlaceholder(replayEntry), recordedSource: s.source, origin: replayEntry.origin, replay: true, sound: s.sound },
   );
   if (!player.playing) view.labels = [...view.labels, player.ended ? 'REPLAY ENDED' : 'PAUSED'];
-  show(view);
+  show(view, [{ k: 'Replay file', v: replayEntry.file }]);
   rpToggle.textContent = player.playing ? 'Pause' : 'Play';
   // Step by step: the recorded times are not shipped, so the position is a step count.
   rpPos.textContent = `Step ${player.index + 1} of ${player.steps.length}`;
   // The recorded `source` field is not shown raw: in the real run the first
   // objects say LIVE with nothing connected (a known bridge defect). The chips
   // above say what the sound was, from the replay list.
-  extraDetails = [{ k: 'Replay file', v: replayEntry.file }];
 }
 
 async function loadIndex(): Promise<ReplayEntry[]> {
@@ -316,7 +325,7 @@ function fillSetup(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-side]')) b.disabled = cfg.mode === 'replay' || !pairingCode;
 }
 
-for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-open]')) {
+for (const btn of dialogButtons) {
   btn.addEventListener('click', () => {
     const id = btn.dataset.open ?? '';
     if (id === 'details') fillDetails();
@@ -391,7 +400,7 @@ function start(): void {
 
 /** A link asked for another address: put it in Setup and let the person decide. */
 function askAboutProposal(): void {
-  if (!proposal) return;
+  if (!proposal || lastView?.alert) return;
   fillSetup();
   if (proposal.check.ok) {
     (setupForm.elements.namedItem('mode') as RadioNodeList).value = 'live';

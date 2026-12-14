@@ -115,6 +115,8 @@ async function shootDash(browser, bname, vp, dir) {
     { timeout: 60000 },
   );
   await page.screenshot({ path: join(dir, `dash-replay-siren-reflost-${vp.name}-${bname}.png`) });
+  await page.click('#rp-restart');
+  await page.click('#rp-toggle');
   for (const id of ['details', 'pair', 'setup']) {
     await page.click(`[data-open="${id}"]`);
     await page.waitForSelector(`#${id}[open]`);
