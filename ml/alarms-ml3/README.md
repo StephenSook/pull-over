@@ -2,12 +2,17 @@
 
 Prototype, not for real-world use.
 
-Recordings that no detector had run on before lane PO-ML3's counted runs: non-siren alarms
+Clips that no detector had run on before lane PO-ML3's counted runs: non-siren alarms
 (negatives: any SIREN raised on one is a false alarm) and emergency-vehicle sirens (for recall).
 All from Freesound, licence CC0 1.0 alone. Audio is never committed; it lives in
 `ml/data/raw/alarm-ml3/` (gitignored) and `fetch.py` rebuilds it. They are a test set only: no
 part of them is used to choose anything. The protocol is `docs/PREREG.md`, section "Amendment
 2026-12-12: lane PO-ML3".
+
+Our [trend notes](../trend/README.md) list Freesound 882918 as synthesised or
+processed to imitate a Doppler shift. We included it here. The
+[host results](../../evidence/prereg-2026-12-12-ml3/host/README.md) also give
+the count without it.
 
 ## How they were chosen (before any detector ran on them)
 

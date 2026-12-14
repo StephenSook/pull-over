@@ -18,7 +18,7 @@ candidate = the commit the amendment was committed in). The clips are the guest'
   sirens   <song>_s<id>_<L>: the clip plus the song (m01, n01) 80 samples late, the song as
            the reference; and watch_<song>: the song alone (m01, m16, n01) for 40 s;
            normal and AI-off
-The song starts 2 s before the clip (the stereo is playing when the replay starts). A raise
+For alarm and siren clips the song starts 2 s before the replay. A raise
 is a block that enters SIREN from neither SIREN nor CLEARING; a hit is a raise 0 to 8 blocks
 after the onset (block 32); a false alarm is a raise in an alarm clip or a song alone.
 Writes runs.csv, summary.txt and the build log. Exit 0 when the fresh-set parts of the merge
@@ -139,9 +139,9 @@ def items(work: Path) -> list[dict]:
                                     situation="mixed", song=s, level=str(level), onset=ONSET, ai=ai,
                                     mic=f"mix-{s}-{base}.mic.wav", ref=f"mix-{s}-{base}.ref.wav"))
     for s, x in songs.items():
-        n = len(x) - SONG_START
-        ref, ms = song_parts(x, n)
-        write(work / f"watch-{s}.ref.wav", ref)
+        ms = np.zeros_like(x)
+        ms[DELAY:] = x[:-DELAY]
+        write(work / f"watch-{s}.ref.wav", x)
         write(work / f"watch-{s}.mic.wav", ms)
         for cond, _, ai in conds_ref:
             out.append(dict(set="sirens", cond=cond, case=f"watch_{s}", id="", kind="song", situation="watch",
