@@ -353,12 +353,12 @@ describe('never-say phrases on public copy', () => {
     expect(found).toEqual([]);
   });
 
-  it('the shipped replay is marked as a placeholder in its name and its index entry', () => {
+  it('matches each shipped recording name to its placeholder flag', () => {
     const index = JSON.parse(readFileSync(join(WEB, 'site', 'public', 'evidence', 'replays', 'index.json'), 'utf8')) as {
       replays: { file: string; placeholder: boolean }[];
     };
     for (const r of index.replays) {
-      if (/placeholder/i.test(r.file)) expect(r.placeholder, r.file).toBe(true);
+      expect(r.placeholder, r.file).toBe(/placeholder/i.test(r.file));
     }
     expect(index.replays.length).toBeGreaterThan(0);
   });
