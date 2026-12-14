@@ -43,15 +43,17 @@ sudo -n $P side right
 [ $? -eq 0 ] || { echo "FAIL 3: root was not accepted"; bad=$((bad + 1)); }
 $P status | sed 's/age_ms=[0-9]*//' | head -1
 echo "== 4. neither side"
-sudo -n $B/po_side other && { echo "FAIL 4: side 2 was accepted"; bad=$((bad + 1)); }
+out=$(sudo -n $B/po_side other)
+echo "$out"
+echo "$out" | grep -q "DCMD_PO_SIDE rc=0 .* accepted=0 " || { echo "FAIL 4: side 2 was not answered with a refusal"; bad=$((bad + 1)); }
 echo "== 5. seq"
 sudo -n $P source none > /dev/null
 sleep 2
 look() { $P status --json | sed -n 's/.*"seq":\([0-9]*\).*"side":"\([a-z]*\)".*/\1 \2/p'; }
 a=$(look)
-sudo -n $P side left > /dev/null
+sudo -n $P side left > /dev/null || { echo "FAIL 5: left was refused"; bad=$((bad + 1)); }
 b=$(look)
-sudo -n $P side left > /dev/null
+sudo -n $P side left > /dev/null || { echo "FAIL 5: the same side again was refused"; bad=$((bad + 1)); }
 c=$(look)
 sudo -n $P side right > /dev/null
 sudo -n $P source none --mix > /dev/null
