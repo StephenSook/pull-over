@@ -1,6 +1,6 @@
 name: judging-probe
 # Daily check that the judged site answers during the QNX Global Hackathon judging window
-# (Jan 15 to 29, 2027). It retires itself after 2027-01-30. Run it by hand with a wrong
+# (Jan 15 to 29, 2027) and until winners are announced (Feb 4). It retires itself after 2027-02-05. Run it by hand with a wrong
 # base_url to prove it fails.
 #
 # Each route must answer 200 with its own page: tools/judging_probe.json holds one string
@@ -34,5 +34,5 @@ jobs:
           BASE: ${{ inputs.base_url || 'https://pull-over-web.vercel.app' }}
         run: |
           set -u
-          if [ "$(date -u +%Y%m%d)" -gt 20270130 ]; then echo "Retired after 2027-01-30."; exit 0; fi
+          if [ "$(date -u +%Y%m%d)" -gt 20270205 ]; then echo "Retired after 2027-02-05."; exit 0; fi
           python3 tools/judging_probe.py --base "$BASE"

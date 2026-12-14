@@ -60,3 +60,29 @@ def test_a_failed_fetch_is_not_a_pass(monkeypatch, capsys):
     monkeypatch.setattr(judging_probe, "fetch", lambda url: (0, b""))
     assert judging_probe.main(["--base", "http://127.0.0.1:9"]) == 1
     assert "HTTP 0, want 200" in capsys.readouterr().out
+
+
+def _answers(monkeypatch, answers):
+    """fetch_once gives these answers in order. Returns the list of pauses slept."""
+    left, slept = list(answers), []
+    monkeypatch.setattr(judging_probe, "fetch_once", lambda url: left.pop(0))
+    monkeypatch.setattr(judging_probe.time, "sleep", slept.append)
+    return slept
+
+
+def test_a_short_outage_is_asked_again(monkeypatch):
+    slept = _answers(monkeypatch, [(0, b""), (502, b""), (200, b"page")])
+    assert judging_probe.fetch("http://x") == (200, b"page")
+    assert slept == [5, 20]
+
+
+def test_a_lasting_outage_still_fails(monkeypatch):
+    slept = _answers(monkeypatch, [(503, b"")] * 3)
+    assert judging_probe.fetch("http://x") == (503, b"")
+    assert slept == [5, 20]
+
+
+def test_a_missing_page_is_not_asked_again(monkeypatch):
+    slept = _answers(monkeypatch, [(404, b"")])
+    assert judging_probe.fetch("http://x") == (404, b"")
+    assert slept == []
