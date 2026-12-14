@@ -317,7 +317,7 @@ bool take_net(Block& b, std::uint32_t& source) noexcept {
 
 void produce(std::int64_t stamp) noexcept {
   Block b{};
-  bool have = false;
+  bool have = false, ended = false;
   std::uint32_t source = proto::kSrcNone;
   if (g.kind == proto::kMicWav && !g.clip.empty()) {
     const std::size_t n = std::min(kBlockSamples, g.clip.size() - g.pos);
@@ -328,6 +328,7 @@ void produce(std::int64_t stamp) noexcept {
         g.pos = 0;
       } else {
         g.kind = proto::kMicNone;  // clip over; same epoch so the tail is judged as one stream
+        ended = true;
       }
     }
     have = true;
@@ -363,6 +364,7 @@ void produce(std::int64_t stamp) noexcept {
   b.stamp_ns = stamp;
   po::proto::ring_write(*g.ring, b, g.epoch, source);
   g.ring->h.source.store(source, std::memory_order_relaxed);
+  if (ended) g.ring->h.replay_end.store(0);
   notify_listener(b.seq);
 }
 
@@ -377,6 +379,7 @@ void begin_source(const proto::MicSource& s) noexcept {
   g_net.head = g_net.size = 0;  // nothing queued from the old source reaches the new one
   g_net.primed = false;
   g_net.mu.unlock();
+  g.ring->h.replay_end.store(0);  // apply_load() sets it again for a new clip
 }
 
 // Installs an accepted tcp, gate or snd source: the network thread takes it on its next pass.

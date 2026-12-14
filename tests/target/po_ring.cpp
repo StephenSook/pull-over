@@ -1,6 +1,7 @@
 // po_ring: reads the microphone ring (/po_mic, read only) for tests.
 //
-//   po_ring newest            "newest seq=<S> epoch=<E> writer=<pid>" (the last block written)
+//   po_ring newest            "newest seq=<S> epoch=<E> writer=<pid> ok=<0|1> replay_end=<S>" (the
+//                             last block written, and the last seq of the clip that plays, or 0)
 //   po_ring dump <from> <n>   "block seq=<S> epoch=<E> first=<V>" for each of blocks <from> to
 //                             <from>+<n>-1 still in the ring; <V> is the block's first sample,
 //                             which test feeders use as a counter
@@ -26,8 +27,9 @@ int main(int argc, char** argv) {
     po::core::Block b{};
     std::uint32_t epoch = 0;
     const bool ok = next > 0 && proto::ring_read(*r, next - 1, b, &epoch);
-    std::printf("newest seq=%llu epoch=%u writer=%d ok=%d\n", static_cast<unsigned long long>(next ? next - 1 : 0),
-                epoch, r->h.writer_pid.load(), ok ? 1 : 0);
+    std::printf("newest seq=%llu epoch=%u writer=%d ok=%d replay_end=%llu\n",
+                static_cast<unsigned long long>(next ? next - 1 : 0), epoch, r->h.writer_pid.load(), ok ? 1 : 0,
+                static_cast<unsigned long long>(r->h.replay_end.load()));
     return ok ? 0 : 1;
   }
   if (argc == 4 && std::strcmp(argv[1], "dump") == 0) {

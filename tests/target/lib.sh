@@ -89,6 +89,16 @@ show_prio() {
     done
 }
 
+# need <what> <number> ...: a FAIL line, and status 1, unless every value is a whole number. A
+# check that compares counts calls it first, so a reading that did not happen never passes.
+need() {
+    what=$1
+    shift
+    for v in "$@"; do
+        case $v in '' | *[!0-9]*) echo "FAIL $what: no reading"; return 1 ;; esac
+    done
+}
+
 # The pid of a running process by name, or nothing.
 po_pid() {
     sudo -n pidin -p $1 -F "%a" 2>/dev/null | grep -v pid | head -1 | tr -d ' '
