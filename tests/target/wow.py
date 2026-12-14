@@ -239,13 +239,17 @@ def main() -> int:
         order.append(f"alert 1 seq={siren1['seq']}")
 
     print("\n== 3. back to the stereo alone")
+    switched = s.last_seq()  # the replay's own LISTENING frames are before this one
     out = guest(STEREO_ONLY)
     mark("The siren has passed. Only the music again.")
     print(out)
-    calm = s.wait_for(lambda x: x["state"] == "LISTENING" and x.get("ref") == "OK",
-                      siren1["seq"] if siren1 else seq0, 60)
+    check("the source is the stereo alone again (pullctl source none --mix)", field(out, "source_rc") == "0",
+          f"source_rc={field(out, 'source_rc')}")
+    calm = s.wait_for(lambda x: x["state"] == "LISTENING" and x.get("ref") == "OK" and x.get("source") == "MIXED",
+                      switched, 60)
     print("stream:", show(calm))
-    check("the stream: LISTENING again with the stereo (ref OK)", calm is not None, calm["state"] if calm else "not seen")
+    check("the stream: LISTENING again with the stereo (source MIXED, ref OK)", calm is not None,
+          calm["state"] if calm else "not seen")
     time.sleep(4)
 
     print("\n== 4. the stereo crashes: kill -9 tunes")
@@ -289,8 +293,10 @@ def main() -> int:
               f"ref={siren2.get('ref')} procs.tunes={siren2.get('procs', {}).get('tunes')}")
     if ok_dev and ok_stream:
         order.append(f"alert 2 seq={siren2['seq']}")
-    s.wait_for(lambda x: x["state"] not in ("SIREN", "CLEARING"), siren2["seq"] if siren2 else seq1, 60)
-    mark("The warning clears.")
+    clear = s.wait_for(lambda x: x["state"] not in ("SIREN", "CLEARING"), siren2["seq"] if siren2 else seq1, 60)
+    if check("the stream: the second warning clears", siren2 is not None and clear is not None,
+             clear["state"] if clear else "not seen"):
+        mark("The warning clears.")
     time.sleep(2)
 
     print("\n== 6. doctor")
