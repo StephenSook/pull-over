@@ -1,5 +1,7 @@
 # Fixes to the guest programs, checked on QNX (2026-12-14)
 
+This is the first round, on an image built from 52240bf. The final image is built from 7192b21. Its runs are in [`../native2-20261214/`](../native2-20261214/README.md).
+
 Prototype, not for real-world use. QNX 8.0 in QEMU under TCG on a Mac. Recorded sound only. Counts and states only.
 
 The detector (`src/core/`) and the way the listener judges a block did not change, so the build 3 counts still describe it. These fixes act at a start, at a restart, after an input outage, when a call fails, or on a settings request.
