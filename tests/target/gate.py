@@ -2,7 +2,7 @@
 
 Run with `python3 -I tests/target/run.py host-py gate [--tag T]`. The gate binary is the
 gate lane's QNX build of gate/ (path in $PO_GATE_BIN, default
-~/dev/pull-over/.private/r2/pogate-connect); its SHA-256 is printed. It is never committed.
+build-qnx/po/pogate, where README step 2 puts it); its SHA-256 is printed. It is never committed.
 
 Path: host/framed_send.py on the Mac serves a WAV as checked frames on 127.0.0.1:7071. The
 gate in the guest, started as qnxuser, dials 10.0.2.2:7071 (QEMU's address for the Mac),
@@ -47,9 +47,12 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GATE_BIN = Path(os.environ.get("PO_GATE_BIN", str(Path.home() / "dev/pull-over/.private/r2/pogate-connect")))
+sys.path.insert(0, str(ROOT / "tests" / "target"))
+import run as harness  # noqa: E402
+
+GATE_BIN = Path(os.environ.get("PO_GATE_BIN", str(ROOT / "build-qnx" / "po" / "pogate")))
 SENDER = ROOT / "host" / "framed_send.py"
-SIREN = Path.home() / "dev/pull-over/ml/data/mixes/heldout/siren_alone__sound_668.wav"
+SIREN = harness.CLIPS["siren.wav"]
 MAC_PORT = 7071
 LIB = ". /tmp/po/tests/lib.sh; "
 START_GATE = (f'nohup python3 -c "$DETACH" $B/pogate --connect 10.0.2.2:{MAC_PORT} --forward-port 7072 '
