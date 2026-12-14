@@ -9,7 +9,7 @@ bus). The boot image starts devb-ahci from /proc/boot, which mounts the disk at 
 `tunes --stream /media/tunes` reads each block of a song from it as it plays.
 
 The songs are our own (Suno V6 via kie.ai). Their MP3s are in git under ml/own-music/audio/;
-`python3 -I ml/install_songs.py` then `ml/prepare_data.py` make the 16 kHz WAVs this script reads
+`python3 -I ml/install_songs.py` then `ml/prepare_data.py --songs-only` make the 16 kHz WAVs this script reads
 from ml/data/clean/own-music/ of this checkout (or --songs-dir). The file system is made in the
 build container with the SDP's mkqnx6fsimg (nothing from QNX is in this repo; licence 4.6(g)).
 Exit 0 when the image was written and its file list matches the songs.
@@ -52,7 +52,7 @@ def main() -> int:
     missing = [s for s in SONGS if not (songs_dir / s).is_file()]
     if missing:
         raise SystemExit(f"build_media_po: songs not found in {songs_dir}: {missing} "
-                         "(run ml/install_songs.py, then ml/prepare_data.py)")
+                         "(run ml/install_songs.py, then ml/prepare_data.py --songs-only)")
     work = f"/tmp/po-media-{uuid.uuid4().hex[:8]}"
     build = [f"[num_sectors={SECTORS}]", "[uid=0 gid=0 dperms=0555 perms=0444]"]
     build += [f"tunes/{s}={work}/{s}" for s in SONGS]
