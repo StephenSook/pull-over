@@ -6,8 +6,10 @@ checks was started by the boot image's own SLM (/dev/slm-po). It reads the dash 
 the Mac through the QEMU forward 127.0.0.1:8090 -> guest 8080, the same way the dash does.
 
 Inputs, all recorded, labelled where shown:
-  - the stereo: tunes plays its playlist from /tmp/po/tunes (our own songs,
-    city-lights-siren_take1 then late-drive_take1, looping);
+  - the stereo: tunes plays the media disk's songs (tools/build_media_po.py: our own songs
+    late-drive_take1 and windows-down_take1, looping). It has played since the boot, so each
+    run meets them at a different place. The first runs had no media disk and played
+    /tmp/po/tunes (city-lights-siren_take1, then late-drive_take1);
   - the cabin with only the stereo: `pullctl source none --mix`, the microphone hears what
     tunes plays through the stand-in speaker path (source MIXED);
   - the siren under music: under-music.wav, the held-out ML mix
@@ -15,7 +17,9 @@ Inputs, all recorded, labelled where shown:
     a late-drive segment). It was picked before the first run and is not tuned. It is
     replayed alone (source REPLAY), so the cabin hears the clip's music and siren and not
     tunes' own output; the clip's music is not time-aligned with what tunes plays, so the
-    listener's stereo gate cannot take it out.
+    listener's stereo gate cannot take it out. The result can change from boot to boot
+    (evidence/target/wow-build3-20261214/README.md); tests/target/stereo_kill.py is the run
+    of a counted case.
 
 In order, in one run:
   1. tunes is running and the cabin hears it: the stream shows LISTENING, ref OK and

@@ -15,6 +15,6 @@ After the stereo was killed, the same clip raised SIREN in all four.
 
 Two things differ from boot to boot or stay in the sound. The clip (`under-music.wav`) has music of its own mixed in, a part of our song late-drive. It does not line up with what the stereo plays, so the stereo filter cannot remove it. And the stereo has been playing since the boot, so each run starts at a different place in its songs. I did not trace which of the two caused each failure.
 
-`../wow-green.log` is the same test on build 1 and is recorded as a pass. It is one run. The counted runs on build 3 do not use this clip. `tests/target/stereo_kill.py` is a short run of a counted case (`../stereo-kill-20261214/README.md`).
+`../wow-green.log` is the same test on build 1 and is recorded as a pass. It is one run. The counted runs on build 3 do not use this clip. `tests/target/stereo_kill.py` is a short run of a counted case (`../../stereo-kill-20261214/README.md`).
 
 These runs used `wow.py` as it was at 749bda7. In its step 3 it could take a LISTENING frame from the end of the clip as proof that the music was back. It now asks for a new frame with source MIXED, and it fails if the last warning does not clear.
