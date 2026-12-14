@@ -289,7 +289,7 @@ def main() -> int:
             )
             first = next(frames, None)
             if first is None:
-                return 0
+                raise ValueError("empty WAV")
             host = "127.0.0.1" if args.host is None else args.host
             port = 7071 if args.port is None else args.port
             with open_upstream(host, port, args.serve, args.peer_pid) as upstream:

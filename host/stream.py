@@ -33,7 +33,10 @@ def wav_frames(path: str) -> bytes:
     with wave.open(path, "rb") as w:
         if w.getframerate() != RATE or w.getsampwidth() != 2 or w.getnchannels() != 1:
             raise SystemExit(f"{path}: need 16 kHz mono PCM16")
-        return w.readframes(w.getnframes())
+        data = w.readframes(w.getnframes())
+        if not data:
+            raise SystemExit(f"{path}: empty WAV")
+        return data
 
 
 def serve(port: int, source: int, chunks) -> None:

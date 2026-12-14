@@ -14,6 +14,26 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "host"))
 
 import framed_send  # noqa: E402
+import stream  # noqa: E402
+
+
+@pytest.mark.parametrize("sender", ["framed", "raw"])
+def test_empty_wav_rejected_before_connection(monkeypatch, tmp_path, sender):
+    path = str(tmp_path / "empty.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setparams((1, 2, 16_000, 0, "NONE", ""))
+
+    def unexpected(*args):
+        pytest.fail("tried to open a connection")
+
+    monkeypatch.setattr(framed_send, "open_upstream", unexpected)
+    monkeypatch.setattr(stream, "serve", unexpected)
+    if sender == "framed":
+        monkeypatch.setattr(sys, "argv", ["framed_send.py", path])
+        assert framed_send.main() == 1
+    else:
+        with pytest.raises(SystemExit, match="empty"):
+            stream.main(["--wav", path, "--loop"])
 
 
 def test_shared_golden_frames():
