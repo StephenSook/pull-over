@@ -4,6 +4,27 @@ import Testing
 
 @MainActor
 struct PendingRequestTests {
+    @Test func cancelPreventsALateSuccessFromSavingTheCar() async {
+        let check = PendingRequest<Bool>()
+        var saved = false
+        var reply: CheckedContinuation<Bool, Never>?
+        await withCheckedContinuation { started in
+            check.start {
+                await withCheckedContinuation {
+                    reply = $0
+                    started.resume()
+                }
+            } onReply: { saved = $0 }
+        }
+        let pending = check.task
+        check.cancel()
+        reply?.resume(returning: true)
+        await pending?.value
+        #expect(pending?.isCancelled == true)
+        #expect(!saved)
+        #expect(check.answer == nil)
+    }
+
     @Test func aReplacementIgnoresThePreviousReplyAndCancelClearsTheAnswer() async {
         let request = PendingRequest<SettingsAnswer>()
         var resume: CheckedContinuation<SettingsAnswer, Never>?
