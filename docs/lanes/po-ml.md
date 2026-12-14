@@ -55,11 +55,16 @@ Round 3 (`ac7555b..8017df4`): silence fed to the delay search for a missed block
 
 ## Tests and evidence
 
-All in `evidence/ml/po-ml-2026-12-11/`. Paths in logs are shortened to `~`.
+The table uses the original logs in `evidence/ml/po-ml-2026-12-11/`. Paths in logs are shortened to `~`.
+
+2026-12-14: The original double-talk test set the siren level before it delayed and reduced the song.
+We now measure both signals over the same samples at the microphone.
+We reran `test_double_talk` at +10, 0 and -6 dB with two siren shapes and three synthetic songs.
+All 18 cases raised a warning within 8 blocks. The filter held its taps in each case.
 
 | Claim | Red | Green |
 |---|---|---|
-| Held taps keep a siren under a song: 18 of 18 within 8 blocks at +10, 0 and -6 dB (wail and hi-lo, 3 songs), the hold engaged in each | `double_talk-red.log`: the same test against main's `src/core`, 9 of 18 missed (the message of `e5a2b29` says 6; that was a miscount, the log says 9) | `double_talk-green.log` |
+| Original double-talk mix with the siren louder than intended | `double_talk-red.log` records 9 misses in 18 cases on main | `double_talk-green.log` records 18 hits in 18 cases |
 | A delay beyond the taps is found and applied: 0 to 24,000 samples through a speaker stand-in, offset = delay - 96 (none at 0 and 80); no song warning once applied, none still showing 24 blocks later; a siren within 8 blocks; one missed mic block keeps the song removed | `delay-red.log`: the finder's result ignored, offset 0, siren late at 11,200 | `delay-green.log` (1 song warning before the offset was found, at 2,048 samples: a known limit) |
 | The int8 known-answer test is exact on the host: 32 of 32 logits, 32 of 32 inputs, 3 of 3 constants, 0 allocations | (the model did not change) | `kat-host.log` |
 | Every host test (12) | | `ctest.log` |
