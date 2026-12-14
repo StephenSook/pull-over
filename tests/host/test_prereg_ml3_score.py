@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import runpy
 import sys
 from pathlib import Path
 
@@ -14,6 +15,28 @@ import prereg_ml3  # noqa: E402
 
 GDIR = "/tmp/po/ml3-alarms-abc"
 SDIR = "/tmp/po/ml3-sirens-abc"
+
+
+def test_inputs_prefer_this_checkout_independently(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    old = tmp_path / "dev/pull-over"
+    local = tmp_path / "clone"
+    script = local / "tests/target/prereg_ml3.py"
+    script.parent.mkdir(parents=True)
+    script.write_bytes(Path(prereg_ml3.__file__).read_bytes())
+    paths = {"RAW": "ml/data/raw/alarm-ml3", "SONG": "ml/data/clean/own-music/late-drive_take1.wav",
+             "OLD_ML": ".private/prereg-ml", "OLD_P2": ".private/prereg2"}
+    for root in (old, local):
+        for name, path in paths.items():
+            if name == "SONG":
+                (root / path).parent.mkdir(parents=True)
+                (root / path).touch()
+            else:
+                (root / path).mkdir(parents=True)
+        inputs = runpy.run_path(str(script))
+        for name, path in paths.items():
+            assert inputs[name] == root / path
 
 
 def case(name: str, clip: str, gdir: str, first: int, blocks: int, src: str, pid: int, trs: list[str]) -> str:
