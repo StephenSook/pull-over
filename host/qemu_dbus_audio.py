@@ -335,6 +335,7 @@ class Stats:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.c: dict[str, int] = {}
+        self.failed: list[str] = []
 
     def add(self, key: str, n: int = 1) -> None:
         with self.lock:
@@ -385,6 +386,7 @@ class Input:
         self.buf = bytearray()
         self.lock = threading.Lock()
         self.live = False
+        self.stopping = False
         self.clip: bytes | None = None
         self.pos = 0
         self.proc: subprocess.Popen | None = None
@@ -430,6 +432,8 @@ class Input:
             chunk = self.proc.stdout.read1(4096)
             if not chunk:
                 self.stats.add("mic_eof")
+                if not self.stopping:
+                    self.stats.failed.append("microphone stream ended")
                 return
             with self.lock:
                 self.buf += chunk
@@ -465,12 +469,14 @@ class Input:
         return bytes(size)
 
     def stop(self) -> None:
+        self.stopping = True
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             try:
                 self.proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
+                self.proc.wait()
         copy, self.copy = self.copy, None
         if copy:
             copy.close()
@@ -506,6 +512,8 @@ class Output:
                 self.player.stdin.flush()
             except BrokenPipeError:
                 self.stats.add("speaker_gone")
+                if not self.stats.failed:
+                    self.stats.failed.append("speaker pipe closed")
 
     def close(self) -> None:
         if self.wav:
@@ -516,11 +524,14 @@ class Output:
                 try:
                     self.player.stdin.close()
                 except BrokenPipeError:
-                    pass
+                    self.stats.failed.append("speaker pipe closed")
             try:
-                self.player.wait(timeout=3)
+                rc = self.player.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 self.player.kill()
+                rc = self.player.wait()
+            if rc:
+                self.stats.failed.append(f"speaker exited with status {rc}")
 
 
 def serve_listener(conn: Conn, kind: str, inp: Input, out: Output, stats: Stats, ready: threading.Event,
@@ -657,7 +668,7 @@ def main(argv: list[str]) -> int:
     ctl = Conn(mine, "display")
     ctl.authenticate()
 
-    failed: list[str] = []
+    failed = stats.failed
     waiting: dict[int, str] = {}
     replies: dict[int, Message] = {}
     got = threading.Condition()
@@ -708,19 +719,19 @@ def main(argv: list[str]) -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
     t0 = time.monotonic()
-    rc = 0
     while not stop.wait(1.0):
         s = stats.snapshot()
         print("dbus-audio: " + " ".join(f"{k}={v}" for k, v in sorted(s.items())), flush=True)
         if failed:
-            print(f"dbus-audio: FAIL {failed}")
-            rc = 1
             break
         if a.seconds and time.monotonic() - t0 >= a.seconds:
             break
     inp.stop()
     out.close()
-    return rc
+    if failed:
+        print(f"dbus-audio: FAIL {failed}")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
