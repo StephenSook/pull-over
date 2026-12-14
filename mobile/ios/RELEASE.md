@@ -125,7 +125,7 @@ Pull Over shows the warning state of a prototype car computer (for Deaf and hard
 To review the main flow without a car:
 1. Open the app. On the Live tab, tap Play demo drive.
 2. Allow or decline notifications (either works).
-3. The demo plays a recording of the car computer's own warnings from a bench test. The warning screen identifies the replay and its source ("REPLAY" and "Recorded QNX run"), and the Lock Screen Live Activity shows REPLAY. The replay shows two warning episodes in order: SIREN fills the screen with PULL OVER RIGHT, then the test kills the stereo process and the same siren clip is shown again. The demo ends by itself and says "Demo drive finished".
+3. The demo plays a recording of the car computer's own warnings from a bench test. The warning screen identifies the replay and its source ("REPLAY" and "Recorded QNX run"), and the Lock Screen Live Activity shows REPLAY. SIREN fills the screen with PULL OVER RIGHT. The test stops the stereo and plays the same siren clip again. The two clips produce three logged warning episodes because SIREN returns after CLEARING in the second clip. The demo ends by itself and says "Demo drive finished".
 4. During the demo, tap Details to see where the recording came from. End demo stops it between full-screen warnings.
 5. The Log tab lists each siren from the demo, labelled REPLAY and "Replayed". Swipe to delete, or Delete all.
 6. Settings shows the alert permissions, the privacy policy and "Feel the siren pattern" (haptics).
