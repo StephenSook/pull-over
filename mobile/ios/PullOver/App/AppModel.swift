@@ -12,6 +12,7 @@ final class AppModel {
     /// A pairing link opened from outside the app, waiting for the driver to confirm it.
     var pendingPairingText: String?
     private(set) var logStoreProblem: String?
+    private(set) var logSaveProblem: String?
 
     let session = DriveSession()
     let container: ModelContainer
@@ -45,11 +46,16 @@ final class AppModel {
             }
         }
         let context = container.mainContext
-        session.onEpisodeClosed = { record in
+        session.onEpisodeClosed = { [weak self] record in
+            guard let self else { return }
             context.insert(SirenEpisode(record))
-            try? context.save()
+            self.saveLog(context)
         }
         session.endLeftoverActivities()
+    }
+
+    func saveLog(_ context: ModelContext) {
+        logSaveProblem = DriveLog.save(context.save, rollback: context.rollback)
     }
 
     /// Screenshot runs keep the log in memory so they never touch a saved log.

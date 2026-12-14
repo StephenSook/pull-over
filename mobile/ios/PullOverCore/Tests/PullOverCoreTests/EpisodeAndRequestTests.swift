@@ -4,6 +4,16 @@ import Testing
 
 @Suite("Drive log episodes")
 struct EpisodeTrackerTests {
+    @Test func aFailedLogChangeIsRolledBackAndReported() {
+        struct StorageFailure: Error {}
+        var rollbacks = 0
+        let failure = DriveLog.save({ throw StorageFailure() }, rollback: { rollbacks += 1 })
+        #expect(failure == "Could not save this change to the drive log.")
+        #expect(rollbacks == 1)
+        #expect(DriveLog.save({}, rollback: { rollbacks += 1 }) == nil)
+        #expect(rollbacks == 1)
+    }
+
     private let t0 = Date(timeIntervalSince1970: 1_765_400_000)
 
     private func live(_ state: WarningState, pattern: SirenPattern = .none, source: StateSource = .live) -> LinkDisplay {
