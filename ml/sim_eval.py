@@ -521,6 +521,8 @@ def run(set_name: str, final: bool, out_path: Path | None, only: str | None = No
     if final and binfo["lane_dirty"]:
         raise SystemExit("the lane binary was built from uncommitted code: commit, rebuild bins, then run")
     items = [json.loads(line) for line in open(d / "items.jsonl")]
+    if not items:
+        raise SystemExit(f"{d / 'items.jsonl'} is empty")
     conds = conditions(binfo, final)
     if only:  # development only: one binary (label=path) on the lane's conditions
         if final:
@@ -541,19 +543,27 @@ def run(set_name: str, final: bool, out_path: Path | None, only: str | None = No
         for ii, it in enumerate(items):
             if applies(cond, it):
                 jobs.append((binp, it, cond, SEED + ii))
+    if not jobs:
+        raise SystemExit("no jobs match the selected conditions")
     out_path = out_path or (d / "results.jsonl")
     if final and out_path.exists():
         raise SystemExit(f"{out_path} exists: the fresh set is scored once")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     # At most PO_SIM_JOBS (default 4) runs at once: the Mac stays usable. Run under nice -n 10.
-    with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("PO_SIM_JOBS", "4"))) as ex, open(out_path, "w") as f:
-        futs = {ex.submit(run_one, b, d, it, c, s): (it, c) for b, it, c, s in jobs}
-        for fu in cf.as_completed(futs):
-            it, c = futs[fu]
-            res = fu.result()
-            f.write(json.dumps({"item": it["name"], **{k: it.get(k) for k in ("kind", "part", "group", "ratio")},
-                                **c, **res}) + "\n")
+    with tempfile.TemporaryDirectory(dir=out_path.parent) as tmp:
+        pending = Path(tmp) / "results.jsonl"
+        with cf.ThreadPoolExecutor(max_workers=int(os.environ.get("PO_SIM_JOBS", "4"))) as ex, pending.open("w") as f:
+            futs = {ex.submit(run_one, b, d, it, c, s): (it, c) for b, it, c, s in jobs}
+            for fu in cf.as_completed(futs):
+                it, c = futs[fu]
+                res = fu.result()
+                f.write(json.dumps({"item": it["name"], **{k: it.get(k) for k in ("kind", "part", "group", "ratio")},
+                                    **c, **res}) + "\n")
+        if final:
+            os.link(pending, out_path)  # Never replace a final result published by another run.
+        else:
+            pending.replace(out_path)
     print(f"{len(jobs)} runs in {time.time() - t0:.0f} s -> {out_path}")
     return out_path
 
