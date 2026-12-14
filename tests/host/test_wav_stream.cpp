@@ -2,6 +2,7 @@
 // against po::wav::load() on the same files, and against files it must refuse.
 #include "check.hpp"
 #include "common/wav.h"
+#include "core/replay.hpp"
 
 #include <cstdint>
 #include <cstdio>
@@ -23,15 +24,23 @@ void put16(std::string& s, std::uint16_t v) {
   s.push_back(static_cast<char>(v >> 8));
 }
 
-// A PCM16 WAV with a JUNK chunk before fmt (as some tools write), then data.
-std::string wave(const std::vector<std::int16_t>& samples, unsigned channels, std::uint32_t claimed = 0) {
+// A PCM16 WAV with a JUNK chunk before fmt (as some tools write), then data. `extensible`
+// writes the long form of the fmt chunk (tag 0xfffe with the PCM subtype).
+std::string wave(const std::vector<std::int16_t>& samples, unsigned channels, std::uint32_t claimed = 0,
+                 bool extensible = false) {
   std::string fmt, body;
-  put16(fmt, 1);
+  put16(fmt, extensible ? 0xfffe : 1);
   put16(fmt, static_cast<std::uint16_t>(channels));
   put32(fmt, 16000);
   put32(fmt, 16000 * 2 * channels);
   put16(fmt, static_cast<std::uint16_t>(2 * channels));
   put16(fmt, 16);
+  if (extensible) {
+    put16(fmt, 22);
+    put16(fmt, 16);
+    put32(fmt, channels == 1 ? 4 : 3);
+    fmt += std::string("\x01\x00\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71", 16);
+  }
   for (auto v : samples) put16(body, static_cast<std::uint16_t>(v));
   std::string s = "RIFF";
   put32(s, static_cast<std::uint32_t>(4 + 8 + 2 + 8 + fmt.size() + 8 + body.size()));
@@ -72,6 +81,17 @@ std::vector<std::int16_t> read_all(const std::string& path, std::size_t chunk) {
   return out;
 }
 
+// Whether the host replay tool's own WAV reader takes the file.
+bool host_reads(const std::string& path) {
+  std::FILE* f = std::fopen(path.c_str(), "rb");
+  std::FILE* none = std::fopen("/dev/null", "w");
+  REQUIRE(f != nullptr && none != nullptr);
+  const int rc = po::core::replay(f, nullptr, none, none);
+  std::fclose(f);
+  std::fclose(none);
+  return rc == 0;
+}
+
 }  // namespace
 
 int main() {
@@ -95,6 +115,33 @@ int main() {
   CHECK(po::wav::load(st.c_str(), loaded, po::wav::kSongMaxBytes) == nullptr);
   CHECK(read_all(st, 1024) == loaded);
   CHECK(loaded.size() == 1500);
+
+  // The extensible form of the same format is read too, as the host replay tool reads it.
+  const std::string ext = write_temp(wave(stereo, 2, 0, true));
+  CHECK(host_reads(ext));
+  CHECK(po::wav::load(ext.c_str(), loaded, po::wav::kSongMaxBytes) == nullptr);
+  CHECK(loaded.size() == 1500);
+  CHECK(read_all(ext, 1024) == loaded);
+  // An extensible file whose subtype is not PCM (here float) is refused.
+  std::string other = wave(stereo, 2, 0, true);
+  other[other.find(std::string("\x00\x00\xaa\x00\x38", 5)) - 7] = 3;
+  const std::string flt = write_temp(other);
+
+  // An extension that says it is longer than the chunk it is in is refused.
+  std::string over = wave(stereo, 2, 0, true);
+  over[over.find("fmt ") + 8 + 16] = 23;
+  const std::string lng = write_temp(over);
+
+  // Data that ends inside a stereo frame is refused, not cut to whole frames.
+  std::vector<std::int16_t> odd = stereo;
+  odd.push_back(7);
+  const std::string cut = write_temp(wave(odd, 2));
+  po::wav::Stream bad;
+  for (const auto& p : {flt, lng, cut}) {
+    CHECK(!host_reads(p));
+    CHECK(po::wav::load(p.c_str(), loaded, po::wav::kSongMaxBytes) != nullptr);
+    CHECK(po::wav::open_stream(p.c_str(), bad) != nullptr);
+  }
 
   // A header that claims more data than the file holds is refused, as by load().
   po::wav::Stream s;
@@ -150,6 +197,6 @@ int main() {
   CHECK(why != nullptr && std::string(why) == "bad chunk");
   CHECK(s.fd == -1);
 
-  for (const auto& p : {m, st, big, junk, shrink, half, wr}) std::remove(p.c_str());
+  for (const auto& p : {m, st, ext, flt, lng, cut, big, junk, shrink, half, wr}) std::remove(p.c_str());
   return result();
 }

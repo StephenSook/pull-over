@@ -1,0 +1,11 @@
+# test: tests/target/source_none.sh  tag: red
+# started: 2026-12-14 00:39:45 EST
+# commit: 0e137b1 (code under test dirty)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6d9dcf0d16e5963ca8ad45e4454b36a442bb1b7c58ffb46459c9475d03f478b1
+# guest command: sh /tmp/po/tests/source_none.sh
+# rc: 1
+
+state=NO_SOUND source=NONE
+FAIL replay_end: playing=1959 after the clip=1959 looping=2006 after the change=2006
+SOURCE_NONE verdict rc=1

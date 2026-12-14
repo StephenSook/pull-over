@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Counted runs under the PREREG amendment of 2026-12-11 (docs/PREREG-AMENDMENT-2026-12-11.md).
 
-  python3 -I tests/target/prereg2.py make            build the clips into .private/prereg2/, print SHA-256
+  python3 -I tests/target/prereg2.py make [clip ...] build the clips into .private/prereg2/, print SHA-256
   python3 -I tests/target/prereg2.py pin             write tests/target/prereg2_clips.sha256 (once, then commit)
   python3 -I tests/target/prereg2.py run [--out D] [--amendment docs/PREREG-AMENDMENT-....md]
                                                      the counted runs: 4 conditions x 5 runs, fixed order
@@ -117,22 +117,21 @@ def decode(src: Path) -> bytes:
     return p.stdout
 
 
-def make() -> dict[str, str]:
+def make(names: list[str] | None = None) -> dict[str, str]:
+    """Builds the clips (all of them, or only `names`, which read only their own sources)."""
     CLIPDIR.mkdir(parents=True, exist_ok=True)
     silence = bytes(2 * LEAD_BLOCKS * BLOCK)
-    siren = pcm(SIREN)
-    lead = silence + siren
     clips = {
-        "song40.wav": pcm(CITY)[: 2 * 40 * 16000],
-        "siren-lead.wav": lead,
-        "siren-long.wav": silence + siren * 3,
-        "baked.wav": add(lead, pcm(LATE)),
-        "car-alarm-a.wav": decode(CAR_A),
-        "car-alarm-b.wav": decode(CAR_B),
+        "song40.wav": lambda: pcm(CITY)[: 2 * 40 * 16000],
+        "siren-lead.wav": lambda: silence + pcm(SIREN),
+        "siren-long.wav": lambda: silence + pcm(SIREN) * 3,
+        "baked.wav": lambda: add(silence + pcm(SIREN), pcm(LATE)),
+        "car-alarm-a.wav": lambda: decode(CAR_A),
+        "car-alarm-b.wav": lambda: decode(CAR_B),
     }
     out = {}
-    for name, data in clips.items():
-        write(CLIPDIR / name, data)
+    for name in names or clips:
+        write(CLIPDIR / name, clips[name]())
         out[name] = hashlib.sha256((CLIPDIR / name).read_bytes()).hexdigest()
     return out
 
@@ -605,7 +604,10 @@ def audit(out_dir: Path) -> int:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["make"]:
-        for name, digest in sorted(make().items()):
+        if unknown := set(argv[1:]) - set(pins()):
+            print(f"no such clip: {sorted(unknown)}")
+            return 2
+        for name, digest in sorted(make(argv[1:]).items()):
             print(f"{digest}  {name}")
         return 0
     if argv[:1] == ["pin"]:

@@ -1,0 +1,37 @@
+# test: tests/target/fault.sh  tag: red
+# started: 2026-12-14 02:10:03 EST
+# commit: 6d2c675 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=05dd728ef6fc329f1a236307701dc2f576a086bdc64cefc01402fa462c0bafc9
+# guest command: sh /tmp/po/tests/fault.sh
+# rc: 1
+
+== 1. mic, fault: thread
+net_thread=11
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3616 blocks=47
+pullctl: mic refused the source: Resource temporarily unavailable
+source kind=tcp mix=0 loop=0 live=0 rc=11 first_seq=0 blocks=0
+state=LISTENING source=REPLAY
+== 1. mic, fault: mutex
+net_thread=22
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3697 blocks=47
+pullctl: mic refused the source: Resource temporarily unavailable
+source kind=tcp mix=0 loop=0 live=0 rc=11 first_seq=0 blocks=0
+state=LISTENING source=REPLAY
+po_fault: lock of a mutex that was never made
+FAIL mutex: a mutex that was never made was locked
+== 2. the listener, fault: timeout
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3777 blocks=47
+pullover's thread: STOPPED
+pullover stopped, the listener's thread: RECEIVE
+pullover stopped, the listener's thread: RECEIVE
+pullover stopped, the listener's thread: RECEIVE
+pullover stopped, the listener's thread: RECEIVE
+pullover stopped, the listener's thread: RECEIVE
+== 3. the stereo, fault: mutex
+songs=1 mode=loaded sink=10.0.2.2:7096 sink_thread=22 snd=none snd_thread=0
+FAIL mutex: the stereo still queues for an output with no thread
+source kind=none mix=1 loop=0 live=0 rc=0 first_seq=0 blocks=0
+po_fault: lock of a mutex that was never made
+FAIL mutex: a mutex that was never made was locked
+FAULT verdict failed=3 rc=1

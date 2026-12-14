@@ -173,7 +173,10 @@ void publish(bool from_block, std::int64_t now) noexcept {
   u.dropped = g.dropped;
   u.hints = g.hints;
   u.score = static_cast<float>(g.last.features.score);
-  po::qnx::bound_next_call(kCallBoundNs);
+  if (po::qnx::bound_next_call(kCallBoundNs) != 0) {  // no time limit, no call: a stopped pullover would hold us
+    pullover_not_answering(now);
+    return;
+  }
   const int e = devctl(g.pullover_fd, DCMD_PO_UPDATE, &u, sizeof u, nullptr);
   if (e == ETIMEDOUT) {
     pullover_not_answering(now);  // keep the connection: pullover may only be stopped

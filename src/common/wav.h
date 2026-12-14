@@ -22,6 +22,24 @@ inline std::uint32_t u32(const unsigned char* p) noexcept {
 }
 inline std::uint16_t u16(const unsigned char* p) noexcept { return static_cast<std::uint16_t>(p[0] | (p[1] << 8)); }
 
+// Checks a "fmt " chunk of `size` bytes from its first n (16 to kFmtMax): PCM16 at 16 kHz, mono or
+// stereo, in the plain form (tag 1) or the extensible one (tag 0xfffe with the PCM subtype).
+// nullptr and `channels` when they fit, or a short reason. core/replay.cpp, the host replay
+// tool's reader, takes the same two forms.
+inline constexpr std::size_t kFmtMax = 40;
+inline const char* check_fmt(const unsigned char* fmt, std::size_t n, std::uint32_t size, unsigned& channels) noexcept {
+  static constexpr unsigned char kPcm[16] = {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
+                                             0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71};
+  const bool pcm = u16(fmt) == 1 || (u16(fmt) == 0xfffe && n == kFmtMax && u16(fmt + 16) >= 22 &&
+                                     18u + u16(fmt + 16) <= size && u16(fmt + 18) == 16 &&
+                                     !std::memcmp(fmt + 24, kPcm, sizeof kPcm));
+  channels = u16(fmt + 2);
+  if (!pcm || u16(fmt + 14) != 16 || u32(fmt + 4) != core::kSampleRate || (channels != 1 && channels != 2)) {
+    return "need PCM16 16 kHz mono or stereo";
+  }
+  return nullptr;
+}
+
 // Closes the file however load() leaves (a return, or a std::bad_alloc from a buffer).
 struct FileCloser {
   std::FILE* f;
@@ -73,18 +91,15 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
     }
     const std::uint32_t size = u32(ch + 4);
     if (!std::memcmp(ch, "fmt ", 4)) {
-      unsigned char fmt[16];
-      if (size < 16 || std::fread(fmt, 1, 16, f) != 16) {
+      unsigned char fmt[kFmtMax];
+      const std::size_t n = size < kFmtMax ? size : kFmtMax;
+      if (size < 16 || std::fread(fmt, 1, n, f) != n) {
         err = "short fmt chunk";
         break;
       }
-      channels = u16(fmt + 2);
-      if (u16(fmt) != 1 || u16(fmt + 14) != 16 || u32(fmt + 4) != core::kSampleRate || (channels != 1 && channels != 2)) {
-        err = "need PCM16 16 kHz mono or stereo";
-        break;
-      }
+      if ((err = check_fmt(fmt, n, size, channels)) != nullptr) break;
       have_fmt = true;
-      if (std::fseek(f, static_cast<long>(size - 16 + (size & 1)), SEEK_CUR) != 0) err = "bad fmt chunk";
+      if (std::fseek(f, static_cast<long>(size - n + (size & 1)), SEEK_CUR) != 0) err = "bad fmt chunk";
     } else if (!std::memcmp(ch, "data", 4)) {
       if (!have_fmt) {
         err = "data before fmt";
@@ -95,6 +110,10 @@ inline const char* load(const char* path, std::vector<std::int16_t>& out, std::s
       const long at = std::ftell(f);
       if (at < 0 || static_cast<std::uint64_t>(size) > static_cast<std::uint64_t>(st.st_size) - static_cast<std::uint64_t>(at)) {
         err = "data chunk larger than the file";
+        break;
+      }
+      if (size % (2 * channels) != 0) {
+        err = "data chunk ends inside a frame";
         break;
       }
       const std::size_t frames = size / (2 * channels);
@@ -169,17 +188,14 @@ inline const char* open_stream(const char* path, Stream& s) noexcept {
     if ((err = read_exact(fd, ch, 8)) != nullptr) break;
     const std::uint32_t size = u32(ch + 4);
     if (!std::memcmp(ch, "fmt ", 4)) {
-      unsigned char fmt[16];
-      if (size < 16 || read_exact(fd, fmt, 16) != nullptr) {
+      unsigned char fmt[kFmtMax];
+      const std::size_t n = size < kFmtMax ? size : kFmtMax;
+      if (size < 16 || read_exact(fd, fmt, n) != nullptr) {
         err = "short fmt chunk";
         break;
       }
-      channels = u16(fmt + 2);
-      if (u16(fmt) != 1 || u16(fmt + 14) != 16 || u32(fmt + 4) != core::kSampleRate || (channels != 1 && channels != 2)) {
-        err = "need PCM16 16 kHz mono or stereo";
-        break;
-      }
-      if (!skip(fd, static_cast<std::uint64_t>(size) - 16 + (size & 1), st)) err = "bad fmt chunk";
+      if ((err = check_fmt(fmt, n, size, channels)) != nullptr) break;
+      if (!skip(fd, static_cast<std::uint64_t>(size) - n + (size & 1), st)) err = "bad fmt chunk";
     } else if (!std::memcmp(ch, "data", 4)) {
       if (channels == 0) {
         err = "data before fmt";
@@ -190,9 +206,13 @@ inline const char* open_stream(const char* path, Stream& s) noexcept {
         err = "data chunk larger than the file";
         break;
       }
+      if (size % (2 * channels) != 0) {
+        err = "data chunk ends inside a frame";
+        break;
+      }
       s.fd = fd;
       s.channels = channels;
-      s.left = size - size % (2u * channels);
+      s.left = size;
       return nullptr;
     } else if (!skip(fd, static_cast<std::uint64_t>(size) + (size & 1), st)) {
       err = "bad chunk";

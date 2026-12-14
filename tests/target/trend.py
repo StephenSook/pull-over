@@ -55,7 +55,9 @@ AMENDMENTS = ["docs/PREREG-AMENDMENT-2026-12-12-trend.md", "docs/PREREG-AMENDMEN
 TREND_PINS = ROOT / "tests" / "target" / "trend_clips.sha256"
 TREND_DIR = ROOT / "ml" / "data" / "trend" / "clips"
 P2_PINS = ROOT / "tests" / "target" / "prereg2_clips.sha256"
-P2_DIR = Path.home() / "dev" / "pull-over" / ".private" / "prereg2"
+P2_DIR = ROOT / ".private" / "prereg2"
+if not P2_DIR.exists():
+    P2_DIR = Path.home() / "dev" / "pull-over" / ".private" / "prereg2"
 TRUTH = ROOT / "ml" / "trend" / "truth.csv"
 BINS = ["po_shm_init", "pullover", "listener", "listener_trendleak", "mic", "pullctl", "bridge"]
 # Pushed from the same git archive as the binaries: (path in the repo, path on the guest).

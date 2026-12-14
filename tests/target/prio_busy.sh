@@ -7,8 +7,8 @@
 # Also during the load: a priority-35 reader (as the bridge would be) keeps asking pullover
 # for the state from before the spinners start, and a root reader at 64 reads the state 10
 # times; it counts answers that are a live judgment (not HELD, not STATE DOWN).
-# Pass (exit 0) when the listener judged at least 60 blocks in those 5 s (about 78 are made)
-# and at least 8 of the 10 reads during the load were live; with the warning path at 59 to
+# Pass (exit 0) when all four spinners ran at 63 to their end, the listener judged at least 60
+# blocks in those 5 s (about 78 are made) and at least 8 of the 10 reads during the load were live; with the warning path at 59 to
 # 61, below 63, it judged none until the spinners ended.
 # Also prints pidin for the warning path.
 . /tmp/po/tests/lib.sh
@@ -29,16 +29,19 @@ sudo -n on -p 64 sh -c "k=0; live=0; sleep 0.5; while [ \$k -lt 10 ]; do sleep 0
 rdp=$!
 sp=""
 for i in 1 2 3 4; do $B/po_busy 63 5 > $L/busy$i.log 2>&1 & sp="$sp $!"; done
-wait $sp
+idle=0
+for p in $sp; do wait $p || idle=$((idle + 1)); done
 wait $rdp
 live=$(cat $L/live.txt 2> /dev/null || echo 0)
 b=$(judged)
 head -1 $L/busy1.log
+echo "spinners that failed: $idle of 4"
+need "blocks judged" "$a" "$b" || a=$b
 n=$((b - a))
 echo "blocks judged while four threads spun at 63 for 5 s: $n"
 echo "state reads by a root reader at 64 during the load that were live: $live of 10"
 kill $hp 2> /dev/null
 sudo -n $P source none --mix > /dev/null
-[ $n -ge 60 ] && [ $live -ge 8 ] && v=0 || v=1
+[ $idle -eq 0 ] && [ $n -ge 60 ] && [ $live -ge 8 ] && v=0 || v=1
 echo "PRIO_BUSY verdict rc=$v"
 exit $v

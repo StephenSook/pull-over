@@ -6,10 +6,11 @@
 //   devctl PO_UPDATE    from the listener only (needs the file open for writing)
 //   devctl PO_SIDE      a settings request; refused while a warning is active
 //
-// Who may write: /dev/pullover is owned by the warning-path uid (1001) with mode 0644, so
-// only that uid and root can open it for writing. Among those, PO_UPDATE is accepted only
-// from the pid listed in /po_dir, an object only root can write (the listener fills it in
-// while it is still root). With no trusted /po_dir, or no pid in it, every update is
+// Who may write: /dev/pullover is owned by the warning-path uid (1001), group 1000, with mode
+// 0664, so only that uid, that group (the bridge, for PO_SIDE) and root can open it for
+// writing. PO_UPDATE is accepted only from uid 1001 or root, and among those only from the pid
+// listed in /po_dir, an object only root can write (the listener fills it in while it is still
+// root). With no trusted /po_dir, or no pid in it, every update is
 // refused and the state stays INCONCLUSIVE (fail closed). The binding holds until procmgr
 // reports the bound pid dead; then the state is RESTARTING until the listener /po_dir
 // names writes. Anything else gets EPERM, the state does not change, and slog2 names the
@@ -72,14 +73,13 @@ struct Pullover {
   std::uint64_t refused = 0;
   unsigned published = po::proto::kInconclusive;
   char qnx[128] = "QNX";
-  char json[1024] = {};
-  // Which JSON text each reader started on (io_read): a reader that goes on reading after
-  // the text was rebuilt for another reader gets end of file, never the start of one view
-  // and the end of another. A fixed table keyed by the open; the oldest entry is reused.
-  std::uint64_t json_gen = 0;
+  // The JSON text each open reader started on (io_read), kept until it closes, so a reader
+  // that takes the text in short reads gets one whole view, whatever other readers do. A
+  // fixed table keyed by the open. Only when every entry is in use is one taken from a reader,
+  // in turn, and that reader then gets end of file, never the end of another view.
   struct Reader {
     const void* ocb = nullptr;
-    std::uint64_t gen = 0;
+    char json[1024] = {};
   };
   std::array<Reader, 16> readers{};
   std::size_t reader_next = 0;
@@ -228,29 +228,31 @@ int io_read(resmgr_context_t* ctp, io_read_t* msg, RESMGR_OCB_T* ocb) {
   }
   if (ocb->offset == 0) {
     refresh(po::qnx::now_ns());
-    const int len = po::statejson::format(g.json, sizeof g.json - 1, g.view, g.view.seq, g.qnx);
-    g.json[len] = '\n';
-    g.json[len + 1] = '\0';
-    ++g.json_gen;
+    for (auto& r : g.readers) {
+      if (mine == nullptr && r.ocb == nullptr) mine = &r;
+    }
     if (mine == nullptr) {
       mine = &g.readers[g.reader_next];
       g.reader_next = (g.reader_next + 1) % g.readers.size();
     }
-    *mine = {ocb, g.json_gen};
-  } else if (mine == nullptr || mine->gen != g.json_gen) {
+    mine->ocb = ocb;
+    const int len = po::statejson::format(mine->json, sizeof mine->json - 1, g.view, g.view.seq, g.qnx);
+    mine->json[len] = '\n';
+    mine->json[len + 1] = '\0';
+  } else if (mine == nullptr) {
     _IO_SET_READ_NBYTES(ctp, 0);  // the text this reader started on is gone
     return _RESMGR_NPARTS(0);
   }
-  const off_t len = static_cast<off_t>(std::strlen(g.json));
+  const off_t len = static_cast<off_t>(std::strlen(mine->json));
   const std::size_t n = std::min<std::size_t>(len > ocb->offset ? len - ocb->offset : 0, msg->i.nbytes);
   _IO_SET_READ_NBYTES(ctp, n);
   if (n == 0) return _RESMGR_NPARTS(0);
-  SETIOV(ctp->iov, g.json + ocb->offset, n);
+  SETIOV(ctp->iov, mine->json + ocb->offset, n);
   ocb->offset += n;
   return _RESMGR_NPARTS(1);
 }
 
-// A closed open forgets its JSON generation, so a later open at the same address starts clean.
+// A closed open forgets its JSON text, so a later open at the same address starts clean.
 int io_close_ocb(resmgr_context_t* ctp, void* reserved, RESMGR_OCB_T* ocb) {
   for (auto& r : g.readers) {
     if (r.ocb == ocb) r = {};
@@ -308,10 +310,14 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     std::memset(r.key, 0, sizeof r.key);  // never echoed back
     refresh(now);
     const bool active = g.view.state == po::proto::kSiren || g.view.state == po::proto::kClearing;
-    r.accepted = active ? 0 : 1;
+    const bool known = r.side <= 1;
+    r.accepted = known && !active ? 1 : 0;
     std::snprintf(r.reason, sizeof r.reason, "%s",
-                  active ? "a warning is active; try again after it clears" : "side updated");
-    if (!active && r.side <= 1) {
+                  !known   ? "side must be right or left"
+                  : active ? "a warning is active; try again after it clears"
+                           : "side updated");
+    if (r.accepted) {
+      if (g.view.side != r.side) ++g.view.seq;  // refresh() compares with the view as it is now
       g.view.side = r.side;
       refresh(now);
       g.log.info("side set to %s by pid=%d", r.side ? "left" : "right", ctp->info.pid);

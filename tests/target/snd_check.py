@@ -87,11 +87,7 @@ def guest(cmd: str, timeout: int = 90) -> tuple[int, str]:
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
-def guest_dir() -> Path:
-    env = (ROOT / ".private" / "guest.env").read_text()
-    sock = next(line.split("=", 1)[1].strip().strip('"') for line in env.splitlines()
-                if line.startswith("export QNX_GUEST_SOCK="))
-    return Path(sock).parent
+guest_dir = harness.guest_dir
 
 
 def make_guest_dir() -> str:

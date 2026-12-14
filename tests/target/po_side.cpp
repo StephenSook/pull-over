@@ -1,7 +1,8 @@
 // po_side: who may change the pull-over side through /dev/pullover (Codex review 3.2).
 //
-//   po_side left|right [--wait <seconds>] [--key <32 hex digits>]
+//   po_side left|right|other [--wait <seconds>] [--key <32 hex digits>]
 //
+// other: side 2, which is neither (nothing may accept it).
 // --wait: open, print the pid, wait, then send (so a test can rename this pid in /po_dir).
 // --key: send this bridge key with the request (a copied key; the key is never printed).
 // Opens /dev/pullover for writing if it may (else for reading) and sends DCMD_PO_SIDE.
@@ -20,7 +21,8 @@
 int main(int argc, char** argv) {
   const char* wait_s = nullptr;
   const char* key_hex = nullptr;
-  bool ok = argc >= 2 && (std::strcmp(argv[1], "left") == 0 || std::strcmp(argv[1], "right") == 0);
+  bool ok = argc >= 2 && (std::strcmp(argv[1], "left") == 0 || std::strcmp(argv[1], "right") == 0 ||
+                          std::strcmp(argv[1], "other") == 0);
   for (int i = 2; ok && i < argc; i += 2) {
     if (i + 1 >= argc) {
       ok = false;
@@ -33,7 +35,7 @@ int main(int argc, char** argv) {
     }
   }
   if (!ok) {
-    std::fprintf(stderr, "usage: po_side left|right [--wait <seconds>] [--key <32 hex digits>]\n");
+    std::fprintf(stderr, "usage: po_side left|right|other [--wait <seconds>] [--key <32 hex digits>]\n");
     return 2;
   }
   int fd = open("/dev/pullover", O_RDWR);
@@ -53,7 +55,7 @@ int main(int argc, char** argv) {
     sleep(static_cast<unsigned>(std::atoi(wait_s)));
   }
   po::proto::SideRequest r{};
-  r.side = std::strcmp(argv[1], "left") == 0 ? 1 : 0;
+  r.side = std::strcmp(argv[1], "left") == 0 ? 1 : std::strcmp(argv[1], "other") == 0 ? 2 : 0;
   for (std::size_t i = 0; key_hex && i < po::proto::kKeyLen; ++i) {
     const char two[3] = {key_hex[2 * i], key_hex[2 * i + 1], 0};
     r.key[i] = static_cast<std::uint8_t>(std::strtoul(two, nullptr, 16));

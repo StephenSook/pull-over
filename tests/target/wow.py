@@ -6,8 +6,10 @@ checks was started by the boot image's own SLM (/dev/slm-po). It reads the dash 
 the Mac through the QEMU forward 127.0.0.1:8090 -> guest 8080, the same way the dash does.
 
 Inputs, all recorded, labelled where shown:
-  - the stereo: tunes plays its playlist from /tmp/po/tunes (our own songs,
-    city-lights-siren_take1 then late-drive_take1, looping);
+  - the stereo: tunes plays the media disk's songs (tools/build_media_po.py: our own songs
+    late-drive_take1 and windows-down_take1, looping). It has played since the boot, so each
+    run meets them at a different place. The first runs had no media disk and played
+    /tmp/po/tunes (city-lights-siren_take1, then late-drive_take1);
   - the cabin with only the stereo: `pullctl source none --mix`, the microphone hears what
     tunes plays through the stand-in speaker path (source MIXED);
   - the siren under music: under-music.wav, the held-out ML mix
@@ -15,7 +17,9 @@ Inputs, all recorded, labelled where shown:
     a late-drive segment). It was picked before the first run and is not tuned. It is
     replayed alone (source REPLAY), so the cabin hears the clip's music and siren and not
     tunes' own output; the clip's music is not time-aligned with what tunes plays, so the
-    listener's stereo gate cannot take it out.
+    listener's stereo gate cannot take it out. The result can change from boot to boot
+    (evidence/target/wow-build3-20261214/README.md); tests/target/stereo_kill.py is the run
+    of a counted case.
 
 In order, in one run:
   1. tunes is running and the cabin hears it: the stream shows LISTENING, ref OK and
@@ -165,6 +169,20 @@ def field(text: str, key: str) -> str:
     return m[-1] if m else ""
 
 
+def cleared(states: list[dict], ended: int) -> tuple[bool, str]:
+    """Whether the warning was over after the clip: among the frames after stream seq `ended`
+    (read once the replay had finished), the last one says LISTENING or NO_SOUND, and from the
+    first such frame on no other state came: a warning that returns is not a clear. Nor is a
+    service that died or does not answer. HELD can come just before NO_SOUND, when the clip's
+    last block is three periods old (evidence/target/wow-final-stream.jsonl has one)."""
+    after = [x["state"] for x in states if x["seq"] > ended]
+    calm = [i for i, st in enumerate(after) if st in ("LISTENING", "NO_SOUND")]
+    rest = after[calm[0]:] if calm else []
+    ok = bool(rest) and all(st in ("LISTENING", "NO_SOUND") for st in rest) and not any(
+        st in ("STATE_DOWN", "RESTARTING") for st in after)
+    return ok, f"states after the clip={sorted(set(after))}, last={after[-1] if after else 'none'}"
+
+
 def save(s: Stream) -> None:
     with s.lock:
         rows = list(zip(s.arrivals, s.states))
@@ -239,13 +257,17 @@ def main() -> int:
         order.append(f"alert 1 seq={siren1['seq']}")
 
     print("\n== 3. back to the stereo alone")
+    switched = s.last_seq()  # the replay's own LISTENING frames are before this one
     out = guest(STEREO_ONLY)
     mark("The siren has passed. Only the music again.")
     print(out)
-    calm = s.wait_for(lambda x: x["state"] == "LISTENING" and x.get("ref") == "OK",
-                      siren1["seq"] if siren1 else seq0, 60)
+    check("the source is the stereo alone again (pullctl source none --mix)", field(out, "source_rc") == "0",
+          f"source_rc={field(out, 'source_rc')}")
+    calm = s.wait_for(lambda x: x["state"] == "LISTENING" and x.get("ref") == "OK" and x.get("source") == "MIXED",
+                      switched, 60)
     print("stream:", show(calm))
-    check("the stream: LISTENING again with the stereo (ref OK)", calm is not None, calm["state"] if calm else "not seen")
+    check("the stream: LISTENING again with the stereo (source MIXED, ref OK)", calm is not None,
+          calm["state"] if calm else "not seen")
     time.sleep(4)
 
     print("\n== 4. the stereo crashes: kill -9 tunes")
@@ -274,6 +296,7 @@ def main() -> int:
     seq1 = s.last_seq()
     mark("The same siren again. The stereo is gone.")
     out = guest(REPLAY + "; sudo -n pidin -p tunes -F '%a' | grep -v pid | wc -l | tr -d ' ' | sed 's/^/tunes_procs=/'")
+    ended = s.last_seq()
     print(out)
     ok_dev = raised(out) >= 1
     check("/dev/pullover: SIREN again while the clip played (pullctl's event lines)", ok_dev,
@@ -289,9 +312,12 @@ def main() -> int:
               f"ref={siren2.get('ref')} procs.tunes={siren2.get('procs', {}).get('tunes')}")
     if ok_dev and ok_stream:
         order.append(f"alert 2 seq={siren2['seq']}")
-    s.wait_for(lambda x: x["state"] not in ("SIREN", "CLEARING"), siren2["seq"] if siren2 else seq1, 60)
-    mark("The warning clears.")
-    time.sleep(2)
+    if s.wait_for(lambda x: x["state"] in ("LISTENING", "NO_SOUND"), ended, 60):
+        mark("The warning clears.")
+    time.sleep(3)  # the bridge sends a state at least once a second, so a warning that returns shows
+    with s.lock:
+        ok, note = cleared(s.states, ended)
+    check("the stream: the second warning clears and stays clear", siren2 is not None and ok, note)
 
     print("\n== 6. doctor")
     out = guest("sudo -n $P source none > /dev/null; $P doctor; echo doctor_rc=$?")

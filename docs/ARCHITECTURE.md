@@ -29,9 +29,9 @@ The C++ processes in the table request `SCHED_FIFO` through `set_fifo`. System L
 
 QNX pulses tell a process that it has work to do. A `PulseTimer::arm` timer sends a pulse to `mic`. After `mic` writes an audio block, `notify_listener` calls `MsgSendPulse`. Audio samples stay in the shared ring. [Timer](../src/qnx/pulse_timer.cpp) · [mic](../src/mic/main.cpp)
 
-`listener` receives pulses and classifier messages with `MsgReceive` on `po_listener`. Its channel uses `_NTO_CHF_FIXED_PRIORITY` and `_NTO_CHF_DISCONNECT`. The first flag keeps the listener at its own priority while it handles a hint. The second lets it see when the classifier disconnects. [Channel setup](../src/listener/main.cpp#L505) · [Receive loop](../src/listener/main.cpp#L550)
+`listener` receives pulses and classifier messages with `MsgReceive` on `po_listener`. Its channel uses `_NTO_CHF_FIXED_PRIORITY` and `_NTO_CHF_DISCONNECT`. The first flag keeps the listener at its own priority while it handles a hint. The second lets it see when the classifier disconnects. [Channel setup](../src/listener/main.cpp#L508) · [Receive loop](../src/listener/main.cpp#L553)
 
-The resource managers are guest services that appear as device paths. `mic` uses a plain channel. `pullover` normally uses a fixed-priority channel. `PULLOVER_FLAT=1` and `PULLOVER_NOFIXED=1` turn off the fixed-priority flag on the listener and state service. [mic setup](../src/mic/main.cpp#L975) · [pullover setup](../src/pullover/main.cpp#L376) · [Priority switches](../src/common/priorities.h)
+The resource managers are guest services that appear as device paths. `mic` uses a plain channel. `pullover` normally uses a fixed-priority channel. `PULLOVER_FLAT=1` and `PULLOVER_NOFIXED=1` turn off the fixed-priority flag on the listener and state service. [mic setup](../src/mic/main.cpp#L983) · [pullover setup](../src/pullover/main.cpp#L382) · [Priority switches](../src/common/priorities.h)
 
 ## Boot and restart
 
@@ -43,6 +43,12 @@ The resource managers are guest services that appear as device paths. `mic` uses
 
 ## What the dash and phones read
 
-`bridge` serves JSON state over `GET /state` as Server-Sent Events (SSE). Each `state` event carries the warning, audio source, stereo reference status and AI status. The bridge also sends `heartbeat` events and offers a single snapshot at `GET /state.json`. [Bridge handler](../src/bridge/main.cpp#L520) · [State protocol](STATE-PROTOCOL.md)
+`bridge` serves JSON state over `GET /state` as Server-Sent Events (SSE). Each `state` event carries the warning, audio source, stereo reference status and AI status. The bridge also sends `heartbeat` events and offers a single snapshot at `GET /state.json`. [Bridge handler](../src/bridge/main.cpp#L521) · [State protocol](STATE-PROTOCOL.md)
 
 The dash reads the stream in `connect`. The iOS core uses `StateStreamClient.connectOnce`. Android uses `CarClient.stream`. In replay mode, the dash reads saved state from the replay index and files. [Dash stream](../web/dash/src/transport.ts) · [Dash replay](../web/dash/src/main.ts) · [iOS stream](../mobile/ios/PullOverCore/Sources/PullOverCore/StateStreamClient.swift) · [Android stream](../mobile/android/app/src/main/java/com/stephensookra/pullover/CarClient.kt)
+
+## Known limits
+
+- `pullctl replay --expect` uses the last state the listener judged. If the listener is stopped or starved near the end of a clip, it can skip the last block as too old. The verdict then comes from the block before it. ([Verdict](../src/pullctl/main.cpp) · [Skipped blocks](../src/listener/main.cpp))
+- `pullctl replay` does not check that the last block came from its own clip. If another source is chosen while the clip plays, the verdict can come from that source. ([Verdict](../src/pullctl/main.cpp))
+- The listener does not judge the first block ever written to an empty microphone ring. It starts with the second one. ([First look at the ring](../src/listener/main.cpp))

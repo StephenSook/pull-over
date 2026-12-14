@@ -48,4 +48,8 @@ qemu-system-x86_64 \
   -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off \
   -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off \
   -display none -daemonize -pidfile qemu.pid ${QEMU_EXTRA:-}
-echo "started pid $(cat qemu.pid)"
+rc=$?
+if [ $rc -ne 0 ]; then echo "QEMU did not start (exit $rc)"; exit $rc; fi
+pid=$(cat qemu.pid 2>/dev/null)
+if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then echo "QEMU is not running (pid ${pid:-none})"; exit 1; fi
+echo "started pid $pid"

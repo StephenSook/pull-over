@@ -1,0 +1,73 @@
+# test: tests/target/c3.sh  tag: green
+# started: 2026-12-14 02:26:20 EST
+# commit: 7192b21 (code under test clean)
+# qemu_cmd: qemu-system-x86_64 -smp 4 -cpu max -m 4G -drive file=overlay.qcow2,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8090-:8080 -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device ahci,id=ahci0 -drive file=media.img,if=none,id=media0,format=raw -device ide-hd,drive=media0,bus=ahci0.0 -kernel ifs-po.bin -chardev socket,id=ser0,path=serial.sock,server=on,wait=off,logfile=serial-boot.log,logappend=off -serial chardev:ser0 -monitor unix:monitor.sock,server=on,wait=off -display none -daemonize -pidfile qemu.pid
+# boot image: ifs-po.bin sha256=6a0c6b4b90454c68008a0629edc4967be47a9cd45a6df591c15d3fcf6b25b7ea
+# guest command: sh /tmp/po/tests/c3.sh
+# rc: 0
+
+== part 1: SIGSTOP pullover
+started under our SLM instance /dev/slm-po
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=2723 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=2770 pattern=none ref=OK ai=ON source=REPLAY listener=21094410 mic=21094411 pullover=21094406 classifier=21094412 tunes=21094422 hints=0 blocks=48 late=0 dropped=0 trend=unknown input=wav
+pullover pid=21094406: SIGSTOP
+while stopped, listener thread state: RECEIVE       
+while stopped, listener thread state: RECEIVE       
+while stopped, listener thread state: RECEIVE       
+while stopped, listener thread state: RUNNING       
+while stopped, listener thread state: RECEIVE       
+pullover pid=21094406: SIGCONT
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch-held state=HELD age_ms=<redacted> (pullover is not answering; no state read yet)
+watch done samples=0 read_failures=14 siren_raises=0
+status state=LISTENING block_state=LISTENING mic_seq=2891 pattern=none ref=OK ai=ON source=REPLAY listener=21094410 mic=21094411 pullover=21094406 classifier=21094412 tunes=21094422 hints=0 blocks=169 late=0 dropped=0 trend=unknown input=wav
+part 1 HELD lines=7 ages_increasing=1 status_after_cont_rc=0 -> rc=0
+== part 2: kill -9 the listener
+started under our SLM instance /dev/slm-po
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=2896 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=2943 pattern=none ref=OK ai=ON source=REPLAY listener=21958666 mic=21958667 pullover=21958662 classifier=21958668 tunes=21958678 hints=0 blocks=48 late=0 dropped=0 trend=unknown input=wav
+listener pid=21958666: kill -9
+watch state=RESTARTING block_state=LISTENING age_ms=<redacted> mic_seq=2946 pattern=none ref=OK ai=ON source=REPLAY listener=22196234 mic=21958667 pullover=21958662 classifier=21958668 tunes=21958678 hints=0 blocks=51 late=0 dropped=0 trend=unknown
+watch state=RESTARTING block_state=LISTENING age_ms=<redacted> mic_seq=2946 pattern=none ref=OK ai=ON source=REPLAY listener=22196234 mic=21958667 pullover=21958662 classifier=21958668 tunes=21958678 hints=0 blocks=51 late=0 dropped=0 trend=unknown
+watch state=LISTENING block_state=LISTENING mic_seq=2956 pattern=none ref=OK ai=ON source=REPLAY listener=22196234 mic=21958667 pullover=21958662 classifier=21958668 tunes=21958678 hints=0 blocks=8 late=0 dropped=0 trend=unknown
+watch done samples=116 read_failures=0 siren_raises=0
+part 2 restarting_line=1 listening_new_pid_line=3 old=21958666 new=22196234 -> rc=0
+== part 3: NO AUDIO (microphone source none)
+started under our SLM instance /dev/slm-po
+source kind=wav mix=0 loop=1 live=0 rc=0 first_seq=3050 blocks=47
+status state=LISTENING block_state=LISTENING mic_seq=3097 pattern=none ref=OK ai=ON source=REPLAY listener=22716426 mic=22716427 pullover=22716422 classifier=22716428 tunes=22716438 hints=0 blocks=48 late=0 dropped=0 trend=unknown input=wav
+source kind=none mix=0 loop=0 live=0 rc=0 first_seq=0 blocks=0
+status state=NO_SOUND block_state=LISTENING age_ms=<redacted> mic_seq=3098 pattern=none ref=OK ai=ON source=NONE listener=22716426 mic=22716427 pullover=22716422 classifier=22716428 tunes=22716438 hints=0 blocks=49 late=0 dropped=0 trend=unknown input=none
+part 3 pullctl status rc=3 (3 means NO SOUND) -> rc=0
+== logs
+classifier pid=22716428 prio=20 set_fifo=0 uid=1000 model=115dd9309f28ad9d threshold=4
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/tunes_probe errno=1(Operation not permitted)
+tunes pid=22716438 prio=12 set_fifo=0 uid=1000 songs=0 mode=stream sink=none sink_thread=0 snd=none snd_thread=0
+drop: uid=1000 abilities locked; EPERM check resmgr_attach /dev/bridge_probe errno=1(Operation not permitted)
+bridge pid=22716448 prio=35 set_fifo=0 uid=1000 port=8080 settings_origins=none (apps without an Origin only)
+pairing code set from /tmp/po-secret/pair-code: settings need it
+stereo reference ring found (tunes pid=22716438)
+classifier connected pid=22716428
+connected to the listener: hints on
+media: no song could be opened (errno=2 No such file or directory); the stereo is silent until its songs can be read again
+no block for <redacted> ms: INCONCLUSIVE -> NO_SOUND
+state INCONCLUSIVE -> NO_SOUND listener=22716426
+Path=0 - Intel ICH9 AHCI
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+media: back after 32 silent blocks; playing /media/tunes/late-drive_take1.wav
+source kind=1 mix=0 loop=1 live=0 path=/tmp/po/clips/song.wav rc=0 first_seq=3050 blocks=47
+connected to listener pid=22716426 chid=1
+state NO_SOUND -> INCONCLUSIVE listener=22716426
+seq=3057 INCONCLUSIVE -> LISTENING score=0.000 pattern=NONE ref=OK hint=0 source=REPLAY line=1
+state INCONCLUSIVE -> LISTENING listener=22716426
+window seq=3066 logits=1,-19 margin=-20 siren=0 (windows=1 sirens=0 hints=0)
+source kind=0 mix=0 loop=0 live=0 path= rc=0 first_seq=0 blocks=0
+state LISTENING -> HELD listener=22716426
+no block for <redacted> ms: LISTENING -> NO_SOUND
+state HELD -> NO_SOUND listener=22716426
+C3 verdict held_rc=0 restart_rc=0 nosound_rc=0 rc=0

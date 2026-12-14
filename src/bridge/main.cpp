@@ -145,7 +145,7 @@ struct State {
   int pfd = -1;  // /dev/pullover
   Client c[kMaxClients];
   proto::StateView view{};   // what clients see now
-  proto::StateView last_ok{};  // the last view pullover gave
+  proto::StateView last_ok = proto::unread_view();  // the last view pullover gave
   bool have_ok = false;
   bool down = false;
   std::int64_t down_since = 0, last_ok_ns = 0;
@@ -265,7 +265,8 @@ void refresh(std::int64_t now) {
     if (!g.have_ok) std::snprintf(g.view.boot_id, sizeof g.view.boot_id, "none");
     g.view.state = proto::kStateDown;
     g.view.since_ms = static_cast<std::uint64_t>((now - g.down_since) / 1'000'000);
-    g.view.age_ms = g.last_ok.age_ms + (g.have_ok ? static_cast<std::uint64_t>((now - g.last_ok_ns) / 1'000'000) : 0);
+    // With no state read yet, no sound is known either: the age counts from the bridge's start.
+    g.view.age_ms = g.last_ok.age_ms + static_cast<std::uint64_t>((now - (g.have_ok ? g.last_ok_ns : g.started)) / 1'000'000);
   }
   proto::StateView k = g.view;
   k.since_ms = 0;

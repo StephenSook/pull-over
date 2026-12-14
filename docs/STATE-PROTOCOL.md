@@ -91,6 +91,8 @@ Every field in the table is required, including `procs` and `qnx`. Clients ignor
 | `procs` | object with nonnegative integer values | process ids, so a restart is visible as a new id |
 | `qnx` | string | selected `uname` fields of the guest (system, node, release, machine) |
 
+Before the bridge has read one state from `pullover`, it sends `state` `STATE_DOWN`, `boot_id` `none`, `ai` `OFFLINE`, `ref` `NONE` and `source` `NONE`. `age_ms` then counts from the bridge's start. After a first read it keeps the last known fields under `STATE_DOWN`.
+
 ## Link rules
 
 Show LINK LOST after 1500 ms with no state frame or heartbeat. Do not show a stale clear state.

@@ -161,6 +161,7 @@ struct Mic {
   std::uint64_t done = 0;  // ticks produced since t0
   int lcoid = -1, lpid = 0, lchid = 0;
   int prio = 0;
+  bool net_off = false;  // no network thread: tcp, gate and sound sources get EAGAIN, the rest works
 };
 Mic g;
 
@@ -317,7 +318,7 @@ bool take_net(Block& b, std::uint32_t& source) noexcept {
 
 void produce(std::int64_t stamp) noexcept {
   Block b{};
-  bool have = false;
+  bool have = false, ended = false;
   std::uint32_t source = proto::kSrcNone;
   if (g.kind == proto::kMicWav && !g.clip.empty()) {
     const std::size_t n = std::min(kBlockSamples, g.clip.size() - g.pos);
@@ -328,6 +329,7 @@ void produce(std::int64_t stamp) noexcept {
         g.pos = 0;
       } else {
         g.kind = proto::kMicNone;  // clip over; same epoch so the tail is judged as one stream
+        ended = true;
       }
     }
     have = true;
@@ -363,6 +365,7 @@ void produce(std::int64_t stamp) noexcept {
   b.stamp_ns = stamp;
   po::proto::ring_write(*g.ring, b, g.epoch, source);
   g.ring->h.source.store(source, std::memory_order_relaxed);
+  if (ended) g.ring->h.replay_end.store(0);
   notify_listener(b.seq);
 }
 
@@ -377,6 +380,7 @@ void begin_source(const proto::MicSource& s) noexcept {
   g_net.head = g_net.size = 0;  // nothing queued from the old source reaches the new one
   g_net.primed = false;
   g_net.mu.unlock();
+  g.ring->h.replay_end.store(0);  // apply_load() sets it again for a new clip
 }
 
 // Installs an accepted tcp, gate or snd source: the network thread takes it on its next pass.
@@ -863,6 +867,8 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     // The live flag means something only for the gate; tcp takes its label from its header.
     if (s.live && s.kind != proto::kMicGate && s.kind != proto::kMicSnd) {
       s.rc = EINVAL;
+    } else if (g.net_off && (s.kind == proto::kMicTcp || s.kind == proto::kMicGate || s.kind == proto::kMicSnd)) {
+      s.rc = EAGAIN;  // nothing would read it
     } else if (s.kind == proto::kMicTcp || s.kind == proto::kMicGate) {
       s.rc = check_net_source(s.kind, s.path);
     } else if (s.kind == proto::kMicSnd && !proto::snd_device_ok(s.path)) {
@@ -870,7 +876,9 @@ int io_devctl(resmgr_context_t* ctp, io_devctl_t* msg, RESMGR_OCB_T* ocb) {
     } else if (s.kind == proto::kMicSnd && s.mix) {
       s.rc = EINVAL;  // a real card hears the stereo itself; the reference would hide a lost capture
     }
-    const char* why = s.rc == EPERM ? "a gate source reads only 127.0.0.1:7072" : "bad address or flag";
+    const char* why = s.rc == EPERM    ? "a gate source reads only 127.0.0.1:7072"
+                      : s.rc == EAGAIN ? "the network thread did not start"
+                                       : "bad address or flag";
     if (s.rc == 0 && (s.kind == proto::kMicWav || (s.kind == proto::kMicSnd && !snd_reselect(s)))) {
       // No loader thread (it could not start): WAV and sound sources are unavailable.
       if (g_load.off) return EAGAIN;
@@ -995,7 +1003,13 @@ int main() {
   }
   const int self = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
   pthread_t net;
-  const int te = po::qnx::start_thread(net, po::prio::pick(po::prio::kMicNet), net_main, nullptr);
+  // Without its mutex the two threads would share the queue unguarded: then it does not start.
+  const int te = g_net.mu.ok() ? po::qnx::start_thread(net, po::prio::pick(po::prio::kMicNet), net_main, nullptr)
+                               : EINVAL;
+  if (te != 0) {
+    g.net_off = true;
+    g.log.error("network thread errno=%d: tcp, gate and sound sources are off (EAGAIN), WAV sources work", te);
+  }
   pthread_t loader;
   const int le = sem_init(&g_load.wake, 0, 0) == 0
                      ? po::qnx::start_thread(loader, po::prio::pick(po::prio::kMicLoad), load_main, nullptr)

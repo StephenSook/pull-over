@@ -6,7 +6,8 @@
                                                        run tests/target/<test>.sh in the guest
   python3 -I tests/target/run.py host-kat [--tag T]    build po_kat with the Mac's c++ and run it
   python3 -I tests/target/run.py host-test <name> [--tag T]  the same for tests/target/<name>.cpp
-  python3 -I tests/target/run.py host-py <name> [--tag T]    run tests/target/<name>.py on the Mac
+  python3 -I tests/target/run.py host-py <name> [--tag T] [--args "A ..."]
+                                                       run tests/target/<name>.py on the Mac
 
 `run` writes evidence/target/<test>[-<tag>].log (evidence/<D>/ with --dir D; --args are
 passed to the script): the git commit and whether the tree was
@@ -20,6 +21,7 @@ only. They are never committed.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import os
 import re
 import secrets
@@ -172,7 +174,8 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
-CODE_PATHS = ("src", "Makefile.qnx", "ml/export", "config", "tests/target")
+# What the tests here run: the guest's programs (the Rust gate too), the Mac's helpers and driver.
+CODE_PATHS = ("src", "gate", "Makefile.qnx", "ml/export", "config", "tests/target", "host", "tools/guest.py")
 
 
 # State ages and gap lengths our processes print are timings of a run on QNX: the QNX
@@ -195,15 +198,25 @@ def code_state() -> str:
     return "dirty" if r.stdout.strip() else "clean"
 
 
+def guest_dir() -> Path:
+    """The guest's folder on the Mac, where its serial socket is. The socket comes from where
+    tools/guest.py takes it, read by that file's own parser, so a test looks at the guest the
+    driver talks to."""
+    spec = importlib.util.spec_from_file_location("guest_driver", ROOT / "tools" / "guest.py")
+    driver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(driver)
+    sock = os.environ.get("QNX_GUEST_SOCK") or driver.local_env(ROOT / ".private" / "guest.env").get("QNX_GUEST_SOCK")
+    if not sock:
+        raise FileNotFoundError("no QNX_GUEST_SOCK in .private/guest.env")
+    return Path(sock).parent
+
+
 def qemu_header() -> str:
     """The running guest's QEMU command (read from the process, so it is the one actually
-    used) and the SHA-256 of the boot image it names. The guest folder comes from
-    QNX_GUEST_SOCK in .private/guest.env; the command uses paths relative to it."""
+    used) and the SHA-256 of the boot image it names; the command uses paths relative to the
+    guest's folder."""
     try:
-        env = (ROOT / ".private" / "guest.env").read_text()
-        sock = next(line.split("=", 1)[1].strip().strip('"') for line in env.splitlines()
-                    if line.startswith("export QNX_GUEST_SOCK="))
-        gdir = Path(sock).parent
+        gdir = guest_dir()
         pid = (gdir / "qemu.pid").read_text().strip()
         cmd = subprocess.run(["ps", "-o", "command=", "-p", pid], capture_output=True, text=True).stdout.strip()
         if not cmd:
@@ -212,7 +225,7 @@ def qemu_header() -> str:
         kernel = args[args.index("-kernel") + 1] if "-kernel" in args else ""
         digest = hashlib.sha256((gdir / kernel).read_bytes()).hexdigest() if kernel else "unknown"
         return f"# qemu_cmd: {cmd}\n# boot image: {kernel} sha256={digest}\n"
-    except (OSError, StopIteration, ValueError, IndexError) as e:
+    except (OSError, ValueError, IndexError) as e:
         return f"# qemu_cmd: unknown ({type(e).__name__})\n"
 
 
@@ -242,9 +255,9 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
         rc = q.returncode
     elif rc == 0:
         with tempfile.TemporaryDirectory() as d:
-            for name, src in CLIPS.items():
-                if src.exists():
-                    shutil.copyfile(src, Path(d) / name)
+            for clip, clip_src in CLIPS.items():
+                if clip_src.exists():
+                    shutil.copyfile(clip_src, Path(d) / clip)
             q = subprocess.run([str(exe), "ml/export/kat.bin", d], cwd=ROOT, capture_output=True, text=True)
             out += q.stdout.replace(d, "<clips>") + q.stderr
             rc = q.returncode
@@ -254,14 +267,14 @@ def host_test(name: str, tag: str | None, kat: bool = False) -> int:
         f"# test: {name} on the host (Mac){'  tag: ' + tag if tag else ''}\n# started: {started}\n"
         f"# commit: {git('rev-parse', '--short', 'HEAD')} (code under test {code_state()})\n"
         f"# compiler: {version}\n# build: {' '.join(cc)}\n"
-        f"# run: build-host/{name}{' ml/export/kat.bin <clips>' if kat else ''}\n# rc: {rc}\n\n{redact(out)}"
+        f"# run: {exe.relative_to(ROOT)}{' ml/export/kat.bin <clips>' if kat else ''}\n# rc: {rc}\n\n{redact(out)}"
     )
     print(out[-2500:])
     print(f"{stem}: rc={rc} log={log.relative_to(ROOT)}")
     return rc
 
 
-def host_py(name: str, tag: str | None, out_dir: str = "target") -> int:
+def host_py(name: str, tag: str | None, out_dir: str = "target", args: str = "") -> int:
     """Run tests/target/<name>.py on the Mac (it drives the guest itself); log to evidence/."""
     script = ROOT / "tests" / "target" / f"{name}.py"
     if not script.exists():
@@ -270,14 +283,14 @@ def host_py(name: str, tag: str | None, out_dir: str = "target") -> int:
     started = time.strftime("%Y-%m-%d %H:%M:%S %Z")
     head = git("rev-parse", "--short", "HEAD")
     dirty = code_state()
-    q = subprocess.run([sys.executable, "-I", str(script)], cwd=ROOT, capture_output=True, text=True)
+    q = subprocess.run([sys.executable, "-I", str(script), *args.split()], cwd=ROOT, capture_output=True, text=True)
     out, rc = q.stdout + q.stderr, q.returncode
     log = ROOT / "evidence" / out_dir / f"{name}{'-' + tag if tag else ''}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
         f"# test: tests/target/{name}.py on the host (Mac){'  tag: ' + tag if tag else ''}\n"
         f"# started: {started}\n# commit: {head} (code under test {dirty})\n{qemu_header()}"
-        f"# run: python3 -I tests/target/{name}.py\n# rc: {rc}\n\n{redact(out)}"
+        f"# run: python3 -I tests/target/{name}.py{' ' + args if args else ''}\n# rc: {rc}\n\n{redact(out)}"
     )
     print(out[-3000:])
     print(f"{name}: rc={rc} log={log.relative_to(ROOT)}")
@@ -320,14 +333,14 @@ def main(argv: list[str]) -> int:
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", out_dir):
         print(f"--dir must be a plain folder name under evidence/: {out_dir}")
         return 2
+    args = argv[argv.index("--args") + 1] if "--args" in argv else ""
     if argv[0] == "host-py" and len(argv) >= 2:
-        return host_py(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None, out_dir)
+        return host_py(argv[1], argv[argv.index("--tag") + 1] if "--tag" in argv else None, out_dir, args)
     if argv[0] == "host-kat":
         return host_kat(argv[argv.index("--tag") + 1] if "--tag" in argv else None)
     if argv[0] == "run" and len(argv) >= 2:
         tag = argv[argv.index("--tag") + 1] if "--tag" in argv else None
         timeout = int(argv[argv.index("--timeout") + 1]) if "--timeout" in argv else 300
-        args = argv[argv.index("--args") + 1] if "--args" in argv else ""
         return run(argv[1], tag, timeout, out_dir, args)
     print(__doc__)
     return 2

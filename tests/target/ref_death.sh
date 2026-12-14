@@ -2,7 +2,9 @@
 # kill -9 of tunes the dash kept ref OK for about 10 s and showed LOST only when the next
 # clip started). The stack runs with the stereo mixed in (source none --mix: LISTENING,
 # MIXED, ref OK); tunes is killed with -9; the bridge's /state.json is read every 250 ms.
-# Pass (exit 0) when ref is OK before the kill and LOST within 2 s after it.
+# Pass (exit 0) when ref is OK before the kill and an answer that says LOST is here within 2 s
+# after it. Under our SLM instance the stereo comes back by itself after a pause; a second one
+# started by hand would then write the same reference ring.
 . /tmp/po/tests/lib.sh
 
 P=/proc/boot/pullctl
@@ -28,21 +30,22 @@ def state():
 before = state()
 print("before the kill: state=%s ref=%s source=%s" % (before["state"], before["ref"], before["source"]))
 subprocess.run(["sudo", "-n", "kill", "-9", sys.argv[1]], check=True)
-seen = []
-lost_at = None
-for i in range(8):  # 2 s in steps of 250 ms
+deadline = time.monotonic() + 2
+in_time = False
+while not in_time:
     time.sleep(0.25)
-    st = state()
-    seen.append(st["ref"])
-    if st["ref"] == "LOST" and lost_at is None:
-        lost_at = i + 1
+    last = state()["ref"]
+    late = time.monotonic() > deadline  # when the answer was here, not when it was asked for
+    in_time = last == "LOST" and not late
+    if late:
+        break
 # Only whether LOST came within the bound is printed (no timing figure, QNX licence 4.6(i)).
-print("ref LOST within 2 s of the kill:", "yes" if lost_at is not None else "no", "| last read:", seen[-1])
-ok = before["ref"] == "OK" and lost_at is not None
+print("ref LOST within 2 s of the kill:", "yes" if in_time else "no", "| last read:", last)
+ok = before["ref"] == "OK" and in_time
 print("REF_DEATH probe %s" % ("PASS" if ok else "FAIL"))
 sys.exit(0 if ok else 1)
 EOF2
 rc=$?
-po_start_tunes > /dev/null 2>&1  # the stereo is not repaired by SLM; start it again
+[ -n "$(po_slm_pid)" ] || po_start_tunes > /dev/null 2>&1  # no SLM to bring it back
 echo "REF_DEATH verdict rc=$rc"
 exit $rc

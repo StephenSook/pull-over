@@ -304,12 +304,21 @@ def refuse(stream: live.Stream, device: str | None) -> None:
     mic_lines()
 
 
-def iosnd_back(timeout: float = 90) -> bool:
-    """True once a process named io-snd runs again (SLM's restart), plus 3 s for it to set up."""
+def iosnd_pids() -> list[str]:
+    rc, out = snd_check.guest("sudo -n pidin -f an | grep -E 'io-snd *$'")
+    return re.findall(r"^\s*(\d+)\s", out, re.M) if rc == 0 else []
+
+
+def iosnd_back(old: list[str], timeout: float = 90) -> bool:
+    """True once one io-snd runs and it is not `old`, the one pid from before the kill (SLM's
+    restart, not a kill that missed), plus 3 s for it to set up. With no one pid from before,
+    nothing can be shown."""
+    if len(old) != 1:
+        return False
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        rc, out = snd_check.guest("sudo -n pidin -f an | grep -cE 'io-snd *$'")
-        if rc == 0 and out.strip().splitlines()[-1:] == ["1"]:
+        now = iosnd_pids()
+        if len(now) == 1 and now[0] not in old:
             time.sleep(3)
             return True
         time.sleep(1)
@@ -331,6 +340,22 @@ TRIAL = ("import subprocess,sys,time;"
          "k=subprocess.run(['sudo','-n','slay','-f','io-snd']).returncode;"
          "o=p.communicate()[0];"
          "print(o.strip());print('pullctl_rc=%d slayed=%d'%(p.returncode,k))")
+REFUSED, TAKEN, TRIAL_BAD = "refused, WAV kept", "accepted, checked device taken", "bad"
+
+
+def trial_kind(out: str, status_text: str, worker: list[str]) -> str:
+    """What one trial showed, from its output, the status after it and the network thread's new
+    log lines. A trial whose kill did not end one io-snd shows nothing, so it is bad."""
+    m = re.search(r"pullctl_rc=(\d+) slayed=(\d+)", out)
+    if not m or m.group(2) != "1":
+        return TRIAL_BAD
+    if m.group(1) == "1" and "input=wav" in status_text:
+        return REFUSED
+    if m.group(1) == "0" and worker and TOOK in worker[0]:
+        return TAKEN
+    return TRIAL_BAD
+
+
 DELAYS = (0.0, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.8)
 
 
@@ -380,6 +405,7 @@ def handoff(stream: live.Stream, clip: Path) -> None:
                   "k=subprocess.run(['sudo','-n','slay','-f','-s','SIGKILL','io-snd']).returncode;"
                   "o=p.communicate()[0];"
                   "print(o.strip());print('pullctl_rc=%d slayed=%d'%(p.returncode,k))")
+        old = iosnd_pids()
         rc, out = snd_check.guest(f'python3 -c "{script}"', timeout=120)
         say(out)
         m = re.search(r"pullctl_rc=(\d+) slayed=(\d+)", out)
@@ -392,16 +418,17 @@ def handoff(stream: live.Stream, clip: Path) -> None:
         later = stream.wait_for(lambda s: s["source"] == "REPLAY", stream.last_seq() - 1, 10)
         check("the stream still shows REPLAY", later is not None)
         show(new_lines(b))
-        check("SLM restarted io-snd", iosnd_back())
+        check("SLM restarted io-snd (a new pid)", iosnd_back(old))
 
         say(f"\n== 4. io-snd killed at {len(DELAYS)} points after source snd is sent")
-        outcomes = {"refused, WAV kept": 0, "accepted, checked device taken": 0, "bad": 0}
+        outcomes = {REFUSED: 0, TAKEN: 0, TRIAL_BAD: 0}
         for d in DELAYS:
             if not wav_first(stream):
                 check(f"delay {d}: a working WAV source first", False)
-                outcomes["bad"] += 1
+                outcomes[TRIAL_BAD] += 1
                 continue
             b = mic_log()
+            old = iosnd_pids()
             rc, out = snd_check.guest(f'python3 -c "{TRIAL}" {d}', timeout=120)
             m = re.search(r"pullctl_rc=(\d+) slayed=(\d+)", out)
             time.sleep(2)
@@ -409,22 +436,18 @@ def handoff(stream: live.Stream, clip: Path) -> None:
             rc_p = int(m.group(1)) if m else -1
             rc_st, st = snd_check.guest(f"{P} status")
             worker = [line for line in new if TOOK in line or OWN_OPEN.search(line) or OPEN_FAILED in line]
-            if rc_p == 1 and "input=wav" in st:
-                kind = "refused, WAV kept"
-            elif rc_p == 0 and worker and TOOK in worker[0]:
-                kind = "accepted, checked device taken"
-            else:
-                kind = "bad"
+            kind = trial_kind(out, st, worker)
             outcomes[kind] += 1
             say(f"delay {d:.2f} s: pullctl rc={rc_p}, slay killed {m.group(2) if m else '?'}; "
                 f"{'input=wav' if 'input=wav' in st else 'input not wav'}; {kind}")
             show(new)
-            if not iosnd_back():
-                check(f"delay {d}: SLM restarted io-snd", False)
+            if not iosnd_back(old):
+                check(f"delay {d}: SLM restarted io-snd (a new pid)", False)
                 break
         say(f"outcomes: {outcomes}")
-        check("no request was accepted without the checked device (never accepted and then an open of its own "
-              "or an open failure first)", outcomes["bad"] == 0, f"{outcomes['bad']} bad")
+        check("io-snd was killed in every trial, and no request was accepted without the checked device (never "
+              "accepted and then an open of its own or an open failure first)", outcomes[TRIAL_BAD] == 0,
+              f"{outcomes[TRIAL_BAD]} bad")
         check("every trial ran", sum(outcomes.values()) == len(DELAYS))
     finally:
         prc = peer.stop()
@@ -586,7 +609,8 @@ def main(argv: list[str]) -> int:
     finally:
         say("\n== put back")
         try:
-            source("none")
+            rc, out = source("none")
+            check("put back: source none (rc=0)", rc == 0, f"rc={rc}")
         except Exception as e:  # noqa: BLE001
             check("put back: source none", False, type(e).__name__)
     ok = BAD == 0 and completed

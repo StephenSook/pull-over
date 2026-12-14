@@ -1,5 +1,7 @@
 # One counted run under the PREREG amendment of 2026-12-11 (docs/PREREG-AMENDMENT-2026-12-11.md):
-#   prereg2_run.sh <condition> <run number>
+#   prereg2_run.sh <condition> <run number> ["<case> ..."]
+# Every case runs unless the third argument names some of them (c1 c2 c3 r1 r2 ca; cb runs with
+# ca). The counted runs never pass it: tests/target/stereo_kill.py does, for c2 and r2.
 # Conditions (paired: the same clips, in the same order, in every condition):
 #   normal             AI check on, stereo gate on
 #   AI-off             PO_AI=0 to the listener: the classifier runs, its hints are ignored
@@ -24,6 +26,7 @@
 
 cond=$1
 run=$2
+cases=" ${3:-c1 c2 c3 r1 r2 ca} "
 LENV=""
 case $cond in
     normal) ;;
@@ -36,6 +39,7 @@ P=$B/pullctl
 D=/tmp/po/prereg2
 T=/tmp/po/tests
 
+want() { case $cases in *" $1 "*) return 0 ;; esac; return 1; }
 seqnow() { $P status | sed -n 's/.* mic_seq=\([0-9]*\) .*/\1/p'; }
 counters() { $P status | sed -n 's/.* blocks=\([0-9]*\) late=\([0-9]*\) dropped=\([0-9]*\).*/\1 \2 \3/p'; }
 start_tunes() {
@@ -72,48 +76,60 @@ sleep 1
 echo "LOAD_START $(kill -0 $fp 2> /dev/null && echo 1 || echo 0)"
 echo "COUNTERS_START $(counters)"
 
-start_tunes c1
-sudo -n $P source none > /dev/null
-sleep 1
-replay_case c1 $D/siren-lead.wav
+if want c1; then
+    start_tunes c1
+    sudo -n $P source none > /dev/null
+    sleep 1
+    replay_case c1 $D/siren-lead.wav
+fi
 
-start_tunes c2
-sudo -n $P source none --mix > /dev/null
-echo "== case c2 source_rc=$? from=$(seqnow)"
-$P watch 42 > $L/p2-c2.log 2>&1
-echo "watch_rc=$?"
-grep "^watch done" $L/p2-c2.log
-echo "watch_lines_mixed=$(grep -c 'source=MIXED' $L/p2-c2.log)"
-echo "== case c2 to=$(seqnow)"
+if want c2; then
+    start_tunes c2
+    sudo -n $P source none --mix > /dev/null
+    echo "== case c2 source_rc=$? from=$(seqnow)"
+    $P watch 42 > $L/p2-c2.log 2>&1
+    echo "watch_rc=$?"
+    grep "^watch done" $L/p2-c2.log
+    echo "watch_lines_mixed=$(grep -c 'source=MIXED' $L/p2-c2.log)"
+    echo "== case c2 to=$(seqnow)"
+fi
 
-start_tunes c3
-replay_case c3 $D/siren-lead.wav --mix
+if want c3; then
+    start_tunes c3
+    replay_case c3 $D/siren-lead.wav --mix
+fi
 
-start_tunes r1
-b=$(seqnow)
-echo "== case r1 base=$b"
-sudo -n $P replay $D/baked.wav > $L/p2-r1.log 2>&1 &
-rp=$!
-python3 $T/prereg2_cut.py $P blocks 16 $b 79 > $L/p2-r1-cut.log 2>&1
-wait $rp
-echo "replay_rc=$?" >> $L/p2-r1.log
-cat $L/p2-r1.log
-cat $L/p2-r1-cut.log
+if want r1; then
+    start_tunes r1
+    b=$(seqnow)
+    echo "== case r1 base=$b"
+    sudo -n $P replay $D/baked.wav > $L/p2-r1.log 2>&1 &
+    rp=$!
+    python3 $T/prereg2_cut.py $P blocks 16 $b 79 > $L/p2-r1-cut.log 2>&1
+    wait $rp
+    echo "replay_rc=$?" >> $L/p2-r1.log
+    cat $L/p2-r1.log
+    cat $L/p2-r1-cut.log
+fi
 
-start_tunes r2
-b=$(seqnow)
-echo "== case r2 base=$b"
-sudo -n $P replay $D/siren-long.wav --mix > $L/p2-r2.log 2>&1 &
-rp=$!
-python3 $T/prereg2_cut.py $P siren 0 $b 173 > $L/p2-r2-cut.log 2>&1
-wait $rp
-echo "replay_rc=$?" >> $L/p2-r2.log
-cat $L/p2-r2.log
-cat $L/p2-r2-cut.log
+if want r2; then
+    start_tunes r2
+    b=$(seqnow)
+    echo "== case r2 base=$b"
+    sudo -n $P replay $D/siren-long.wav --mix > $L/p2-r2.log 2>&1 &
+    rp=$!
+    python3 $T/prereg2_cut.py $P siren 0 $b 173 > $L/p2-r2-cut.log 2>&1
+    wait $rp
+    echo "replay_rc=$?" >> $L/p2-r2.log
+    cat $L/p2-r2.log
+    cat $L/p2-r2-cut.log
+fi
 
-start_tunes ca
-replay_case ca $D/car-alarm-a.wav
-replay_case cb $D/car-alarm-b.wav
+if want ca; then
+    start_tunes ca
+    replay_case ca $D/car-alarm-a.wav
+    replay_case cb $D/car-alarm-b.wav
+fi
 
 echo "LOAD_END $(kill -0 $fp 2> /dev/null && echo 1 || echo 0)"
 kill $fp 2> /dev/null

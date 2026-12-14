@@ -2,7 +2,7 @@
 
 Run with `python3 -I tests/target/run.py host-py gate [--tag T]`. The gate binary is the
 gate lane's QNX build of gate/ (path in $PO_GATE_BIN, default
-~/dev/pull-over/.private/r2/pogate-connect); its SHA-256 is printed. It is never committed.
+build-qnx/po/pogate, where README step 2 puts it); its SHA-256 is printed. It is never committed.
 
 Path: host/framed_send.py on the Mac serves a WAV as checked frames on 127.0.0.1:7071. The
 gate in the guest, started as qnxuser, dials 10.0.2.2:7071 (QEMU's address for the Mac),
@@ -47,9 +47,12 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GATE_BIN = Path(os.environ.get("PO_GATE_BIN", str(Path.home() / "dev/pull-over/.private/r2/pogate-connect")))
+sys.path.insert(0, str(ROOT / "tests" / "target"))
+import run as harness  # noqa: E402
+
+GATE_BIN = Path(os.environ.get("PO_GATE_BIN", str(ROOT / "build-qnx" / "po" / "pogate")))
 SENDER = ROOT / "host" / "framed_send.py"
-SIREN = Path.home() / "dev/pull-over/ml/data/mixes/heldout/siren_alone__sound_668.wav"
+SIREN = harness.CLIPS["siren.wav"]
 MAC_PORT = 7071
 LIB = ". /tmp/po/tests/lib.sh; "
 START_GATE = (f'nohup python3 -c "$DETACH" $B/pogate --connect 10.0.2.2:{MAC_PORT} --forward-port 7072 '
@@ -297,14 +300,18 @@ def main() -> int:
     slm_table = table(section(out, "#gate", None))
     bad += check("SLM started the gate as uid 1000 at priority 40", re.search(r"\b1000\s+40[rf]\b", out) is not None)
     bad += check("the SLM-started gate has the dropped table", slm_table == t_after)
-    out = guest(f"kill -9 {pid1.group(1) if pid1 else 0}; i=0; while [ $i -lt 15 ]; do q=$(po_pid pogate); "
-                f"[ -n \"$q\" ] && [ \"$q\" != \"{pid1.group(1) if pid1 else 0}\" ] && break; sleep 1; i=$((i+1)); "
+    if check("SLM's gate has a pid to kill", pid1 is not None):  # "kill -9 0" would hit our own shell
+        guest("po_stop; echo stopped")
+        print(f"\nGATE verdict failed_checks={bad + 1} rc=1")
+        return 1
+    out = guest(f"kill -9 {pid1.group(1)}; i=0; while [ $i -lt 15 ]; do q=$(po_pid pogate); "
+                f"[ -n \"$q\" ] && [ \"$q\" != \"{pid1.group(1)}\" ] && break; sleep 1; i=$((i+1)); "
                 "done; p=$(po_pid pogate); echo gate_pid=$p; sudo -n pidin -p pogate -F '%a %U %p %N'; "
                 "echo '#gate'; pidin -p $p abilities")
     print("\n".join(ln for ln in out.splitlines() if not ROW.match(ln)))
     pid2 = re.search(r"gate_pid=(\d+)", out)
     bad += check("SLM restarted the gate with a new pid",
-                 bool(pid1 and pid2 and pid2.group(1) != pid1.group(1)))
+                 bool(pid2 and pid2.group(1) != pid1.group(1)))
     bad += check("the restarted gate has the dropped table", table(section(out, "#gate", None)) == t_after)
     guest("sudo -n $B/pullctl source gate; nohup $B/pullctl watch 20 > $L/gate-watch3.log 2>&1 & echo started")
     third = sender(long_wav)

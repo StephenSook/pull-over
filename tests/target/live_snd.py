@@ -482,6 +482,7 @@ def main(argv: list[str]) -> int:
             try:
                 rc, out = snd_check.guest(f"sudo -n {P} source none")
                 say(out)
+                check("put back: source none (rc=0)", rc == 0, f"rc={rc}")
             except (OSError, subprocess.SubprocessError) as e:
                 check("put back: source none", False, type(e).__name__)
         if peer:
@@ -504,7 +505,7 @@ def main(argv: list[str]) -> int:
                 rc, out = snd_check.guest(f"sudo -n slay -f -Q tunes > /dev/null 2>&1; sleep 1; {SLM} \"start po-tunes\"; "
                                           f'sleep 3; {SLM} "active -v" | grep po-tunes')
                 say(f"SLM's stereo started again: {out.splitlines()[-1] if out else ''}")
-                check("SLM's stereo is back (po-tunes ACTIVE)", "ACTIVE" in out)
+                check("SLM's stereo is back (po-tunes ACTIVE)", re.search(r"po-tunes\s+\S+\s+ACTIVE", out) is not None)
             except (OSError, subprocess.SubprocessError) as e:
                 check("put back: SLM's stereo", False, type(e).__name__)
         for what, f in (("what QNX played through the card", out_wav), ("the room audio QNX was handed", fed_wav)):
