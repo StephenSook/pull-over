@@ -97,9 +97,9 @@ function iosCard(): HTMLElement {
   li.append(h('h3', 'store__h', content.ios.name));
   const url = content.ios.store.url;
   if (!storeReady(url)) {
-    const off = h('span', 'btn btn--big', 'App Store link coming');
+    const off = h('span', 'btn btn--big', 'Sent to the App Store');
     off.setAttribute('aria-disabled', 'true');
-    li.append(off, h('p', 'store__note', 'The iPhone app is not on the App Store yet.'));
+    li.append(off, h('p', 'store__note', 'It was in Apple\'s review on December 14, 2026. The code is in mobile/ on GitHub.'));
     return li;
   }
   const a = h('a', 'btn btn--signal btn--big', 'Get it on the App Store');
@@ -109,7 +109,7 @@ function iosCard(): HTMLElement {
   return li;
 }
 
-/** The downloads come from content/app.json. An empty or odd value shows as coming, never as a dead link. */
+/** The downloads come from content/app.json. An empty or odd value shows its state in words, never as a dead link. */
 export function startApp(): void {
   byId('app-stores').replaceChildren(androidCard(), iosCard());
 }
