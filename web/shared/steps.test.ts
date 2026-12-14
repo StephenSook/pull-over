@@ -60,8 +60,10 @@ describe('parseSteps', () => {
   it('refuses any time field, any unknown field and any bad value', () => {
     for (const k of TIME_FIELDS) {
       expect(parseSteps({ v: 1, steps: [{ ...steps[0], [k]: 5 }] })).toMatchObject({ ok: false });
+      expect(parseSteps({ v: 1, steps, [k]: 5 })).toMatchObject({ ok: false });
     }
     expect(parseSteps({ v: 1, steps: [{ ...steps[0], extra: 1 }] })).toMatchObject({ ok: false });
+    expect(parseSteps({ v: 1, steps, extra: 1 })).toMatchObject({ ok: false });
     expect(parseSteps({ v: 1, steps: [{ ...steps[0], sound: 'old' }] })).toMatchObject({ ok: false });
     expect(parseSteps({ v: 1, steps: [{ ...steps[0], state: 'CLEAR' }] })).toMatchObject({ ok: false });
     expect(parseSteps({ v: 2, steps })).toMatchObject({ ok: false });
@@ -123,13 +125,15 @@ describe('the shipped step files', () => {
   });
 
   for (const name of sources) {
+    const src = JSON.parse(readFileSync(new URL(name, SRC_DIR), 'utf8')) as {
+      source: string;
+      sourceSha256: string;
+      out: string;
+      cues: { seq: number; text: string }[];
+    };
+    const outUrl = new URL(src.out, REPLAY_DIR);
+
     it(`${name}: the shipped steps are exactly the steps of the recorded source`, () => {
-      const src = JSON.parse(readFileSync(new URL(name, SRC_DIR), 'utf8')) as {
-        source: string;
-        sourceSha256: string;
-        out: string;
-        cues: { seq: number; text: string }[];
-      };
       // The recorded source lives in the repository's evidence folder. A missing source fails: never skip.
       const raw = readFileSync(new URL(src.source, REPO_ROOT));
       expect(createHash('sha256').update(raw).digest('hex')).toBe(src.sourceSha256);
@@ -138,12 +142,15 @@ describe('the shipped step files', () => {
       const made = stepsFrom(parsed.frames, src.cues);
       if (!made.ok) throw new Error(made.error);
       const text = `${JSON.stringify({ v: 1, steps: made.steps }, null, 2)}\n`;
-      const outUrl = new URL(src.out, REPLAY_DIR);
       if (process.env.UPDATE_STEPS === '1') writeFileSync(outUrl, text);
       const shipped = readFileSync(outUrl, 'utf8');
       expect(shipped).toBe(text);
       expect(parseSteps(JSON.parse(shipped))).toMatchObject({ ok: true });
       for (const k of TIME_FIELDS) expect(shipped).not.toContain(`"${k}"`);
+    });
+
+    it(`${name}: the index matches the step file and the recording`, () => {
+      const shipped = readFileSync(outUrl, 'utf8');
       const entry = index!.replays.find((e) => e.file === src.out);
       expect(entry?.sha256).toBe(createHash('sha256').update(shipped).digest('hex'));
       expect(entry?.recorded?.path).toBe(src.source);

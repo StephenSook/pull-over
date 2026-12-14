@@ -29,7 +29,7 @@ npm run e2e           # browser checks on the build (run npm run build first)
 
 ## What is real and what is not
 
-- **The drive is one real QNX run, step by step, with no recorded times.** It is the final run on the current image: `evidence/target/wow-final-stream.jsonl` (the dash stream the Mac received from the bridge on the QNX 8.0 guest in QEMU; run log `evidence/target/wow-green.log`). The recorded stream is not shipped. Times in it were taken on QNX under QEMU and on a public page would read as QNX timing. The site ships `site/public/evidence/replays/wow-final.steps.json` instead: one step per change on screen, in order, with the sound age reduced to "fresh" or "late" and no `t_ms`, `since_ms`, `age_ms` or `recv_utc`. The sound in that run is recorded (songs we generated, mixed into the mic in software, and a held-out siren clip played into the guest), never a live microphone, and every step says so. The captions are the site's own, written from the project fact sheet. The earlier run (`wow-siren-under-music.steps.json`, the one the phone apps play) stays listed second, with its known defects.
+- **The drive is one real QNX run, step by step, with no recorded times.** The drive and phone replay were recorded on build 1. The Mac received the drive stream from the QNX 8.0 guest in QEMU (`evidence/target/wow-final-stream.jsonl`, run log `evidence/target/wow-green.log`). The recorded stream is not shipped. Times in it were taken on QNX under QEMU and on a public page would read as QNX timing. The site ships `site/public/evidence/replays/wow-final.steps.json` instead: one step per change on screen, in order, with the sound age reduced to "fresh" or "late" and no `t_ms`, `since_ms`, `age_ms` or `recv_utc`. The sound in that run is recorded (songs we generated, mixed into the mic in software, and a held-out siren clip played into the guest), never a live microphone, and every step says so. The captions are the site's own, written from the project fact sheet. The earlier run (`wow-siren-under-music.steps.json`, the one the phone apps play) stays listed second, with its known defects.
 - **The replay opens on a SIREN step and has three chapters.** `poster` and `chapters` in `site/public/evidence/replays/index.json` name steps by their `seq`. Nothing plays by itself. A test checks that the poster is a SIREN step and that each chapter lands on what its label says.
 - **The hero, the frames beside the bench results and the share picture are the dash code, not pictures.** `site/src/frames.ts` mounts the real renderer on one step of the shipped replay. `site/public/art/og.png` is a capture of the `/og/` page (`npm run og`). `site/public/art/dash-siren-bench.webp` is kept for a browser without scripts: frame 00125 of the dash capture of film take `po-t1-20261211T094057Z`, only cropped and scaled. `site/public/art/phone-siren-bench.webp` is `evidence/android/live-siren-2.png` (the Pixel 10 reading the QNX stream over USB), cropped to remove the status bar clock and the sound-age row.
 - **The evidence page recounts the 25 counted runs in the browser.** `site/public/evidence/counted/prereg.runs.csv` is `evidence/prereg/runs.csv` without its lead, block, late and dropped columns (times in blocks, taken on QNX under QEMU), and `prereg.summary.txt` is the harness's totals for the same columns. The page checks each file's SHA-256 against `manifest.json`, draws every run as a word and a shape per case, counts the totals, compares them with the harness's, and gives each headline number a Wilson 95% interval. Outcomes only.
@@ -43,10 +43,11 @@ npm run e2e           # browser checks on the build (run npm run build first)
 
 1. The recorded run must be in the repository under `evidence/replays/`, one state object per line with an added `t_ms`, as `docs/STATE-PROTOCOL.md` says.
 2. Add an input file under `site/replay-src/` (it is not shipped): the source path, its SHA-256, the step file name to write, and the captions, each tied to the `seq` of the step it starts.
-3. Run `UPDATE_STEPS=1 npx vitest run shared/steps.test.ts`. It writes the step file. Without the variable, the same test fails if the shipped step file is not exactly the steps of the source, or if the source's hash changed. A missing source fails the test; it never skips.
+3. Run `UPDATE_STEPS=1 npx vitest run shared/steps.test.ts -t "the shipped steps are exactly"`. This checks the sources and writes the step files. Get the new file's hash with `shasum -a 256 site/public/evidence/replays/<name>.steps.json`.
 4. List the step file first in `site/public/evidence/replays/index.json`, with `origin` (shown on every step), its `sha256`, where the source lives (`recorded`, with the source's own `sha256`), a `poster` step, `chapters` (a label and a `seq` each) and any `caveats`. The index refuses timed notes and any file that is not a step file.
 5. Write the captions from the fact sheet. A test refuses a caption that calls the sound live, says LOST before the stream does, or says a microphone heard a room, and needs a caveat and a "no input" caption when the source has frames recorded as LIVE.
 6. Put the same origin text in the `drive-origin` chip in `site/index.html`, so the page says it before any script runs. A test checks this too.
+7. Run `npm run test` without `UPDATE_STEPS`. This checks the index, both hashes and the shipped steps against the recording.
 
 The home page opens on the poster step and plays the first entry only when asked. The dash plays it by itself in replay mode. Both go one step at a time (at least 1.4 s per step; longer when a caption starts). A step file with any bad step, or any time field, is refused whole and the screen says why.
 
@@ -69,7 +70,17 @@ The manifest's `logs` list (per-block and per-clip logs, `site/src/evidence/comp
 - In replay mode Pair phone shows no QR and no address: there is no car behind a replay.
 - The client rules (LINK LOST after 1,500 ms, LINK ERROR on bad data, never a stale clear state) are in `shared/client.ts` with tests.
 - The guest listens on 8080. QEMU forwards Mac port 8090 to the guest.
-- Add the car pairing code in Setup to enable settings and include the code in the phone QR. The code stays in memory until the page reloads. A QR with only an address allows reading.
+
+### Allow side changes from the browser
+
+The browser can read the state by default. To change settings on a private bench, the operator must configure the bridge before it starts.
+
+1. From the repository root, `python3 -I tests/target/run.py push` installs the bench files on a configured guest. It creates `.private/pair-code` on the Mac if needed and copies the code to `/tmp/po-secret/pair-code` in the guest. The bridge reads eight characters from the first line of this root-only file. To copy an existing code alone, use `python3 -I tools/guest.py put-secret .private/pair-code /tmp/po-secret/pair-code`.
+2. Set the guest bridge's environment to include the exact dash origin. For `npm run dev:dash` at localhost, use `PO_BRIDGE_ORIGINS=http://localhost:5174`. Match the scheme, host and port. Omit the path and trailing slash. The default SLM entry for `po-bridge` sets no origin.
+3. Start or restart the bridge on its default guest port. It reads both values only at startup.
+4. In Setup, select the bridge, enter its address and the operator's code, then press **Use these**. Reopen Setup to request a side. The bridge can refuse a change during SIREN or CLEARING.
+
+The dash keeps the code in memory until reload. **Pair phone** includes it in the QR only after setup. An address alone allows reading. Keep the QR private.
 
 ## Screenshots
 

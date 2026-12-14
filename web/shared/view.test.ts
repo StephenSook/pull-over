@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LATE_AFTER_MS as EVIDENCE_LATE_AFTER_MS } from '../site/src/evidence/compute';
-import type { Screen } from './client';
+import { initialClient, reduce, screenOf, type Screen } from './client';
 import { parseStateObject, WARNING_STATES, type StateObject } from './protocol';
 import { GOOD } from './fixtures';
 import { parseSteps, stepObject } from './steps';
@@ -189,6 +189,14 @@ describe('labels and notices', () => {
       expect(v.facts).toContainEqual({ k: 'Sound age', v: '640 ms' });
     }
   });
+});
+
+it.each(['LIVE', 'REPLAY', 'MIXED', 'NONE'])('marks mock %s warnings and recalls', (source) => {
+  const text = JSON.stringify({ ...GOOD, source, qnx: 'MOCK BRIDGE, not QNX' });
+  const client = reduce(initialClient(0), { type: 'state', text, at: 0 });
+  expect(viewOf(screenOf(client, 0)).labels).toContain('MOCK');
+  expect(viewOf(screenOf(client, 2000)).labels).toContain('MOCK');
+  expect(viewOf(stateScreen({})).labels).not.toContain('MOCK');
 });
 
 describe('older states come only with an age', () => {

@@ -1,7 +1,7 @@
 /** Setup confirms link proposals before using them. Only local car addresses are allowed. */
 export const DEFAULT_PORT = 8090;
 export const STORE_KEY = 'pullover.dash.v1';
-export const CODE_NEEDED = 'Pair with the code on the car screen to change settings';
+export const CODE_NEEDED = 'Ask the operator for the pairing code and enter it in Setup';
 
 export interface Config {
   mode: 'live' | 'replay';
@@ -136,6 +136,7 @@ export interface Resolved {
   savedBridge: string;
   /** The replay file that may be saved: the one chosen in Setup, never one a link asked for. */
   savedReplay: string;
+  savedMode: Config['mode'];
   proposal: Proposal | null;
 }
 
@@ -172,6 +173,7 @@ export function resolveConfig(env: Environment): Resolved {
   }
   const savedBridge = cfg.bridge;
   const savedReplay = cfg.replay;
+  const savedMode = cfg.mode;
 
   const q = new URLSearchParams(env.search);
   const replay = q.get('replay');
@@ -190,7 +192,7 @@ export function resolveConfig(env: Environment): Resolved {
   const proposal: Proposal | null =
     asked === null ? null : { check: parsePairing(asked) };
 
-  return { cfg, savedBridge, savedReplay, proposal };
+  return { cfg, savedBridge, savedReplay, savedMode, proposal };
 }
 
 export type Confirmed =

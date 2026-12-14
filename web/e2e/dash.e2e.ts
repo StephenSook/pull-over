@@ -92,6 +92,9 @@ for (const theme of ['night', 'day'] as const) {
       if (word !== null) {
         await expect(page.locator('.po-dash__labels .po-dash__label').first()).toHaveText(word);
       }
+      if (word !== null || scenario === 'lost-siren') {
+        await expect(page.getByText('MOCK', { exact: true })).toBeVisible();
+      }
       await expectNoSidewaysScroll(page, `dash ${scenario}`);
       await expectAccessible(page, `dash ${scenario} ${theme}`);
       await still(page, info, `dash-${scenario}-${theme}`);
@@ -145,9 +148,22 @@ test('during a warning nothing moves but the alert frame, at 1 step per second',
   for (const a of running) expect(a.ms).toBeGreaterThan(1000 / 3);
 });
 
+test('a replay warning closes Details and keeps the controls clear', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/dash/?replay=1');
+  await expect(page.locator('#rp-pos')).toHaveText(/^Step /);
+  await page.click('[data-open="details"]');
+  await expect(page.locator('#details')).toBeVisible();
+  await page.clock.runFor(14_500);
+  await onScreen(page, 'SIREN:right');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.locator('[data-open]:disabled')).toHaveCount(3);
+});
+
 test('dash replay and its dialogs pass axe', async ({ page }, info) => {
   await page.goto('/dash/?replay=1&theme=night');
   await onScreen(page, 'LISTENING');
+  await page.click('#rp-toggle');
   await expect(page.locator('.po-dash__labels .po-dash__label').first()).toHaveText(/^REPLAY/);
   await expectKey(page);
   await expectAccessible(page, 'dash replay');

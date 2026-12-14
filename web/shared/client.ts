@@ -152,11 +152,11 @@ export type Screen =
   | {
       kind: 'link';
       link: 'CONNECTING' | 'LOST' | 'ERROR';
-      /** Time since the link last gave a good state (or since start). */
+      /** Time since the last message, including a heartbeat, or since start. */
       silentMs: number;
       error: string | null;
       /** Only SIREN or CLEARING, and only with its age. */
-      lastAlert: { state: WarningState; ageMs: number; source: Source } | null;
+      lastAlert: { state: WarningState; ageMs: number; source: Source; qnx?: string } | null;
     }
   | {
       kind: 'state';
@@ -183,12 +183,12 @@ export function screenOf(s0: ClientState, now: number): Screen {
   const cur = s.current;
   const lastAlert =
     link !== 'CONNECTING' && cur && s.lastGoodAt !== null && RECALL_ON_LINK_SCREEN.includes(cur.state)
-      ? { state: cur.state, ageMs: Math.max(0, now - s.lastGoodAt), source: cur.source }
+      ? { state: cur.state, ageMs: Math.max(0, now - s.lastGoodAt), source: cur.source, qnx: cur.qnx }
       : null;
   return {
     kind: 'link',
     link,
-    silentMs: Math.max(0, now - (s.lastGoodAt ?? s.startedAt)),
+    silentMs: Math.max(0, now - (s.lastRxAt ?? s.startedAt)),
     error: s.error,
     lastAlert,
   };

@@ -13,8 +13,16 @@ const read = (...p: string[]): string => readFileSync(join(WEB, ...p), 'utf8');
 describe('the judge page code', () => {
   const judge = read('site', 'src', 'pages', 'judge.ts');
   const index = JSON.parse(read('site', 'public', 'evidence', 'replays', 'index.json')) as {
-    replays: { file: string; placeholder: boolean }[];
+    replays: { file: string; placeholder: boolean; origin?: string }[];
   };
+
+  it('identifies the build for the home drive and the phone recording', () => {
+    for (const file of ['wow-final.steps.json', 'wow-siren-under-music.steps.json']) {
+      const entry = index.replays.find((r) => r.file === file);
+      expect.soft(entry?.origin, file).toMatch(/recorded on build 1\b/i);
+    }
+    expect.soft(read('site', 'judge', 'index.html')).toMatch(/recorded on build 1\b/i);
+  });
 
   it('does not call the drive a placeholder: the first replay is a recorded QNX run', () => {
     expect(index.replays[0]?.placeholder).toBe(false);
