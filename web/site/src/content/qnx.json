@@ -224,7 +224,7 @@
     {
       "id": "dash-stream",
       "name": "Dash stream over io-sock",
-      "sentence": "Our own bridge on QNX serves the warning state to the dash and the phone. The recorded run on the home page is what it sent.",
+      "sentence": "Our own bridge on QNX serves the warning state to the dash and the phone. The home page shows its stream, recorded on build 1.",
       "status": "WIRED",
       "evidence": [
         {
