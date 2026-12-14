@@ -223,6 +223,12 @@ def run(out_dir: Path) -> int:
     return finish(out_dir, rows, hdr)
 
 
+def complete(rows: list[dict[str, str]], expected: list[str]) -> bool:
+    want = sorted((cond, name) for cond in prereg2.CONDITIONS for name in expected)
+    return (sorted((r["cond"], r["case"]) for r in rows) == want
+            and all(r["valid"] == "1" for r in rows))
+
+
 def finish(out_dir: Path, rows: list[dict[str, str]], hdr: list[str]) -> int:
     expected = planned(pins())
     with open(out_dir / "runs.csv", "w", newline="") as f:
@@ -234,8 +240,7 @@ def finish(out_dir: Path, rows: list[dict[str, str]], hdr: list[str]) -> int:
     (out_dir / "summary.txt").write_text("\n".join(lines) + "\n")
     (out_dir / "harness.log").write_text("\n".join(hdr + [""] + lines + [f"# ended: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}"]) + "\n")
     print("\n".join(lines))
-    complete = all(sorted(r["case"] for r in rows if r["cond"] == c) == sorted(expected) for c in prereg2.CONDITIONS)
-    return 0 if complete else 1
+    return 0 if complete(rows, expected) else 1
 
 
 def rescore(out_dir: Path) -> int:
@@ -245,8 +250,7 @@ def rescore(out_dir: Path) -> int:
         rows += score(m.group(3), m.group(1), int(m.group(2)))
     expected = planned(pins())
     print("\n".join(summarize(rows, expected)))
-    complete = all(sorted(r["case"] for r in rows if r["cond"] == c) == sorted(expected) for c in prereg2.CONDITIONS)
-    return 0 if complete else 1
+    return 0 if complete(rows, expected) else 1
 
 
 def main(argv: list[str]) -> int:

@@ -84,3 +84,19 @@ def test_a_failed_guest_run_or_missing_counters_invalidate_the_pass():
         rows = prereg_ml.score(raw, "normal", rc=rc)
         assert sorted(r["case"] for r in rows) == ["m01_s01_15", "n01_s01_21", "watch_n01"]
         assert all(r["valid"] == "0" for r in rows)
+
+
+def test_finish_requires_every_planned_case_once_and_valid(tmp_path):
+    import csv
+
+    with (ROOT / "evidence/prereg-2026-12-11-ml/mixed/runs.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert prereg_ml.finish(tmp_path, rows, []) == 0
+    for bad in (rows[:-1], rows + rows[:1], [dict(rows[0], valid="0")] + rows[1:]):
+        assert prereg_ml.finish(tmp_path, bad, []) == 1
+
+
+def test_rescore_rejects_complete_but_invalid_passes(tmp_path):
+    raw = (ROOT / "evidence/prereg-2026-12-11-ml/mixed/raw.log").read_text()
+    (tmp_path / "raw.log").write_text(raw.replace("LOAD_END 1", "LOAD_END 0"))
+    assert prereg_ml.rescore(tmp_path) == 1
