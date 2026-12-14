@@ -80,5 +80,7 @@ def test_cases_without_their_inputs_are_invalid():
 
 
 def test_a_failed_guest_run_or_missing_counters_invalidate_the_pass():
-    assert all(r["valid"] == "0" for r in prereg_ml.score(PASS, "normal", rc=124))
-    assert all(r["valid"] == "0" for r in prereg_ml.score(PASS.replace("COUNTERS_END 900 0 0", ""), "normal"))
+    for raw, rc in ((PASS, 124), (PASS.replace("COUNTERS_END 900 0 0", ""), 0)):
+        rows = prereg_ml.score(raw, "normal", rc=rc)
+        assert sorted(r["case"] for r in rows) == ["m01_s01_15", "n01_s01_21", "watch_n01"]
+        assert all(r["valid"] == "0" for r in rows)
