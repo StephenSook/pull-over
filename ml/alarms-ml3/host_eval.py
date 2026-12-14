@@ -33,6 +33,7 @@ import json
 import subprocess
 import sys
 import wave
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,10 +187,13 @@ def tally(rows: list[dict], b: str) -> dict[str, int]:
 
 def summarize(rows: list[dict]) -> tuple[int, list[str]]:
     lines = ["# host scoring (po_sim, the C++ core on recorded audio; no QNX) of lane PO-ML3's new clips"]
+    planned = Counter()
     for set_name, conds in (("alarms", ("normal", "AI-off", "REFGATE=0")), ("alone", ("normal", "AI-off")),
                             ("sirens", ("normal", "AI-off"))):
+        names = p3.expected(set_name)
         for cond in conds:
             for b in p3.BUILDS:
+                planned.update((b, set_name, cond, name) for name in names)
                 rs = [r for r in rows if r["build"] == b and r["set"] == set_name and r["cond"] == cond]
                 if set_name == "alarms":
                     parts = []
@@ -206,7 +210,8 @@ def summarize(rows: list[dict]) -> tuple[int, list[str]]:
                                  + (" | songs alone: " + " ".join(f"{s}={v}" for s, v in sorted(ws.items())) if ws else ""))
     t = {b: tally(rows, b) for b in p3.BUILDS}
     a, c = t["b3"], t["ml3"]
-    checks = [("both builds scored every case", a["cases"] == c["cases"] > 0),
+    actual = Counter((r["build"], r["set"], r["cond"], r["case"]) for r in rows)
+    checks = [("both builds scored every case", actual == planned and bool(planned)),
               ("new alarms: candidate false alarms strictly fewer", c["alarm_false_alarms"] < a["alarm_false_alarms"]),
               ("new sirens: candidate hits not fewer", c["fresh_siren_hits"] >= a["fresh_siren_hits"]),
               ("songs alone: raises no more", c["songs_alone_false_alarms"] <= a["songs_alone_false_alarms"])]
