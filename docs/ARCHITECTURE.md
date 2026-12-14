@@ -46,3 +46,9 @@ The resource managers are guest services that appear as device paths. `mic` uses
 `bridge` serves JSON state over `GET /state` as Server-Sent Events (SSE). Each `state` event carries the warning, audio source, stereo reference status and AI status. The bridge also sends `heartbeat` events and offers a single snapshot at `GET /state.json`. [Bridge handler](../src/bridge/main.cpp#L520) · [State protocol](STATE-PROTOCOL.md)
 
 The dash reads the stream in `connect`. The iOS core uses `StateStreamClient.connectOnce`. Android uses `CarClient.stream`. In replay mode, the dash reads saved state from the replay index and files. [Dash stream](../web/dash/src/transport.ts) · [Dash replay](../web/dash/src/main.ts) · [iOS stream](../mobile/ios/PullOverCore/Sources/PullOverCore/StateStreamClient.swift) · [Android stream](../mobile/android/app/src/main/java/com/stephensookra/pullover/CarClient.kt)
+
+## Known limits
+
+- `pullctl replay --expect` uses the last state the listener judged. If the listener is stopped or starved near the end of a clip, it can skip the last block as too old. The verdict then comes from the block before it. ([Verdict](../src/pullctl/main.cpp) · [Skipped blocks](../src/listener/main.cpp))
+- `pullctl replay` does not check that the last block came from its own clip. If another source is chosen while the clip plays, the verdict can come from that source. ([Verdict](../src/pullctl/main.cpp))
+- The listener does not judge the first block ever written to an empty microphone ring. It starts with the second one. ([First look at the ring](../src/listener/main.cpp))
