@@ -61,7 +61,7 @@ Build 4 was validated and uploaded on 11 Dec 2026 (`evidence/ios/app-store-build
 
 ## 3. App Store Connect metadata
 
-The listing claims only what the record supports. In particular: the iPhone app has no committed run against the QNX bridge, so the listing describes what the app does and offers the demo drive. It never says the app was tested in a car or against the car computer.
+The listing describes the app and offers the demo drive. In a [bench test](../../evidence/ios/physical-iphone/README.md), we ran the development export of build 4 on an iPhone 17 Pro. The app read the live QNX bridge over Wi-Fi and showed SIREN for recorded sound. We have never tested it in a car.
 
 | Field | Value |
 |---|---|
@@ -232,7 +232,7 @@ Checked against the pre-submission checklist on 11 Dec 2026, then again after a 
 
 - Build 4 (`evidence/ios/app-store-build-4/device-cold-launch.log`): the development export of the archive was installed on an iPhone 17 Pro with no saved data and launched with `devicectl`. The process stayed up (same pid at 4, 10, 15 and 20 s) and the device holds no Pull Over crash log. A screenshot right after showed another app in the foreground (the phone was in use), so the app's own screen and the demo drive were not observed on the phone.
 - The live QNX bridge was read by the app on an iPhone 17 Pro over Wi-Fi (`evidence/ios/physical-iphone/`). With the app open, the phone showed the SIREN screen each time a recorded siren played in the guest. Before that, only the iOS Simulator had read it (`evidence/ios/live-bridge/`).
-- Not yet checked on a physical iPhone: the demo drive on screen, haptics feel, camera scanning, the Dynamic Island, and the local network prompt. The Lock Screen showed SIREN in one take and not in the other (cause not known). The review notes and the listing say nothing about a physical iPhone until the app has run against the car computer.
+- Not yet checked on a physical iPhone: the demo drive on screen, haptics feel, camera scanning, the Dynamic Island, and the local network prompt. The Lock Screen showed SIREN in one take and not in the other (cause not known).
 
 ## 7. Review risks
 
