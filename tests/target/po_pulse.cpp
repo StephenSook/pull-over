@@ -3,8 +3,8 @@
 //
 //   po_pulse death <pid>
 //   po_pulse coid <pid>     sends process <pid> (the classifier) a "connection died" pulse for each
-//                           connection number from 1 to 20, as one that comes late would: the
-//                           connections themselves are alive
+//                           side-channel connection number from 0 to 20, as one that comes late
+//                           would: the connections themselves are alive
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -20,7 +20,9 @@ int main(int argc, char** argv) {
     for (int chid = 1; chid <= 4; ++chid) {
       const int c = ConnectAttach(0, std::atoi(argv[2]), chid, _NTO_SIDE_CHANNEL, 0);
       if (c == -1) continue;
-      for (int coid = 1; coid <= 20; ++coid) sent += MsgSendPulse(c, 10, _PULSE_CODE_COIDDEATH, coid) == 0;
+      for (int n = 0; n <= 20; ++n) {  // name_open() gives a side-channel connection
+        sent += MsgSendPulse(c, 10, _PULSE_CODE_COIDDEATH, _NTO_SIDE_CHANNEL | n) == 0;
+      }
       ConnectDetach(c);
     }
     std::printf("po_pulse coid %s sent=%d\n", argv[2], sent);
