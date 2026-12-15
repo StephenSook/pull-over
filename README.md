@@ -12,6 +12,8 @@ Pull Over shows Deaf and hard-of-hearing drivers a siren they cannot hear. When 
 
 ![Inside the QNX 8.0 guest: mic, tunes and classifier feed the listener, which decides when to warn. pullover stores the state and bridge sends it to the dash and phones](docs/devpost/inline-3-architecture.png)
 
+Diagram sources (Mermaid): [`docs/diagrams/architecture.mmd`](docs/diagrams/architecture.mmd) and [`docs/diagrams/loop.mmd`](docs/diagrams/loop.mmd).
+
 Built for the QNX Global Hackathon (December 2026). See `docs/PREREG.md` for the pass rules written before any counted run, and `JUDGES.md` for a three-minute route through the evidence.
 
 ## What runs today
@@ -140,6 +142,23 @@ The phone apps are in `mobile/ios/` and `mobile/android/`, each with its own REA
 - **iPhone.** With the app open, a real iPhone 17 Pro showed the SIREN screen each time a recorded siren played in the QNX guest. It read the bridge over Wi-Fi, in two takes. Record: `evidence/ios/physical-iphone/README.md`. Before that, the app read the bridge in the iOS Simulator (iPhone 17 Pro, iOS 27.2): 45 state frames and 77 heartbeats. The guest was in NO SOUND for 42 of the 45 frames and never in SIREN, so no SIREN reached the Simulator. Record: `evidence/ios/live-bridge/README.md`. Build 4 of the app passed its binary checks (`evidence/ios/app-store-build-4/`). Version 0.1.0 is waiting for App Store review, so it is not on the App Store yet, and the project site has no App Store link yet.
 
 The website and the in-car dash screen are in `web/`. See `web/README.md` to run them and `web/DESIGN.md` for the shared design system.
+
+## Repository map
+
+- `src/core/`: portable C++20 signal processing, state machine and replay. Built and tested on the host too.
+- `src/qnx/`: thin QNX wrappers (channels, pulses, timers, resource managers, scheduling, shared memory, slog2, abilities).
+- `src/`: guest programs `po_shm_init`, `mic`, `listener`, `pullover`, `bridge`, `classifier`, `tunes` and `pullctl`. The int8 inference code is in `src/classifier/`.
+- `gate/`: the Rust network audio gate.
+- `config/ifs/` and `config/slm/`: boot image inputs and System Launch and Monitor configuration.
+- `ml/`: data fetch, mixing, training, int8 export, evaluation (Python, host only).
+- `host/`: audio senders, audio sink and mock bridge.
+- `web/`: browser dash and project site. `mobile/`: iOS and Android companions.
+- `tests/host/`: host tests. `tests/target/`: guest tests and programs such as `po_floodgen.cpp` and `po_kat.cpp`.
+- `evidence/`: committed test records and replay data.
+- `tools/`: guest driver, boot image builder and repository checks.
+- `docs/`: test protocol, architecture, priorities, state protocol, security, prior art and QNX map.
+
+Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## Build and run
 
